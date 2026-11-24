@@ -4,3 +4,4 @@
 *.txt text eol=lf
 *.ps1 text eol=crlf
 deploy/linux/* text eol=lf
+rust/snapshot-decoder/** text eol=lf
