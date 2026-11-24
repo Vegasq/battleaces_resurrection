@@ -17,6 +17,7 @@ from .credentials import CredentialStore, CredentialError
 from .tls_transport import load_server_context, TLSConfigurationError
 from .game_data import GameTemplate
 from .worker_client import SimulationWorker, WorkerError
+from .paths import ROOT, BUNDLED_SNAPSHOT_DECODER
 from .profiles import ProfileStore
 from .cosmetics import CosmeticCatalog
 from .dedicated_server import DedicatedServer
@@ -66,18 +67,34 @@ def select_worker_backend(config):
         raise ConfigurationError('Invalid wine_worker runtime: ' + str(error)) from None
 
 
-async def check_native(config, template, *, backend=None):
+def bundled_worker_options():
+    if ROOT.name != 'app' or ROOT.parent.name != 'program':
+        return {}
+    from tools.package_integrity import verify
+    package = ROOT.parent.parent
+    decoder = verify(package, 'server')['files'].get(BUNDLED_SNAPSHOT_DECODER)
+    if decoder is None:
+        return {}
+    return dict(state_mode='ownership', snapshot_decoder_library=package / BUNDLED_SNAPSHOT_DECODER,
+                snapshot_decoder_sha256=decoder['sha256'])
+
+
+async def check_native(config, template, *, backend=None, **worker_options):
     match = template.build_match([dict(slot=0, player_id=1, name='Health A', army_id=0),
                                   dict(slot=1, player_id=2, name='Health B', army_id=1)],
                                  template.default_decks, seed=1, game_name='host-health-check')
     worker = await SimulationWorker.create(match.raw_game_data, config.assets_directory / 'Simulation.dll',
-                                           working_directory=config.data_directory / 'workers', backend=backend)
+                                           working_directory=config.data_directory / 'workers', backend=backend,
+                                           **worker_options)
     try:
-        initial = await worker.state()
+        initial = (await worker.state(mode=worker.state_mode) if worker_options else await worker.state())
         result = await worker.process_frame(field_uint(1, 0) + field_uint(2, 20) + field_uint(3, 50))
         if initial['frame'] != 0xffffffff or result.frame != 0:
             raise WorkerError('native startup check returned an unexpected frame')
         report = dict(pid=worker.pid, simulation_sha256=worker.dll_sha256, created=True, stepped_frame=result.frame)
+        if worker_options:
+            report.update(state_mode=worker.state_mode, projection_version=worker.projection_version,
+                          snapshot_decoder_sha256=worker.decoder_info['library_sha256'])
         if backend is not None:
             report.update(guardian_pid=worker.pid, native_pid=worker.native_pid,
                           worker_runtime=worker.runtime_info)
@@ -105,8 +122,9 @@ async def run(config, *, check_only=False, on_progress=None, on_ready=None):
 async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None):
     template, context, store, manifest = prepare(config)
     backend = select_worker_backend(config)
+    worker_options = bundled_worker_options()
     if on_progress: on_progress('assets_and_storage_checked')
-    native = await check_native(config, template, backend=backend)
+    native = await check_native(config, template, backend=backend, **worker_options)
     if on_progress: on_progress('native_checked')
     health = dict(passed=True, python=platform.python_version(), openssl=ssl.OPENSSL_VERSION,
         platform=platform.platform(), pointer_bits=ctypes.sizeof(ctypes.c_void_p)*8,
@@ -145,9 +163,10 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             experimental_command_scheduling=config.experimental_command_scheduling,
             tls_context=context, admission=AdmissionController(store, rc_open=config.access_mode == 'rc-open') if context else None,
             sim_factory=lambda data: SimulationWorker.create(data, config.assets_directory / 'Simulation.dll',
-                working_directory=config.data_directory / 'workers', backend=backend),
+                working_directory=config.data_directory / 'workers', backend=backend, **worker_options),
             ai_factory=lambda data, bots: SimulationWorker.create(data, config.assets_directory / 'Simulation.dll',
-                working_directory=config.data_directory / 'workers', ai=AISetup(config.assets_directory, bots), backend=backend))
+                working_directory=config.data_directory / 'workers', ai=AISetup(config.assets_directory, bots),
+                backend=backend, **worker_options))
         if config.dashboard_port:
             dashboard = Dashboard(server, config.data_directory / 'web-matches.json')
             try:

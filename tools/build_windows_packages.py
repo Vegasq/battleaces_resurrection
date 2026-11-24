@@ -17,12 +17,13 @@ import zipfile
 from .audit_repository import inspect_content
 from .package_integrity import safe_name, ordinary_file, PackageError, verify
 from server.client_compatibility import CLIENT_REVISION
+from server.paths import BUNDLED_SNAPSHOT_DECODER
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON_VERSION = '3.14.8'
 PYTHON_ZIP_SHA256 = 'a93abe456ab01bd96d7a085b3cdb6566b3063f4241360d114142fbdb07f0a310'
 PYTHON_URL = 'https://www.python.org/ftp/python/3.14.8/python-3.14.8-embed-amd64.zip'
-PACKAGE_VERSION = '0.5.0-rc1'
+PACKAGE_VERSION = '0.5.0-rc2'
 RUNTIME_PTH = b'python314.zip\n.\n../app\n'
 COMMON = (
     'server/__init__.py', 'server/protocol.py', 'server/client_compatibility.py', 'server/credentials.py',
@@ -87,6 +88,8 @@ MARKERS = (
 )
 LAUNCHER_SOURCES = ('server/build_launcher.ps1', 'server/launcher/console_launcher.cpp',
                     'server/launcher/launch_args.hpp', 'server/launcher/launch_args_tests.cpp')
+DECODER_SOURCES = tuple('rust/snapshot-decoder/' + name for name in
+                        ('Cargo.toml', 'Cargo.lock', 'src/lib.rs', 'src/ffi.rs', 'src/main.rs'))
 
 
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -192,6 +195,30 @@ def source_revision():
     return dict(revision=revision, dirty=dirty)
 
 
+def read_snapshot_decoder(library, receipt):
+    library = Path(library)
+    if not 256 <= library.stat().st_size <= 2 * 1024 * 1024:
+        raise PackageError('Unexpected snapshot decoder size')
+    data = library.read_bytes()
+    value = json.loads(Path(receipt).read_bytes())
+    expected_sources = {name: sha(source_file(name)) for name in DECODER_SOURCES}
+    expected_artifact = {'sha256': sha(data), 'bytes': len(data)}
+    try:
+        offset, = struct.unpack_from('<I', data, 0x3c)
+        signature, machine = struct.unpack_from('<4sH', data, offset)
+        flags, = struct.unpack_from('<H', data, offset + 22)
+        magic, = struct.unpack_from('<H', data, offset + 24)
+        artifact = value['artifacts']['ba_snapshot_decoder.dll']
+        if (not data.startswith(b'MZ') or signature != b'PE\0\0' or machine != 0x8664
+                or magic != 0x20b or not flags & 0x2000 or value['schema'] != 1 or value['build']['exit_code'] != 0
+                or value['rust_sources'] != expected_sources
+                or any(artifact[key] != expected for key, expected in expected_artifact.items())):
+            raise ValueError()
+    except (KeyError, TypeError, ValueError, struct.error):
+        raise PackageError('Snapshot decoder build receipt differs from current sources or library') from None
+    return data
+
+
 def wrapper(product):
     # The quoted executable/module root are independent of the user's cwd. The
     # sole forwarded values are the user's own command arguments, never secrets.
@@ -226,7 +253,8 @@ def write_zip(path, files, prefix):
             archive.writestr(info, data, compresslevel=9)
 
 
-def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=None, client_installer=None, certificate_tool=None, helper_source_revision=None):
+def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=None, client_installer=None,
+          certificate_tool=None, helper_source_revision=None, snapshot_decoder=None, snapshot_decoder_receipt=None):
     output = Path(output).absolute()
     # Developer outputs stay in ignored roots; never write archives into source
     # or over an existing package. Failed builds remain for inspection.
@@ -252,6 +280,9 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
             raise PackageError('Certificate helper build differs from current sources')
         crypto=(data,receipt)
     if source['dirty'] and not allow_dirty: raise PackageError('Commit source changes or explicitly use --allow-dirty for a local preview')
+    if (snapshot_decoder is None) != (snapshot_decoder_receipt is None):
+        raise PackageError('Provide the snapshot decoder and its source-bound build receipt together')
+    decoder_data = read_snapshot_decoder(snapshot_decoder, snapshot_decoder_receipt) if snapshot_decoder is not None else None
     versions = dict(package=PACKAGE_VERSION, client_revision=CLIENT_REVISION, game_build=37822, game_protocol=3, community_protocol=2,
                     community_protocol_min=1,
                     asset_format=1, patch_schema=2, python=PYTHON_VERSION, platform='windows-amd64')
@@ -271,6 +302,8 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
             files['Start Server.exe'] = launcher_data
             files['program/client-helper/BattleAcesOffline.dll']=helper_data
             files['program/launcher/launcher-build.json'] = launcher_receipt
+            if decoder_data is not None:
+                files[BUNDLED_SNAPSHOT_DECODER] = decoder_data
             if crypto:
                 files['program/crypto/Generate Certificate.exe']=crypto[0]
                 files['program/crypto/certificate-build.json']=crypto[1]
@@ -329,11 +362,17 @@ def main(argv=None):
     parser.add_argument('--client-installer', type=Path)
     parser.add_argument('--certificate-tool', type=Path)
     parser.add_argument('--server-launcher', type=Path, help='our compiled Start Server.exe and adjacent source-bound launcher-build.json')
+    parser.add_argument('--snapshot-decoder', type=Path, help='our compiled Rust snapshot decoder DLL for the server')
+    parser.add_argument('--snapshot-decoder-receipt', type=Path, help='source-bound build receipt for the snapshot decoder')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--allow-dirty', action='store_true', help='local development preview with exact source hashes recorded')
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(build(args.python_zip, args.helper, args.output, allow_dirty=args.allow_dirty, server_launcher=args.server_launcher, client_installer=args.client_installer, certificate_tool=args.certificate_tool,helper_source_revision=args.helper_source_revision), indent=2))
+        print(json.dumps(build(
+            args.python_zip, args.helper, args.output, allow_dirty=args.allow_dirty,
+            server_launcher=args.server_launcher, client_installer=args.client_installer,
+            certificate_tool=args.certificate_tool, helper_source_revision=args.helper_source_revision,
+            snapshot_decoder=args.snapshot_decoder, snapshot_decoder_receipt=args.snapshot_decoder_receipt), indent=2))
         return 0
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         print('Package build failed: ' + str(error))

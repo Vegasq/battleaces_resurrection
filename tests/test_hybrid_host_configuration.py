@@ -125,6 +125,8 @@ class HybridHostRoutingTests(unittest.IsolatedAsyncioTestCase):
             path = root/'config/host.json'; path.write_text(json.dumps(settings))
             config = load_config(path)
             backend = object()
+            worker_options = dict(state_mode='ownership', snapshot_decoder_library=root/'decoder.dll',
+                                  snapshot_decoder_sha256='a'*64)
             server = mock.Mock()
             server.start = mock.AsyncMock(return_value=('127.0.0.1', 12345))
             server.listener.serve_forever = mock.AsyncMock()
@@ -133,6 +135,7 @@ class HybridHostRoutingTests(unittest.IsolatedAsyncioTestCase):
             manifest = dict(game_build=37822, asset_format=1, files={})
             with mock.patch.object(host, 'prepare', return_value=(synthetic_template(), None, None, manifest)), \
                  mock.patch.object(host, 'select_worker_backend', return_value=backend), \
+                 mock.patch.object(host, 'bundled_worker_options', return_value=worker_options), \
                  mock.patch.object(host, 'check_native', mock.AsyncMock(return_value={})) as check, \
                  mock.patch.object(host, 'HostAudit', return_value=audit), \
                  mock.patch.object(host, 'ProfileStore'), \
@@ -140,12 +143,14 @@ class HybridHostRoutingTests(unittest.IsolatedAsyncioTestCase):
                  mock.patch.object(host.SimulationWorker, 'create', mock.AsyncMock()) as create, \
                  mock.patch('builtins.print'):
                 await host._run_owned(config)
-                check.assert_awaited_once_with(config, mock.ANY, backend=backend)
+                check.assert_awaited_once_with(config, mock.ANY, backend=backend, **worker_options)
                 await factory.call_args.kwargs['sim_factory'](b'human world')
                 self.assertIs(create.call_args.kwargs['backend'], backend)
+                self.assertEqual({key: create.call_args.kwargs[key] for key in worker_options}, worker_options)
                 await factory.call_args.kwargs['ai_factory'](b'AI world', {1: 58})
                 self.assertIs(create.call_args.kwargs['backend'], backend)
                 self.assertEqual(create.call_args.kwargs['ai'].bots, {1: 58})
+                self.assertEqual({key: create.call_args.kwargs[key] for key in worker_options}, worker_options)
             server.close.assert_awaited_once()
             audit.aclose.assert_awaited_once()
         finally:

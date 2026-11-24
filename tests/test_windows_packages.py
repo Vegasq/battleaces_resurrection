@@ -70,9 +70,40 @@ class WindowsPackageTests(unittest.TestCase):
                 else: info = name
                 archive.writestr(info, value)
 
-    def build(self, name='out'):
+    def build(self, name='out', **options):
         return builder.build(self.runtime, self.helper, self.root / name, server_launcher=self.server_launcher,
-                             client_installer=self.client_installer)
+                             client_installer=self.client_installer, **options)
+
+    def test_server_uses_only_the_manifest_bound_decoder(self):
+        from server import host
+        legacy = self.root/'legacy/battleaces-server-win64'
+        self.build('legacy')
+        with mock.patch.object(host, 'ROOT', legacy/'program/app'):
+            self.assertEqual(host.bundled_worker_options(), {})
+
+        library = self.root/'ba_snapshot_decoder.dll'
+        library.write_bytes(self.helper.read_bytes())  # Authored PE fixture, never loaded.
+        digest = builder.sha(library.read_bytes())
+        receipt = self.root/'decoder-build.json'
+        receipt.write_text(json.dumps(dict(
+            schema=1, build={'exit_code': 0},
+            rust_sources={name: builder.sha(builder.source_file(name)) for name in builder.DECODER_SOURCES},
+            artifacts={library.name: {'sha256': digest, 'bytes': library.stat().st_size}})))
+        self.build(snapshot_decoder=library, snapshot_decoder_receipt=receipt)
+        client = self.root/'out/battleaces-client-win64'
+        self.assertNotIn(builder.BUNDLED_SNAPSHOT_DECODER, verify(client, 'client')['files'])
+        server = self.root/'out/battleaces-server-win64'
+        installed_library = server/builder.BUNDLED_SNAPSHOT_DECODER
+        with mock.patch.object(host, 'ROOT', server/'program/app'):
+            self.assertEqual(host.bundled_worker_options(), dict(
+                state_mode='ownership', snapshot_decoder_library=installed_library, snapshot_decoder_sha256=digest))
+            installed_library.write_bytes(b'altered')
+            with self.assertRaises(PackageError):
+                host.bundled_worker_options()
+        library.write_bytes(library.read_bytes() + b'changed after build')
+        with self.assertRaisesRegex(PackageError, 'Snapshot decoder build receipt'):
+            self.build('refused', snapshot_decoder=library, snapshot_decoder_receipt=receipt)
+        self.assertFalse((self.root/'refused').exists())
 
     def test_server_console_launcher_must_match_its_tested_current_source_receipt(self):
         receipt = json.loads(self.launcher_receipt.read_text())
