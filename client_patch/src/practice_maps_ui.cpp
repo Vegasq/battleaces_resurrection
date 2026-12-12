@@ -1,0 +1,257 @@
+#pragma once
+
+namespace ba_practice_maps {
+using ba::Obj;
+using ba_local::Root;
+using ba_match_loading::Color;
+using ba_match_loading::Vec2;
+using ba_match_loading::setObject;
+using ba_match_loading::setValue;
+
+static constexpr const char* mapNames[]={"Platform 17","Test Grid","Desert"};
+
+static const char* name(Map map) {
+    return mapNames[static_cast<size_t>(map)];
+}
+
+struct View {
+    Root button, object, dropdown;
+    View(Obj owner,Obj container,Obj control):button(owner),object(container),dropdown(control){}
+};
+static auto& view=*new std::unique_ptr<View>();
+static Map choice=Map::Standard;
+static bool failed = false;
+
+static bool alive(Obj object) {
+    return object && ba::read<Obj>(object,0x10);
+}
+
+static void destroy(Obj object) {
+    if(!alive(object))return;
+    setValue(object,"SetActive",false);
+    void* args[]={object};
+    ba::invoke(ba::find_class("UnityEngine","Object"),nullptr,"Destroy",1,args);
+}
+
+static Obj rectangle(Obj object,Obj parent,Vec2 anchorMin,Vec2 anchorMax,Vec2 pivot,
+                     Vec2 position,Vec2 size) {
+    Root rect(ba_match_loading::add(object,"UnityEngine","RectTransform"));
+    ba_match_loading::parent(rect.get(),parent);
+    Root parentObject(ba::call(parent,"get_gameObject"));
+    setValue(object,"set_layer",ba_practice_settings_ui::integer(ba::call(parentObject.get(),"get_layer")));
+    setValue(rect.get(),"set_anchorMin",anchorMin);
+    setValue(rect.get(),"set_anchorMax",anchorMax);
+    setValue(rect.get(),"set_pivot",pivot);
+    setValue(rect.get(),"set_anchoredPosition",position);
+    setValue(rect.get(),"set_sizeDelta",size);
+    return rect.get();
+}
+
+static Obj label(Obj object,Obj parent,Obj font,int alignment,Vec2 size,Vec2 position) {
+    rectangle(object,parent,{0,0},{1,1},{.5f,.5f},position,size);
+    Root text(ba_match_loading::add(object,"TMPro","TextMeshProUGUI"));
+    setObject(text.get(),"set_font",font);
+    setValue(text.get(),"set_alignment",alignment);
+    setValue(text.get(),"set_fontSize",23.0f);
+    setValue(text.get(),"set_enableAutoSizing",true);
+    setValue(text.get(),"set_fontSizeMin",16.0f);
+    setValue(text.get(),"set_fontSizeMax",23.0f);
+    setValue(text.get(),"set_raycastTarget",false);
+    setValue(text.get(),"set_color",Color{.88f,.94f,.98f,1});
+    return text.get();
+}
+
+static std::unique_ptr<View> create(Obj button) {
+    using ba_match_loading::add;
+    using ba_match_loading::makeObject;
+    using ba_match_loading::require;
+    Root font(ba::invoke(ba::find_class("TMPro","TMP_Settings"),nullptr,"get_defaultFontAsset",0));
+    require(alive(font.get()),"map dropdown font unavailable");
+    std::vector<std::unique_ptr<Root>> objects;
+    try {
+        Root object(makeObject("BattleAcesResurrectionPracticeMap",objects));
+        setValue(object.get(),"SetActive",false);
+        Root parent(ba::call(button,"get_transform"));
+        Root rect(rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,44}));
+        Root background(add(object.get(),"UnityEngine.UI","Image"));
+        setValue(background.get(),"set_color",Color{.09f,.18f,.24f,1});
+        Root dropdown(add(object.get(),"TMPro","TMP_Dropdown"));
+        setObject(dropdown.get(),"set_targetGraphic",background.get());
+
+        Root captionObject(makeObject("SelectedMap",objects));
+        Root caption(label(captionObject.get(),rect.get(),font.get(),513,{-45,0},{-8,0}));
+        setObject(dropdown.get(),"set_captionText",caption.get());
+        Root arrowObject(makeObject("DropdownArrow",objects));
+        rectangle(arrowObject.get(),rect.get(),{1,0},{1,1},{1,.5f},{-7,0},{20,0});
+        Root arrow(add(arrowObject.get(),"TMPro","TextMeshProUGUI")),arrowText(ba::str("v"));
+        setObject(arrow.get(),"set_font",font.get());
+        setObject(arrow.get(),"set_text",arrowText.get());
+        setValue(arrow.get(),"set_alignment",514);
+        setValue(arrow.get(),"set_fontSize",18.0f);
+        setValue(arrow.get(),"set_raycastTarget",false);
+
+        Root templateObject(makeObject("MapOptions",objects));
+        setValue(templateObject.get(),"SetActive",false);
+        constexpr float listHeight=42.0f*std::size(mapNames);
+        Root list(rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,3},{0,listHeight}));
+        // TMP animates a copy of this template on a nested canvas. Register
+        // its graphics with their own raycaster for the duration of the popup.
+        add(templateObject.get(),"UnityEngine","Canvas");
+        add(templateObject.get(),"UnityEngine.UI","GraphicRaycaster");
+        Root listBackground(add(templateObject.get(),"UnityEngine.UI","Image"));
+        setValue(listBackground.get(),"set_color",Color{.05f,.09f,.13f,1});
+        Root contentObject(makeObject("Content",objects));
+        Root content(rectangle(contentObject.get(),list.get(),{0,1},{1,1},{.5f,1},{0,0},{0,listHeight}));
+        Root itemObject(makeObject("MapOption",objects));
+        Root item(rectangle(itemObject.get(),content.get(),{0,1},{1,1},{.5f,1},{0,0},{0,42}));
+        Root itemBackground(add(itemObject.get(),"UnityEngine.UI","Image"));
+        setValue(itemBackground.get(),"set_color",Color{.15f,.24f,.30f,1});
+        Root toggle(add(itemObject.get(),"UnityEngine.UI","Toggle"));
+        setObject(toggle.get(),"set_targetGraphic",itemBackground.get());
+        Root itemObjectLabel(makeObject("MapName",objects));
+        Root itemLabel(label(itemObjectLabel.get(),item.get(),font.get(),513,{-24,0},{0,0}));
+        setObject(dropdown.get(),"set_template",list.get());
+        setObject(dropdown.get(),"set_itemText",itemLabel.get());
+
+        Root options(ba::call(dropdown.get(),"get_options"));
+        Obj nested=nullptr,iter=nullptr;
+        const auto next=ba::api<Obj(*)(Obj,Obj*)>("il2cpp_class_get_nested_types");
+        const auto className=ba::api<const char*(*)(Obj)>("il2cpp_class_get_name");
+        while(Obj candidate=next(ba::klass(dropdown.get()),&iter)) {
+            if(!strcmp(className(candidate),"OptionData")){nested=candidate;break;}
+        }
+        require(nested,"native map dropdown option class missing");
+        for(const char* name:mapNames) {
+            Root option(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(nested)),text(ba::str(name));
+            ba::invoke(nested,option.get(),".ctor",0);
+            setObject(option.get(),"set_text",text.get());
+            setObject(options.get(),"Add",option.get());
+        }
+        setValue(dropdown.get(),"SetValueWithoutNotify",static_cast<int>(choice));
+        ba::call(dropdown.get(),"RefreshShownValue");
+        setValue(object.get(),"SetActive",true);
+        ba::log("Try Deck map dropdown installed");
+        return std::make_unique<View>(button,object.get(),dropdown.get());
+    } catch(...) {
+        for(auto it=objects.rbegin();it!=objects.rend();++it)destroy((*it)->get());
+        throw;
+    }
+}
+
+static bool liveView() {
+    return view && alive(view->object.get()) && alive(view->button.get()) &&
+        ba_practice_settings_ui::active(view->button.get());
+}
+
+static Map readChoice() {
+    Root boxed(ba::call(view->dropdown.get(),"get_value"));
+    const int value=ba_practice_settings_ui::integer(boxed.get());
+    return value>=0 && static_cast<size_t>(value)<std::size(mapNames)?static_cast<Map>(value):Map::Standard;
+}
+
+static Map selected() {
+    if(failed || !liveView())return Map::Standard;
+    Root button(ba_practice::editDeckButton());
+    return button.get()==view->button.get()?readChoice():Map::Standard;
+}
+
+static void update() {
+    if(failed || !ba_match_loading::unityThread() || !ba_dedicated_session::inMenu())return;
+    try {
+        if(liveView())choice=readChoice();
+        static ULONGLONG retryAt=0;
+        const auto now=GetTickCount64();
+        if(now<retryAt)return;
+        retryAt=now+250;
+        Root button(ba_practice::editDeckButton());
+        if(liveView() && view->button.get()==button.get())return;
+        if(view){destroy(view->object.get());view.reset();}
+        if(button.get())view=create(button.get());
+    } catch(const std::exception& error) {
+        failed=true;
+        ba::log("Try Deck map dropdown unavailable: %s",error.what());
+        if(view){try{destroy(view->object.get());}catch(...){}view.reset();}
+    }
+}
+
+static void smokeClick(Obj control) {
+    using ba_match_loading::require;
+    struct Rect { float x,y,width,height; };
+    struct Vec3 { float x,y,z; };
+    const auto unbox=ba::api<void*(*)(Obj)>("il2cpp_object_unbox");
+    Root graphic(ba::call(control,"get_targetGraphic"));
+    Root transform(ba::call(graphic.get(),"get_rectTransform"));
+    Root bounds(ba::call(transform.get(),"get_rect"));
+    const auto rect=*static_cast<Rect*>(unbox(bounds.get()));
+    Vec3 center{rect.x+rect.width/2,rect.y+rect.height/2,0};
+    void* transformArgs[]={&center};
+    Root world(ba::call(transform.get(),"TransformPoint",1,transformArgs));
+    Root canvas(ba::call(graphic.get(),"get_canvas"));
+    Root rootCanvas(ba::call(canvas.get(),"get_rootCanvas"));
+    const bool cameraSpace=ba_practice_settings_ui::integer(ba::call(rootCanvas.get(),"get_renderMode"))!=0;
+    Root camera(cameraSpace?ba::call(rootCanvas.get(),"get_worldCamera"):nullptr);
+    void* projectArgs[]={camera.get(),unbox(world.get())};
+    Root screen(ba::invoke(ba::find_class("UnityEngine","RectTransformUtility"),nullptr,"WorldToScreenPoint",2,projectArgs));
+    const auto point=*static_cast<Vec2*>(unbox(screen.get()));
+
+    constexpr auto ns="UnityEngine.EventSystems";
+    const auto eventClass=ba::find_class(ns,"EventSystem");
+    Root eventSystem(ba::invoke(eventClass,nullptr,"get_current",0));
+    require(alive(eventSystem.get()),"map dropdown event system unavailable");
+    const auto newObject=ba::api<Obj(*)(Obj)>("il2cpp_object_new");
+    const auto pointerClass=ba::find_class(ns,"PointerEventData");
+    Root pointer(newObject(pointerClass));
+    void* pointerArgs[]={eventSystem.get()};
+    ba::invoke(pointerClass,pointer.get(),".ctor",1,pointerArgs);
+    setValue(pointer.get(),"set_position",point);
+    setValue(pointer.get(),"set_button",0);
+    const auto raycast=ba::api<Obj(*)(Obj,const char*,int)>("il2cpp_class_get_method_from_name")(eventClass,"RaycastAll",2);
+    require(raycast,"map dropdown raycast unavailable");
+    const auto listType=ba::api<Obj(*)(Obj,uint32_t)>("il2cpp_method_get_param")(raycast,1);
+    const auto listClass=ba::api<Obj(*)(Obj)>("il2cpp_class_from_type")(listType);
+    Root hits(newObject(listClass));
+    ba::invoke(listClass,hits.get(),".ctor",0);
+    void* raycastArgs[]={pointer.get(),hits.get()};
+    ba::call(eventSystem.get(),"RaycastAll",2,raycastArgs);
+
+    Root expected(ba::call(control,"get_gameObject"));
+    const int hitCount=ba_local::count(hits.get());
+    require(hitCount>0,"map dropdown pointer missed all graphics");
+    Root hit(ba_bootstrap::item(hits.get(),0));
+    Root target(ba::get<Obj>(hit.get(),"m_GameObject"));
+    ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
+        ba_practice_settings_ui::objectName(target.get()).c_str());
+    require(target.get()==expected.get(),"map dropdown does not receive pointer hit");
+    setObject(control,"OnPointerDown",pointer.get());
+    setObject(control,"OnPointerUp",pointer.get());
+    setObject(control,"OnPointerClick",pointer.get());
+}
+
+static bool smokeSelect(Map map) {
+    ba_match_loading::require(!failed,"native map dropdown unavailable for smoke test");
+    if(liveView()) {
+        Obj dropdown=view->dropdown.get();
+        // Native TMP initializes its fade runner in Start, after the first
+        // active frame of this dynamically added control.
+        if(!ba::get<Obj>(dropdown,"m_AlphaTweenRunner"))return false;
+        Root expanded(ba::call(dropdown,"get_IsExpanded"));
+        if(!ba_match_loading::boolean(expanded.get())) {
+            smokeClick(dropdown);
+            Root nowExpanded(ba::call(dropdown,"get_IsExpanded"));
+            ba_match_loading::require(ba_match_loading::boolean(nowExpanded.get()),"map dropdown did not open");
+            // The popup first participates in raycasts after its canvas renders.
+            return false;
+        }
+        Root items(ba::get<Obj>(dropdown,"m_Items"));
+        ba_match_loading::require(ba_local::count(items.get())==static_cast<int>(std::size(mapNames)),
+            "native map dropdown option count");
+        Root item(ba_bootstrap::item(items.get(),static_cast<int>(map)));
+        Root toggle(ba::get<Obj>(item.get(),"m_Toggle"));
+        smokeClick(toggle.get());
+        ba_match_loading::require(selected()==map,"map dropdown selected the wrong option");
+        ba::log("TRY DECK MAP SMOKE native dropdown selected: map=%s",name(map));
+        return true;
+    }
+    return false;
+}
+}

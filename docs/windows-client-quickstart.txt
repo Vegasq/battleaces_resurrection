@@ -20,9 +20,8 @@ Install Battle Aces.exe. Setup Client.cmd opens that same native window.
 
 1. Close Battle Aces,then browse to the working folder containing Battle Aces.exe
    (supported build37822). Keep a separate untouched copy for recovery.
-2. The server address accepts an IP or hostname. Choose ba.sendsignal.cc for
-   US/New York or be.sendsignal.cc for Europe/London. The existing default
-   134.209.176.39 is the European host. Solo AI runs locally
+2. The server address accepts an IP or hostname. The project's public host
+   is be.sendsignal.cc (134.209.176.39, Europe/London). Solo AI runs locally
    without clearing the IP;blank also supports offline play. Saved server IPs load
    when their game folder is selected. Choose your Player name;
    a fresh install suggests your cleaned Windows account name. Existing saved
@@ -51,6 +50,10 @@ If you are the only human,the client leaves the server offer before starting
 the local game. Games with other human players stay online. Custom is human-only.
 Try Deck starts immediately and remains local. Local games do not enter the
 server's match history.
+
+In Edit Deck, choose Platform 17, Test Grid, or Desert in the dropdown above
+Try Deck vs AI. Platform 17 is the default. Test Grid and Desert are experimental
+practice maps. Public matchmaking uses each mode's standard map.
 To opt into server-hosted solo AI,close the game and set "solo_ai_host": "server"
 in .battleaces-resurrection/client-config.json. Use "local" to restore the
 default. Missing settings also default to local;updates preserve your choice.
@@ -62,8 +65,8 @@ need compatible scheduling clients and the same selected server. No prediction
 is enabled. Use the matching 0.5.0-rc2 host to test compact server state.
 The installer preserves your saved address and player identity.
 
-The two project hosts accept public game connections on TCP47623 as of
-2026-11-17UTC. Their dashboards and SSH remain owner-only. Online movement
+The London host accepts public game connections on TCP 47623. Its dashboard
+and SSH access remain owner-only. Online movement
 and latency remain under evaluation. This release does not close
 the remaining acceptance gates in docs/REMAINING_DELIVERY_PLAN.txt.
 

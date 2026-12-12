@@ -46,6 +46,15 @@ static bool aborted(const ba_community_wire::Aborted&);
 static bool smokePracticeReady();
 }
 namespace ba_practice_settings_ui { static void update(void* front);static bool smokeComplete(); }
+namespace ba_practice_maps {
+enum class Map { Standard, TestGrid, Desert };
+static void update();
+static Map selected();
+static bool smokeSelect(Map map);
+static const char* name(Map map);
+static void* configure(void* source,void* controller,Map map);
+static void repairStarts(void* data,void* config,Map map);
+}
 namespace ba_community_wire {struct Ack;}
 namespace ba_local_menu {
 static bool ensure(void*);static bool ready(void*);static void restoreIdentity(void*);
@@ -382,10 +391,13 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "custom_transition_smoke.cpp"
 #include "public_results.cpp"
 #include "match_loading.cpp"
+#include "practice_maps_ui.cpp"
+#include "practice_map_markers.cpp"
 #include "settings_status_ui.cpp"
 #include "settings_status_smoke.cpp"
 #include "match_loading_smoke.cpp"
 #include "server_assets_export.cpp"
+#include "practice_maps.cpp"
 #include "lan_audit.cpp"
 #include "telemetry_audit.cpp"
 #include "player_cosmetics.cpp"

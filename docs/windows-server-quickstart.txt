@@ -8,8 +8,8 @@ Use the client and server installers from this same release. Update the host
 before updating clients. Keep existing host data/backups private;the installer
 requires a new,empty destination and does not overwrite an installed host.
 
-The project hosts are ba.sendsignal.cc(US/New York) and be.sendsignal.cc(Europe/
-London), both using TCP 47623 for public gameplay. Dashboard access is restricted.
+The project host is be.sendsignal.cc (Europe/London). It uses TCP 47623 for
+public gameplay. Dashboard access is restricted.
 Online movement and latency remain under evaluation.
 
 PUBLIC MATCHMAKING AND SOLO AI

@@ -79,6 +79,8 @@ CALL_HOOKS = [
     {'name': 'OfflineLocalDeckStorageLoad', 'rva': 0x3de76a2, 'offset': 0x3de5ca2, 'before': 'e8094dfcff'},
     # Keep native Continue/navigation; public results have no service rewards.
     {'name': 'OfflineMatchResultContinue', 'rva': 0x3d61142, 'offset': 0x3d5f742, 'before': 'e8092949fd'},
+    # MapManager.InitMap.MoveNext calls Map.Init after loading the scene.
+    {'name': 'OfflineInitSelectedMap', 'rva': 0x3dbc719, 'offset': 0x3dbad19, 'before': 'e822ceffff'},
     {'name': 'OfflineStartupReady', 'rva': 0x3dff36f, 'offset': 0x3dfd96f, 'before': 'e80cdeffff'},
     # Only RGameInit.Start's terminal catch; preserve original SetException.
     {'name': 'OfflineStartupFailure', 'rva': 0x3dff4d6, 'offset': 0x3dfdad6, 'before': 'e8d59b67ff'},
@@ -307,6 +309,8 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
         raise ValueError('Build the current helper supporting recovery ABI1 before installing this patch.')
     if helper_bytes is not None and b'OfflineMatchResultContinue\0' not in helper_bytes:
         raise ValueError('Build the current helper with the public result Continue hook before installing this patch.')
+    if helper_bytes is not None and b'OfflineInitSelectedMap\0' not in helper_bytes:
+        raise ValueError('Build the current helper with the alternate map initialization hook before installing this patch.')
     if helper_bytes is not None and (b'BA_RESURRECTION_NATIVE_SETTINGS_V1' not in helper_bytes or b'OfflineLocalUserConfigPath\0' not in helper_bytes):
         raise ValueError('Build the current helper with native local-user settings isolation before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in

@@ -161,6 +161,7 @@ static void update(Obj front) {
         if(worldOwner==Owner::None && !ba_practice::active()) {
             ba_practice::releaseOfflineIdleDisconnect(front);
             ba_practice_settings_ui::update(front);
+            ba_practice_maps::update();
             if(!ba::flag(L"-practice-settings-smoke") || ba_practice_settings_ui::smokeComplete())ba_practice::smoke(front);
             ba_public::smoke(front);
         }

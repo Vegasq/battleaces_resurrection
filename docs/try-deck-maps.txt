@@ -1,0 +1,24 @@
+TRY DECK MAPS — BUILD 37822
+
+Edit Deck has a map dropdown above Try Deck vs AI. It starts on Platform 17.
+Test Grid has one local AI opponent. Desert has one AI teammate and two
+AI opponents. The selection is kept for the current client session and
+snapshotted with the player's deck and the practice difficulty at launch.
+Public matchmaking uses the standard maps for each mode.
+
+The client uses the original Try Deck builder and local simulation. For the
+developer scenes, it creates a private practice configuration that points to
+the matching installed scene. It checks the scene identity and the original
+starting actions before assigning cores and expansion indices to their existing
+positions. The map initialization hook gives the corresponding scene markers
+the same army and expansion indices. The installed assets remain the source
+of terrain, structures, and scene visuals. These maps need no server export.
+
+The map picker reuses the owned native Edit Deck lifecycle and Unity's
+dropdown, with a raycaster on the popup canvas. The muted owned smoke runs
+used the active Edit Deck control and checked the pointer hit on both
+alternate options. The game validated the selected deck on the native
+JoinArmy input and accepted a build command on all three maps. Each completed
+through native Results, Continue, and Quit. The standard-map smoke invoked
+Try Deck during the editor transition and verified the default map entry.
+See local/try-deck-maps-run01/verification-reviewed.json for all three cases.
