@@ -1,8 +1,8 @@
-BATTLE ACES RESURRECTION 0.5.0-rc3 - WINDOWS HOST
+BATTLE ACES RESURRECTION 0.5.0-rc4 - WINDOWS HOST
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Server installer: BattleAces-Server-Installer-0.5.0-rc3.exe
+Server installer: BattleAces-Server-Installer-0.5.0-rc4.exe
 
 Use the client and server installers from this same release. Update the host
 before updating clients. Keep existing host data/backups private;the installer
@@ -13,7 +13,7 @@ Online movement and latency remain under evaluation.
 
 PUBLIC MATCHMAKING AND SOLO AI
 Public 1v1/2v2/2vAI search for humans for up to 30 seconds before filling open
-seats with AI. In 2vAI,a second human can join as a co-op teammate. The 0.5.0-rc3
+seats with AI. In 2vAI,a second human can join as a co-op teammate. The 0.5.0-rc4
 client runs a game locally if it is the only human,unless its saved
 solo_ai_host setting is "server". Matches containing other humans remain
 server-hosted. Try Deck stays immediate/local. Local games do not create a
@@ -23,7 +23,7 @@ server-hosted modes,including AI rosters. Older buffered clients retain their
 own compatible queue. Explicit experimental_command_scheduling:false in an
 existing host config is preserved and rejects new scheduling negotiation.
 
-The RC3 server installer includes the Rust snapshot decoder. It uses compact
+The server installer includes the Rust snapshot decoder. It uses compact
 ownership state between the server and simulation workers for human and AI
 matches. The startup check prints "state_mode":"ownership" in the native report
 when the bundled decoder is active.
@@ -71,13 +71,23 @@ State snapshots do not include TLS keys. If an existing config points to a missi
 key,the host refuses startup;it does not regenerate the key or reset the config.
 Restore the matching certificate/key backup and check the configured paths.
 
-The standard open-access host encrypts transport but clients do not verify the
-server certificate. Anyone
-who can reach this host can join. Configure normal Windows firewall/router access
-for the intended network;the program makes no automatic firewall/trust-store/NAT
-changes. Host config schema2 uses access_mode:rc-open,certificate/key paths and
-credential_directory:null. Server identity keys are generated locally,never shipped.
+The standard open-access host encrypts transport. Clients accept its self-signed
+certificate and anyone who can reach the game listener can join. Host config
+schema2 uses access_mode:rc-open,certificate/key paths and credential_directory:null.
+Server identity keys are generated locally,never shipped.
 Keep program/,assets/,config/ and data/ separate as described below.
+
+AUTOMATIC ROUTER PORT MAPPING
+New open-access Windows hosts try UPnP when the TLS game listener starts. All
+online modes,including public matchmaking and Custom,share that listener. The
+host requests a temporary TCP lease for its game port (usually 47623) and
+releases its own lease on clean shutdown. A router without UPnP or with an
+existing port rule leaves normal hosting available. The dashboard port stays
+out of UPnP. Firewall rules, DNS and external reachability are managed separately.
+Set "upnp_port_mapping": false in config/host.json for LAN-only or manual router
+setup. For an existing host config or an advanced verified-mode host, set
+"upnp_port_mapping": true to enable it. Check the game_port_upnp event in
+data/logs/events.jsonl for the router result before testing from another network.
 
 Existing schema1 verified/invite host configs are NOT changed automatically.
 The certificate/invite provisioning in section2 below is the optional verified

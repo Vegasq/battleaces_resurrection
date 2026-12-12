@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import ctypes
+from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
@@ -27,6 +28,7 @@ from .web_dashboard import Dashboard
 from .state_lock import exclusive_state, StateBusyError
 from .protobuf_wire import field_uint
 from . import protocol
+from .upnp import maintain as maintain_upnp
 
 
 def prepare(config):
@@ -134,7 +136,8 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
         scope='local configuration, asset hashes, private storage if enabled, native create/step/close; no internet reachability proof')
     print(json.dumps(health, separators=(',', ':')), flush=True)
     if check_only: return health
-    server = dashboard = None
+    server = dashboard = upnp_task = None
+    stop_upnp = asyncio.Event()
     loop = asyncio.get_running_loop()
     def audit_failed():
         print('Host audit writer failed; stopping server. Check writable log storage and queue capacity.', file=sys.stderr)
@@ -178,10 +181,13 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
                 print('Dashboard unavailable: check its port and web-matches.json; game hosting continues.', file=sys.stderr)
         address = await server.start(config.listen_host, config.listen_port)
         audit.raise_if_failed()
+        if context is not None and not IPv4Address(address[0]).is_loopback and config.upnp_port_mapping:
+            upnp_task = asyncio.create_task(maintain_upnp(address[0], address[1], stop_upnp, audit))
         if on_ready: on_ready(address)
         print(f'Battle Aces server listening on {address[0]}:{address[1]}; Ctrl+C stops it cleanly.', flush=True)
         await server.listener.serve_forever()
     finally:
+        stop_upnp.set()
         try:
             if on_progress: on_progress('stopping')
             if server is not None: await server.close()
@@ -189,7 +195,10 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             try:
                 if dashboard is not None: await dashboard.close()
             finally:
-                await audit.aclose()
+                try:
+                    if upnp_task is not None: await upnp_task
+                finally:
+                    await audit.aclose()
 
 
 def main(argv=None):

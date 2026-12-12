@@ -64,6 +64,15 @@ class HostConfigurationTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(ConfigurationError): self.load()
             self.settings = prior
 
+    def test_upnp_is_optional_and_boolean(self):
+        self.settings.pop('upnp_port_mapping')
+        self.assertFalse(self.load().upnp_port_mapping)
+        self.settings['upnp_port_mapping'] = True
+        self.assertTrue(self.load().upnp_port_mapping)
+        self.settings['upnp_port_mapping'] = 'true'
+        with self.assertRaises(ConfigurationError):
+            self.load()
+
     def test_update_policy_defaults_and_bounds(self):
         self.settings.pop('minimum_client_revision', None)
         self.settings.pop('client_update_message', None)

@@ -45,6 +45,7 @@ class HostConfig:
     client_update_message: str = DEFAULT_UPDATE_MESSAGE
     experimental_command_scheduling: bool = True
     wine_worker: WineWorkerConfig | None = None
+    upnp_port_mapping: bool = False
 
 
 def load_config(path):
@@ -62,7 +63,7 @@ def load_config(path):
     except (OSError, UnicodeError, ValueError, RecursionError):
         raise ConfigurationError('Cannot read a bounded valid host configuration') from None
     optional_fields = {'dashboard_host', 'dashboard_port', 'minimum_client_revision', 'client_update_message',
-                       'experimental_command_scheduling', 'wine_worker'}
+                       'experimental_command_scheduling', 'wine_worker', 'upnp_port_mapping'}
     fields = set(HostConfig.__dataclass_fields__) - {'source', 'access_mode'} - optional_fields
     if (not isinstance(value, dict) or type(value.get('schema')) is not int or value['schema'] not in (1, 2)
             or set(value) - optional_fields != fields | {'schema'} | ({'access_mode'} if value['schema'] == 2 else set())):
@@ -74,6 +75,7 @@ def load_config(path):
     value.setdefault('client_update_message', DEFAULT_UPDATE_MESSAGE)
     value.setdefault('experimental_command_scheduling', True)
     value.setdefault('wine_worker', None)
+    value.setdefault('upnp_port_mapping', False)
     worker = value['wine_worker']
     if worker is not None:
         required = {'wine_executable', 'windows_python', 'prefix_template'}
@@ -107,7 +109,8 @@ def load_config(path):
             ('input_window', MIN_INPUT_WINDOW, MAX_INPUT_WINDOW), ('log_max_bytes', 65536, 64*1024*1024), ('log_backups', 1, 16)):
         if type(value[name]) is not int or not minimum <= value[name] <= maximum:
             raise ConfigurationError(f'{name} must be an integer in {minimum}..{maximum}')
-    for name in ('diagnostic_audit', 'allow_insecure_loopback', 'experimental_command_scheduling'):
+    for name in ('diagnostic_audit', 'allow_insecure_loopback', 'experimental_command_scheduling',
+                 'upnp_port_mapping'):
         if type(value[name]) is not bool: raise ConfigurationError(name + ' must be true or false')
     try:
         if not isinstance(value['listen_host'], str): raise ValueError()

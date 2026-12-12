@@ -1,6 +1,6 @@
 """Client release policy, separate from the deterministic game protocol."""
 CLIENT_REVISION = 1
-DEFAULT_UPDATE_MESSAGE = ('Client update required (0.5.0-rc3).\n'
+DEFAULT_UPDATE_MESSAGE = ('Client update required (0.5.0-rc4).\n'
                           'Install the matching Battle Aces client.')
 UPDATE_PREFIX = 'BA_UPDATE_REQUIRED/'
 
