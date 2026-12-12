@@ -7,6 +7,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
@@ -18,6 +19,8 @@ internal sealed class Installer : Form {
 #else
     static readonly bool Server = false;
 #endif
+    static readonly string PackageFolderName = Server ? "battleaces-server-win64" : "battleaces-client-win64";
+    const string PackageManifest = "package-manifest.json";
     readonly TextBox game = new TextBox(), address = new TextBox(), playerName = new TextBox();
     readonly Button browse = new Button(), install = new Button(), reset = new Button(), uninstall = new Button();
     readonly Label status = new Label();
@@ -39,7 +42,8 @@ internal sealed class Installer : Form {
         AutoScaleMode = AutoScaleMode.Dpi; Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(246, 248, 251);
         AddLabel(Server ? "Install Battle Aces Server" : "Install Battle Aces Resurrection", 22, 20, 675, 40).Font = new Font("Segoe UI", 19, FontStyle.Bold);
-        AddLabel(Server ? "Choose your game and an empty folder for the server." : "Choose your game folder, server IP and player name.", 24, 67, 670, 28);
+        var version = AddLabel(PackageBuildLabel(), 24, 63, 670, 22);
+        AddLabel(Server ? "Choose your game and an empty folder for the server." : "Choose your game folder, server IP and player name.", 24, 87, 670, 22);
         AddLabel("Game folder", 24, 118, 120, 28);
         game.SetBounds(148, 114, 430, 28); Controls.Add(game);
         browse.Text = "Browse..."; browse.SetBounds(590, 110, 106, 35); Controls.Add(browse);
@@ -125,6 +129,7 @@ internal sealed class Installer : Form {
                     account_default_used = !Server && !playerNameEdited && playerName.Text == PlayerName.Default(),
                     install_button_visible = install.Visible, reset_button_visible = reset.Visible,
                     uninstall_button_visible = uninstall.Visible, server_installer = Server, powershell_used = false,
+                    version_label_visible = version.Visible, version_label = version.Text,
                     progress_control_attached = progress.Parent == this && Controls.Contains(progress)
                 })); close.Dispose(); Close();
             };
@@ -175,6 +180,51 @@ internal sealed class Installer : Form {
         result.Append('\\', slashes * 2); return result.Append('"').ToString();
     }
 
+    static object Field(Dictionary<string, object> fields, string key) {
+        object value;
+        return fields != null && fields.TryGetValue(key, out value) ? value : null;
+    }
+
+    static string ReadBuildLabel(Stream manifest) {
+        using (var reader = new StreamReader(manifest, Encoding.UTF8, true, 4096, true)) {
+            var buffer = new char[1024 * 1024 + 1];
+            int count = reader.ReadBlock(buffer, 0, buffer.Length);
+            if (count == buffer.Length) return "Version unavailable";
+            var metadata = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(new string(buffer, 0, count));
+            var versions = Field(metadata, "versions") as Dictionary<string, object>;
+            var source = Field(metadata, "source") as Dictionary<string, object>;
+            string version = Field(versions, "package") as string;
+            if ((Field(metadata, "product") as string) != (Server ? "server" : "client") ||
+                version == null || !Regex.IsMatch(version, @"\A[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\z")) return "Version unavailable";
+            string revision = Field(source, "revision") as string;
+            bool modified = (Field(source, "dirty") as bool?) == true;
+            if (revision == null || !Regex.IsMatch(revision, @"\A[0-9a-f]{40}\z")) return "Version " + version;
+            return "Version " + version + " (build " + revision.Substring(0, 7) + (modified ? ", modified" : "") + ")";
+        }
+    }
+
+    static string PackageBuildLabel() {
+        try {
+            using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Payload.zip")) {
+                if (payload == null) {
+                    using (Stream manifest = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, PackageManifest)))
+                        return ReadBuildLabel(manifest);
+                }
+                using (var archive = new ZipArchive(payload, ZipArchiveMode.Read)) {
+                    var entry = archive.GetEntry(PackageFolderName + "/" + PackageManifest);
+                    if (entry != null) {
+                        using (Stream manifest = entry.Open()) return ReadBuildLabel(manifest);
+                    }
+                }
+            }
+        } catch (IOException) { }
+          catch (UnauthorizedAccessException) { }
+          catch (InvalidDataException) { }
+          catch (ArgumentException) { }
+          catch (InvalidOperationException) { }
+        return "Version unavailable";
+    }
+
     static string PackageRoot() {
         string folder = AppDomain.CurrentDomain.BaseDirectory;
         using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Payload.zip")) {
@@ -196,7 +246,7 @@ internal sealed class Installer : Form {
                     using (Stream input = entry.Open()) using (Stream output = new FileStream(path, FileMode.CreateNew)) input.CopyTo(output);
                 }
             }
-            return Path.Combine(root, Server ? "battleaces-server-win64" : "battleaces-client-win64");
+            return Path.Combine(root, PackageFolderName);
         }
     }
 
