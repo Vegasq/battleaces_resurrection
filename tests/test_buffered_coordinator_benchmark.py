@@ -172,21 +172,24 @@ class SourceControls(unittest.TestCase):
 class EligibilityControls(unittest.IsolatedAsyncioTestCase):
     async def test_future_entity_waits_for_normal_validation_but_due_invalid_input_fails(self):
         available = False
+        first_rejection = asyncio.Event()
+
         def validate(slot, body):
-            if not available: raise ValueError('authored entity not created')
+            if not available:
+                first_rejection.set()
+                raise ValueError('authored entity not created')
             return body
+
         room = SimpleNamespace(state='running', frame=1, match_id='fixture',
                                validation=SimpleNamespace(validate_player_input=validate))
         peer = SimpleNamespace(slot=0, applied=0, tasks=[], frames=asyncio.Queue())
         trace = MemoryTrace()
-        async def create_entity():
-            nonlocal available
-            await asyncio.sleep(.02); available = True
-        change = asyncio.create_task(create_entity())
-        await asyncio.wait_for(b.wait_for_input_eligibility(room, [peer], 3, {0: b'input'}, trace), 1)
-        await change
+        async with asyncio.timeout(1), asyncio.TaskGroup() as tasks:
+            wait = tasks.create_task(b.wait_for_input_eligibility(room, [peer], 3, {0: b'input'}, trace))
+            await first_rejection.wait()
+            self.assertFalse(wait.done())
+            available = True
         self.assertTrue(trace.rows[-1]['ownership_eligibility_wait'])
-        self.assertGreaterEqual(trace.rows[-1]['elapsed_ms'], 15)
         available, room.frame = False, 3
         with self.assertRaisesRegex(ValueError, 'invalid when its native frame is due'):
             await b.wait_for_input_eligibility(room, [peer], 3, {0: b'input'}, trace)
