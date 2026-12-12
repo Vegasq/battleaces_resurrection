@@ -255,6 +255,8 @@ def game_arguments(config, player_id, handle, args):
     result.append('-local-profile=' + profile)
     if unified: result.extend(('-unified-client', '-solo-ai-host=' + ai_host))
     if original_commands: result.append('-original-command-scheduling-experimental')
+    if original_commands and getattr(args, 'online_backlog_recovery', False):
+        result.append('-online-backlog-recovery')
     if buffered_inputs: result.append('-buffered-input-experimental')
     if getattr(args, 'client_status', False):
         if not unified: raise LaunchError('Client connection details require the unified client')

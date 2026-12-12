@@ -220,6 +220,20 @@ class UnifiedLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(launcher.LaunchError, 'fullscreen must be true or false'):
             client.prepare_settings(self.path)
 
+    def test_installed_online_launch_enables_backlog_recovery_only_for_arrival_scheduling(self):
+        self.save(client.defaults(self.game))
+        before = self.path.read_bytes()
+        metadata = dict(versions=dict(package='0.5.0-rc2'), source=dict(revision='1'*40, dirty=False))
+        for extra, enabled in (([], True), (['--buffered-input-experimental'], False), (['--replay'], False)):
+            with self.subTest(extra=extra):
+                async def launch(config, remote, options):
+                    argv = launcher.game_arguments(config, None, 1234, options)
+                    self.assertEqual('-online-backlog-recovery' in argv, enabled)
+                    return 0
+                with mock.patch.object(launcher, 'launch', side_effect=launch):
+                    self.assertEqual(client.main(['--config', str(self.path), *extra], package_metadata=metadata), 0)
+        self.assertEqual(self.path.read_bytes(), before)
+
     def test_scheduling_defaults_on_with_explicit_buffered_control_and_no_config_change(self):
         self.save(client.defaults(self.game))
         saved = self.path.read_bytes()
