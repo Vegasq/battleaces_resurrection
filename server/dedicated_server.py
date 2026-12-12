@@ -79,6 +79,8 @@ class Peer:
         self.connection = uuid.uuid4().hex[:12]
         self.feedback_ms = None  # AUTH_OK -> validated HELLO, only with real TLS admission.
         self.authenticated_tls = False
+        self.latency_available = False
+        self.next_latency_reply = 0.0
         self.command_scheduling = False
         self.command_scheduling_public = False
         self.command_activity, self.command_last_applied = 0.0, -1
@@ -86,6 +88,14 @@ class Peer:
     def send(self, kind, payload=b""):
         p.require(not self.closed and not self.outgoing.full(), "client output stalled")
         self.outgoing.put_nowait(p.encode(kind, payload))
+
+    def reply_to_latency_probe(self, payload):
+        p.require(self.latency_available and len(payload) == 4, "invalid latency probe")
+        now = time.monotonic()
+        # A probe must never fill the queue needed to deliver game frames.
+        if now >= self.next_latency_reply and self.outgoing.qsize() < self.outgoing.maxsize - 1:
+            self.send(p.LATENCY_PONG, payload)
+            self.next_latency_reply = now + 1.0
 
     def close(self, reason=None):
         if self.closed:
@@ -642,10 +652,12 @@ class Room:
                     snapshot_ms = (time.perf_counter() - snapshot_started) * 1000
                 if self.state != "running":
                     continue
+                frame_queued_ns = time.perf_counter_ns()
                 self.broadcast(public_wire.FRAME if self.public_match is not None else p.FRAME, payload)
+                tick_late_ms = max(0.0, now - self.next_tick) * 1000
                 self.event("frame_queued", frame=self.frame, interval_ms=(now - self.last_progress)*1000,
                            input_wait_ms=input_wait_ms,
-                           tick_late_ms=max(0.0, now - self.next_tick) * 1000,
+                           tick_late_ms=tick_late_ms,
                            worker_ms=worker_ms, snapshot_ms=snapshot_ms,
                            frame_work_ms=(time.perf_counter() - now) * 1000,
                            slot0_sha256=hashlib.sha256(first).hexdigest(),
@@ -655,7 +667,10 @@ class Room:
                 if self.command_scheduling:
                     for item in self.command_scheduler.commit(self.frame):
                         self.event('command_batch_committed', slot=item.slot, sequence=item.sequence,
-                                   frame=self.frame, body_sha256=item.body_sha256, action_count=item.action_count)
+                                   frame=self.frame, body_sha256=item.body_sha256, action_count=item.action_count,
+                                   frame_queued_ns=frame_queued_ns, input_wait_ms=input_wait_ms,
+                                   tick_late_ms=tick_late_ms, worker_ms=worker_ms,
+                                   snapshot_ms=snapshot_ms, frame_work_ms=frame_queued_ns / 1e6 - now * 1000)
                 else:
                     del self.pending[self.frame]
                 self.frame += 1
@@ -672,7 +687,6 @@ class Room:
                 old_deadline = self.next_tick
                 self.next_tick, schedule_clamp_ms = next_frame_deadline(
                     old_deadline, self.last_progress, TICK)
-                tick_late_ms = max(0.0, now - old_deadline) * 1000
                 if tick_late_ms > (TICK / 2) * 1000 or schedule_clamp_ms > 0:
                     # Record only late frames when detailed audits are disabled.
                     # Normal brief lateness can catch up without discarding a tick.
@@ -901,9 +915,14 @@ class DedicatedServer:
                 p.require(room.community_lobby is None and room.public_match is None,
                           'managed rooms require an accepted invitation or public ticket')
                 await room.join(peer, slot, profile_id, name)
+            if peer.authenticated_tls and revision >= p.LATENCY_CLIENT_REVISION and not peer.closed and not peer.outgoing.full():
+                peer.send(p.LATENCY_AVAILABLE)
+                peer.latency_available = True
             while not peer.closed:
                 kind, payload = await p.receive(reader)
-                if peer.community:
+                if kind == p.LATENCY_PING:
+                    peer.reply_to_latency_probe(payload)
+                elif peer.community:
                     await self.community.handle(peer, kind, payload)
                 else:
                     await peer.room.on_message(peer, kind, payload)

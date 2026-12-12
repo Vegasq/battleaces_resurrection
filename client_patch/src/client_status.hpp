@@ -1,9 +1,43 @@
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
 namespace ba_client_status {
+constexpr unsigned char latencyAvailable=75,latencyPing=76,latencyPong=77;
+constexpr uint32_t latencyRevision=2;
+
+class Latency {
+    static constexpr uint64_t intervalUs=5000000, timeoutUs=5000000, lifetimeUs=15000000;
+    uint64_t sentAt_=0, receivedAt_=0, nextProbe_=0;
+    uint32_t sequence_=0, pending_=0;
+    std::optional<uint32_t> sample_;
+public:
+    bool available=false;
+
+    uint32_t request(uint64_t now) {
+        if(!available || pending_ || now<nextProbe_)return 0;
+        if(!++sequence_)++sequence_;
+        sentAt_=now;nextProbe_=now+intervalUs;
+        return pending_=sequence_;
+    }
+    bool expire(uint64_t now) {
+        if(!pending_ || now-sentAt_<timeoutUs)return false;
+        pending_=0;return true;
+    }
+    std::optional<uint64_t> reply(uint32_t sequence,uint64_t now) {
+        if(!pending_ || sequence!=pending_ || now-sentAt_>=timeoutUs)return {};
+        pending_=0;receivedAt_=now;
+        const auto elapsed=now-sentAt_;
+        sample_=static_cast<uint32_t>((elapsed+500)/1000);
+        return elapsed;
+    }
+    std::optional<uint32_t> ping(uint64_t now) const {
+        return now-receivedAt_<lifetimeUs?sample_:std::nullopt;
+    }
+};
+
 inline void require(bool value) {if(!value)throw std::runtime_error("Invalid public client status metadata");}
 inline bool endpointCharacter(unsigned char c) {
     return (c>='a' && c<='z') || (c>='0' && c<='9') || c=='.' || c==':' || c=='-';

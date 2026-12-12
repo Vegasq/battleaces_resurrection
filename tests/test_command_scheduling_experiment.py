@@ -462,3 +462,8 @@ class ArrivalNetworkTests(DedicatedFixture):
         committed = next(row for row in self.events if row['event'] == 'command_batch_committed' and row['sequence'] == 2)
         self.assertGreaterEqual(committed['frame'], 2)
         self.assertEqual(committed['body_sha256'], accepted['body_sha256'])
+        queued = next(row for row in self.events if row['event'] == 'frame_queued' and row['frame'] == committed['frame'])
+        self.assertGreater(committed['frame_queued_ns'], 0)
+        for key in ('input_wait_ms', 'tick_late_ms', 'worker_ms', 'snapshot_ms'):
+            self.assertEqual(committed[key], queued[key])
+        self.assertGreaterEqual(committed['frame_work_ms'], committed['worker_ms'])

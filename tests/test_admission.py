@@ -276,6 +276,36 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.coordinator.rooms)
         self.assertNotIn(self.store.token, str(self.events))
 
+    async def test_latency_offer_and_rate_limited_echo_on_authenticated_game_connection(self):
+        reader, writer = await self.connect(await self.start_coordinator())
+        player = await a.authenticate_client(reader, writer, self.store.token)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player', client_revision=p.LATENCY_CLIENT_REVISION)))
+        async with asyncio.timeout(2):
+            self.assertEqual((await p.receive(reader))[0], c.WELCOME)
+            self.assertEqual((await p.receive(reader))[0], c.DIRECTORY)
+            self.assertEqual(await p.receive(reader), (p.LATENCY_AVAILABLE, b''))
+            sequence = struct.pack('<I', 314)
+            writer.write(p.encode(p.LATENCY_PING, sequence) +
+                         p.encode(p.LATENCY_PING, struct.pack('<I', 315)) +
+                         p.encode(c.REFRESH, struct.pack('<I', 1)))
+            self.assertEqual(await p.receive(reader), (p.LATENCY_PONG, sequence))
+            kind, _ = await p.receive(reader)
+            if kind == c.DIRECTORY:
+                kind, _ = await p.receive(reader)
+            self.assertEqual(kind, c.ACK)
+
+    async def test_legacy_authenticated_peer_can_refresh_without_latency_offer(self):
+        reader, writer = await self.connect(await self.start_coordinator())
+        player = await a.authenticate_client(reader, writer, self.store.token)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player', client_revision=1)) +
+                     p.encode(c.REFRESH, struct.pack('<I', 1)))
+        async with asyncio.timeout(2):
+            kinds = []
+            while c.ACK not in kinds:
+                kinds.append((await p.receive(reader))[0])
+            self.assertEqual(kinds[0], c.WELCOME)
+            self.assertTrue(set(kinds) <= {c.WELCOME, c.DIRECTORY, c.ACK}, kinds)
+
     async def test_community_hello_cannot_impersonate_another_authenticated_player(self):
         reader, writer = await self.connect(await self.start_coordinator())
         await a.authenticate_client(reader, writer, self.store.token)

@@ -35,7 +35,11 @@ static bool publicMatch=false;
 static std::vector<Bytes> publicIdentities;
 static std::string dedicatedMatchId;
 static size_t txPosition=0;
-static std::deque<Bytes> frames;
+struct QueuedFrame {Bytes payload;uint64_t receivedUs;};
+static std::deque<QueuedFrame> frames;
+struct LocalFrameTiming {int frame;uint64_t submittedUs;};
+static std::optional<LocalFrameTiming> localFrameTiming;
+static ba_client_status::Latency latency;
 static int nextFrame=0;
 static ba_original_commands::State originalCommands;
 static Bytes originalWelcome;
@@ -81,6 +85,8 @@ static void recordReceipt(int frame,int actions,int sim,const char* digest) {
 }
 static void closeSocket() {
     originalCommands.disconnect();originalWelcome.clear();originalDeferred.clear();originalDeferredBytes=0;
+    latency={};
+    localFrameTiming.reset();
     if(secureMode())secureChannel().end();
     if(socketValue!=INVALID_SOCKET){closesocket(socketValue);socketValue=INVALID_SOCKET;}
     connecting=false;helloSent=false;
@@ -213,7 +219,7 @@ static void sendHello() {
         std::string values[]={profile,ba::argument(L"-player-name=",requestedSlot==1?"Player2":"Player1"),ba::community()?"community":ba::argument(L"-room=","local")};
         for(const auto& value:values){if(value.size()>128)throw std::runtime_error("dedicated hello value too long");hello.push_back(static_cast<unsigned char>(value.size()));hello.push_back(0);hello.insert(hello.end(),value.begin(),value.end());}
     }
-    if(ba::dedicated())append32(hello,ba_client_compat::revision);
+    if(ba::dedicated())append32(hello,secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
     if(ba::community())hello.insert(hello.begin(),{2,0});
     send(ba::community()?40:ba::dedicated()?21:1,hello);helloSent=true;
     ba::log("LAN connecting to %s requested slot %d protocol=%d transport=%s",ba::argument(L"-dedicated-server=","127.0.0.1:47622").c_str(),requestedSlot,ba::dedicated()?ba_wire::protocol:1,secureMode()?"private-TLS-bridge":"development-TCP");
@@ -250,6 +256,33 @@ static void communityMessage(unsigned char type,const Bytes& payload) {
         originalDeferred.push_back({type,payload});originalDeferredBytes+=payload.size();return;
     }
     ba_community::receive(type,payload);if(type==41)ba_client_compat::state.accepted();
+}
+static bool online() {return ba::community()?ba_community::online:welcomed;}
+static bool probeLatency() {
+    if(!latency.available || !online())return false;
+    const auto now=presentationNowUs();
+    if(latency.expire(now))ba::log("Server ping timed out: match=%s",dedicatedMatchId.c_str());
+    if(!tx.empty())return false;
+    const auto sequence=latency.request(now);
+    if(!sequence)return false;
+    Bytes payload;
+    append32(payload,sequence);
+    send(ba_client_status::latencyPing,payload);
+    return true;
+}
+static void queueFrame(Bytes payload) {
+    const int frame=static_cast<int>(u32(payload,0));
+    const auto receivedUs=ba::dedicated()?presentationNowUs():0;
+    frames.push_back({std::move(payload),receivedUs});
+    ba_frame_timing::arrival(frame,frames.size());
+}
+static void localFramePresented(int frame,uint64_t now) {
+    if(!localFrameTiming || localFrameTiming->frame>frame)return;
+    if(localFrameTiming->frame==frame)
+        ba::log("Local input frame presented: match=%s frame=%d presentedUs=%llu submitToPresentUs=%llu",
+            dedicatedMatchId.c_str(),frame,static_cast<unsigned long long>(now),
+            static_cast<unsigned long long>(now-localFrameTiming->submittedUs));
+    localFrameTiming.reset();
 }
 static void poll() {
     if(stopped || peerClosed)return;
@@ -293,6 +326,17 @@ static void poll() {
             originalDeferredBytes=0;
             ba::log("Original command scheduling negotiated: version=1 capability=2 custom1v1=1 publicModes=1,2,5 BA_RESURRECTION_ORIGINAL_COMMAND_SCHEDULING_V1 BA_RESURRECTION_SERVER_AI_COMMAND_SCHEDULING_V1");
         }
+        else if(type==ba_client_status::latencyAvailable) {
+            if(!secureMode() || latency.available || !payload.empty())throw std::runtime_error("invalid latency offer");
+            latency.available=true;
+        }
+        else if(type==ba_client_status::latencyPong) {
+            if(!latency.available || payload.size()!=4)throw std::runtime_error("invalid latency response");
+            const auto sequence=u32(payload,0);
+            if(const auto elapsed=latency.reply(sequence,presentationNowUs()))
+                ba::log("Server ping: match=%s sequence=%u rttUs=%llu",
+                    dedicatedMatchId.c_str(),sequence,static_cast<unsigned long long>(*elapsed));
+        }
         else if(ba::community() && (type==62 || type==63 || type==67)) {
             if(originalCommandScheduling() && !originalCommands.ready())throw std::runtime_error("public scheduling event before capability negotiation");
             ba_public::receive(type,payload);
@@ -313,18 +357,26 @@ static void poll() {
         else if(type==37){std::string notice(payload.begin(),payload.end());ba::log("Dedicated server notice: %s",notice.c_str());}
         else if(type==36){std::string result(payload.begin(),payload.end());ba::log("Dedicated match ended: %s",result.c_str());ba_dedicated_results::receive(result);matchEnded=true;}
         else if(type==12){if(!bootstrap.empty() || payload.empty())throw std::runtime_error("duplicate or empty bootstrap");bootstrap=std::move(payload);if(ba::dedicated())saveReceivedBootstrap(bootstrap);auto h=sha(bootstrap);memcpy(&bootstrapHash,h.data(),8);ba::log("LAN canonical GameData received: %llu bytes hash-prefix=%016llx",static_cast<unsigned long long>(bootstrap.size()),bootstrapHash);}
-        else if(type==13){if(!worldReady || !payload.empty() || running)throw std::runtime_error("unexpected LAN start");if(originalCommandMatch())originalCommands.start(GetTickCount64());running=true;nextFrame=0;presentationClock.reset();ba::log("LAN both players ready; synchronized start");}
-        else if(type==14){if(!running || frames.size()>=(paceNativeFrames()?64u:ba::dedicated()?inputWindow+4:8))throw std::runtime_error("unexpected LAN frame");const int frame=static_cast<int>(u32(payload,0));frames.push_back(std::move(payload));ba_frame_timing::arrival(frame,frames.size());}
-        else if(type==64){if(!publicMatch || !running || frames.size()>=(paceNativeFrames()?64u:inputWindow+4))throw std::runtime_error("unexpected public frame");ba_public_wire::frame(payload,static_cast<unsigned>(publicIdentities.size()));const int frame=static_cast<int>(u32(payload,0));frames.push_back(std::move(payload));ba_frame_timing::arrival(frame,frames.size());}
+        else if(type==13){if(!worldReady || !payload.empty() || running)throw std::runtime_error("unexpected LAN start");if(originalCommandMatch())originalCommands.start(GetTickCount64());running=true;nextFrame=0;presentationClock.reset();localFrameTiming.reset();ba::log("LAN both players ready; synchronized start");}
+        else if(type==14){if(!running || frames.size()>=(paceNativeFrames()?64u:ba::dedicated()?inputWindow+4:8))throw std::runtime_error("unexpected LAN frame");queueFrame(std::move(payload));}
+        else if(type==64){if(!publicMatch || !running || frames.size()>=(paceNativeFrames()?64u:inputWindow+4))throw std::runtime_error("unexpected public frame");ba_public_wire::frame(payload,static_cast<unsigned>(publicIdentities.size()));queueFrame(std::move(payload));}
         else if(type==255){std::string message(payload.begin(),payload.end());
             if(ba_client_compat::state.serverError(message))ba::log("Client compatibility blocked: persistentOverlay=1 BA_RESURRECTION_CLIENT_REVISION_V1");
             throw std::runtime_error(message.c_str());}
         else throw std::runtime_error("unknown LAN message type");
     }
     if(consumed)rx.erase(rx.begin(),rx.begin()+consumed);
-    if(originalCommandScheduling() && !reachedEof) {
-        originalHeartbeat();originalOutputReady(ba_local::server());flushOutgoing();
-        if(secureChannel().active())secureChannel().ready(); // Flush private queued bytes without waiting for simulation.
+    if(!reachedEof) {
+        const bool pingQueued=probeLatency();
+        const bool original=originalCommandScheduling();
+        if(original) {
+            originalHeartbeat();
+            originalOutputReady(ba_local::server());
+        }
+        if(pingQueued || original) {
+            flushOutgoing();
+            if(secureChannel().active())secureChannel().ready(); // Flush private queued bytes without waiting for simulation.
+        }
     }
     if(reachedEof) {
         if(!rx.empty())throw std::runtime_error("match server disconnected mid-message");
@@ -381,11 +433,13 @@ static void originalInput(Obj server) {
     int count=0;const Bytes body=playerInput(server,count);
     if(auto value=originalCommands.batch(body,static_cast<unsigned>(count))) {
         const auto hash=sha(body);char hex[65];for(int i=0;i<32;++i)sprintf_s(hex+i*2,3,"%02x",hash[i]);
-        const auto now=GetTickCount64();send(ba_original_commands::batch,value->payload);
+        const auto now=GetTickCount64();
+        const auto sentUs=presentationNowUs();
+        send(ba_original_commands::batch,value->payload);
         flushOutgoing();secureChannel().ready();
-        ba::log("Original command batch submitted: match=%s sequence=%llu actions=%d bytes=%zu body_sha256=%s sendTick=%llu sourceNextFrame=%d",
+        ba::log("Original command batch submitted: match=%s sequence=%llu actions=%d bytes=%zu body_sha256=%s sendTick=%llu sourceNextFrame=%d sendUs=%llu",
             dedicatedMatchId.c_str(),static_cast<unsigned long long>(value->sequence),count,body.size(),hex,
-            static_cast<unsigned long long>(now),nextFrame);
+            static_cast<unsigned long long>(now),nextFrame,static_cast<unsigned long long>(sentUs));
     }
 }
 static void originalOutputReady(Obj server) {
@@ -418,7 +472,9 @@ static void tick(Obj server) {
     if(paced && nextFrame==0 && !ba_original_commands::canStart(original,frames.size()) && !matchEnded)return;
     while(!frames.empty() && nextFrame-ba::read<int>(sim,0xa8)<4 &&
           (!paced || ba_online_frame_clock::canFeed(nextFrame,ba::read<int>(sim,0xac)))) {
-        Bytes frame=std::move(frames.front());frames.pop_front();
+        auto queued=std::move(frames.front());
+        frames.pop_front();
+        const auto& frame=queued.payload;
         if(u32(frame,0)!=static_cast<uint32_t>(nextFrame))throw std::runtime_error("noncontiguous LAN frame");
         std::vector<Bytes> inputs;
         if(publicMatch)inputs=ba_public_wire::frame(frame,static_cast<unsigned>(publicIdentities.size())).inputs;
@@ -427,7 +483,7 @@ static void tick(Obj server) {
             inputs.emplace_back(frame.begin()+8,frame.begin()+8+length);inputs.emplace_back(frame.begin()+8+length,frame.end());
         }
         Root message(ba::make("GamePb","InputActions"));ba::set<int>(message.get(),"gameFrame_",nextFrame);ba::set<int>(message.get(),"debugFramesPerSecond_",20);ba::set<int>(message.get(),"debugGameTimeStepMs_",50);ba::set<float>(message.get(),"debugGameSpeed_",1.0f);
-        int total=0;
+        int total=0,localActions=0;
         for(size_t slot=0;slot<inputs.size();++slot) {
             const auto& body=inputs[slot];
             Root player(parse("InputActionsByPlayer",body));
@@ -435,9 +491,17 @@ static void tick(Obj server) {
             if(ba::get<uint64_t>(id,"steamId_")!=static_cast<uint64_t>(slot+1) || !ba::get<bool>(id,"isAliased_") ||
                 (publicMatch?serialize(handle)!=publicIdentities[slot]:ba::get<uint32_t>(handle,"aiProfileId_")!=0))throw std::runtime_error("LAN input identity mismatch");
             int actions=ba_local::count(ba::get<Obj>(player.get(),"actions_"));total+=actions;
+            if(static_cast<int>(slot)==ba::lanSlot())localActions=actions;
             if(actions)ba_local::addItem(ba::get<Obj>(message.get(),"playerInputActions_"),player.get());
         }
         bool catching=false;void* args[]={message.get(),&catching};ba::call(server,"ProcessInputActions",2,args);void* push[]={message.get()};ba::call(sim,"PushSimMessage",1,push);
+        if(paced && localActions) {
+            const auto submittedUs=presentationNowUs();
+            localFrameTiming=LocalFrameTiming{nextFrame,submittedUs};
+            ba::log("Local input frame submitted: match=%s frame=%d slot=%d actions=%d receivedUs=%llu submittedUs=%llu receiveToSubmitUs=%llu queued=%zu",
+                dedicatedMatchId.c_str(),nextFrame,ba::lanSlot(),localActions,static_cast<unsigned long long>(queued.receivedUs),
+                static_cast<unsigned long long>(submittedUs),static_cast<unsigned long long>(submittedUs-queued.receivedUs),frames.size());
+        }
         ba_frame_timing::applied(nextFrame,sim,frames.size());
         if(nextFrame%200==0 || total || (ba::dedicated() && ba::flag(L"-lan-audit"))) {
             auto hash=sha(frame);char hex[65];for(int i=0;i<32;++i)sprintf_s(hex+i*2,3,"%02x",hash[i]);
@@ -466,8 +530,9 @@ static std::string statusLine() {
         // end() clears active immediately, including optionalFailure before the
         // next menu reset clears the old community welcome.
         if(!channel.liveForStatus())return "Offline";
-        const bool welcomed=ba::community()?ba_community::online:ba_lan::welcomed;
-        return welcomed && channel.authenticatedForStatus()?"Online":"Connecting";
+        if(!ba_lan::online() || !channel.authenticatedForStatus())return "Connecting";
+        if(const auto ping=ba_lan::latency.ping(ba_lan::presentationNowUs()))return "Online ("+std::to_string(*ping)+" ms)";
+        return "Online";
     }
     if(ba_lan::socketValue==INVALID_SOCKET)return "Offline";
     return (ba::community()?ba_community::online:ba_lan::welcomed)?"Online":"Connecting";

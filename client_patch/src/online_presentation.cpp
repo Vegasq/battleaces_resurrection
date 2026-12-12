@@ -23,8 +23,11 @@ extern "C" __declspec(dllexport) void OfflinePresentAvailableSimFrame(void* simu
         if(!clock.ready(now))return;
         const int before=ba::read<int>(simulation,0xac);
         original(simulation,methodInfo);
-        if(ba::read<int>(simulation,0xac)!=before) {
-            clock.pushed(ba_lan::presentationNowUs());
+        const int presented=ba::read<int>(simulation,0xac);
+        if(presented!=before) {
+            const auto published=ba_lan::presentationNowUs();
+            clock.pushed(published);
+            ba_lan::localFramePresented(presented,published);
             ba_frame_timing::published(simulation,ba_lan::frames.size());
         }
     } catch(const std::exception& error) {

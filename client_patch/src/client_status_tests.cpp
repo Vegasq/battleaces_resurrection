@@ -21,4 +21,17 @@ int main() {
     assert(ba_client_status::safeBuild("<b>build</b>")=="Development (build unknown)");
     assert(ba_client_status::safeConfigured("bad\nendpoint")=="Not configured");
     assert(ba_client_status::safeConfigured("ba.sendsignal.cc:47623")=="ba.sendsignal.cc:47623");
+
+    ba_client_status::Latency latency;
+    assert(!latency.request(1000) && !latency.ping(1000)); // Legacy host.
+    latency.available=true;
+    const auto first=latency.request(1000);
+    assert(first && !latency.request(2000) && !latency.reply(first+1,3000));
+    assert(latency.reply(first,43500)==42500 && latency.ping(43500)==43);
+    assert(!latency.reply(first,50000) && !latency.request(5000000));
+    const auto second=latency.request(5001000);
+    assert(second!=first && !latency.reply(second,10001000) && latency.expire(10001000));
+    assert(!latency.expire(10001001) && latency.ping(15043499)==43 && !latency.ping(15043500));
+    latency={};
+    assert(!latency.ping(16000000) && !latency.request(16000000));
 }
