@@ -37,6 +37,9 @@ from .profile_io import _await_owned
 from .latency_policy import feedback_sample, select_input_windows
 from . import command_scheduling as command_wire
 TICK = 0.05
+# Leave room in the client's 64-frame queue even after a stalled stream flushes.
+COMMAND_MAX_FRAME_LEAD = 48
+COMMAND_RESUME_FRAME_LEAD = 32
 
 
 def next_frame_deadline(deadline, completed, tick):
@@ -198,6 +201,7 @@ class Room:
         self.command_scheduler, self.command_join_deadline = None, None
         self.command_ready = set()
         self.command_startup_started, self.command_startup_deadline = None, None
+        self.command_pause_started = None
         self.peers = {}
         self.joining, self.saving_decks = set(), set()
         self.decks = {bot.slot: self.template.validate_deck(bot.deck) for bot in bots}
@@ -573,6 +577,24 @@ class Room:
         else:
             raise p.ProtocolError("unsupported client message (clients cannot publish match data)")
 
+    def command_playout_ready(self, now):
+        applied = {slot: peer.command_last_applied for slot, peer in self.peers.items()}
+        lead = self.frame - 1 - min(applied.values())
+        paused = self.command_pause_started
+        limit = COMMAND_MAX_FRAME_LEAD if paused is None else COMMAND_RESUME_FRAME_LEAD
+        if lead >= limit:
+            if paused is None:
+                self.command_pause_started = now
+                self.event('command_delivery_paused', next_frame=self.frame, applied_frames=applied)
+            return False
+        if paused is not None:
+            self.command_pause_started = None
+            self.next_tick = now + TICK
+            self.event('command_delivery_resumed', next_frame=self.frame, applied_frames=applied,
+                       paused_ms=(now - paused) * 1000)
+            return False
+        return True
+
     async def tick_loop(self):
         try:
             while self.state != "closed":
@@ -590,7 +612,13 @@ class Room:
                 if self.state != "running" or now < self.next_tick:
                     continue
                 if self.command_scheduling:
-                    if any(now - peer.command_activity > self.server.input_timeout for peer in self.peers.values()):
+                    starting = self.frame == 0 or self.command_startup_deadline is not None
+                    connection_timeout = self.server.input_timeout * (1 if starting else 2)
+                    silent = [slot for slot, peer in self.peers.items()
+                              if now - peer.command_activity > connection_timeout]
+                    if silent:
+                        self.event('command_connection_stalled', slots=silent, next_frame=self.frame,
+                                   timeout_seconds=connection_timeout)
                         await self.finish('command connection activity stalled', aborted=True)
                         continue
                     if self.frame == 1 and self.command_startup_deadline is not None:
@@ -601,6 +629,14 @@ class Room:
                         if self.input_wait_started is None: self.input_wait_started = now
                         if now >= self.command_join_deadline:
                             await self.finish('initial JoinArmy stalled', aborted=True)
+                        continue
+                    if self.command_pause_started is not None and now - self.command_pause_started > connection_timeout:
+                        self.event('command_delivery_stalled', next_frame=self.frame,
+                                   applied_frames={slot: peer.command_last_applied for slot, peer in self.peers.items()},
+                                   timeout_seconds=connection_timeout)
+                        await self.finish('command frame delivery stalled', aborted=True)
+                        continue
+                    if not self.command_playout_ready(now):
                         continue
                     sealed = self.command_scheduler.seal(self.frame)
                     inputs = dict(sealed.inputs)
