@@ -8,6 +8,7 @@ extern "C" __declspec(dllexport) void OfflinePresentAvailableSimFrame(void* simu
         original(simulation,methodInfo);return;
     }
     try {
+        const bool backlogRecovery=ba_lan::backlogRecoveryEnabled();
         // The native worker replaces this single latest-result slot; it does
         // not block when occupied. The remote input path therefore permits
         // only one unpresented frame, rather than running the worker ahead.
@@ -18,7 +19,8 @@ extern "C" __declspec(dllexport) void OfflinePresentAvailableSimFrame(void* simu
         const auto now=ba_lan::presentationNowUs();
         if(!clock.started()) {
             clock.start(now);
-            ba::log("Online presentation clock: tick_us=50000 pendingFrameLimit=1 BA_RESURRECTION_ONLINE_PRESENTATION_V1");
+            ba::log("Online presentation clock: tick_us=50000 pendingFrameLimit=1 backlogRecovery=%d BA_RESURRECTION_ONLINE_PRESENTATION_V1",
+                backlogRecovery);
         }
         if(!clock.ready(now))return;
         const int before=ba::read<int>(simulation,0xac);
@@ -26,7 +28,16 @@ extern "C" __declspec(dllexport) void OfflinePresentAvailableSimFrame(void* simu
         const int presented=ba::read<int>(simulation,0xac);
         if(presented!=before) {
             const auto published=ba_lan::presentationNowUs();
-            clock.pushed(published);
+            const auto& queue=ba_lan::frames;
+            const bool recover=backlogRecovery && queue.size()>=2 &&
+                clock.canRecoverBacklog(published,queue.front().receivedUs);
+            clock.pushed(published,recover);
+            static bool reportedRecovery=false;
+            if(recover && !reportedRecovery) {
+                reportedRecovery=true;
+                ba::log("Online presentation backlog recovery: frame=%d queued=%zu BA_RESURRECTION_BACKLOG_RECOVERY_V1",
+                    presented,queue.size());
+            }
             ba_lan::localFramePresented(presented,published);
             ba_frame_timing::published(simulation,ba_lan::frames.size());
         }

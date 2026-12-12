@@ -56,6 +56,10 @@ static void originalOutputReady(Obj server);
 // unpresented frame and pace its consumption, allowing the worker to finish
 // ahead of the next presentation deadline without overwriting prior output.
 static ba_online_frame_clock::MicrosecondClock presentationClock;
+static bool backlogRecoveryEnabled() {
+    static const bool enabled=ba::flag(L"-online-backlog-recovery");
+    return enabled;
+}
 static bool paceNativeFrames() {return ba::dedicated();}
 static uint64_t presentationNowUs() {
     uint64_t value=0;
@@ -273,6 +277,7 @@ static bool probeLatency() {
 static void queueFrame(Bytes payload) {
     const int frame=static_cast<int>(u32(payload,0));
     const auto receivedUs=ba::dedicated()?presentationNowUs():0;
+    if(receivedUs && backlogRecoveryEnabled())presentationClock.arrived(receivedUs);
     frames.push_back({std::move(payload),receivedUs});
     ba_frame_timing::arrival(frame,frames.size());
 }
