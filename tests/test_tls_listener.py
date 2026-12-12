@@ -1,6 +1,7 @@
 """Raw sockets are capped before TLS; use actual Windows/asyncio loopback I/O."""
 import asyncio
 from pathlib import Path
+import socket
 import unittest
 import uuid
 
@@ -133,6 +134,18 @@ class BoundedTLSLoopbackTests(unittest.IsolatedAsyncioTestCase):
         writer.write(b'test')
         await writer.drain()
         self.assertEqual(await asyncio.wait_for(reader.readexactly(4), 2), b'test')
+
+    async def test_accepted_tls_socket_has_tcp_nodelay(self):
+        accepted_options = []
+
+        async def inspect_socket(reader, writer):
+            accepted = writer.get_extra_info('socket')
+            accepted_options.append(accepted.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+            await self.echo(reader, writer)
+
+        self.server = await tls.start_tls_server(inspect_socket, '127.0.0.1', 0, self.context)
+        await self.exchange(self.server.sockets[0].getsockname()[1])
+        self.assertEqual(accepted_options, [1])
 
     async def test_raw_capacity_rejects_before_tls_then_timeout_restores_service(self):
         port = await self.start(max_handshakes=2, max_handshakes_per_address=2, handshake_timeout=.15)
