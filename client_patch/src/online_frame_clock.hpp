@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 
@@ -36,10 +37,14 @@ template<uint64_t UnitsPerMs=1> struct BasicClock {
         }
         newestArrival_=now;
     }
-    bool canRecoverBacklog(uint64_t now,uint64_t oldestQueued) const {
-        // Preserve a jitter reserve until regular arrivals have resumed.
-        return steadyIntervals_>=3 && oldestQueued<=newestArrival_ && newestArrival_<=now &&
-               now-oldestQueued>=65*UnitsPerMs && now-newestArrival_<=75*UnitsPerMs;
+    bool canRecoverBacklog(uint64_t now,uint64_t oldestQueued,std::size_t queued) const {
+        if(queued<2 || oldestQueued>newestArrival_ || newestArrival_>now)return false;
+        const auto silence=now-newestArrival_;
+        const auto age=now-oldestQueued;
+        // A deep queue is already a jitter reserve, even if frames arrived in a burst.
+        const bool deep=queued>=3 && age>=125*UnitsPerMs && silence<=100*UnitsPerMs;
+        const bool steady=steadyIntervals_>=3 && age>=65*UnitsPerMs && silence<=75*UnitsPerMs;
+        return deep || steady;
     }
     // Call only after ready(now) and a successful native push. Preserve the
     // absolute phase during ordinary coarse polls; now+50 on every push would

@@ -1,8 +1,8 @@
-BATTLE ACES RESURRECTION 0.5.0-rc2 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.5.0-rc3 - NATIVE WINDOWS CLIENT INSTALLER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Client installer: BattleAces-Client-Installer-0.5.0-rc2.exe
+Client installer: BattleAces-Client-Installer-0.5.0-rc3.exe
 
 Use the client and server installers from the same release. Update the host
 before updating clients. The pair supports selected portraits in Invite Friend.
@@ -20,8 +20,8 @@ Install Battle Aces.exe. Setup Client.cmd opens that same native window.
 
 1. Close Battle Aces,then browse to the working folder containing Battle Aces.exe
    (supported build37822). Keep a separate untouched copy for recovery.
-2. The server address accepts an IP or hostname. The project's public host
-   is be.sendsignal.cc (134.209.176.39, Europe/London). Solo AI runs locally
+2. The server address accepts an IP or hostname. The project's game endpoint
+   is be.sendsignal.cc on TCP 47623. Solo AI runs locally
    without clearing the IP;blank also supports offline play. Saved server IPs load
    when their game folder is selected. Choose your Player name;
    a fresh install suggests your cleaned Windows account name. Existing saved
@@ -36,8 +36,9 @@ close the game and set "fullscreen": false in
 BUILD AND CONNECTION DETAILS
 Open Settings from the main menu or an active match. The footer shows the
 Resurrection version and build ID,Online/Connecting/Offline,and the server
-hostname or IP with its port. An authenticated hostname connection also shows
-the actual server IP. Local AI marks a game running on your PC. The original
+hostname or IP with its port. Online includes a recent ping when both builds
+support the latency probe. An authenticated hostname connection also shows the
+actual server IP. Local AI marks a game running on your PC. The original
 game version remains a separate General setting. The footer displays the
 installed client build. Use its connection label to confirm whether a server
 connection is active.
@@ -61,14 +62,13 @@ The normal desktop shortcut enables the new command-arrival scheduling for
 every server-hosted match:Custom1v1,public1v1,2v2 and2vAI. For server AI testing,
 set solo_ai_host to server as above,then use that same normal shortcut. No special
 test launcher is required. Explicitly local AI remains local. Both human players
-need compatible scheduling clients and the same selected server. No prediction
-is enabled. Use the matching 0.5.0-rc2 host to test compact server state.
+need compatible scheduling clients and the same selected server. RC3 can
+gradually drain a deep queue of already-confirmed frames. Use the matching
+0.5.0-rc3 host to test compact server state.
 The installer preserves your saved address and player identity.
 
-The London host accepts public game connections on TCP 47623. Its dashboard
-and SSH access remain owner-only. Online movement
-and latency remain under evaluation. This release does not close
-the remaining acceptance gates in docs/REMAINING_DELIVERY_PLAN.txt.
+Online movement and latency remain under evaluation. The remaining acceptance
+gates are in docs/REMAINING_DELIVERY_PLAN.txt.
 
 WATCH A SAVED REPLAY (included since rc1.7)
 After installing the current client,close any running game

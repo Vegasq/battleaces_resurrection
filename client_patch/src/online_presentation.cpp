@@ -30,13 +30,14 @@ extern "C" __declspec(dllexport) void OfflinePresentAvailableSimFrame(void* simu
             const auto published=ba_lan::presentationNowUs();
             const auto& queue=ba_lan::frames;
             const bool recover=backlogRecovery && queue.size()>=2 &&
-                clock.canRecoverBacklog(published,queue.front().receivedUs);
+                clock.canRecoverBacklog(published,queue.front().receivedUs,queue.size());
             clock.pushed(published,recover);
-            static bool reportedRecovery=false;
-            if(recover && !reportedRecovery) {
-                reportedRecovery=true;
-                ba::log("Online presentation backlog recovery: frame=%d queued=%zu BA_RESURRECTION_BACKLOG_RECOVERY_V1",
-                    presented,queue.size());
+            static std::string reportedMatch;
+            if(recover && reportedMatch!=ba_lan::dedicatedMatchId) {
+                reportedMatch=ba_lan::dedicatedMatchId;
+                ba::log("Online presentation backlog recovery: match=%s frame=%d queued=%zu oldestUs=%llu BA_RESURRECTION_BACKLOG_RECOVERY_V1",
+                    reportedMatch.c_str(),presented,queue.size(),
+                    static_cast<unsigned long long>(published-queue.front().receivedUs));
             }
             ba_lan::localFramePresented(presented,published);
             ba_frame_timing::published(simulation,ba_lan::frames.size());

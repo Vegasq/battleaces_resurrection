@@ -1,20 +1,19 @@
-BATTLE ACES RESURRECTION 0.5.0-rc2 - WINDOWS HOST
+BATTLE ACES RESURRECTION 0.5.0-rc3 - WINDOWS HOST
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Server installer: BattleAces-Server-Installer-0.5.0-rc2.exe
+Server installer: BattleAces-Server-Installer-0.5.0-rc3.exe
 
 Use the client and server installers from this same release. Update the host
 before updating clients. Keep existing host data/backups private;the installer
 requires a new,empty destination and does not overwrite an installed host.
 
-The project host is be.sendsignal.cc (Europe/London). It uses TCP 47623 for
-public gameplay. Dashboard access is restricted.
+The project game endpoint is be.sendsignal.cc on TCP 47623.
 Online movement and latency remain under evaluation.
 
 PUBLIC MATCHMAKING AND SOLO AI
 Public 1v1/2v2/2vAI search for humans for up to 30 seconds before filling open
-seats with AI. In 2vAI,a second human can join as a co-op teammate. The 0.5.0-rc2
+seats with AI. In 2vAI,a second human can join as a co-op teammate. The 0.5.0-rc3
 client runs a game locally if it is the only human,unless its saved
 solo_ai_host setting is "server". Matches containing other humans remain
 server-hosted. Try Deck stays immediate/local. Local games do not create a
@@ -24,7 +23,7 @@ server-hosted modes,including AI rosters. Older buffered clients retain their
 own compatible queue. Explicit experimental_command_scheduling:false in an
 existing host config is preserved and rejects new scheduling negotiation.
 
-The RC2 server installer includes the Rust snapshot decoder. It uses compact
+The RC3 server installer includes the Rust snapshot decoder. It uses compact
 ownership state between the server and simulation workers for human and AI
 matches. The startup check prints "state_mode":"ownership" in the native report
 when the bundled decoder is active.
