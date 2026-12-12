@@ -31,7 +31,7 @@ class InstallerTests(unittest.TestCase):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_bytes(content)
         self.helper = self.root / 'synthetic-helper.dll'
-        self.helper.write_bytes(b'MZ authored helper test fixture BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0 BA_RESURRECTION_NATIVE_SETTINGS_ERRORS_V1 OfflineLocalUserLoadTable\0 OfflineLocalUserSaveTable\0 BA_RESURRECTION_NATIVE_DECK_INPUT_V1 OfflineLocalDeckStorageLoad\0 BA_RESURRECTION_NATIVE_SETTINGS_ATOMIC_V1 BA_RESURRECTION_NATIVE_BACKUP_GUARD_V1 OfflineBackupInitialRead\0 OfflineBackupWriteText\0 BA_RESURRECTION_NATIVE_STORAGE_V1 OfflineBackupStoragePath\0 OfflineReplayStoragePath\0 OfflineCleanupAutoSaveReplay\0')
+        self.helper.write_bytes(b'MZ authored helper test fixture BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 OfflineInitSelectedMap\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0 BA_RESURRECTION_NATIVE_SETTINGS_ERRORS_V1 OfflineLocalUserLoadTable\0 OfflineLocalUserSaveTable\0 BA_RESURRECTION_NATIVE_DECK_INPUT_V1 OfflineLocalDeckStorageLoad\0 BA_RESURRECTION_NATIVE_SETTINGS_ATOMIC_V1 BA_RESURRECTION_NATIVE_BACKUP_GUARD_V1 OfflineBackupInitialRead\0 OfflineBackupWriteText\0 BA_RESURRECTION_NATIVE_STORAGE_V1 OfflineBackupStoragePath\0 OfflineReplayStoragePath\0 OfflineCleanupAutoSaveReplay\0')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_NATIVE_REPLAY_LONG_PATH_V2')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_SOLO_AI_HOST_V1')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_STARTUP_FAILURE_V1 OfflineStartupFailure\0')
@@ -61,7 +61,7 @@ class InstallerTests(unittest.TestCase):
         for name, content in self.patched.items():
             self.assertEqual((self.root / name).read_bytes(), content)
             self.assertEqual((self.root / '.battleaces-resurrection/original' / name).read_bytes(), self.originals[name])
-        self.helper.write_bytes(b'MZ authored helper update BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0 BA_RESURRECTION_NATIVE_SETTINGS_ERRORS_V1 OfflineLocalUserLoadTable\0 OfflineLocalUserSaveTable\0 BA_RESURRECTION_NATIVE_DECK_INPUT_V1 OfflineLocalDeckStorageLoad\0 BA_RESURRECTION_NATIVE_SETTINGS_ATOMIC_V1 BA_RESURRECTION_NATIVE_BACKUP_GUARD_V1 OfflineBackupInitialRead\0 OfflineBackupWriteText\0 BA_RESURRECTION_NATIVE_STORAGE_V1 OfflineBackupStoragePath\0 OfflineReplayStoragePath\0 OfflineCleanupAutoSaveReplay\0')
+        self.helper.write_bytes(b'MZ authored helper update BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 OfflineInitSelectedMap\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0 BA_RESURRECTION_NATIVE_SETTINGS_ERRORS_V1 OfflineLocalUserLoadTable\0 OfflineLocalUserSaveTable\0 BA_RESURRECTION_NATIVE_DECK_INPUT_V1 OfflineLocalDeckStorageLoad\0 BA_RESURRECTION_NATIVE_SETTINGS_ATOMIC_V1 BA_RESURRECTION_NATIVE_BACKUP_GUARD_V1 OfflineBackupInitialRead\0 OfflineBackupWriteText\0 BA_RESURRECTION_NATIVE_STORAGE_V1 OfflineBackupStoragePath\0 OfflineReplayStoragePath\0 OfflineCleanupAutoSaveReplay\0')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_NATIVE_REPLAY_LONG_PATH_V2')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_SOLO_AI_HOST_V1')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_STARTUP_FAILURE_V1 OfflineStartupFailure\0')
@@ -143,7 +143,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / '.battleaces-resurrection').exists())
 
     def test_helper_without_early_settings_isolation_is_rejected_before_writes(self):
-        self.helper.write_bytes(b'MZ authored old helper BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0')
+        self.helper.write_bytes(b'MZ authored old helper BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 OfflineInitSelectedMap\0')
         with self.assertRaisesRegex(ValueError, 'native local-user settings isolation'):
             installer.install(self.root, helper=self.helper)
         for name, original in self.originals.items():
@@ -151,7 +151,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / '.battleaces-resurrection').exists())
 
     def test_helper_without_native_settings_result_hooks_is_rejected_before_writes(self):
-        self.helper.write_bytes(b'MZ authored old helper BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0')
+        self.helper.write_bytes(b'MZ authored old helper BA_RESURRECTION_RECOVERY_V1 OfflineMatchResultContinue\0 OfflineInitSelectedMap\0 BA_RESURRECTION_NATIVE_SETTINGS_V1 OfflineLocalUserConfigPath\0')
         with self.assertRaisesRegex(ValueError, 'native local-user settings error hooks'):
             installer.install(self.root, helper=self.helper)
         for name, original in self.originals.items():
