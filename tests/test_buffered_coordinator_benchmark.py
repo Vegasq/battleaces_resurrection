@@ -3,6 +3,7 @@ import asyncio
 from collections import deque
 import copy
 import gzip
+from itertools import count
 import json
 from pathlib import Path
 import struct
@@ -240,6 +241,10 @@ class BufferedTLSControl(unittest.IsolatedAsyncioTestCase):
                 audit=trace.emit, data_dir=folder, audit_state=False,
                 tls_context=tls.load_server_context(self.pki['cert'], self.pki['key']),
                 admission=admission.AdmissionController(None, rc_open=True), experimental_command_scheduling=True)
+            # The frozen replay requires the original seat order. On a coarse clock
+            # equal enqueue times legitimately fall back to profile-ID ordering.
+            ticks = count()
+            experiment.server.community.public.clock = lambda: next(ticks) / 1000
             experiment.port = (await experiment.server.start('127.0.0.1', 0))[1]
             experiment.client_tls = tls.load_client_context(self.pki['ca'], 'localhost')
             failure = None
