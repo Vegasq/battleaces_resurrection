@@ -1,23 +1,53 @@
-0.5.0-rc4.3
-Play from setup
-When the client is up to date, select Play to start the game. Change your name or server to update settings.
+## 0.5.0
 
-0.5.0-rc4.2
-One installer
-Use Client to install or update the game patch. Use Server to set up a new host in an empty folder.
+### Since 0.4.0
 
-0.5.0-rc4.2
-Server status
-Check the selected server's version and ping before installing. Leave the address blank to play offline.
+- **Install and play** One installer handles players and hosts. Choose Client to update your game, then select Play.
+- **Check your connection** See the server version and ping in setup. Settings shows your build, connection and ping in game.
+- **Try more maps** Test decks against AI on Platform 17, Test Grid or Desert. Matchmaking keeps the standard maps.
+- **Catch up after a delay** The game catches up after bursts of updates. Matches can pause briefly when a player falls behind.
+- **Watch the full intro** The cinematic keeps playing when loading finishes. Hold Space to skip it.
+- **Host online games** Windows hosts can request temporary UPnP port forwarding for all online modes, including ladder. The game host still runs the match.
+- **Connect from home** Players on the host network can use its public hostname. When the router mapping and server certificate match, the client connects locally.
+- **Run a server** The Windows host includes the compact simulation worker and Rust snapshot decoder. Match logs separate network, simulation and display delays.
 
-0.5.0-rc4.2
-Full intro playback
-The intro keeps playing when loading finishes. Hold Space to skip it and go to the menu.
+### Since 0.5.0-rc4.2
 
-0.5.0-rc4.1
-Local connections
-Play on the host's network using the same public address and player identity.
+- **Play without reinstalling** Setup checks the selected game folder and shows Play when the active patch matches. Editing the player name or server brings back Install / Update. Reinstall remains available.
+- **Read the release changes** Setup highlights changes since the previous stable GitHub release. The installer and both packages include the same changelog.
+- **See the correct update version** New hosts get the default client update message from the package version. Existing custom messages are preserved.
 
-0.5.0-rc4
-Automatic port forwarding
-The host can request a temporary UPnP port mapping for online matches, including ladder games.
+## 0.5.0-rc4.2
+
+### Since 0.5.0-rc4.1
+
+- **One installer** Client and Server share one Windows installer. Each tab keeps its own settings.
+- **Server checks** Setup shows the selected server's status, version when supported and ping.
+- **Full intro playback** The cinematic continues after loading finishes. Hold Space to skip it.
+
+## 0.5.0-rc4.1
+
+### Since 0.5.0-rc4
+
+- **Home connections** The client can use a verified local route while keeping the public hostname and player identity.
+
+## 0.5.0-rc4
+
+### Since 0.5.0-rc3
+
+- **Automatic port forwarding** Windows hosts can request a temporary router mapping for all online modes.
+- **Match recovery** A host can pause briefly when a connected player falls behind and resume when delivery recovers.
+
+## 0.5.0-rc3
+
+### Since 0.5.0-rc1
+
+- **Practice maps** Try Deck offers Platform 17, Test Grid and Desert against AI.
+- **Network timing** Settings shows ping. The client catches up after bursts of delayed updates and match logs break down command latency.
+- **Server runtime** The Windows package includes the compact worker and Rust snapshot decoder.
+
+## 0.5.0-rc1
+
+### Since 0.4.0
+
+- **Online matches** The host schedules commands as they arrive. Settings shows the installed build and connection status.

@@ -70,6 +70,7 @@ internal sealed partial class Installer {
     readonly List<Control> clientFields = new List<Control>(), hostFields = new List<Control>();
     readonly Label connection = new Label(), latency = new Label(), remoteVersion = new Label();
     readonly Image hero = Artwork("library_hero.jpg"), logo = Artwork("logo.png");
+    static string changesSince;
     static readonly string[] Notes = NotesText();
     Label version;
     int noteCount;
@@ -86,8 +87,20 @@ internal sealed partial class Installer {
         }
     }
     static string[] NotesText() {
-        using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Changes")))
-            return reader.ReadToEnd().Replace("\r","").Trim().Split(new string[] {"\n\n"}, StringSplitOptions.RemoveEmptyEntries);
+        var notes = new List<string>();
+        using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Changes"))) {
+            string line;
+            while (notes.Count < 4 && (line = reader.ReadLine()) != null) {
+                if (line.StartsWith("### Since ")) {
+                    if (changesSince != null) break;
+                    changesSince = line.Substring(4);
+                } else if (line.StartsWith("- **") && changesSince != null) {
+                    int end = line.IndexOf("** ",4,StringComparison.Ordinal);
+                    if (end > 4) notes.Add("\n" + line.Substring(4,end-4) + "\n" + line.Substring(end+3));
+                }
+            }
+        }
+        return notes.ToArray();
     }
     Label Caption(string text, int x, int y, int w, int h, Color color, int pixels, bool bold=false, bool right=false) {
         var label = new Label();
@@ -174,12 +187,13 @@ internal sealed partial class Installer {
             "03\nLaunch\nUse the Battle Aces Server desktop shortcut to start the host."
         } : Notes;
         Caption(Server ? "INSTALLATION" : "CHANGELOG",611,190,330,34,White,23,true);
+        if (!ServerOnly) Caption(changesSince,788,190,177,34,Cyan,15,true,true);
         foreach (var entry in entries) {
             string[] lines = entry.Split('\n');
             if (lines.Length != 3 || noteCount == 4) break;
             int y = 239+noteCount*74;
-            Caption(lines[1],611,y,224,21,White,16,true);
-            Caption(lines[0],832,y,133,21,Cyan,14,true,true);
+            Caption(lines[1],611,y,ServerOnly ? 224 : 354,21,White,16,true);
+            if (ServerOnly) Caption(lines[0],832,y,133,21,Cyan,14,true,true);
             var body = Caption(lines[2],611,y+22,354,50,Muted,14);
             body.TextAlign = ContentAlignment.TopLeft;
             noteCount++;

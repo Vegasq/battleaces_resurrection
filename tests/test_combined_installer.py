@@ -30,6 +30,21 @@ class CombinedSetupTests(unittest.TestCase):
             archive.writestr(f'battleaces-{product}-win64/package-manifest.json', json.dumps(metadata))
         return path
 
+    def test_changelog_matches_package_and_excludes_previous_entries_from_release_body(self):
+        from server.client_compatibility import PACKAGE_VERSION
+        from tools.release_notes import release_notes
+        body = release_notes()
+        self.assertIn('BattleAces-Installer-' + PACKAGE_VERSION + '.exe', body)
+        self.assertIn('### Since ', body)
+        text = '## 1.2\n\n### Since 1.1\n\n- **Play** Click Play.\n\n## 1.1\nOld change'
+        self.assertNotIn('Old change', builder.current_changes(text, '1.2'))
+        with self.assertRaisesRegex(ValueError, 'CHANGELOG'):
+            builder.current_changes(text, '1.3')
+        with self.assertRaisesRegex(ValueError, 'previous'):
+            builder.current_changes('## 1.2\n- **Play** Click Play.', '1.2')
+        with self.assertRaisesRegex(ValueError, 'bold'):
+            builder.current_changes('## 1.2\n### Since 1.1\n- Play', '1.2')
+
     def test_pair_rejects_mixed_versions_or_product(self):
         with self.assertRaisesRegex(ValueError, 'same version'):
             builder.build(self.folder/'wrong', self.client, server_payload=self.archive('server','1.1'))

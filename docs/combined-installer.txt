@@ -1,6 +1,6 @@
-WINDOWS SETUP, RELEASE CANDIDATE 0.5.0-rc4.3
+WINDOWS SETUP, 0.5.0
 
-BattleAces-Installer-0.5.0-rc4.3.exe contains a client and server package.
+BattleAces-Installer-0.5.0.exe contains a client and server package.
 Client opens by default and checks the existing marked desktop shortcut
 for an installed game. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.
@@ -13,10 +13,18 @@ It imports data in an isolated copy, without audio or a wait for the movie.
 Installation does not launch a public host. Reset and uninstall belong to
 Client only. Changing tabs during an installation is disabled.
 
-The form displays the selected package version and the four latest entries
-in client_patch/installer/CHANGELOG.txt. The full text is also installed
-in the client package. Keep entries newest first with three lines per
-entry (version, heading, short body) and a blank line between entries.
+RELEASE CHANGELOG
+  Update client_patch/installer/CHANGELOG.txt for every GitHub release.
+  Start with ## and the exact version in server/client_compatibility.py.
+  Use ### Since followed by the previous public release version. For a
+  stable release compare to the last stable version, then add a separate
+  section for changes since the last public release candidate. Omit
+  private builds and unpublished drafts. Check the release list on GitHub.
+  Summarize what players and hosts will notice. Each bullet begins with
+  a short bold title. The first four appear in the setup window.
+  Both packages include the full file. Generate the GitHub release body
+  with python -m tools.release_notes --output local/notes.md. This command
+  only writes a file. Check the draft against the release assets.
 
 SERVER CHECK
   Opening the client tab, changing the address or pressing Check starts

@@ -290,11 +290,11 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
     plans = {}
     for product, sources in (('server', SERVER), ('client', CLIENT)):
         files = dict(runtime)
+        files['CHANGELOG.txt'] = source_file('client_patch/installer/CHANGELOG.txt')
         for name in sources: files['program/app/' + name] = source_file(name)
         files['BattleAces-' + product.title() + '.cmd'] = wrapper(product)
         if product == 'client':
             files['Install Battle Aces.exe'] = installer_data
-            files['CHANGELOG.txt'] = source_file('client_patch/installer/CHANGELOG.txt')
             files['program/installer/installer-build.json'] = installer_receipt
             files['Start Client.cmd'] = start_wrapper(product)
             files['Watch Replay.cmd'] = (b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'

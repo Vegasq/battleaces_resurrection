@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import zipfile
@@ -75,6 +76,21 @@ def icon_group(executable, group_id):
         free(module)
 
 
+def current_changes(text, version):
+    """Only the first release goes into the GitHub body. Setup shows its first four items."""
+    heading, sep, rest = text.strip().partition('\n')
+    if not sep or heading != '## ' + version:
+        raise ValueError('Update client_patch/installer/CHANGELOG.txt for ' + version)
+    current = rest.partition('\n## ')[0].strip()
+    first = current.partition('\n### ')[0]
+    if not re.match(r'### Since [0-9][a-zA-Z0-9.+-]*\n', first):
+        raise ValueError('Identify the previous public GitHub release with ### Since')
+    entries = [line for line in first.splitlines() if line.startswith('- ')]
+    if not entries or any(not re.fullmatch(r'- \*\*[^*]+\*\* .+', line) for line in entries):
+        raise ValueError('Use a short bold title for each changelog bullet')
+    return current
+
+
 def paired_version(archive, product):
     with zipfile.ZipFile(archive) as bundle:
         prefix = 'battleaces-' + product + '-win64/'
@@ -91,6 +107,13 @@ def paired_version(archive, product):
 
 
 def build(output, payload=None, *, server=False, art_dir=None, server_payload=None, game_exe=None):
+    if __package__:
+        from server.client_compatibility import PACKAGE_VERSION
+    else:
+        import sys
+        sys.path.insert(0, str(ROOT))
+        from server.client_compatibility import PACKAGE_VERSION
+    current_changes((ROOT/'client_patch/installer/CHANGELOG.txt').read_text(encoding='utf-8'), PACKAGE_VERSION)
     output = Path(output).resolve()
     if not any(output.is_relative_to(ROOT/name) for name in ('build', 'local', 'dist')):
         raise ValueError('Installer output must be under build/, local/ or dist/')
