@@ -99,7 +99,7 @@ internal sealed partial class Installer : Form {
             if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
             resetRequested = !Server && sender == reset;
             uninstallRequested = !Server && sender == uninstall;
-            if (resetRequested && MessageBox.Show(this, "Close the game first. Reset only the selected deck to the original starter deck? Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (resetRequested && MessageBox.Show(this, "Close the game first. Restore the Starter deck with Crab and King Crab? Only the selected deck changes. Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             ++inspection;
             installed = null;
@@ -125,7 +125,7 @@ internal sealed partial class Installer : Form {
                 status.Text = e.Error.Message;
                 MessageBox.Show(this, e.Error.Message, "Installation failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             } else if (uninstallRequested) status.Text = "Client patch uninstalled. Original game restored; saves and recovery files kept.";
-            else if (resetRequested) status.Text = "Deck reset. Start Battle Aces.cmd will load the original starter deck.";
+            else if (resetRequested) status.Text = "Starter deck restored with Crab and King Crab.";
             else {
                 try {
                     DesktopShortcut.CreateOnDesktop((string)e.Result, Server);
@@ -140,7 +140,7 @@ internal sealed partial class Installer : Form {
                     playerNameEdited = serverAddressEdited = false;
                     RefreshPlayerName(); RefreshServerAddress();
                 }
-                RefreshClient();
+                RefreshClient(false, resetRequested);
             }
         };
         timer.Interval = 1000; timer.Tick += delegate { Text = "Battle Aces Resurrection - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };

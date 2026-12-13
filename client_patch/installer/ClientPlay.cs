@@ -122,7 +122,7 @@ internal sealed partial class Installer {
         catch (InvalidOperationException) { /* Setup closed during the background check. */ }
     }
 
-    void RefreshClient(bool play = false) {
+    void RefreshClient(bool play = false, bool deckReset = false) {
         int current = ++inspection;
         installed = null;
         reinstall.Visible = false;
@@ -139,17 +139,18 @@ internal sealed partial class Installer {
         status.Text = play ? "Checking the client before launch..." : "Checking the installed patch...";
         Task.Run(() => {
             var match = InspectClient(folder);
-            OnForm(() => FinishInspection(current, match, play));
+            OnForm(() => FinishInspection(current, match, play, deckReset));
         });
     }
 
-    void FinishInspection(int current, InstalledClient match, bool play) {
+    void FinishInspection(int current, InstalledClient match, bool play, bool deckReset) {
         if (IsDisposed || Disposing || current != inspection || Server || worker.IsBusy) return;
         installed = match;
         install.Enabled = true;
         UpdateAction();
         if (!play) {
-            if (match == null) status.Text = "Install / Update to use this version of the patch.";
+            if (deckReset) status.Text = "Starter deck restored with Crab and King Crab.";
+            else if (match == null) status.Text = "Install / Update to use this version of the patch.";
             return;
         }
         if (!ReadyToPlay()) {

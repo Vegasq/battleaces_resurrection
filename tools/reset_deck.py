@@ -14,6 +14,14 @@ from client_patch.patcher.patch_client import atomic_write
 from client_patch.transport import client, launcher
 
 
+# Build 37822 unit-catalog.json, premade_decks entry named "Starter".
+# Empty slots make the menu select Gunbot Deck Alpha, the first preset.
+# Crab, Hunter, Ballista, Butterfly, Heavy Ballista, Bulwark, King Crab, Stinger.
+STARTER_UNITS = (75, 74, 76, 73, 77, 47, 80, 70)
+STARTER_ABILITIES = (0, 0, 0, 0)
+NO_DECK = 'Open the game once, then close it before resetting your deck.'
+
+
 def reset_bytes(raw):
     if len(raw) > 1024*1024: raise ValueError('Local settings exceed the supported size')
     text = raw.decode('utf-8-sig')
@@ -25,11 +33,11 @@ def reset_bytes(raw):
         raise ValueError('Selected deck is invalid; original save preserved')
     selected = document['SelectedDeck']
     if not isinstance(selected, dict): raise ValueError('Selected deck is invalid; original save preserved')
-    # The original selector recognizes an empty selection and loads its own
-    # shipped starter deck. Do not hardcode a player's or an AI preset's deck.
     updated = copy.deepcopy(document)
-    updated['SelectedDeck'].update(_units=[{'_id':0} for _ in range(8)],
-                                  _activeAbilities=[{'_id':0} for _ in range(4)])
+    updated['SelectedDeck'].update(_units=[{'_id':unit} for unit in STARTER_UNITS],
+                                  _activeAbilities=[{'_id':group} for group in STARTER_ABILITIES])
+    if updated == document:
+        return raw
     # Accept only the native serializer's single-line assignment. Validate the
     # ENTIRE resulting TOML so a comment/string/other section cannot be edited.
     pattern = re.compile(r'^([ \t]*decks[ \t]*=[ \t]*)([^\r\n]*)(\r?)$', re.M)
@@ -81,14 +89,17 @@ def reset(game):
     settings = client.local_settings(launcher.read_json(config_path, 32768), config_path)
     if settings['game_directory'] != game.resolve(): raise ValueError('Client config belongs to another game folder')
     folder = game/'.battleaces-resurrection/profiles'/settings['local_profile']
-    if not folder.exists(): return dict(reset=False, reason='Profile already starts with the default deck')
+    if not folder.exists(): raise ValueError(NO_DECK)
     ordinary(folder.parent, True); ordinary(folder, True)
     target = folder/'gameconfig-localuser.toml'
     with profile_lock(folder):
-        if not target.exists(): return dict(reset=False, reason='Profile already starts with the default deck')
+        if not target.exists(): raise ValueError(NO_DECK)
         ordinary(target)
         raw = target.read_bytes(); after = reset_bytes(raw)
-        if after == raw: return dict(reset=False, reason='Profile already starts with the default deck')
+        if after == raw:
+            if 'decks' not in tomllib.loads(raw.decode('utf-8-sig')).get('account', {}):
+                raise ValueError(NO_DECK)
+            return dict(reset=False, reason='Selected deck already matches Starter')
         backups = folder/'deck-reset-backups'
         backups.mkdir(exist_ok=True); ordinary(backups, True)
         backup = backups/(secrets.token_hex(12)+'.toml')
@@ -97,4 +108,4 @@ def reset(game):
         if target.read_bytes() != raw: raise ValueError('Settings changed during reset; original save preserved')
         atomic_write(target, after)
     return dict(reset=True, backup=str(backup), saved_decks_preserved=True,
-                options_cosmetics_identity_preserved=True, starter_source='original game selector on next launch')
+                options_cosmetics_identity_preserved=True, starter_source='build 37822 Starter preset')

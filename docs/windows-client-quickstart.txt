@@ -100,10 +100,12 @@ invalid files are refused. The replay selection is not saved in client settings.
 Healthy explicit-file playback/Leave/normal Quit are qualified locally;Windows
 chooser and new refusal/Retry UI qualification remain pending for final acceptance.
 
-For maintenance,select that game folder in the installer. Reset selected deck
-backs up local settings and restores the original starter selection on next
-launch;it preserves saved decks,cosmetics,options and identity. Close the game
-first. Uninstall client patch restores verified original game files and removes
+Close the game and select its folder in the installer for maintenance.
+Reset Selected Deck saves a backup and restores the build 37822 Starter
+preset with Crab, Hunter, Ballista, Butterfly, Heavy Ballista, Bulwark,
+King Crab and Stinger. Saved decks, cosmetics, options and identity stay
+unchanged. Installing an update alone never resets your deck.
+Uninstall client patch restores verified original game files and removes
 the owned launcher/helper,keeping saves,config,recovery backups and cached runtime.
 Original services remain offline after uninstall. Updates preserve existing saves;
 copying an already patched game with its profiles also copies its selected deck.

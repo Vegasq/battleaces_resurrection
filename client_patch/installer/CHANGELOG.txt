@@ -5,6 +5,7 @@
 - **Install and play** One Windows installer handles players and hosts. Client opens by default. After setup verifies your patch, select Play to start the game.
 - **Keep the launcher open** Play changes to In Game during a session and returns when you quit. Closing the launcher leaves your game running.
 - **Update your settings** Editing your name or server brings back Install / Update. Reinstall is available even when the patch matches.
+- **Reset the selected deck** Restore the Starter preset with Crab and King Crab. Setup backs up your settings and keeps saved decks intact.
 - **Get stable updates** When a newer stable version is public, select Download Update to open the installer download in your browser.
 - **Read the changelog** Scroll through the same changes shown on GitHub without leaving the launcher.
 - **Check your connection** Setup shows server status, ping and the version on supported hosts. In-game Settings shows your build, connection and ping.
