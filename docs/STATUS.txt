@@ -1,4 +1,9 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-13 WINDOWS RC4.3
+Setup offers Play for a verified matching client and Reinstall as a
+secondary action. Hosts use the current package version for their default
+update message. The game protocol and required client revision are unchanged.
+
 2026-12-13 WINDOWS RC4.2
 One installer contains the Client and Server tabs. Client opens by default.
 The installer displays package versions, a changelog and a live server

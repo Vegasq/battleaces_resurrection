@@ -77,3 +77,42 @@ class CombinedSetupTests(unittest.TestCase):
         result = subprocess.run([program,output/'Install Battle Aces.exe','1.2-test'],
                                 timeout=25, check=True, capture_output=True)
         self.assertIn(b'PASS Client default', result.stdout)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
+    def test_play_only_launches_matching_active_install(self):
+        from tools.game_installer import launcher_bytes
+        csc = Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+        program = self.folder/'play.exe'
+        subprocess.run([csc, '/nologo', '/target:exe', '/reference:System.Windows.Forms.dll',
+                        '/reference:System.Drawing.dll', '/out:'+str(program),
+                        Path(__file__).with_name('installer_play.cs')], check=True, timeout=35)
+        files = {'program/runtime/python.exe': program.read_bytes(),
+                 'program/app/tools/package_client.py': b'fixture',
+                 'program/client-helper/BattleAcesOffline.dll': b'fixture'}
+        metadata = dict(product='client', versions=dict(package='1.2-test'),
+                        source=dict(revision='0'*40, dirty=False),
+                        files={k: dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for k,v in files.items()})
+        manifest = json.dumps(metadata).encode()
+        with zipfile.ZipFile(self.client, 'w') as archive:
+            archive.writestr('battleaces-client-win64/package-manifest.json', manifest)
+        output = self.folder/'combined'
+        builder.build(output, self.client, server_payload=self.server)
+        game = self.folder/'Test Game'
+        state = game/'.battleaces-resurrection'
+        identity = hashlib.sha256(manifest).hexdigest()[:20]
+        runtime = state/'client-runtime'/identity
+        for key, value in files.items():
+            (runtime/key).parent.mkdir(parents=True,exist_ok=True)
+            (runtime/key).write_bytes(value)
+        (runtime/'package-manifest.json').write_bytes(manifest)
+        config = state/'client-config.json'
+        config.write_text(json.dumps(dict(game_directory=str(game),display_name='Player',server_host='')))
+        digest = hashlib.sha256(b'fixture').hexdigest()
+        parts = {name:dict(installed_sha256=digest) for name in ('GameAssembly.dll','UnityPlayer.dll')}
+        (state/'patch-manifest.json').write_text(json.dumps(dict(helper_sha256=digest,components=parts)))
+        for key in (*parts,'Battle Aces.exe','BattleAcesOffline.dll','play-test.fixture'):
+            (game/key).write_bytes(b'fixture')
+        (game/'Start Battle Aces.cmd').write_bytes(launcher_bytes(runtime.relative_to(game).as_posix()))
+        subprocess.run([program,output/'Install Battle Aces.exe',game], timeout=35,check=True)
+        self.assertEqual((game/'started.txt').read_text().splitlines(),
+                         ['-I','-B','-m','tools.package_client','start','--config',str(config)])

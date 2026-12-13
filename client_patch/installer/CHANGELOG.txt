@@ -1,3 +1,7 @@
+0.5.0-rc4.3
+Play from setup
+When the client is up to date, select Play to start the game. Change your name or server to update settings.
+
 0.5.0-rc4.2
 One installer
 Use Client to install or update the game patch. Use Server to set up a new host in an empty folder.

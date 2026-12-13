@@ -194,6 +194,8 @@ internal sealed partial class Installer {
         Place(reset,"RESET SELECTED DECK",34,599,202,34);
         Place(uninstall,"UNINSTALL PATCH",248,599,174,34);
         uninstall.Danger = true;
+        Place(reinstall,"REINSTALL",434,599,134,34);
+        reinstall.Visible = false; reinstall.TabIndex = 23;
         install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL / UPDATE",695,565,267,60);
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
         game.TabIndex = 2; browse.TabIndex = 3;

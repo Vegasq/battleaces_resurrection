@@ -1,6 +1,6 @@
-WINDOWS SETUP, RELEASE CANDIDATE 0.5.0-rc4.2
+WINDOWS SETUP, RELEASE CANDIDATE 0.5.0-rc4.3
 
-BattleAces-Installer-0.5.0-rc4.2.exe contains a client and server package.
+BattleAces-Installer-0.5.0-rc4.3.exe contains a client and server package.
 Client opens by default and checks the existing marked desktop shortcut
 for an installed game. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.
@@ -68,10 +68,18 @@ BUILD AND REVIEW
   to inspect a combined build. tests/test_combined_installer.py exercises
   product matching and repeated tab changes without installing software.
 
+PLAY FROM SETUP
+  On Client, setup checks the active launcher, runtime package, patch files
+  and saved configuration in the background. When they match, the main
+  action becomes Play. Setup checks again before starting the installed
+  client with the same arguments as the desktop shortcut. Editing the player
+  name or server restores Install / Update. Reinstall stays available when
+  the patch matches. Server always keeps its own install action.
+
 VERIFICATION
-  The local candidate passed 159 focused tests. Both embedded packages
-  passed verification. The tab controls preserved separate edits. A test
-  installation imported 52 playable units on a private game copy.
+  The Play test uses a silent stand-in for the installed client to check
+  launch arguments, settings changes, tab switches and missing files.
+  The tab controls preserve separate edits for each product.
   The installer reported the live host's package version and round trip
   time. Older hosts can still be used without version reporting.
   The GitHub release manifest and checksums identify the distribution.

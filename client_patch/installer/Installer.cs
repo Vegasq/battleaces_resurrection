@@ -63,14 +63,15 @@ internal sealed partial class Installer : Form {
             playerName.MaxLength = 64;
             playerName.Text = PlayerName.Default();
             address.Text = DefaultServerHost;
-            address.TextChanged += delegate { if (!loadingServerAddress) serverAddressEdited = true; };
-            playerName.TextChanged += delegate { if (!loadingPlayerName) playerNameEdited = true; };
+            address.TextChanged += delegate { if (!loadingServerAddress) { serverAddressEdited = true; UpdateAction(); } };
+            playerName.TextChanged += delegate { if (!loadingPlayerName) { playerNameEdited = true; UpdateAction(); } };
             game.TextChanged += delegate {
                 if (changingTab || Server) return;
                 RefreshPlayerName(); RefreshServerAddress();
                 if (!worker.IsBusy) status.Text = HasGame() ?
                     "Ready to install. Your saved decks, settings and replays will be kept." :
                     "Choose the folder containing Battle Aces.exe.";
+                RefreshClient();
             };
         }
         if (!Server && interactive) {
@@ -88,12 +89,17 @@ internal sealed partial class Installer : Form {
             }
         };
         EventHandler begin = delegate(object sender, EventArgs e) {
-            if (worker.IsBusy) return;
+            if (worker.IsBusy || launching) return;
+            if (sender == install && ReadyToPlay()) { RefreshClient(true); return; }
             if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
             resetRequested = !Server && sender == reset;
             uninstallRequested = !Server && sender == uninstall;
             if (resetRequested && MessageBox.Show(this, "Close the game first. Reset only the selected deck to the original starter deck? Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            ++inspection;
+            installed = null;
+            reinstall.Visible = false;
+            install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
             selectedGame = game.Text; selectedAddress = (Server ? serverFolder : address).Text.Trim();
             if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
@@ -103,7 +109,7 @@ internal sealed partial class Installer : Form {
             progress.Visible = true; started = DateTime.UtcNow; timer.Start();
             status.Text = "Preparing installation..."; worker.RunWorkerAsync();
         };
-        install.Click += begin; reset.Click += begin; uninstall.Click += begin;
+        reinstall.Click += begin; install.Click += begin; reset.Click += begin; uninstall.Click += begin;
         worker.DoWork += RunInstall;
         worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs e) {
             timer.Stop(); Text = "Battle Aces Resurrection - Install"; progress.Visible = false;
@@ -123,6 +129,13 @@ internal sealed partial class Installer : Form {
                     status.Text = "Installed, but the desktop shortcut could not be created. Open the launcher in the installed folder.";
                     MessageBox.Show(this, error.Message, "Desktop shortcut unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
+            }
+            if (!Server && e.Error == null && !uninstallRequested) {
+                if (!resetRequested) {
+                    playerNameEdited = serverAddressEdited = false;
+                    RefreshPlayerName(); RefreshServerAddress();
+                }
+                RefreshClient();
             }
         };
         timer.Interval = 1000; timer.Tick += delegate { Text = "Battle Aces Resurrection - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };
@@ -150,7 +163,7 @@ internal sealed partial class Installer : Form {
     }
 
     void SwitchTab(bool server) {
-        if (!Combined || server == Server || worker.IsBusy || !install.Enabled) return;
+        if (!Combined || server == Server || worker.IsBusy || launching) return;
         probeDelay.Stop(); CancelProbe();
         SuspendLayout();
         changingTab = true;
@@ -169,6 +182,8 @@ internal sealed partial class Installer : Form {
             if (!Server) ScheduleProbe(250);
         } finally {
             changingTab = false;
+            install.Enabled = true;
+            RefreshClient();
             ResumeLayout();
             Invalidate(true);
         }
