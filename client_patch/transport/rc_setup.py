@@ -188,7 +188,7 @@ class Resolver:
 async def check(path):
     config = settings(launcher.read_json(path, 32768), path)
     target = await asyncio.to_thread(remote, config, path)
-    reader, writer = await tls.open_verified_connection(target.host, target.port, target.tls)
+    reader, writer = await target.connect()
     try:
         player = await authenticate_client(reader, writer, target.token, rc_open=True)
         if player != target.player_id: raise launcher.LaunchError('Server returned a different RC identity')

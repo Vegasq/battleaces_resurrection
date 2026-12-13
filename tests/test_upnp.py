@@ -88,6 +88,24 @@ class PortMappingTests(unittest.TestCase):
                 document.find('.//controlURL').text = url
                 self.assertIsNone(upnp.discover_gateway('0.0.0.0'))
 
+    def test_local_route_requires_the_same_public_address_and_an_enabled_game_lease(self):
+        gateway = mock.Mock(router='192.168.10.1')
+        entry = dict(NewPortMappingDescription='Battle Aces 20ac14ed8175da3b',
+                     NewInternalClient='192.168.10.44', NewInternalPort='47623', NewEnabled='1')
+        public_ip = '203.0.113.50'
+        with mock.patch.object(upnp, 'discover_gateway', return_value=gateway):
+            gateway.call.return_value = {'NewExternalIPAddress': '203.0.113.99'}
+            self.assertIsNone(upnp.local_game_host(self.router.local_ip, public_ip, 47623))
+            gateway.call.assert_called_once_with('GetExternalIPAddress', {})
+            for changes in ({}, {'NewEnabled': '0'}, {'NewPortMappingDescription': 'Another game'},
+                            {'NewInternalClient': '127.0.0.1'}, {'NewInternalClient': '192.168.10.1'},
+                            {'NewInternalClient': 'example.org'}, {'NewInternalPort': '47624'}):
+                with self.subTest(changes=changes):
+                    gateway.call.side_effect = [{'NewExternalIPAddress': public_ip}, dict(entry, **changes)]
+                    route = upnp.local_game_host(self.router.local_ip, public_ip, 47623)
+                    self.assertEqual(route, None if changes else '192.168.10.44')
+                    gateway.call.assert_called_with('GetSpecificPortMappingEntry', self.lease.key)
+
 
 class PortMappingLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_shutdown_cleans_up_mapping_and_audits_result(self):

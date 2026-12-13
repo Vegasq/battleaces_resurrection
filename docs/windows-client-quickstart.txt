@@ -1,11 +1,16 @@
-BATTLE ACES RESURRECTION 0.5.0-rc4 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.5.0-rc4.1 - NATIVE WINDOWS CLIENT INSTALLER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Client installer: BattleAces-Client-Installer-0.5.0-rc4.exe
+Client installer: BattleAces-Client-Installer-0.5.0-rc4.1.exe
 
-Use the client and server installers from the same release. Update the host
-before updating clients. The pair supports selected portraits in Invite Friend.
+The RC4.1 client works with the RC4 server. On a home network, you can keep
+the public hostname in the installer. When the router reports its own public
+address and a matching Battle Aces UPnP lease, the client checks the local
+server's TLS certificate against the public connection. A match lets it use
+the local address for the lobby and game while keeping your saved identity.
+Settings shows the connected address in parentheses after the hostname.
+If the initial public connection fails, enter the host's LAN address directly.
 
 An outdated client shows a persistent top-center update warning.
 Download the latest client installer from GitHub Releases,close the game,and

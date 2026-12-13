@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+from ipaddress import ip_address
 import ssl
 import struct
 
 from server.admission import authenticate_client, AdmissionError
 from server.credentials import PLAYER_ID, TOKEN
-from server import tls_transport as tls
+from server import tls_transport as tls, upnp
 from . import client_info
 
 VERSION = 1
@@ -26,6 +27,7 @@ UNCONFIGURED_FAILURE, CONFIG_FAILURE = 8, 9
 CHUNK = 65536
 MAX_BODY = CHUNK + 6
 QUEUE_BYTES, QUEUE_MESSAGES = 2 * 1024 * 1024, 64
+LAN_LOOKUP_SECONDS = 1.5  # The host allows five seconds for the initial authentication.
 
 
 class BridgeProtocolError(ValueError):
@@ -100,6 +102,52 @@ class Remote:
                 or not isinstance(self.token, str) or not TOKEN.fullmatch(self.token)):
             raise ValueError('invalid secure transport settings')
 
+    async def connect(self):
+        """Select a route before sending the player's credential or joining a lobby."""
+        reader, writer = await tls.open_verified_connection(self.host, self.port, self.tls)
+        if self.tls.verify_certificate:
+            return reader, writer
+
+        # The configured public endpoint establishes the certificate to match.
+        # Keep it available for fallback until we have checked the LAN stream.
+        try:
+            async with asyncio.timeout(LAN_LOOKUP_SECONDS):
+                direct = await self._local_connection(writer)
+        except upnp.NETWORK_ERRORS:
+            # Discovery and LAN connectivity are optional.
+            return reader, writer
+        except BaseException:
+            writer.close()
+            raise
+        if direct is None:
+            return reader, writer
+        writer.close()
+        return direct
+
+    async def _local_connection(self, writer):
+        peer = writer.get_extra_info('peername')
+        local = writer.get_extra_info('sockname')
+        if not peer or not local or not upnp.private_address(local[0]):
+            return None
+        public_ip = ip_address(peer[0])
+        if public_ip.version != 4 or not public_ip.is_global or public_ip.is_multicast:
+            return None
+        expected = writer.get_extra_info('ssl_object').getpeercert(binary_form=True)
+        if not expected:
+            return None
+        host = await asyncio.to_thread(upnp.local_game_host, local[0], str(public_ip), self.port)
+        if not host:
+            return None
+        reader, candidate = await tls.open_verified_connection(host, self.port, self.tls)
+        try:
+            if candidate.get_extra_info('ssl_object').getpeercert(binary_form=True) == expected:
+                return reader, candidate
+        except BaseException:
+            candidate.close()
+            raise
+        candidate.close()
+        return None
+
 
 class Session:
     def __init__(self, owner, identity):
@@ -144,7 +192,7 @@ class Session:
             remote = await self.owner.resolve_remote()
             if self.owner.status_messages:
                 await self.owner.send(STATUS, self.identity, client_info.target_bytes(remote.host, remote.port))
-            reader, self.remote_writer = await tls.open_verified_connection(remote.host, remote.port, remote.tls)
+            reader, self.remote_writer = await remote.connect()
             identity = await authenticate_client(reader, self.remote_writer, remote.token,
                                                  rc_open=not remote.tls.verify_certificate)
             if identity != remote.player_id:

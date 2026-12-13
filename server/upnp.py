@@ -67,7 +67,10 @@ def request_xml(url, router, *, body=None, headers=None):
         connection.close()
     if len(payload) > MAX_RESPONSE or status not in (200, 500):
         raise GatewayError()
-    document = xml.fromstring(payload)
+    try:
+        document = xml.fromstring(payload)
+    except LookupError as error:
+        raise GatewayError() from error
     if status == 500:
         code = document.findtext('.//{*}errorCode', '')
         raise GatewayError(int(code) if code.isascii() and code.isdecimal() and len(code) <= 3 else None)
@@ -95,7 +98,7 @@ class Gateway:
         return {node.tag.rsplit('}', 1)[-1]: node.text or '' for node in result}
 
 
-def discovery_replies(bind_host):
+def discovery_replies(bind_host, *, first_only=False):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
         if bind_host == '0.0.0.0':
             route.connect(DEFAULT_ROUTE_PROBE)
@@ -128,14 +131,16 @@ def discovery_replies(bind_host):
                        for key, sep, value in (line.partition(':'),) if sep}
             if headers.get('st') in (IGD + '1', IGD + '2') and 'location' in headers:
                 replies.setdefault(router, headers['location'])
+                if first_only:
+                    break
     return bind_host, replies.items()
 
 
 NETWORK_ERRORS = (OSError, HTTPException, ValueError, xml.ParseError)
 
 
-def discover_gateway(bind_host):
-    local_ip, replies = discovery_replies(bind_host)
+def discover_gateway(bind_host, *, first_only=False):
+    local_ip, replies = discovery_replies(bind_host, first_only=first_only)
     for router, description in replies:
         try:
             document = request_xml(description, router)
@@ -154,12 +159,30 @@ def discover_gateway(bind_host):
     return None
 
 
+def game_mapping_key(port):
+    return dict(NewRemoteHost='', NewExternalPort=port, NewProtocol='TCP')
+
+
+def local_game_host(local_ip, public_ip, port):
+    """Read the router's existing game lease. A candidate still needs a TLS check."""
+    gateway = discover_gateway(local_ip, first_only=True)
+    if gateway is None or gateway.call('GetExternalIPAddress', {}).get('NewExternalIPAddress') != public_ip:
+        return None
+    entry = gateway.call('GetSpecificPortMappingEntry', game_mapping_key(port))
+    host = entry.get('NewInternalClient')
+    if (entry.get('NewEnabled') in ('1', 'true') and entry.get('NewInternalPort') == str(port)
+            and entry.get('NewPortMappingDescription', '').startswith('Battle Aces ')
+            and private_address(host) and host != gateway.router):
+        return host
+    return None
+
+
 class PortLease:
     def __init__(self, gateway, port):
         self.gateway = gateway
         self.port = port
         self.description = 'Battle Aces ' + token_hex(8)
-        self.key = dict(NewRemoteHost='', NewExternalPort=port, NewProtocol='TCP')
+        self.key = game_mapping_key(port)
         self.renew_in = LEASE_SECONDS / 2
 
     def current(self):

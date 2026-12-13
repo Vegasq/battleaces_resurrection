@@ -52,6 +52,77 @@ class BridgeFramingTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(b.BridgeProtocolError): b.encode(b.OPEN, 1, version=version)
 
 
+class LocalRouteTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        token = 'ba1_' + 'A' * 43
+        self.remote = b.Remote('game.example', 47623, tls.rc_client_context('game.example'),
+                               a.rc_player_id(token), token)
+
+    @staticmethod
+    def stream(address, certificate):
+        writer = mock.Mock()
+        ssl_object = mock.Mock()
+        ssl_object.getpeercert.return_value = certificate
+        writer.get_extra_info.side_effect = {'sockname': ('192.168.2.9', 51771),
+                                             'peername': (address, 47623), 'ssl_object': ssl_object}.get
+        return asyncio.StreamReader(), writer
+
+    async def test_lan_certificate_must_match_before_any_credentials_are_sent(self):
+        for certificate in (b'public', b'other', None):
+            with self.subTest(certificate=certificate):
+                public = self.stream('8.8.8.8', b'public')
+                local = self.stream('192.168.2.3', certificate)
+                with (mock.patch.object(tls, 'open_verified_connection', side_effect=[public, local]) as connect,
+                      mock.patch.object(b.upnp, 'local_game_host', return_value='192.168.2.3') as lookup):
+                    selected = await self.remote.connect()
+                lookup.assert_called_once_with('192.168.2.9', '8.8.8.8', 47623)
+                connect.assert_awaited_with('192.168.2.3', 47623, self.remote.tls)
+                expected, discarded = (local, public) if certificate == b'public' else (public, local)
+                self.assertEqual(selected, expected)
+                discarded[1].close.assert_called_once()
+                expected[1].close.assert_not_called()
+                for _, writer in (public, local):
+                    writer.write.assert_not_called()
+
+    async def test_public_stream_survives_discovery_failure_and_unreachable_lan(self):
+        for result in (None, b.upnp.GatewayError(714), TimeoutError(), '192.168.2.3'):
+            with self.subTest(result=result):
+                public = self.stream('8.8.8.8', b'public')
+                with (mock.patch.object(tls, 'open_verified_connection', side_effect=[public, OSError()]),
+                      mock.patch.object(b.upnp, 'local_game_host', side_effect=[result])):
+                    self.assertEqual(await self.remote.connect(), public)
+                public[1].close.assert_not_called()
+
+    async def test_local_or_verified_endpoints_skip_router_lookup(self):
+        for peer, verify in (('127.0.0.1', False), ('192.168.2.3', False), ('8.8.8.8', True)):
+            with self.subTest(peer=peer, verify=verify):
+                stream = self.stream(peer, b'public')
+                remote = b.Remote(self.remote.host, self.remote.port, mock.Mock(verify_certificate=verify),
+                                  self.remote.player_id, self.remote.token)
+                with (mock.patch.object(tls, 'open_verified_connection', return_value=stream),
+                      mock.patch.object(b.upnp, 'local_game_host') as lookup):
+                    self.assertEqual(await remote.connect(), stream)
+                lookup.assert_not_called()
+
+    async def test_cancellation_during_lan_connect_closes_pending_public_stream(self):
+        public = self.stream('8.8.8.8', b'public')
+        with (mock.patch.object(tls, 'open_verified_connection', side_effect=[public, asyncio.CancelledError()]),
+              mock.patch.object(b.upnp, 'local_game_host', return_value='192.168.2.3')):
+            with self.assertRaises(asyncio.CancelledError):
+                await self.remote.connect()
+        public[1].close.assert_called_once()
+
+    async def test_slow_discovery_falls_back_before_authentication_deadline(self):
+        public = self.stream('8.8.8.8', b'public')
+        async def slow_lookup(*args):
+            await asyncio.Event().wait()
+        with (mock.patch.object(tls, 'open_verified_connection', return_value=public),
+              mock.patch.object(b, 'LAN_LOOKUP_SECONDS', 0.02),
+              mock.patch.object(asyncio, 'to_thread', side_effect=slow_lookup)):
+            self.assertEqual(await asyncio.wait_for(self.remote.connect(), 1), public)
+        public[1].close.assert_not_called()
+
+
 class ClientBridgeTests(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
