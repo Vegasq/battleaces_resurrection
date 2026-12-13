@@ -79,16 +79,18 @@ def icon_group(executable, group_id):
 
 def current_changes(text, version):
     """Only the first release goes into the GitHub body. Setup displays this exact section."""
+    stable = version.partition('-')[0]
     heading, sep, rest = text.strip().partition('\n')
-    if not sep or heading != '## ' + version:
-        raise ValueError('Update client_patch/installer/CHANGELOG.txt for ' + version)
+    if not sep or heading != '## ' + stable:
+        raise ValueError('Update client_patch/installer/CHANGELOG.txt for ' + stable)
+    if re.search(r'(?m)^#{2,3} .*-rc', text, re.I):
+        raise ValueError('Use stable releases only in CHANGELOG.txt')
     current = rest.partition('\n## ')[0].strip()
-    for section in re.split(r'\n(?=### )', current):
-        title, *lines = (line for line in section.splitlines() if line.strip())
-        if not re.fullmatch(r'### Since [0-9][a-zA-Z0-9.+-]*', title):
-            raise ValueError('Identify the previous public GitHub release with ### Since')
-        if not lines or any(not re.fullmatch(r'- \*\*[^*]+\*\* .+', line) for line in lines):
-            raise ValueError('Use a short bold title for each changelog bullet')
+    lines = [line for line in current.splitlines() if line.strip()]
+    if not lines or not re.fullmatch(r'### Since \d+(?:\.\d+){1,2}', lines[0]):
+        raise ValueError('Identify the previous stable GitHub release with ### Since')
+    if len(lines) < 2 or any(not re.fullmatch(r'- \*\*[^*]+\*\* .+', line) for line in lines[1:]):
+        raise ValueError('Use a short bold title for each changelog bullet')
     return current
 
 

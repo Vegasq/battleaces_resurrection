@@ -38,6 +38,11 @@ class CombinedSetupTests(unittest.TestCase):
         self.assertIn('### Since ', body)
         text = '## 1.2\n\n### Since 1.1\n\n- **Play** Click Play.\n\n## 1.1\nOld change'
         self.assertNotIn('Old change', builder.current_changes(text, '1.2'))
+        self.assertEqual(builder.current_changes(text, '1.2-rc1'), builder.current_changes(text, '1.2'))
+        with self.assertRaisesRegex(ValueError, 'stable releases'):
+            builder.current_changes(text.replace('Since 1.1', 'Since 1.2-rc1'), '1.2')
+        with self.assertRaisesRegex(ValueError, 'stable releases'):
+            builder.current_changes(text.replace('## 1.1', '## 1.1-rc2'), '1.2')
         with self.assertRaisesRegex(ValueError, 'CHANGELOG'):
             builder.current_changes(text, '1.3')
         with self.assertRaisesRegex(ValueError, 'previous'):

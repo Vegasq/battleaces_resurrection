@@ -15,11 +15,11 @@ Client only. Changing tabs during an installation is disabled.
 
 RELEASE CHANGELOG
   Update client_patch/installer/CHANGELOG.txt for every GitHub release.
-  Start with ## and the exact version in server/client_compatibility.py.
-  Use ### Since followed by the previous public release version. For a
-  stable release compare to the last stable version, then add a separate
-  section for changes since the last public release candidate. Omit
-  private builds and unpublished drafts. Check the release list on GitHub.
+  Start with ## and the stable version number. Group work on the next
+  version under one heading, including while testing release candidates.
+  Use one ### Since line naming the previous public stable GitHub release.
+  Omit draft builds and release candidate history. Check GitHub Releases
+  before choosing the version to compare against.
   Summarize what players and hosts will notice. Each bullet begins with
   a short bold title. The window scrolls through every entry.
   Both packages include the full file. Generate the GitHub release body

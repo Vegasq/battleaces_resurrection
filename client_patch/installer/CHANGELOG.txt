@@ -2,55 +2,16 @@
 
 ### Since 0.4.0
 
-- **Install and play** One installer handles players and hosts. Select Play to start the game. The launcher stays open and makes Play available again when you quit the game.
-- **Get updates** A Download button appears when a newer stable version is available on GitHub.
-- **Check your connection** See the server version and ping in setup. Settings shows your build, connection and ping in game.
+- **Install and play** One Windows installer handles players and hosts. Client opens by default. After setup verifies your patch, select Play to start the game.
+- **Keep the launcher open** Play changes to In Game during a session and returns when you quit. Closing the launcher leaves your game running.
+- **Update your settings** Editing your name or server brings back Install / Update. Reinstall is available even when the patch matches.
+- **Get stable updates** When a newer stable version is public, select Download Update to open the installer download in your browser.
+- **Read the changelog** Scroll through the same changes shown on GitHub without leaving the launcher.
+- **Check your connection** Setup shows server status, ping and the version on supported hosts. In-game Settings shows your build, connection and ping.
 - **Try more maps** Test decks against AI on Platform 17, Test Grid or Desert. Matchmaking keeps the standard maps.
 - **Catch up after a delay** The game catches up after bursts of updates. Matches can pause briefly when a player falls behind.
 - **Watch the full intro** The cinematic keeps playing when loading finishes. Hold Space to skip it.
-- **Host online games** Windows hosts can request temporary UPnP port forwarding for all online modes, including ladder. The game host still runs the match.
-- **Connect from home** Players on the host network can use its public hostname. When the router mapping and server certificate match, the client connects locally.
+- **Host online games** Windows hosts can request temporary UPnP port forwarding for all online modes, including ladder. The host still runs the match.
+- **Connect from home** Players on the host network can use its public hostname. If the router mapping and server certificate match, the client connects locally.
 - **Run a server** The Windows host includes the compact simulation worker and Rust snapshot decoder. Match logs separate network, simulation and display delays.
-
-### Since 0.5.0-rc4.2
-
-- **Play without reinstalling** Setup checks the selected game folder and shows Play when the active patch matches. Editing the player name or server brings back Install / Update. Reinstall remains available.
-- **Keep the launcher open** The Play button changes to In Game while you play. Closing the launcher leaves your match running.
-- **Download stable updates** When a newer stable build is public, select Download in the launcher to open the download in your browser. Drafts and release candidates are excluded.
-- **Read the release changes** Scroll through the full GitHub changelog in the launcher, including changes since the previous stable release and the last public release candidate.
-- **See the correct update version** New hosts get the default client update message from the package version. Existing custom messages are preserved.
-
-## 0.5.0-rc4.2
-
-### Since 0.5.0-rc4.1
-
-- **One installer** Client and Server share one Windows installer. Each tab keeps its own settings.
-- **Server checks** Setup shows the selected server's status, version when supported and ping.
-- **Full intro playback** The cinematic continues after loading finishes. Hold Space to skip it.
-
-## 0.5.0-rc4.1
-
-### Since 0.5.0-rc4
-
-- **Home connections** The client can use a verified local route while keeping the public hostname and player identity.
-
-## 0.5.0-rc4
-
-### Since 0.5.0-rc3
-
-- **Automatic port forwarding** Windows hosts can request a temporary router mapping for all online modes.
-- **Match recovery** A host can pause briefly when a connected player falls behind and resume when delivery recovers.
-
-## 0.5.0-rc3
-
-### Since 0.5.0-rc1
-
-- **Practice maps** Try Deck offers Platform 17, Test Grid and Desert against AI.
-- **Network timing** Settings shows ping. The client catches up after bursts of delayed updates and match logs break down command latency.
-- **Server runtime** The Windows package includes the compact worker and Rust snapshot decoder.
-
-## 0.5.0-rc1
-
-### Since 0.4.0
-
-- **Online matches** The host schedules commands as they arrive. Settings shows the installed build and connection status.
+- **Show the correct version** New hosts use the package version in client update notices. Existing custom messages are preserved.
