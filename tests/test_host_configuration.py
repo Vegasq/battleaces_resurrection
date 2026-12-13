@@ -73,6 +73,10 @@ class HostConfigurationTests(unittest.TestCase):
         with self.assertRaises(ConfigurationError):
             self.load()
 
+    def test_sample_uses_current_package_update_notice(self):
+        from tools.build_windows_packages import PACKAGE_VERSION
+        self.assertIn(PACKAGE_VERSION, self.load().client_update_message)
+
     def test_update_policy_defaults_and_bounds(self):
         self.settings.pop('minimum_client_revision', None)
         self.settings.pop('client_update_message', None)

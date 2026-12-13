@@ -16,14 +16,13 @@ import zipfile
 
 from .audit_repository import inspect_content
 from .package_integrity import safe_name, ordinary_file, PackageError, verify
-from server.client_compatibility import CLIENT_REVISION
+from server.client_compatibility import CLIENT_REVISION, PACKAGE_VERSION
 from server.paths import BUNDLED_SNAPSHOT_DECODER
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON_VERSION = '3.14.8'
 PYTHON_ZIP_SHA256 = 'a93abe456ab01bd96d7a085b3cdb6566b3063f4241360d114142fbdb07f0a310'
 PYTHON_URL = 'https://www.python.org/ftp/python/3.14.8/python-3.14.8-embed-amd64.zip'
-PACKAGE_VERSION = '0.5.0-rc4.2'
 RUNTIME_PTH = b'python314.zip\n.\n../app\n'
 COMMON = (
     'server/__init__.py', 'server/protocol.py', 'server/client_compatibility.py', 'server/credentials.py',
