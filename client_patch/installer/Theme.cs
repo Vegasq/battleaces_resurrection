@@ -10,17 +10,29 @@ internal sealed class ActionButton : Button {
     internal bool Primary, Danger, SelectedTab;
     bool hovering, pressed;
     internal ActionButton() {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.SupportsTransparentBackColor | ControlStyles.ResizeRedraw, true);
         Cursor = Cursors.Hand;
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
         UseVisualStyleBackColor = false;
-        BackColor = Installer.Base;
+        // Repaint the parent behind both clipped corners, including the header artwork.
+        BackColor = Color.Transparent;
     }
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hovering = true; Invalidate(); }
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hovering = pressed = false; Invalidate(); }
     protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); pressed = true; Invalidate(); }
     protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); pressed = false; Invalidate(); }
+    Point[] Outline(int inset) {
+        int right = Width-1-inset, bottom = Height-1-inset;
+        int corner = Math.Min(Primary ? 12 : 6, Math.Min(Width, Height)/4);
+        // Parallel 45-degree edges get a shorter diagonal on the inner ring.
+        int cut = Math.Max(1, corner - (int)Math.Round(inset * (2 - Math.Sqrt(2))));
+        return new [] {
+            new Point(inset+cut,inset), new Point(right,inset), new Point(right,bottom-cut),
+            new Point(right-cut,bottom), new Point(inset,bottom), new Point(inset,inset+cut)
+        };
+    }
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -35,8 +47,8 @@ internal sealed class ActionButton : Button {
             border = Color.FromArgb(116,214,255);
         }
         if (!Enabled) top = bottom = Color.FromArgb(27,39,49);
-        int w = Width-1, h = Height-1, cut = Primary ? 12 : 6;
-        Point[] points = {new Point(cut,0), new Point(w,0), new Point(w,h-cut), new Point(w-cut,h), new Point(0,h), new Point(0,cut)};
+        if (Width < 2 || Height < 2) return;
+        var points = Outline(0);
         using (var fill = new LinearGradientBrush(ClientRectangle, pressed ? bottom : top, pressed ? top : bottom, 90f))
         using (var pen = new Pen(border)) {
             g.FillPolygon(fill, points); g.DrawPolygon(pen, points);
@@ -56,7 +68,10 @@ internal sealed class ActionButton : Button {
         }
         TextRenderer.DrawText(g, Text, Font, area, ink, TextFormatFlags.HorizontalCenter |
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
-        if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle,-5,-5), ink, top);
+        if (Enabled && Focused && ShowFocusCues && Width > 14 && Height > 14) {
+            using (var focus = new Pen(Primary ? Installer.Base : Installer.Cyan))
+                g.DrawPolygon(focus, Outline(3));
+        }
     }
 }
 

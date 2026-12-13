@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Text;
+using System.Drawing;
 using System.Windows.Forms;
 
 class ReleaseChecks {
@@ -9,6 +9,33 @@ class ReleaseChecks {
     const BindingFlags Instance = BindingFlags.Instance|BindingFlags.NonPublic;
     static void Require(bool value) {
         if (!value) throw new Exception("Unexpected launcher release result");
+    }
+    // Repaint an actual button onto a surface with deliberately stale pixels.
+    static void CheckCorners(Button button) {
+        Require(button.BackColor.A == 0);
+        var size = button.Size;
+        try {
+            foreach (var dimensions in new[]{size, new Size(size.Width*3/4,size.Height*3/4)}) {
+                button.Size = dimensions;
+                button.Focus();
+                using (var bitmap = new Bitmap(button.Width,button.Height))
+                using (var g = Graphics.FromImage(bitmap)) {
+                    g.Clear(Color.Magenta);
+                    var args = new object[]{new PaintEventArgs(g,button.ClientRectangle)};
+                    button.GetType().GetMethod("OnPaintBackground",Instance).Invoke(button,args);
+                    int cut = Math.Min(12, Math.Min(button.Width,button.Height)/4);
+                    using (var behind = (Bitmap)bitmap.Clone()) {
+                        button.GetType().GetMethod("OnPaint",Instance).Invoke(button,args);
+                        for (int y=0; y<cut-1; y++) for (int x=0; x+y<cut-1; x++) {
+                            int right=button.Width-1-x, bottom=button.Height-1-y;
+                            Require(behind.GetPixel(x,y).ToArgb()!=Color.Magenta.ToArgb());
+                            Require(bitmap.GetPixel(x,y)==behind.GetPixel(x,y));
+                            Require(bitmap.GetPixel(right,bottom)==behind.GetPixel(right,bottom));
+                        }
+                    }
+                }
+            }
+        } finally { button.Size = size; }
     }
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles();
@@ -40,6 +67,8 @@ class ReleaseChecks {
             var set=type.GetMethod("SetUpdate",Instance);
             set.Invoke(form,new[]{found});
             Require(button.Visible && button.Enabled && button.Text.Contains("0.5.1"));
+            CheckCorners(button);
+            CheckCorners((Button)type.GetField("install",Instance).GetValue(form));
             var log=(Control)type.GetField("changes",Instance).GetValue(form);
             Require(log.AccessibleDescription == File.ReadAllText(args[1]));
             log.Refresh();
