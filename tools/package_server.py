@@ -37,7 +37,7 @@ def main(argv=None):
     sub.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
-        verify(PACKAGE, 'server')
+        inventory = verify(PACKAGE, 'server')
         if args.command == 'install-server':
             from .server_installer import install
             from client_patch.transport.launcher import read_json
@@ -59,7 +59,8 @@ def main(argv=None):
                 from server.rc_host import initialize
                 initialize(args.config, PACKAGE / 'assets/build-37822')
             from server.host import main as host
-            return host(['--config', str(args.config.resolve())] + (['--check'] if args.command == 'check' else []))
+            return host(['--config', str(args.config.resolve())] + (['--check'] if args.command == 'check' else []),
+                        package_version=inventory['versions']['package'])
         if args.command == 'credentials':
             from server.credentials import main as credentials
             return credentials(['--store', str(args.store.resolve()), *args.arguments])

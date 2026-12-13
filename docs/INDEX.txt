@@ -393,6 +393,8 @@ LIFECYCLE,STORAGE,REPLAY AND STARTUP
   client-availability.txt
   client-session-lifecycle.txt
   client-startup.txt
+  intro-playback.txt - play the cinematic to completion or until skipped
+  combined-installer.txt - Windows setup tabs, press kit inputs and RC status checks
   client-storage-isolation.txt
   installed-replay163.txt
   match-loading.txt

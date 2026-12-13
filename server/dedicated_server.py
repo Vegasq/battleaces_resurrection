@@ -28,7 +28,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 from .paths import ASSETS, DATA, SIMULATION_DLL
-from .admission import AdmissionController, AdmissionError
+from .admission import AdmissionController, AdmissionError, StatusReplied
 from . import community_protocol as community_wire
 from .community import Community
 from . import public_protocol as public_wire
@@ -962,6 +962,9 @@ class DedicatedServer:
                     await self.community.handle(peer, kind, payload)
                 else:
                     await peer.room.on_message(peer, kind, payload)
+        except StatusReplied:
+            # Setup exits before HELLO, registration or any profile access.
+            return
         except AdmissionError as error:
             self.audit("authentication_failed", connection=peer.connection, category=error.category)
             peer.close("authentication failed")

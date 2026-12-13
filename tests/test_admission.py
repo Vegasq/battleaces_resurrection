@@ -248,6 +248,43 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
             audit=lambda event, **data: self.events.append((event, data)))
         return (await self.coordinator.start('127.0.0.1', 0))[1]
 
+    async def test_rc_status_round_trip_ends_before_player_registration(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, package_version='0.5.0-rc4.2')
+        port = await self.start_coordinator()
+        reader, writer = await self.connect(port)
+        query = b'BAR\x01' + secrets.token_bytes(8)
+        writer.write(p.encode(78, query) + p.encode(78, query))
+        self.assertEqual(await p.receive(reader), (79, query + b'0.5.0-rc4.2'))
+        self.assertEqual(await asyncio.wait_for(reader.read(), 2), b'')
+        await self.wait_until(lambda: not self.coordinator.peers)
+        self.assertFalse(self.coordinator.community.sessions)
+        self.assertFalse(self.coordinator.rooms)
+        self.assertEqual(self.gate.pending, 0)
+        self.assertFalse(any('failed' in event or 'error' in event for event, _ in self.events))
+        reader, writer = await self.connect(port)
+        player = await a.authenticate_client(reader, writer, self.store.token, rc_open=True)
+        self.assertEqual(player, a.rc_player_id(self.store.token))
+
+    async def test_status_requires_valid_tag_size_and_public_rc_mode(self):
+        reader, writer = await self.connect(await self.start_coordinator())
+        writer.write(p.encode(78, b'BAR\x01' + bytes(8)))
+        self.assertEqual((await p.receive(reader))[0], p.ERROR)
+        self.assertEqual(self.store.calls, 0)
+        with self.assertRaises(ValueError):
+            a.AdmissionController(None, rc_open=True, package_version='invalid\n')
+
+    async def test_malformed_status_requests_respect_rc_rate_limit(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, burst=2, clock=lambda: 1.)
+        port = await self.start_coordinator()
+        for body in [b'BAR\x01', b'BAD\x01' + bytes(8), b'BAR\x01' + bytes(8)]:
+            reader, writer = await self.connect(port)
+            writer.write(p.encode(78, body))
+            self.assertEqual((await p.receive(reader))[0], p.ERROR)
+        self.assertIn('rate_limit', str(self.events))
+        self.assertEqual(self.gate.pending, 0)
+
     async def test_coordinator_hello_is_bound_to_authenticated_profile(self):
         reader, writer = await self.connect(await self.start_coordinator())
         player = await a.authenticate_client(reader, writer, self.store.token)

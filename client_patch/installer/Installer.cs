@@ -12,17 +12,25 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 // BA_RESURRECTION_NATIVE_INSTALLER_V1
-internal sealed class Installer : Form {
-    const string DefaultServerHost = "134.209.176.39";
+internal sealed partial class Installer : Form {
+    const string DefaultServerHost = "be.sendsignal.cc";
 #if SERVER_INSTALLER
-    static readonly bool Server = true;
+    static readonly bool ServerOnly = true;
 #else
-    static readonly bool Server = false;
+    static readonly bool ServerOnly = false;
 #endif
-    static readonly string PackageFolderName = Server ? "battleaces-server-win64" : "battleaces-client-win64";
+    static readonly bool Combined = Assembly.GetExecutingAssembly().GetManifestResourceInfo("BattleAces.Server.zip") != null;
+    bool Server = ServerOnly;
+    static string PackageFolder(bool server) { return server ? "battleaces-server-win64" : "battleaces-client-win64"; }
+    static Stream OpenPackage(bool server) {
+        return Assembly.GetExecutingAssembly().GetManifestResourceStream(server && Combined ? "BattleAces.Server.zip" : "BattleAces.Payload.zip");
+    }
+    readonly TextBox serverFolder = new TextBox();
+    bool changingTab;
+    string clientGame, serverGame, clientMessage, serverMessage;
     const string PackageManifest = "package-manifest.json";
     readonly TextBox game = new TextBox(), address = new TextBox(), playerName = new TextBox();
-    readonly Button browse = new Button(), install = new Button(), reset = new Button(), uninstall = new Button();
+    readonly ActionButton browse = new ActionButton(), install = new ActionButton(), reset = new ActionButton(), uninstall = new ActionButton();
     readonly Label status = new Label();
     readonly ProgressBar progress = new ProgressBar();
     readonly BackgroundWorker worker = new BackgroundWorker();
@@ -34,48 +42,40 @@ internal sealed class Installer : Form {
     bool serverAddressEdited, loadingServerAddress;
     readonly string smokeReport;
 
-    Installer(string smoke) {
+    Installer(string smoke, bool interactive = false) {
         smokeReport = smoke;
         Text = "Battle Aces Resurrection - Install";
-        ClientSize = new Size(720, Server ? 405 : 465); StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
-        AutoScaleMode = AutoScaleMode.Dpi; Font = new Font("Segoe UI", 10);
-        BackColor = Color.FromArgb(246, 248, 251);
-        AddLabel(Server ? "Install Battle Aces Server" : "Install Battle Aces Resurrection", 22, 20, 675, 40).Font = new Font("Segoe UI", 19, FontStyle.Bold);
-        var version = AddLabel(PackageBuildLabel(), 24, 63, 670, 22);
-        AddLabel(Server ? "Choose your game and an empty folder for the server." : "Choose your game folder, server IP and player name.", 24, 87, 670, 22);
-        AddLabel("Game folder", 24, 118, 120, 28);
-        game.SetBounds(148, 114, 430, 28); Controls.Add(game);
-        browse.Text = "Browse..."; browse.SetBounds(590, 110, 106, 35); Controls.Add(browse);
-        AddLabel(Server ? "Server folder" : "Server IP", 24, 170, 120, 28);
-        address.SetBounds(148, 166, 548, 28); address.MaxLength = 253; Controls.Add(address);
-        if (Server) {
-            address.Width = 430;
-            var destination = new Button(); destination.Text = "Browse..."; destination.SetBounds(590, 162, 106, 35); Controls.Add(destination);
+        LayoutWindow();
+        address.MaxLength = 253;
+        if (ServerOnly || Combined) {
             destination.Click += delegate { if (worker.IsBusy) return; using (var dialog = new FolderBrowserDialog()) {
                 dialog.Description = "Choose an empty folder for the dedicated server";
-                if (dialog.ShowDialog(this) == DialogResult.OK) address.Text = dialog.SelectedPath;
+                if (dialog.ShowDialog(this) == DialogResult.OK) serverFolder.Text = dialog.SelectedPath;
             }};
         }
         playerName.Visible = !Server;
         if (!Server) {
-            AddLabel("Player name", 24, 222, 120, 28);
-            playerName.SetBounds(148, 218, 548, 28); playerName.MaxLength = 64;
-            playerName.Text = PlayerName.Default(); Controls.Add(playerName);
+            playerName.MaxLength = 64;
+            playerName.Text = PlayerName.Default();
             address.Text = DefaultServerHost;
             address.TextChanged += delegate { if (!loadingServerAddress) serverAddressEdited = true; };
             playerName.TextChanged += delegate { if (!loadingPlayerName) playerNameEdited = true; };
-            game.TextChanged += delegate { RefreshPlayerName(); RefreshServerAddress(); };
+            game.TextChanged += delegate {
+                if (changingTab || Server) return;
+                RefreshPlayerName(); RefreshServerAddress();
+                if (!worker.IsBusy) status.Text = HasGame() ?
+                    "Ready to install. Your saved decks, settings and replays will be kept." :
+                    "Choose the folder containing Battle Aces.exe.";
+            };
         }
-        AddLabel(Server ? "Imports game data locally. Creates Start Server.exe; no game files ship." : "Leave server IP blank for offline play. Player name: 1-32 characters.", 148, Server ? 202 : 254, 548, 38);
-        int actions = Server ? 247 : 305;
-        install.Text = "Install / Update"; install.SetBounds(24, actions, 178, 39); Controls.Add(install);
-        reset.Text = "Reset selected deck"; reset.SetBounds(220, actions, 195, 39); Controls.Add(reset);
-        reset.Visible = !Server;
-        uninstall.Text = "Uninstall client patch"; uninstall.SetBounds(435,actions,261,39); uninstall.Visible = !Server; Controls.Add(uninstall);
-        progress.SetBounds(24,Server ? 299 : 357,672,16);
-        progress.Style = ProgressBarStyle.Marquee; progress.Visible = false; Controls.Add(progress);
-        status.SetBounds(24, Server ? 331 : 389, 672, 65); status.Text = Server ? "Creates Start Server.exe and a desktop shortcut. The source game folder stays unchanged." : "Creates Start Battle Aces.cmd and a desktop shortcut."; Controls.Add(status);
+        if (!Server && interactive) {
+            probeDelay.Tick += delegate { RunProbe(); };
+            Shown += delegate {
+                string previous = DesktopShortcut.CurrentGame();
+                if (previous != null && game.Text.Length == 0) game.Text = previous;
+                probesEnabled = true; ScheduleProbe(300);
+            };
+        }
         browse.Click += delegate {
             using (var dialog = new FolderBrowserDialog()) {
                 dialog.Description = "Choose the folder containing Battle Aces.exe";
@@ -84,14 +84,17 @@ internal sealed class Installer : Form {
         };
         EventHandler begin = delegate(object sender, EventArgs e) {
             if (worker.IsBusy) return;
-            if (!File.Exists(Path.Combine(game.Text, "Battle Aces.exe"))) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
+            if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
             resetRequested = !Server && sender == reset;
             uninstallRequested = !Server && sender == uninstall;
             if (resetRequested && MessageBox.Show(this, "Close the game first. Reset only the selected deck to the original starter deck? Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            selectedGame = game.Text; selectedAddress = address.Text.Trim();
+            selectedGame = game.Text; selectedAddress = (Server ? serverFolder : address).Text.Trim();
+            if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = false;
+            clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = check.Enabled = false;
+            probeDelay.Stop(); CancelProbe();
             progress.Visible = true; started = DateTime.UtcNow; timer.Start();
             status.Text = "Preparing installation..."; worker.RunWorkerAsync();
         };
@@ -100,6 +103,8 @@ internal sealed class Installer : Form {
         worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs e) {
             timer.Stop(); Text = "Battle Aces Resurrection - Install"; progress.Visible = false;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = true;
+            clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
+            ScheduleProbe(500);
             if (e.Error != null) {
                 status.Text = e.Error.Message;
                 MessageBox.Show(this, e.Error.Message, "Installation failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -124,7 +129,9 @@ internal sealed class Installer : Form {
                 foreach (Control control in Controls) if (control is TextBox && control.Visible && control.Enabled) fields++;
                 File.WriteAllText(smokeReport, new JavaScriptSerializer().Serialize(new {
                     shown = Visible && Created && IsHandleCreated, editable_fields = fields,
-                    game_field_visible = game.Visible, server_field_visible = address.Visible,
+                    art_loaded = hero != null && logo != null, notes = noteCount, check_visible = check.Visible,
+                    game_field_visible = game.Visible, server_field_visible = (Server ? serverFolder : address).Visible, combined = Combined,
+                    client_tab = clientTab.Visible, server_tab = serverTab.Visible,
                     player_name_field_visible = playerName.Visible, player_name_nonempty = !String.IsNullOrWhiteSpace(playerName.Text),
                     account_default_used = !Server && !playerNameEdited && playerName.Text == PlayerName.Default(),
                     install_button_visible = install.Visible, reset_button_visible = reset.Visible,
@@ -137,8 +144,95 @@ internal sealed class Installer : Form {
         };
     }
 
-    Label AddLabel(string text, int x, int y, int width, int height) {
-        var label = new Label(); label.Text = text; label.SetBounds(x,y,width,height); Controls.Add(label); return label;
+    void SwitchTab(bool server) {
+        if (!Combined || server == Server || worker.IsBusy || !install.Enabled) return;
+        probeDelay.Stop(); CancelProbe();
+        SuspendLayout();
+        changingTab = true;
+        try {
+            if (server) {
+                clientGame = game.Text; clientMessage = status.Text;
+                game.Text = serverGame ?? clientGame;
+                status.Text = serverMessage ?? "Choose an empty destination outside your game folder.";
+            } else {
+                serverGame = game.Text; serverMessage = status.Text;
+                game.Text = clientGame; status.Text = clientMessage;
+            }
+            Server = server;
+            ShowProduct();
+            version.Text = PackageBuildLabel(Server);
+            if (!Server) ScheduleProbe(250);
+        } finally {
+            changingTab = false;
+            ResumeLayout();
+            Invalidate(true);
+        }
+    }
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+        if (Combined && !worker.IsBusy && (keyData == (Keys.Control|Keys.Tab) ||
+            keyData == (Keys.Control|Keys.Shift|Keys.Tab))) {
+            SwitchTab(!Server);
+            (Server ? serverTab : clientTab).Focus();
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
+
+    bool HasGame() {
+        try { return !String.IsNullOrWhiteSpace(game.Text) && File.Exists(Path.Combine(game.Text, "Battle Aces.exe")); }
+        catch (ArgumentException) { return false; }
+        catch (NotSupportedException) { return false; }
+        catch (IOException) { return false; }
+    }
+
+    readonly Timer probeDelay = new Timer();
+    System.Threading.CancellationTokenSource activeProbe;
+    bool probesEnabled;
+    int port = 47623;
+    void CancelProbe() {
+        if (activeProbe != null) { activeProbe.Cancel(); activeProbe = null; }
+    }
+    void ShowResult(ServerCheck result) {
+        connection.Text = result.State;
+        connection.ForeColor = result.State == "Online" ? Color.FromArgb(92,230,178) :
+            result.State == "Checking..." ? Cyan : result.State == "Offline play" ? Muted : Gold;
+        latency.Text = result.Ping < 0 ? "" : "Ping  " + result.Ping + " ms";
+        remoteVersion.Text = result.State == "Reachable" ? "Version unavailable" :
+            result.Version == "" ? "" : "Server  " + result.Version;
+        if (result.State == "Unreachable") remoteVersion.Text = "Check address or retry";
+        if (result.State == "Unavailable") remoteVersion.Text = "No game server response";
+        if (result.State == "Invalid host") remoteVersion.Text = "Enter an IP or hostname";
+        Invalidate();
+    }
+    void ScheduleProbe(int milliseconds) {
+        if (Server || !probesEnabled) return;
+        probeDelay.Stop(); CancelProbe();
+        check.Enabled = false;
+        if (String.IsNullOrWhiteSpace(address.Text)) { ShowResult(new ServerCheck("Offline play")); return; }
+        if (ServerCheck.Normalize(address.Text) == null) { ShowResult(new ServerCheck("Invalid host")); return; }
+        ShowResult(new ServerCheck("Checking..."));
+        probeDelay.Interval = milliseconds; probeDelay.Start();
+    }
+    async void RunProbe() {
+        probeDelay.Stop();
+        string host = ServerCheck.Normalize(address.Text);
+        if (Server || host == null || worker.IsBusy) return;
+        int selectedPort = port;
+        using (var request = new System.Threading.CancellationTokenSource()) {
+            activeProbe = request;
+            var token = request.Token;
+            var query = System.Threading.Tasks.Task.Run(() => ServerCheck.Probe(host, selectedPort, token), token);
+            try {
+                var winner = await System.Threading.Tasks.Task.WhenAny(query, System.Threading.Tasks.Task.Delay(5000,token));
+                if (activeProbe != request || IsDisposed) return;
+                if (winner == query) ShowResult(await query);
+                else { request.Cancel(); ShowResult(new ServerCheck("Unreachable")); }
+            } catch (Exception) {
+                if (activeProbe == request && !IsDisposed) ShowResult(new ServerCheck("Unavailable"));
+            } finally {
+                if (activeProbe == request) { activeProbe = null; if (!IsDisposed) check.Enabled = true; }
+            }
+        }
     }
 
     void RefreshPlayerName() {
@@ -157,16 +251,20 @@ internal sealed class Installer : Form {
     }
 
     void RefreshServerAddress() {
-        if (Server || serverAddressEdited) return;
+        if (Server) return;
+        port = 47623;
         string value = DefaultServerHost;
         try {
             string path = Path.Combine(game.Text, ".battleaces-resurrection", "client-config.json");
             if (File.Exists(path) && new FileInfo(path).Length <= 32768) {
                 var saved = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path));
-                object host;
+                object host, savedPort;
+                if (saved.TryGetValue("server_port", out savedPort) && savedPort is int &&
+                    (int)savedPort > 0 && (int)savedPort <= 65535) port = (int)savedPort;
                 if (saved.TryGetValue("server_host", out host) && host is string) value = (string)host;
             }
         } catch (Exception) { /* The backend validates saved settings; this only previews the host. */ }
+        if (serverAddressEdited || address.Text == value) { ScheduleProbe(750); return; }
         loadingServerAddress = true;
         try { address.Text = value; } finally { loadingServerAddress = false; }
     }
@@ -185,7 +283,7 @@ internal sealed class Installer : Form {
         return fields != null && fields.TryGetValue(key, out value) ? value : null;
     }
 
-    static string ReadBuildLabel(Stream manifest) {
+    static string ReadBuildLabel(Stream manifest, bool server) {
         using (var reader = new StreamReader(manifest, Encoding.UTF8, true, 4096, true)) {
             var buffer = new char[1024 * 1024 + 1];
             int count = reader.ReadBlock(buffer, 0, buffer.Length);
@@ -194,7 +292,7 @@ internal sealed class Installer : Form {
             var versions = Field(metadata, "versions") as Dictionary<string, object>;
             var source = Field(metadata, "source") as Dictionary<string, object>;
             string version = Field(versions, "package") as string;
-            if ((Field(metadata, "product") as string) != (Server ? "server" : "client") ||
+            if ((Field(metadata, "product") as string) != (server ? "server" : "client") ||
                 version == null || !Regex.IsMatch(version, @"\A[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\z")) return "Version unavailable";
             string revision = Field(source, "revision") as string;
             bool modified = (Field(source, "dirty") as bool?) == true;
@@ -203,17 +301,17 @@ internal sealed class Installer : Form {
         }
     }
 
-    static string PackageBuildLabel() {
+    static string PackageBuildLabel(bool server) {
         try {
-            using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Payload.zip")) {
+            using (Stream payload = OpenPackage(server)) {
                 if (payload == null) {
                     using (Stream manifest = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, PackageManifest)))
-                        return ReadBuildLabel(manifest);
+                        return ReadBuildLabel(manifest,server);
                 }
                 using (var archive = new ZipArchive(payload, ZipArchiveMode.Read)) {
-                    var entry = archive.GetEntry(PackageFolderName + "/" + PackageManifest);
+                    var entry = archive.GetEntry(PackageFolder(server) + "/" + PackageManifest);
                     if (entry != null) {
-                        using (Stream manifest = entry.Open()) return ReadBuildLabel(manifest);
+                        using (Stream manifest = entry.Open()) return ReadBuildLabel(manifest,server);
                     }
                 }
             }
@@ -225,10 +323,11 @@ internal sealed class Installer : Form {
         return "Version unavailable";
     }
 
-    static string PackageRoot() {
+    static string PackageRoot(bool server) {
         string folder = AppDomain.CurrentDomain.BaseDirectory;
-        using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Payload.zip")) {
+        using (Stream payload = OpenPackage(server)) {
             if (payload == null) {
+                if (Combined) throw new Exception("Missing setup package.");
                 if (File.Exists(Path.Combine(folder, "program", "runtime", "python.exe"))) return folder;
                 throw new Exception("Extract the complete installer ZIP, then run Install Battle Aces.exe.");
             }
@@ -239,19 +338,20 @@ internal sealed class Installer : Form {
                 if (archive.Entries.Count > 2048) throw new Exception("Invalid installer payload.");
                 foreach (ZipArchiveEntry entry in archive.Entries) {
                     total += entry.Length;
-                    if (total > 128L*1024*1024 || entry.FullName.IndexOf('\\') >= 0) throw new Exception("Invalid installer payload.");
+                    if (!entry.FullName.StartsWith(PackageFolder(server) + "/",StringComparison.Ordinal) ||
+                        total > 128L*1024*1024 || entry.FullName.IndexOf('\\') >= 0) throw new Exception("Invalid installer payload.");
                     string path = Path.GetFullPath(Path.Combine(root, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
                     if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || entry.FullName.IndexOf(':') >= 0) throw new Exception("Invalid installer payload path.");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     using (Stream input = entry.Open()) using (Stream output = new FileStream(path, FileMode.CreateNew)) input.CopyTo(output);
                 }
             }
-            return Path.Combine(root, PackageFolderName);
+            return Path.Combine(root, PackageFolder(server));
         }
     }
 
     void RunInstall(object sender, DoWorkEventArgs args) {
-        string package = PackageRoot(), request = Path.GetTempFileName();
+        string package = PackageRoot(Server), request = Path.GetTempFileName();
         try {
             var values = new Dictionary<string,string> {
                 {"game_directory", selectedGame}, {Server ? "server_directory" : "server_host", selectedAddress}
@@ -290,7 +390,7 @@ internal sealed class Installer : Form {
             }
             if (args.Length == 4 && args[0] == "--shortcut-smoke") {
                 try {
-                    string path = DesktopShortcut.Create(args[1], args[2], Server);
+                    string path = DesktopShortcut.Create(args[1], args[2], ServerOnly);
                     File.WriteAllText(args[3], new JavaScriptSerializer().Serialize(new { created = true, shortcut = path }));
                 } catch (Exception error) {
                     File.WriteAllText(args[3], new JavaScriptSerializer().Serialize(new { created = false, error = error.Message }));
@@ -334,10 +434,11 @@ internal sealed class Installer : Form {
                 }
                 return;
             }
-            if (args.Length == 2 && args[0] == "--verify-payload") {
-                string package = PackageRoot();
+            if (args.Length == 2 && (args[0] == "--verify-payload" || (Combined && args[0] == "--verify-server-payload"))) {
+                bool server = ServerOnly || args[0] == "--verify-server-payload";
+                string package = PackageRoot(server);
                 var info = new ProcessStartInfo(Path.Combine(package, "program", "runtime", "python.exe"));
-                info.Arguments = "-I -B -m " + (Server ? "tools.package_server" : "tools.package_client") + " verify"; info.UseShellExecute = false; info.CreateNoWindow = true;
+                info.Arguments = "-I -B -m " + (server ? "tools.package_server" : "tools.package_client") + " verify"; info.UseShellExecute = false; info.CreateNoWindow = true;
                 info.RedirectStandardOutput = info.RedirectStandardError = true;
                 using (var process = Process.Start(info)) {
                     string output = process.StandardOutput.ReadToEnd(), error = process.StandardError.ReadToEnd(); process.WaitForExit();
@@ -349,10 +450,12 @@ internal sealed class Installer : Form {
                 return;
             }
             string smoke = args.Length == 2 && args[0] == "--ui-smoke" ? args[1] : null;
-            using (var form = new Installer(smoke)) {
-                if (args.Length == 2 && args[0] == "--render-preview") {
-                    form.game.Text = @"D:\Battle Aces"; form.address.Text = Server ? @"D:\Battle Aces Server" : "192.168.1.25";
-                    if (!Server) form.playerName.Text = "Commander";
+            using (var form = new Installer(smoke, args.Length == 0)) {
+                if (args.Length == 2 && (args[0] == "--render-preview" || args[0] == "--render-server-preview")) {
+                    if (args[0] == "--render-server-preview") form.SwitchTab(true);
+                    form.game.Text = @"D:\Battle Aces"; form.serverFolder.Text = @"D:\Battle Aces Server"; form.address.Text = "";
+                    if (!form.Server) form.playerName.Text = "Commander";
+                    if (!form.Server) { form.check.Enabled = false; form.ShowResult(new ServerCheck("Offline play")); }
                     form.Show(); form.Refresh();
                     using (var bitmap = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bitmap, new Rectangle(0,0,form.Width,form.Height)); bitmap.Save(args[1]); }
                     form.Close();

@@ -49,7 +49,7 @@ def export_game(game, output, *, timeout=300):
     profile='sx_'+secrets.token_hex(4)
     launcher.native_storage_preflight(dict(game_directory=game,local_profile=profile))
     log=output.parent/'export-game.log'
-    command=[str(game/'Battle Aces.exe'),'-offline-practice','-export-server-assets',
+    command=[str(game/'Battle Aces.exe'),'-offline-practice','-export-server-assets','-noaudio',
              '-local-profile='+profile,'-server-assets-dir='+str(output),
              '-screen-fullscreen','0','-screen-width','960','-screen-height','540','-logFile',str(log)]
     info=subprocess.STARTUPINFO();info.dwFlags|=subprocess.STARTF_USESHOWWINDOW;info.wShowWindow=0
@@ -102,8 +102,11 @@ def install(package, request):
     launcher.native_storage_preflight(dict(game_directory=working,local_profile='sx_'+'0'*8))
     print('Copying game data into private setup space. The source game is read only...',file=sys.stderr,flush=True)
     copy_game(game,working)
+    def progress(done, total):
+        if done % 16 == 0 or done == total:
+            print(f'Checking game files for server setup ({done}/{total})...',file=sys.stderr,flush=True)
     patch_game(working,helper=stage/'program/client-helper/BattleAcesOffline.dll',community=True,
-               cosmetics=True,progress=lambda done,total: None)
+               cosmetics=True,progress=progress)
     launcher.verify_game(working,community=True,bridge_version=2,unified=True,player_features=True)
     print('Reading game maps, units and AI data. This can take a minute...',file=sys.stderr,flush=True)
     export_game(working,exported)

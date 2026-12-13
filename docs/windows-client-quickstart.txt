@@ -1,10 +1,16 @@
-BATTLE ACES RESURRECTION 0.5.0-rc4.1 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.5.0-rc4.2 - NATIVE WINDOWS CLIENT INSTALLER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Client installer: BattleAces-Client-Installer-0.5.0-rc4.1.exe
+Run BattleAces-Installer-0.5.0-rc4.2.exe. Client is selected by default.
+Use the Server tab only if you want to install a new host on this PC.
 
-The RC4.1 client works with the RC4 server. On a home network, you can keep
+Check shows the selected server's reply time after the TLS handshake.
+Version reporting requires an updated RC server. Earlier hosts can show
+Reachable without a version. A failed check does not block installation.
+Leave the address blank for offline play. See CHANGELOG.txt for details.
+
+The RC4.2 client works with the RC4 server. On a home network, you can keep
 the public hostname in the installer. When the router reports its own public
 address and a matching Battle Aces UPnP lease, the client checks the local
 server's TLS certificate against the public connection. A match lets it use
@@ -18,10 +24,10 @@ use Install / Update on the same game folder. Saves and online identity are
 retained. Offline AI remains available while an update is required. A "Server
 update required" warning means the host also needs the matching update.
 
-Double-click the standalone client installer downloaded from this release. It
-contains the complete patch runtime;no ZIP extraction,Python install or PowerShell policy
-change is required. Alternatively,extract the full client ZIP and double-click
-Install Battle Aces.exe. Setup Client.cmd opens that same native window.
+The standalone installer includes both packages. Client and Server use
+separate forms. Switching tabs keeps your edits. Ctrl+Tab switches tabs.
+Each installation extracts only the package you select. You do not need
+a separate Python install or any changes to PowerShell settings.
 
 1. Close Battle Aces,then browse to the working folder containing Battle Aces.exe
    (supported build37822). Keep a separate untouched copy for recovery.

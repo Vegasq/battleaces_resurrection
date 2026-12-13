@@ -114,14 +114,15 @@ async def check_native(config, template, *, backend=None, **worker_options):
     return report
 
 
-async def run(config, *, check_only=False, on_progress=None, on_ready=None):
+async def run(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development'):
     # Claim data before checking storage, starting a worker or opening logs.
     # Check/backup/another host must never race this deployment's mutations.
     with exclusive_state(config.data_directory):
-        return await _run_owned(config, check_only=check_only, on_progress=on_progress, on_ready=on_ready)
+        return await _run_owned(config, check_only=check_only, on_progress=on_progress, on_ready=on_ready,
+                                package_version=package_version)
 
 
-async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None):
+async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development'):
     template, context, store, manifest = prepare(config)
     backend = select_worker_backend(config)
     worker_options = bundled_worker_options()
@@ -164,7 +165,8 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             max_rooms=config.max_rooms, input_window=config.input_window, templates=templates, bot_catalog=catalog,
             minimum_client_revision=config.minimum_client_revision, client_update_message=config.client_update_message,
             experimental_command_scheduling=config.experimental_command_scheduling,
-            tls_context=context, admission=AdmissionController(store, rc_open=config.access_mode == 'rc-open') if context else None,
+            tls_context=context, admission=AdmissionController(store, rc_open=config.access_mode == 'rc-open',
+                                                             package_version=package_version) if context else None,
             sim_factory=lambda data: SimulationWorker.create(data, config.assets_directory / 'Simulation.dll',
                 working_directory=config.data_directory / 'workers', backend=backend, **worker_options),
             ai_factory=lambda data, bots: SimulationWorker.create(data, config.assets_directory / 'Simulation.dll',
@@ -201,13 +203,13 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
                     await audit.aclose()
 
 
-def main(argv=None):
+def main(argv=None, *, package_version='development'):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--check', action='store_true', help='check assets/storage and native worker without opening a public listener')
     args = parser.parse_args(argv)
     try:
-        asyncio.run(run(load_config(args.config), check_only=args.check))
+        asyncio.run(run(load_config(args.config), check_only=args.check, package_version=package_version))
         return 0
     except KeyboardInterrupt:
         return 0

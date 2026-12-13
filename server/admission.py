@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import ipaddress
+import re
 import ssl
 import struct
 import time
@@ -21,6 +22,12 @@ from .credentials import AuthenticationError, CredentialError, PLAYER_ID, TOKEN
 AUTH, AUTH_OK, AUTH_VERSION = 20, 30, 1
 AUTH_RC = 21
 MAX_AUTH_BODY = 128
+STATUS_QUERY, STATUS_REPLY = 78, 79
+STATUS_TAG = b'BAR\x01'
+
+
+class StatusReplied(Exception):
+    """Terminal, anonymous setup query. Never grants a game identity."""
 
 
 class AdmissionError(ValueError):
@@ -50,10 +57,14 @@ def _require_tls(writer, *, client=False):
 
 class AdmissionController:
     def __init__(self, store, *, timeout=5.0, max_pending=16, burst=8,
-                 attempts_per_second=1.0, max_addresses=4096, clock=time.monotonic, rc_open=False):
+                 attempts_per_second=1.0, max_addresses=4096, clock=time.monotonic, rc_open=False,
+                 package_version='development'):
         if type(rc_open) is not bool or (store is None and not rc_open) or (store is not None and rc_open):
             raise ValueError('Choose invite admission or explicit RC open admission')
         self.rc_open = rc_open
+        if not isinstance(package_version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.+-]{0,63}', package_version):
+            raise ValueError('invalid public package version')
+        self.package_version = package_version
         if not 0 < timeout <= 30 or type(max_pending) is not int or not 1 <= max_pending <= 256:
             raise ValueError("invalid admission deadline or capacity")
         if (type(burst) is not int or not 1 <= burst <= 64 or not 0 < attempts_per_second <= 10
@@ -102,6 +113,13 @@ class AdmissionController:
         deadline = asyncio.get_running_loop().time() + self.timeout
         try:
             kind, payload = await asyncio.wait_for(_receive(reader), self.timeout)
+            # This single reply shares the existing TLS, rate and concurrency limits.
+            # A nonce links the timed reply to this request. No identity is created.
+            if (self.rc_open and not self.closing and kind == STATUS_QUERY and
+                    len(payload) == len(STATUS_TAG) + 8 and payload.startswith(STATUS_TAG)):
+                writer.write(p.encode(STATUS_REPLY, payload + self.package_version.encode('ascii')))
+                await asyncio.wait_for(writer.drain(), max(0.0, deadline - asyncio.get_running_loop().time()))
+                raise StatusReplied()
             if kind != (AUTH_RC if self.rc_open else AUTH) or len(payload) != 49 or payload[:2] != struct.pack("<H", AUTH_VERSION):
                 raise AdmissionError("protocol")
             try:
@@ -137,7 +155,7 @@ class AdmissionController:
             writer.write(p.encode(AUTH_OK, struct.pack("<H", AUTH_VERSION) + p.encode_string(player_id)))
             await asyncio.wait_for(writer.drain(), max(0.0, deadline - asyncio.get_running_loop().time()))
             return player_id
-        except AdmissionError:
+        except (AdmissionError, StatusReplied):
             raise
         except AuthenticationError:
             raise AdmissionError("invalid") from None

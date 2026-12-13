@@ -1,4 +1,11 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-13 WINDOWS RC4.2
+One installer contains the Client and Server tabs. Client opens by default.
+The installer displays package versions, a changelog and a live server
+check. The client keeps the original intro running until it ends or the
+player skips it. See combined-installer.txt and intro-playback.txt.
+This is a release candidate. Final release acceptance remains open.
+
 2026-11-17UTC N48 WINDOWS WASP/ROOM PASS:three full/ownership pairs preserve
 all1562reference frames per arm. Combat means33.9..34.3->25.6..25.7ms and
 movement22.5..22.9->13.6..13.8ms;all p95 gates pass. Scope is the current explicit

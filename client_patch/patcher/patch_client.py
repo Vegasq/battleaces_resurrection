@@ -48,6 +48,10 @@ HOOKS = [
     {'name': 'OfflineSignalReadyToPlay', 'rva': 0x3e53d70, 'offset': 0x3e52370, 'before': '40574883ec20'},
 ]
 TAIL_HOOKS = [
+    # TriggerUIFinish normally releases the canvas as soon as RunCoroutine
+    # returns, even when its first MoveNext yielded. Leave skip and movie-end
+    # callers of ReleaseVideo untouched.
+    {'name': 'OfflineIntroRelease', 'rva': 0x3dfcfbf, 'offset': 0x3dfb5bf, 'before': 'e91c0b0000'},
     # Restore this offline settings row's local presentation before native release.
     {'name': 'OfflinePracticeSettingsRelease', 'rva': 0x2273fcf,
      'offset': 0x22725cf, 'before': 'e97c5aaf01'},
@@ -82,6 +86,10 @@ CALL_HOOKS = [
     # MapManager.InitMap.MoveNext calls Map.Init after loading the scene.
     {'name': 'OfflineInitSelectedMap', 'rva': 0x3dbc719, 'offset': 0x3dbad19, 'before': 'e822ceffff'},
     {'name': 'OfflineStartupReady', 'rva': 0x3dff36f, 'offset': 0x3dfd96f, 'before': 'e80cdeffff'},
+    # TryToTransit.MoveNext, after its null check. Replace only the seven
+    # bytes of cmp byte ptr [rdi+88h],0 with call + test al,al. Both the
+    # original yield and the scene-ready test remain in the coroutine.
+    {'name': 'OfflineIntroReady', 'rva': 0x3dff777, 'offset': 0x3dfdd77, 'before': '80bf8800000000'},
     # Only RGameInit.Start's terminal catch; preserve original SetException.
     {'name': 'OfflineStartupFailure', 'rva': 0x3dff4d6, 'offset': 0x3dfdad6, 'before': 'e8d59b67ff'},
     # Scoped enum settings presentation/actions. All other rows/modes forward.
@@ -210,7 +218,8 @@ def build_patch(original, *, include_telemetry=True, community=False, cosmetics=
     patched, iat, thunks = extend_imports_with_thunks(
         bytes(patched), 'BattleAcesOffline.dll',
         list(dict.fromkeys(h['name'] for h in HOOKS + tail_hooks + call_hooks + pointer_hooks)),
-        thunk_exports=list(dict.fromkeys(h['name'] for h in tail_hooks + call_hooks + pointer_hooks)))
+        thunk_exports=list(dict.fromkeys(h['name'] for h in tail_hooks + call_hooks + pointer_hooks)),
+        owner_in_rdi='OfflineIntroReady')
     patched=bytearray(patched)
     for hook in HOOKS:
         before=bytes.fromhex(hook['before']);o=hook['offset']
@@ -224,7 +233,9 @@ def build_patch(original, *, include_telemetry=True, community=False, cosmetics=
     for hook in call_hooks:
         before=bytes.fromhex(hook['before']);o=hook['offset']
         if len(before)<5 or original[o:o+len(before)]!=before: raise SystemExit('Call original mismatch: '+hook['name'])
-        patched[o:o+len(before)]=b'\xe8'+struct.pack('<i',thunks[hook['name']]-(hook['rva']+5))+b'\x90'*(len(before)-5)
+        tail = b'\x84\xc0' if hook['name']=='OfflineIntroReady' else b'\x90'*(len(before)-5)
+        if len(tail)!=len(before)-5: raise ValueError('Wrong call width: '+hook['name'])
+        patched[o:o+len(before)]=b'\xe8'+struct.pack('<i',thunks[hook['name']]-(hook['rva']+5))+tail
     if pointer_hooks:
         pe = struct.unpack_from('<I',original,60)[0]
         image_base = struct.unpack_from('<Q',original,pe+24+24)[0]
@@ -333,6 +344,9 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
             (b'BA_RESURRECTION_STARTUP_FAILURE_V1', b'OfflineStartupFailure\0')):
         raise ValueError('Build the current helper with native startup failure handling before installing this patch.')
+    if helper_bytes is not None and any(marker not in helper_bytes for marker in
+            (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0')):
+        raise ValueError('Build the current helper with intro playback before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
             (b'BA_RESURRECTION_ONLINE_PRESENTATION_V1', b'OfflinePresentAvailableSimFrame\0')):
         raise ValueError('Build the current helper with the online presentation hook before installing this patch.')

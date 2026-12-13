@@ -67,6 +67,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Match loading state test build failed.' }
     & (Join-Path $OutputDirectory 'match_loading_state_tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Match loading state tests failed.' }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/intro_loading_tests.cpp') "/Fe:$OutputDirectory/intro_loading_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Intro loading test build failed.' }
+    & (Join-Path $OutputDirectory 'intro_loading_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Intro loading tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/client_compatibility_tests.cpp') "/Fe:$OutputDirectory/client_compatibility_tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Client compatibility test build failed.' }
     & (Join-Path $OutputDirectory 'client_compatibility_tests.exe')

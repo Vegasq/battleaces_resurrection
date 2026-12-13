@@ -20,6 +20,29 @@ internal static class DesktopShortcut {
         Member(value, name, BindingFlags.SetProperty, new object[] { item });
     }
 
+    // Only preview our existing local install. Never run or save the shortcut.
+    internal static string CurrentGame() {
+        object shell = null, link = null;
+        try {
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name(false));
+            if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
+            shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            link = Member(shell, "CreateShortcut", BindingFlags.InvokeMethod, new object[] { path });
+            if ((string)Member(link, "Description", BindingFlags.GetProperty, null) != Marker(false)) return null;
+            string file = (string)Member(link, "TargetPath", BindingFlags.GetProperty, null);
+            if (!Path.IsPathRooted(file) || file.StartsWith(@"\\") ||
+                !String.Equals(Path.GetFileName(file), "Start Battle Aces.cmd", StringComparison.OrdinalIgnoreCase)) return null;
+            string game = Path.GetDirectoryName(file);
+            if (File.Exists(file) && File.Exists(Path.Combine(game, "Battle Aces.exe")) &&
+                File.Exists(Path.Combine(game, ".battleaces-resurrection", "client-config.json"))) return game;
+        } catch (Exception) { /* Manual folder selection remains available. */ }
+        finally {
+            if (link != null) Marshal.FinalReleaseComObject(link);
+            if (shell != null) Marshal.FinalReleaseComObject(shell);
+        }
+        return null;
+    }
+
     internal static string Create(string directory, string launcher, bool server) {
         if (String.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
             throw new IOException("The desktop folder is unavailable.");

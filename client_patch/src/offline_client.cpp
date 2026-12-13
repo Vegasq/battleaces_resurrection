@@ -413,6 +413,8 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "cosmetics_emote_match_smoke.cpp"
 #include "webview_probe.cpp"
 
+#include "intro_loading.cpp"
+
 extern "C" __declspec(dllexport) void OfflineStartupReady(void* context,void* freshThreshold,void* reusedThreshold,void* initializer) {
     // Exact RGameInit.Start completion callsite, after _loadingFinish=true.
     // Windows x64 passes the two 16-byte Nullable<double> values by pointer.

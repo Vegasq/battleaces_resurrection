@@ -1,0 +1,71 @@
+WINDOWS SETUP, RELEASE CANDIDATE 0.5.0-rc4.2
+
+BattleAces-Installer-0.5.0-rc4.2.exe contains a client and server package.
+Client opens by default and checks the existing marked desktop shortcut
+for an installed game. Manual edits to the player name and address take
+precedence over saved values. A fresh client defaults to be.sendsignal.cc.
+Blank addresses mean offline play. An existing custom port is preserved.
+
+Click either tab or press Ctrl+Tab. On the first switch, Server suggests
+the game folder from Client. Edits on either tab are then independent.
+Server reads the source game and requires a separate empty destination.
+It imports data in an isolated copy, without audio or a wait for the movie.
+Installation does not launch a public host. Reset and uninstall belong to
+Client only. Changing tabs during an installation is disabled.
+
+The form displays the selected package version and the four latest entries
+in client_patch/installer/CHANGELOG.txt. The full text is also installed
+in the client package. Keep entries newest first with three lines per
+entry (version, heading, short body) and a blank line between entries.
+
+SERVER CHECK
+  Opening the client tab, changing the address or pressing Check starts
+  a one-shot check. Edits are debounced and supersede earlier replies.
+  A blank address stops checks. A failed check never blocks installation.
+  Ping times one request and reply after the TCP and TLS handshake. It
+  covers the selected endpoint, including any relay, and excludes login,
+  client input buffering, rendering, and in-game local route selection.
+  RC TLS uses the same unverified trust model as the RC client. This
+  indicator does not establish server identity or prove login will work.
+
+  On the regular game port, send a length-prefixed packet with kind 78,
+  ASCII BAR, byte 1 and an eight-byte nonce. A public RC host answers
+  once with kind 79, the same tag and nonce, and its ASCII package version
+  from the verified manifest. This shares existing TLS admission limits
+  and ends before player identity, HELLO, profile access or matchmaking.
+  No new listener or firewall rule is required. Invite mode is unchanged.
+  Older RC hosts reply with a legacy rejection and can log an authentication
+  failure. Setup labels that response Reachable with no version. Other
+  unexpected replies cannot produce a green Online result.
+
+BUILD AND REVIEW
+  Build the small setup program first with tools.build_client_installer.
+  Use the output as --client-installer in tools.build_windows_packages.
+  Pass the client ZIP as --payload and the matching server ZIP as
+  --server-payload on the final tools.build_client_installer invocation.
+  The pair must have matching versions and source identifiers. Each tab
+  reads its own embedded manifest and extracts only its own package.
+  The bare client inside a package remains a single-product reconfiguration
+  tool. The single file for distribution is the final combined executable.
+
+  For the illustrated build pass --art-dir pointing to the supplied
+  BattleAces_PressKit/Steam Store Art folder on both setup builds.
+  The reviewed Steam artwork is library_hero.jpg and logo.png from
+  https://store.steampowered.com/app/2682180/Battle_Aces/ (Battle Aces,
+  Uncapped Games). The supplied press kit README.md and MANIFEST.csv
+  retain the original source and credit information. External artwork
+  is optional, hash-checked and kept outside Git. Check reuse terms
+  before public redistribution. No external assets are downloaded.
+
+  Use --ui-smoke, --verify-payload, --verify-server-payload,
+  --render-preview and --render-server-preview with separate output paths
+  to inspect a combined build. tests/test_combined_installer.py exercises
+  product matching and repeated tab changes without installing software.
+
+VERIFICATION
+  The local candidate passed 158 focused tests. Both embedded packages
+  passed verification. The tab controls preserved separate edits. A test
+  installation imported 52 playable units on a private game copy.
+  The installer reported the live host's package version and round trip
+  time. Older hosts can still be used without version reporting.
+  The GitHub release manifest and checksums identify the distribution.

@@ -1,9 +1,33 @@
 import unittest
 import struct
+from unittest.mock import patch
+from client_patch.patcher import pe_imports
 from client_patch.patcher.patch_client import build_patch, install, redirect_relocated_pointer
 
 
 class PatcherSafetyTests(unittest.TestCase):
+    def test_intro_thunk_passes_owner_and_preserves_adjacent_import(self):
+        # Authored post-import image with space for the executable thunk section.
+        buf = bytearray(1024)
+        pe, opt = 128, 152
+        struct.pack_into('<I', buf, 60, pe)
+        struct.pack_into('<H', buf, pe+6, 1)
+        struct.pack_into('<H', buf, pe+20, 240)
+        struct.pack_into('<II', buf, opt+32, 4096, 512)
+        struct.pack_into('<II', buf, opt+56, 8192, 512)
+        imports = {'OfflineIntroReady': 4656, 'Ordinary': 4664}
+        with patch.object(pe_imports, 'extend_imports', return_value=(bytes(buf), imports)):
+            data, _, entries = pe_imports.extend_imports_with_thunks(
+                b'', 'Helper.dll', list(imports), owner_in_rdi='OfflineIntroReady')
+        for name, prefix in [('OfflineIntroReady', b'\x48\x89\xf9'), ('Ordinary', b'')]:
+            start = entries[name]
+            offset = len(buf)+start-8192
+            code = data[offset:offset+16]
+            self.assertTrue(code.startswith(prefix+b'\xff\x25'))
+            end = len(prefix)+6
+            self.assertEqual(start+end+struct.unpack_from('<i',code,end-4)[0], imports[name])
+            self.assertEqual(code[end:], b'\xcc'*(16-end))
+
     def test_unsupported_original_rejected_before_pe_processing(self):
         for original in (b'', b'MZ' + bytes(256)):
             with self.assertRaisesRegex(ValueError, 'SHA256'):

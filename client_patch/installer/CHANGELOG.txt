@@ -1,0 +1,19 @@
+0.5.0-rc4.2
+One installer
+Use Client to install or update the game patch. Use Server to set up a new host in an empty folder.
+
+0.5.0-rc4.2
+Server status
+Check the selected server's version and ping before installing. Leave the address blank to play offline.
+
+0.5.0-rc4.2
+Full intro playback
+The intro keeps playing when loading finishes. Hold Space to skip it and go to the menu.
+
+0.5.0-rc4.1
+Local connections
+Play on the host's network using the same public address and player identity.
+
+0.5.0-rc4
+Automatic port forwarding
+The host can request a temporary UPnP port mapping for online matches, including ladder games.
