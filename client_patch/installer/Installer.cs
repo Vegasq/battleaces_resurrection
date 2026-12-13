@@ -74,6 +74,11 @@ internal sealed partial class Installer : Form {
                 RefreshClient();
             };
         }
+        if (interactive && !ServerOnly) {
+            updateTimer.Interval = 60 * 60 * 1000;
+            updateTimer.Tick += delegate { RefreshRelease(); };
+            Shown += delegate { RefreshRelease(); updateTimer.Start(); };
+        }
         if (!Server && interactive) {
             probeDelay.Tick += delegate { RunProbe(); };
             Shown += delegate {

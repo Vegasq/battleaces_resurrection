@@ -2,7 +2,8 @@
 
 ### Since 0.4.0
 
-- **Install and play** One installer handles players and hosts. Choose Client to update your game, then select Play.
+- **Install and play** One installer handles players and hosts. Select Play to start the game. The launcher stays open and makes Play available again when you quit the game.
+- **Get updates** A Download button appears when a newer stable version is available on GitHub.
 - **Check your connection** See the server version and ping in setup. Settings shows your build, connection and ping in game.
 - **Try more maps** Test decks against AI on Platform 17, Test Grid or Desert. Matchmaking keeps the standard maps.
 - **Catch up after a delay** The game catches up after bursts of updates. Matches can pause briefly when a player falls behind.
@@ -14,7 +15,9 @@
 ### Since 0.5.0-rc4.2
 
 - **Play without reinstalling** Setup checks the selected game folder and shows Play when the active patch matches. Editing the player name or server brings back Install / Update. Reinstall remains available.
-- **Read the release changes** Setup highlights changes since the previous stable GitHub release. The installer and both packages include the same changelog.
+- **Keep the launcher open** The Play button changes to In Game while you play. Closing the launcher leaves your match running.
+- **Download stable updates** When a newer stable build is public, select Download in the launcher to open the download in your browser. Drafts and release candidates are excluded.
+- **Read the release changes** Scroll through the full GitHub changelog in the launcher, including changes since the previous stable release and the last public release candidate.
 - **See the correct update version** New hosts get the default client update message from the package version. Existing custom messages are preserved.
 
 ## 0.5.0-rc4.2

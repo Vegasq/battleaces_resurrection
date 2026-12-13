@@ -63,15 +63,14 @@ internal sealed class ActionButton : Button {
 internal sealed partial class Installer {
     internal static readonly Color Base = Color.FromArgb(8,16,25), White = Color.FromArgb(231,243,249),
         Muted = Color.FromArgb(155,181,198), Line = Color.FromArgb(42,74,95);
-    static readonly Color Cyan = Color.FromArgb(109,208,250), Gold = Color.FromArgb(255,202,62),
+    internal static readonly Color Cyan = Color.FromArgb(109,208,250), Gold = Color.FromArgb(255,202,62),
         Input = Color.FromArgb(15,31,44), Side = Color.FromArgb(12,24,36);
     readonly ActionButton check = new ActionButton(), destination = new ActionButton();
     readonly ActionButton clientTab = new ActionButton(), serverTab = new ActionButton();
     readonly List<Control> clientFields = new List<Control>(), hostFields = new List<Control>();
     readonly Label connection = new Label(), latency = new Label(), remoteVersion = new Label();
     readonly Image hero = Artwork("library_hero.jpg"), logo = Artwork("logo.png");
-    static string changesSince;
-    static readonly string[] Notes = NotesText();
+    ReleaseLog changes;
     Label version;
     int noteCount;
     const int W=996, H=652, Header=174;
@@ -85,22 +84,6 @@ internal sealed partial class Installer {
             if (stream == null) return null;
             using (var img = Image.FromStream(stream)) return new Bitmap(img);
         }
-    }
-    static string[] NotesText() {
-        var notes = new List<string>();
-        using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Changes"))) {
-            string line;
-            while (notes.Count < 4 && (line = reader.ReadLine()) != null) {
-                if (line.StartsWith("### Since ")) {
-                    if (changesSince != null) break;
-                    changesSince = line.Substring(4);
-                } else if (line.StartsWith("- **") && changesSince != null) {
-                    int end = line.IndexOf("** ",4,StringComparison.Ordinal);
-                    if (end > 4) notes.Add("\n" + line.Substring(4,end-4) + "\n" + line.Substring(end+3));
-                }
-            }
-        }
-        return notes.ToArray();
     }
     Label Caption(string text, int x, int y, int w, int h, Color color, int pixels, bool bold=false, bool right=false) {
         var label = new Label();
@@ -181,22 +164,31 @@ internal sealed partial class Installer {
             Caption("Setup reads maps, units and AI data from your game and creates a separate server. Launch it from the Battle Aces Server desktop shortcut when you're ready to host.",32,438,522,76,Muted,16);
             for (int i=start; i<Controls.Count; i++) hostFields.Add(Controls[i]);
         }
-        string[] entries = ServerOnly ? new [] {
-            "01\nGame files\nChoose the folder that contains Battle Aces.exe.",
-            "02\nServer files\nChoose a separate folder for the server and its data.",
-            "03\nLaunch\nUse the Battle Aces Server desktop shortcut to start the host."
-        } : Notes;
-        Caption(Server ? "INSTALLATION" : "CHANGELOG",611,190,330,34,White,23,true);
-        if (!ServerOnly) Caption(changesSince,788,190,177,34,Cyan,15,true,true);
-        foreach (var entry in entries) {
-            string[] lines = entry.Split('\n');
-            if (lines.Length != 3 || noteCount == 4) break;
-            int y = 239+noteCount*74;
-            Caption(lines[1],611,y,ServerOnly ? 224 : 354,21,White,16,true);
-            if (ServerOnly) Caption(lines[0],832,y,133,21,Cyan,14,true,true);
-            var body = Caption(lines[2],611,y+22,354,50,Muted,14);
-            body.TextAlign = ContentAlignment.TopLeft;
-            noteCount++;
+        Caption(ServerOnly ? "INSTALLATION" : "CHANGELOG",611,190,330,34,White,23,true);
+        if (!ServerOnly) {
+            using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Changes")))
+                changes = new ReleaseLog(reader.ReadToEnd());
+            changes.SetBounds(614,239,354,289);
+            changes.Font = Face(14); changes.TabIndex = 24;
+            noteCount = changes.Entries;
+            Controls.Add(changes);
+            update.Primary = true; Place(update,"DOWNLOAD",655,112,307,44);
+            update.Font = Face(16,true); update.TabIndex = 25;
+            update.Visible = false; update.Click += OpenUpdate;
+        } else {
+            foreach (var entry in new [] {
+                "01\nGame files\nChoose the folder that contains Battle Aces.exe.",
+                "02\nServer files\nChoose a separate folder for the server and its data.",
+                "03\nLaunch\nUse the Battle Aces Server desktop shortcut when you're ready to host."
+            }) {
+                string[] lines = entry.Split('\n');
+                int y = 239+noteCount*74;
+                Caption(lines[1],611,y,224,21,White,16,true);
+                Caption(lines[0],832,y,133,21,Cyan,14,true,true);
+                var body = Caption(lines[2],611,y+22,354,50,Muted,14);
+                body.TextAlign = ContentAlignment.TopLeft;
+                noteCount++;
+            }
         }
         progress.SetBounds(1,540,W-2,5); progress.Style = ProgressBarStyle.Marquee;
         progress.Visible = false; Controls.Add(progress);
@@ -282,7 +274,7 @@ internal sealed partial class Installer {
     protected override void Dispose(bool disposing) {
         if (disposing) {
             if (hero!=null) hero.Dispose(); if (logo!=null) logo.Dispose();
-            timer.Dispose(); probeDelay.Dispose(); CancelProbe();
+            updateTimer.Dispose(); timer.Dispose(); probeDelay.Dispose(); CancelProbe();
         }
         base.Dispose(disposing);
     }

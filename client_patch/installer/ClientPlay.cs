@@ -160,22 +160,36 @@ internal sealed partial class Installer {
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         install.Text = "STARTING...";
         game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
-        WindowState = FormWindowState.Minimized;
+        clientTab.Enabled = serverTab.Enabled = false;
         Task.Run(() => {
             bool success = false;
             try {
-                using (var process = Process.Start(match.Start))
-                    success = !process.WaitForExit(2500) || process.ExitCode == 0;
-            } catch (Exception) { /* Restore the window and offer repair. */ }
+                using (var process = Process.Start(match.Start)) {
+                    OnForm(() => {
+                        if (IsDisposed || Disposing) return;
+                        install.Text = "IN GAME";
+                        status.Text = "Game running. You can close this launcher without ending the game.";
+                    });
+                    // The existing client process follows the game through normal exit.
+                    process.WaitForExit();
+                    success = process.ExitCode == 0;
+                }
+            } catch (Exception) { /* Leave the launcher usable for retry. */ }
             OnForm(() => {
                 if (IsDisposed || Disposing) return;
-                if (success) { Close(); return; }
                 launching = false;
                 game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = true;
-                WindowState = FormWindowState.Normal;
+                clientTab.Enabled = serverTab.Enabled = true;
                 install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = true;
-                UpdateAction();
-                status.Text = "Could not start the game. Close any running copy or use Reinstall.";
+                if (success) {
+                    playerNameEdited = serverAddressEdited = false;
+                    RefreshPlayerName(); RefreshServerAddress();
+                    RefreshClient();
+                    ScheduleProbe(300);
+                } else {
+                    UpdateAction();
+                    status.Text = "The game exited with an error. Close any running copy or use Reinstall.";
+                }
             });
         });
     }

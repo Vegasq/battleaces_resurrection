@@ -21,7 +21,7 @@ RELEASE CHANGELOG
   section for changes since the last public release candidate. Omit
   private builds and unpublished drafts. Check the release list on GitHub.
   Summarize what players and hosts will notice. Each bullet begins with
-  a short bold title. The first four appear in the setup window.
+  a short bold title. The window scrolls through every entry.
   Both packages include the full file. Generate the GitHub release body
   with python -m tools.release_notes --output local/notes.md. This command
   only writes a file. Check the draft against the release assets.
@@ -83,6 +83,14 @@ PLAY FROM SETUP
   client with the same arguments as the desktop shortcut. Editing the player
   name or server restores Install / Update. Reinstall stays available when
   the patch matches. Server always keeps its own install action.
+
+PERSISTENT LAUNCHER
+  Play starts the installed client and leaves setup open. Install actions
+  remain disabled until that client exits. Closing setup leaves the game
+  running. The launcher checks the public GitHub releases/latest endpoint
+  at startup and hourly while open. A newer stable version offers a browser
+  download. The check is optional and never blocks offline play. No player
+  data, game path or server address is sent to GitHub.
 
 VERIFICATION
   The Play test uses a silent stand-in for the installed client to check

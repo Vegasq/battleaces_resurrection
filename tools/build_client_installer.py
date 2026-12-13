@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/PlayerName.cs',
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs',
+           'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
            'client_patch/installer/DesktopShortcut.cs', 'tools/build_client_installer.py')
 ART = {
     'library_hero.jpg': '690044b7e88a079bee04fb984eb35f21e885c6db21f104401ded93a7af70d60b',
@@ -77,17 +78,17 @@ def icon_group(executable, group_id):
 
 
 def current_changes(text, version):
-    """Only the first release goes into the GitHub body. Setup shows its first four items."""
+    """Only the first release goes into the GitHub body. Setup displays this exact section."""
     heading, sep, rest = text.strip().partition('\n')
     if not sep or heading != '## ' + version:
         raise ValueError('Update client_patch/installer/CHANGELOG.txt for ' + version)
     current = rest.partition('\n## ')[0].strip()
-    first = current.partition('\n### ')[0]
-    if not re.match(r'### Since [0-9][a-zA-Z0-9.+-]*\n', first):
-        raise ValueError('Identify the previous public GitHub release with ### Since')
-    entries = [line for line in first.splitlines() if line.startswith('- ')]
-    if not entries or any(not re.fullmatch(r'- \*\*[^*]+\*\* .+', line) for line in entries):
-        raise ValueError('Use a short bold title for each changelog bullet')
+    for section in re.split(r'\n(?=### )', current):
+        title, *lines = (line for line in section.splitlines() if line.strip())
+        if not re.fullmatch(r'### Since [0-9][a-zA-Z0-9.+-]*', title):
+            raise ValueError('Identify the previous public GitHub release with ### Since')
+        if not lines or any(not re.fullmatch(r'- \*\*[^*]+\*\* .+', line) for line in lines):
+            raise ValueError('Use a short bold title for each changelog bullet')
     return current
 
 
@@ -113,7 +114,7 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
         import sys
         sys.path.insert(0, str(ROOT))
         from server.client_compatibility import PACKAGE_VERSION
-    current_changes((ROOT/'client_patch/installer/CHANGELOG.txt').read_text(encoding='utf-8'), PACKAGE_VERSION)
+    changes = current_changes((ROOT/'client_patch/installer/CHANGELOG.txt').read_text(encoding='utf-8'), PACKAGE_VERSION)
     output = Path(output).resolve()
     if not any(output.is_relative_to(ROOT/name) for name in ('build', 'local', 'dist')):
         raise ValueError('Installer output must be under build/, local/ or dist/')
@@ -125,7 +126,8 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
     arguments = [str(compiler), '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
                  '/warnaserror+', '/out:'+str(target)]
     if server: arguments.append('/define:SERVER_INSTALLER')
-    arguments.append('/resource:'+str(ROOT/'client_patch/installer/CHANGELOG.txt')+',BattleAces.Changes')
+    note_file = output/'release-changes.txt'
+    arguments.append('/resource:'+str(note_file)+',BattleAces.Changes')
     def art_inputs():
         if art_dir is None:
             return {}
@@ -162,8 +164,10 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
         icon.write_bytes(original)
         arguments[1:1] = ['/win32icon:'+str(icon), '/define:GAME_ICON']
     try:
+        note_file.write_text(changes, encoding='utf-8', newline='\n')
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
     finally:
+        note_file.unlink(missing_ok=True)
         if game_exe is not None:
             icon.unlink(missing_ok=True)
     if result.returncode: raise ValueError('Installer compilation failed: '+result.stdout+result.stderr)

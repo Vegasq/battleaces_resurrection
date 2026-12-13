@@ -6,6 +6,9 @@ Run BattleAces-Installer-0.5.0.exe. Client is selected by default.
 After installation, click Play. When you reopen setup, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.
+The launcher stays open while you play. Closing it leaves the game running.
+When a newer stable release is public, select Download in the launcher to
+open the installer download in your browser. Updates are never automatic.
 Use the Server tab only if you want to install a new host on this PC.
 
 Check shows the selected server's reply time after the TLS handshake.

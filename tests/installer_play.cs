@@ -17,7 +17,8 @@ class PlayChecks {
     [STAThread] static int Main(string[] args) {
         // The fixture also stands in for the installed client. Never run a game.
         if (args.Length > 0 && args[0] == "-I") {
-            File.WriteAllLines("started.txt", args);
+            File.AppendAllLines("started.txt", args);
+            for(int i=0;i<300 && !File.Exists("end.txt");i++) Thread.Sleep(20);
             return 0;
         }
         Application.EnableVisualStyles();
@@ -74,7 +75,13 @@ class PlayChecks {
             if (File.Exists(Path.Combine(game,"started.txt"))) return 3;
             File.WriteAllText(Path.Combine(game,"BattleAcesOffline.dll"),"fixture");
             field("game").Text = ""; field("game").Text = game; expect("PLAY");
-            click("install"); Wait(() => form.IsDisposed);
+            click("install");
+            Wait(() => primary.Text=="IN GAME" && File.Exists(Path.Combine(game,"started.txt")));
+            if (primary.Enabled || !form.Visible || field("uninstall").Enabled) return 4;
+            File.WriteAllText(Path.Combine(game,"end.txt"),"quit");
+            expect("PLAY");
+            if (!form.Visible || !field("uninstall").Enabled) return 5;
+            form.Close();
         }
         return 0;
     }

@@ -79,6 +79,21 @@ class CombinedSetupTests(unittest.TestCase):
         self.assertFalse((output/'setup.ico').exists())
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
+    def test_update_button_and_complete_github_changes(self):
+        from tools.release_notes import release_notes
+        notes = release_notes().split("## What's changed\n\n", 1)[1].split('\n\n## Files and verification', 1)[0]
+        expected = self.folder/'changes.txt'
+        expected.write_bytes(notes.encode('utf-8'))
+        output = self.folder/'combined'
+        builder.build(output, self.client, server_payload=self.server)
+        program = self.folder/'releases.exe'
+        csc = Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+        subprocess.run([csc, '/nologo', '/target:exe', '/reference:System.Windows.Forms.dll',
+                        '/reference:System.Drawing.dll', '/out:'+str(program),
+                        Path(__file__).with_name('installer_releases.cs')], check=True, timeout=35)
+        subprocess.run([program, output/'Install Battle Aces.exe', expected], check=True, timeout=30)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
     def test_combined_tabs_defaults_and_values(self):
         output = self.folder/'combined'
         receipt = builder.build(output, self.client, server_payload=self.server)
