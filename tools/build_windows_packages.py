@@ -171,9 +171,11 @@ def read_client_installer(path):
     path = Path(path)
     data = path.read_bytes()
     receipt_data = path.with_name('installer-build.json').read_bytes()
-    from tools.build_client_installer import SOURCES
+    from tools.build_client_installer import SOURCES, GAME_ICON_SHA256
     receipt = json.loads(receipt_data)
-    if (not data.startswith(b'MZ') or not 1024 <= len(data) <= 1024*1024
+    icon = receipt.get('icon_sha256')
+    limit = 2*1024*1024 if icon == GAME_ICON_SHA256 else 1024*1024
+    if (not data.startswith(b'MZ') or not 1024 <= len(data) <= limit or icon not in (None, GAME_ICON_SHA256)
             or receipt.get('schema') != 1 or receipt.get('installer_sha256') != sha(data)
             or receipt.get('payload_sha256') is not None or receipt.get('powershell_required') is not False
             or receipt.get('source_sha256') != {name:sha(source_file(name)) for name in SOURCES}):

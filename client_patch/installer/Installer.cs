@@ -44,6 +44,11 @@ internal sealed partial class Installer : Form {
 
     Installer(string smoke, bool interactive = false) {
         smokeReport = smoke;
+#if GAME_ICON
+        var gameIcon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+        Icon = gameIcon;
+        Disposed += delegate { if (gameIcon != null) gameIcon.Dispose(); };
+#endif
         Text = "Battle Aces Resurrection - Install";
         LayoutWindow();
         address.MaxLength = 253;

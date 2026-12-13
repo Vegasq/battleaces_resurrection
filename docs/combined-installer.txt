@@ -57,13 +57,19 @@ BUILD AND REVIEW
   is optional, hash-checked and kept outside Git. Check reuse terms
   before public redistribution. No external assets are downloaded.
 
+  For the release icon pass --game-exe with the path to Battle Aces.exe
+  on both setup builds. The builder reads the nine original icon sizes
+  from build 37822 as data, checks the icon digest and embeds the icon
+  in setup. Windows Explorer and the installer window use the same icon.
+  Keep the original executable and icon files outside Git.
+
   Use --ui-smoke, --verify-payload, --verify-server-payload,
   --render-preview and --render-server-preview with separate output paths
   to inspect a combined build. tests/test_combined_installer.py exercises
   product matching and repeated tab changes without installing software.
 
 VERIFICATION
-  The local candidate passed 158 focused tests. Both embedded packages
+  The local candidate passed 159 focused tests. Both embedded packages
   passed verification. The tab controls preserved separate edits. A test
   installation imported 52 playable units on a private game copy.
   The installer reported the live host's package version and round trip
