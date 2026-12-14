@@ -1,5 +1,5 @@
 BATTLE ACES - DOCUMENTATION INDEX
-Updated:2026-11-17. Paths below are relative to docs/.
+Updated:2026-12-13. Paths below are relative to docs/.
 
 START WITH THREE FILES
   REMAINING_DELIVERY_PLAN.txt - what is next and which D1-D9 gates remain
@@ -18,6 +18,9 @@ The full pre-cleanup instruction/roadmap/status/checklist text is preserved in
 history/2026-10-24/ with exact hashes in manifest.json. See history/README.txt.
 Focused evidence files were not renamed because tools and retained reports
 depend on their paths. Top-level reference documents are indexed below.
+
+DEFERRED FEATURES
+  map-editor-plan.txt - Turtle Rock reference, two start pairs and Try Deck tests
 
 CURRENT PLANNING AND ACCEPTANCE
   compact-state-evidence.txt - N48 native parity,actual Room/fresh AI,paired timings and remaining gates
