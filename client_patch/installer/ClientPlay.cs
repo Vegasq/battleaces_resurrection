@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -13,6 +14,7 @@ internal sealed partial class Installer {
     // A cached package alone says nothing about which patch is active.
     sealed class InstalledClient {
         internal string Host, Name;
+        internal string StateDirectory, Profile;
         internal int Port;
         internal ProcessStartInfo Start;
     }
@@ -21,6 +23,12 @@ internal sealed partial class Installer {
     int inspection;
     bool launching;
     readonly ActionButton reinstall = new ActionButton();
+    readonly ActionButton practiceChevron = new ActionButton(), offlinePlay = new ActionButton(), onlinePlay = new ActionButton(), practiceSave = new ActionButton(), practiceReset = new ActionButton();
+    readonly Panel practiceMenu = new Panel();
+    readonly Label practiceRating = new Label(), practiceTargetLabel = new Label(), practiceHelp = new Label();
+    readonly CheckBox practiceAuto = new CheckBox();
+    readonly NumericUpDown practiceFixed = new NumericUpDown();
+    bool practiceMenuOpen;
 
     static string Digest(Stream input) {
         using (var sha = new SHA256CryptoServiceProvider())
@@ -97,6 +105,7 @@ internal sealed partial class Installer {
             // Use the verified runtime and fixed arguments, never execute a script from a chosen folder.
             return new InstalledClient {
                 Host = Field(settings,"server_host") as string, Name = Field(settings,"display_name") as string,
+                StateDirectory = state, Profile = Field(settings,"local_profile") as string ?? "default",
                 Port = (int)(Field(settings,"server_port") ?? 47623),
                 Start = new ProcessStartInfo(Path.Combine(runtime,@"program\runtime\python.exe")) {
                     WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
@@ -112,9 +121,14 @@ internal sealed partial class Installer {
     }
 
     void UpdateAction() {
-        if (Server || changingTab || launching || worker.IsBusy || !install.Enabled) return;
+        if (Server || changingTab || launching || worker.IsBusy || !install.Enabled) { HidePracticeOptions(); return; }
         bool ready = ReadyToPlay();
         install.Text = ready ? "PLAY" : "INSTALL / UPDATE";
+        install.SetBounds(695,565,ready?218:267,60);
+        practiceChevron.Visible=ready;
+        practiceChevron.Enabled=ready;
+        if (!ready) HidePracticeMenu();
+        else if (practiceMenuOpen) ShowPracticeMenu();
         reinstall.Visible = ready;
         if (installed != null) status.Text = ready ? "Your patch is up to date. Ready to play." :
             "Install / Update will save your changes before you play.";
@@ -125,10 +139,11 @@ internal sealed partial class Installer {
         catch (InvalidOperationException) { /* Setup closed during the background check. */ }
     }
 
-    void RefreshClient(bool play = false, bool deckReset = false) {
+    void RefreshClient(bool play = false, bool deckReset = false, bool offline = false) {
         int current = ++inspection;
         installed = null;
         reinstall.Visible = false;
+        HidePracticeOptions();
         if (Server) return;
         string folder = game.Text;
         if (!HasGame() || !File.Exists(Path.Combine(folder, "Start Battle Aces.cmd"))) {
@@ -142,11 +157,11 @@ internal sealed partial class Installer {
         status.Text = play ? "Checking the client before launch..." : "Checking the installed patch...";
         Task.Run(() => {
             var match = InspectClient(folder);
-            OnForm(() => FinishInspection(current, match, play, deckReset));
+            OnForm(() => FinishInspection(current, match, play, deckReset, offline));
         });
     }
 
-    void FinishInspection(int current, InstalledClient match, bool play, bool deckReset) {
+    void FinishInspection(int current, InstalledClient match, bool play, bool deckReset, bool offline) {
         if (IsDisposed || Disposing || current != inspection || Server || worker.IsBusy) return;
         installed = match;
         install.Enabled = true;
@@ -161,14 +176,20 @@ internal sealed partial class Installer {
             return;
         }
         launching = true;
+        HidePracticeOptions();
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         install.Text = "STARTING...";
         game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
         clientTab.Enabled = serverTab.Enabled = false;
+        var start = new ProcessStartInfo(match.Start.FileName) {
+            WorkingDirectory=match.Start.WorkingDirectory, UseShellExecute=match.Start.UseShellExecute,
+            CreateNoWindow=match.Start.CreateNoWindow,
+            Arguments=match.Start.Arguments+(offline?" --offline":"")
+        };
         Task.Run(() => {
             bool success = false;
             try {
-                using (var process = Process.Start(match.Start)) {
+                using (var process = Process.Start(start)) {
                     OnForm(() => {
                         if (IsDisposed || Disposing) return;
                         install.Text = "IN GAME";
@@ -197,4 +218,65 @@ internal sealed partial class Installer {
             });
         });
     }
+
+    void SetupPracticeMenu() {
+        practiceChevron.Text=""; practiceChevron.AccessibleName="Practice options";
+        practiceChevron.TabIndex=19; practiceChevron.Primary=true; practiceChevron.SmallChevron=true;
+        practiceChevron.SetBounds(920,565,42,60); practiceChevron.Visible=false; Controls.Add(practiceChevron);
+        practiceChevron.Click += delegate { if (!practiceChevron.Enabled) return; practiceMenuOpen=!practiceMenuOpen; if(practiceMenuOpen)ShowPracticeMenu();else HidePracticeMenu(); };
+        practiceMenu.SetBounds(690,384,278,168); practiceMenu.BackColor=Side; practiceMenu.Visible=false;
+        practiceMenu.BorderStyle=BorderStyle.FixedSingle; Controls.Add(practiceMenu);
+        MouseDown += delegate { HidePracticeMenu(); };
+        foreach (Control control in Controls) {
+            if (control != practiceChevron && control != practiceMenu)
+                control.MouseDown += delegate { HidePracticeMenu(); };
+        }
+        practiceRating.SetBounds(12,8,248,24); practiceRating.ForeColor=White; practiceRating.Font=Face(14,true);
+        practiceRating.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceRating);
+        onlinePlay.Text="PLAY ONLINE"; offlinePlay.Text="PLAY OFFLINE";
+        onlinePlay.SetBounds(12,38,120,34); offlinePlay.SetBounds(144,38,120,34);
+        foreach(var button in new[]{onlinePlay,offlinePlay}) { button.Font=Face(13,true); practiceMenu.Controls.Add(button); }
+        onlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true); };
+        offlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true,false,true); };
+        practiceTargetLabel.SetBounds(12,80,68,24); practiceTargetLabel.Text="AI target";
+        practiceTargetLabel.ForeColor=Muted; practiceTargetLabel.Font=Face(13,true); practiceTargetLabel.TextAlign=ContentAlignment.MiddleLeft;
+        practiceMenu.Controls.Add(practiceTargetLabel);
+        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(80,80,62,24);
+        practiceAuto.ForeColor=White; practiceAuto.BackColor=Side; practiceAuto.Checked=true; practiceMenu.Controls.Add(practiceAuto);
+        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(150,80,110,24);
+        practiceFixed.BackColor=Input; practiceFixed.ForeColor=White; practiceFixed.Font=Face(14,true);
+        practiceFixed.BorderStyle=BorderStyle.FixedSingle; practiceFixed.TextAlign=HorizontalAlignment.Center;
+        practiceFixed.AccessibleName="Fixed AI rating"; practiceMenu.Controls.Add(practiceFixed);
+        practiceAuto.CheckedChanged += delegate { practiceFixed.Enabled=!practiceAuto.Checked; };
+        practiceHelp.SetBounds(12,104,248,20); practiceHelp.Text="Fixed target is unranked (0-2000).";
+        practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(12); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
+        practiceSave.Text="SAVE"; practiceSave.AccessibleName="Save AI target";
+        practiceSave.SetBounds(12,128,92,32); practiceSave.Font=Face(12,true); practiceMenu.Controls.Add(practiceSave);
+        practiceReset.Text="RESET RATING"; practiceReset.AccessibleName="Reset AI rating"; practiceReset.Danger=true;
+        practiceReset.SetBounds(112,128,148,32); practiceReset.Font=Face(12,true); practiceMenu.Controls.Add(practiceReset);
+        practiceSave.Click += delegate {
+            if(installed==null)return;
+            try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value); RefreshPracticeProfile(); status.Text="Local AI target saved."; }
+            catch(Exception e) { status.Text="Could not save the local AI target: "+e.Message; }
+        };
+        practiceReset.Click += delegate {
+            if(installed==null || MessageBox.Show(this,"Reset your local AI rating to 0 and return the target to Auto?","Reset local AI rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Local AI rating reset to 0; target set to Auto."; }
+            catch(Exception e) { status.Text="Could not reset the local AI rating: "+e.Message; }
+        };
+    }
+    void RefreshPracticeProfile() {
+        if(installed==null)return;
+        int rating=ReadAiRating(installed),target=ReadAiTarget(installed);
+        practiceRating.Text="Local AI rating: "+rating+" MMR";
+        practiceAuto.Checked=target<0; practiceFixed.Value=target<0?rating:target; practiceFixed.Enabled=target>=0;
+    }
+    void ShowPracticeMenu() {
+        if(Server || !ReadyToPlay() || launching || worker.IsBusy || !install.Enabled) { HidePracticeMenu(); return; }
+        try { RefreshPracticeProfile(); }
+        catch(Exception e) { practiceRating.Text="Local AI rating unavailable"; status.Text="Could not read local AI profile: "+e.Message; }
+        practiceMenu.BringToFront(); practiceMenu.Visible=true;
+    }
+    void HidePracticeMenu() { practiceMenuOpen=false; if(practiceMenu!=null)practiceMenu.Visible=false; }
+    void HidePracticeOptions() { HidePracticeMenu(); practiceChevron.Visible=false; practiceChevron.Enabled=false; if(install!=null)install.SetBounds(695,565,267,60); }
 }

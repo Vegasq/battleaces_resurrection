@@ -13,6 +13,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
+           'client_patch/installer/AiProfile.cs',
            'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
            'client_patch/installer/HostSession.py', 'tools/build_client_installer.py')
 ART = {

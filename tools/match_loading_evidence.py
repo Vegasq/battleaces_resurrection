@@ -29,6 +29,7 @@ def check(log, game: Path, output: Path, pid: int, *, source: str, ready: int, m
     require(log.count('Match loading UI created: privateCanvas=1 inputBlocked=0 ') == 1,
             'expected one private nonblocking canvas per process')
     rows, pending, terminal, shown = [], None, set(), set()
+    stages, ratings = {}, set()
     for event in EVENT.finditer(log):
         kind, owner, ticket, identity, stage, busy, visible, native, failed, reason = event.groups()
         ticket = int(ticket)
@@ -39,8 +40,16 @@ def check(log, game: Path, output: Path, pid: int, *, source: str, ready: int, m
             require(busy == visible == '1', 'start did not show pending status')
             pending = ticket
             shown.add(ticket)
+            stages[ticket] = stage
         elif kind == 'stage':
             require(ticket == pending and busy == visible == '1', 'stage has no pending owner')
+            stages[ticket] = stage
+        elif kind == 'ratings':
+            require(owner == 'practice' and ticket == pending and ticket not in ratings,
+                    'ratings has no current Practice owner')
+            require(busy == visible == '1' and stage == 'preparing' and stages.get(ticket) == 'preparing',
+                    'ratings arrived outside Practice preparation')
+            ratings.add(ticket)
         elif kind in ('ready', 'cancel', 'error'):
             require(ticket == pending and ticket not in terminal, 'stale or duplicate completion')
             require(busy == '0' and visible == ('1' if kind == 'error' else '0'), 'wrong completion state')

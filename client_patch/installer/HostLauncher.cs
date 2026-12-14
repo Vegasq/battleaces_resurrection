@@ -176,6 +176,7 @@ internal sealed partial class Installer {
 
     // Only launch the verified embedded build or the reviewed 0.5.0 server.
     const string Stable050="d62e67cb6a4fd804633fc0ef4d929980c87bb56a80da483959fc0c8df55fa434";
+    const string Preview051="12528d47c2dea6b34e308f8f8d12c74f9c552d5a9755c2221674d2a7be8d411d";
     static bool InspectServer(string root) {
         if (!LocalDirectory(root)) throw new IOException();
         if (!Directory.Exists(root) && !File.Exists(root)) return false;
@@ -183,7 +184,8 @@ internal sealed partial class Installer {
         using (var items=Directory.EnumerateFileSystemEntries(root).GetEnumerator())
             if (!items.MoveNext()) return false;
         string manifest=Path.Combine(root,PackageManifest);
-        if (!MatchesFile(manifest,PackageDigest(true)) && !MatchesFile(manifest,Stable050)) throw new InvalidDataException();
+        if (!MatchesFile(manifest,PackageDigest(true)) && !MatchesFile(manifest,Stable050) &&
+            !MatchesFile(manifest,Preview051)) throw new InvalidDataException();
         var meta=ReadState(manifest,1024*1024);
         var files=Field(meta,"files") as Dictionary<string,object>;
         if (Field(meta,"product") as string!="server" || files==null || !files.ContainsKey("program/runtime/python.exe") ||

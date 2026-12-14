@@ -103,6 +103,7 @@ internal sealed partial class Installer : Form {
             uninstallRequested = !Server && sender == uninstall;
             if (resetRequested && MessageBox.Show(this, "Close the game first. Restore the Starter deck with Crab and King Crab? Only the selected deck changes. Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            HidePracticeOptions();
             selectedGame = game.Text; selectedAddress = serverFolder.Text.Trim();
             if (!Server && !ParseEndpoint(address.Text,out selectedAddress,out selectedPort) &&
                 !resetRequested && !uninstallRequested) {
@@ -209,6 +210,11 @@ internal sealed partial class Installer : Form {
         }
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+        if (keyData == Keys.Escape && practiceMenuOpen) {
+            HidePracticeMenu();
+            practiceChevron.Focus();
+            return true;
+        }
         if (Combined && !worker.IsBusy && (keyData == (Keys.Control|Keys.Tab) ||
             keyData == (Keys.Control|Keys.Shift|Keys.Tab))) {
             SwitchTab(!Server);

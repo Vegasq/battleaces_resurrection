@@ -16,6 +16,8 @@ struct Model {
     Stage stage=Stage::Preparing;
     std::string identity,message,persistentMessage;
     bool pending=false,visible=false,notice=false;
+    bool ratingsVisible=false,ratingsFixed=false;
+    int playerRating=0,opponentRating=0;
     uint64_t expires=0;
     bool displayVisible()const{return visible || !persistentMessage.empty();}
     bool setPersistent(const std::string& text) {
@@ -29,20 +31,25 @@ struct Model {
         if(pending && source==kind && identity==key)return ticket;
         if(sequence==UINT64_MAX)throw std::overflow_error("loading ticket exhausted");
         ticket=++sequence;source=kind;identity=key;stage=value;
-        pending=visible=true;notice=false;expires=0;message.clear();return ticket;
+        pending=visible=true;notice=false;expires=0;message.clear();clearRatings();return ticket;
     }
     bool owns(Ticket value) const {return pending && value && value==ticket;}
     bool advance(Ticket value,Stage next) {
         if(!owns(value) || stage==next)return false;stage=next;return true;
     }
+    bool setRatings(Ticket value,int player,int opponent,bool fixed) {
+        if(!owns(value) || source!=Source::Practice || player<0 || player>2000 || opponent<0 || opponent>2000)return false;
+        playerRating=player;opponentRating=opponent;ratingsFixed=fixed;ratingsVisible=true;return true;
+    }
+    void clearRatings() {ratingsVisible=ratingsFixed=false;playerRating=opponentRating=0;}
     bool finish(Ticket value) {
-        if(!owns(value))return false;pending=visible=notice=false;message.clear();expires=0;return true;
+        if(!owns(value))return false;pending=visible=notice=false;message.clear();clearRatings();expires=0;return true;
     }
     bool error(Ticket value,const char* text,uint64_t now) {
         if(!owns(value))return false;
         message=text?text:"Unable to start match.";
         if(message.empty() || message.size()>160)message="Unable to start match.";
-        pending=false;visible=notice=true;expires=now+10000;return true;
+        pending=false;visible=notice=true;clearRatings();expires=now+10000;return true;
     }
     bool dismissNotice(Ticket value) {
         if(pending || !notice || !value || value!=ticket)return false;

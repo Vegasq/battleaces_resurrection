@@ -34,6 +34,8 @@ The installer also checks the other game files. If any are missing or from a dif
 
 ## Choose a match
 
+In the **0.5.1 preview**, use **Play ▾ → Play Offline** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
+
 | Mode | What to expect |
 | --- | --- |
 | **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid or Desert. The last two are experimental practice maps. |
@@ -42,6 +44,14 @@ The installer also checks the other game files. If any are missing or from a dif
 | **Custom** | Invite other people connected to the same server. These rooms are human-only. |
 
 You can keep the community address saved for solo play. By default, matches with only one human run locally and stay out of server match history. Matches with other players run on the host.
+
+### Local AI ladder in 0.5.1
+
+Open the arrow next to **Play** to see your AI rating. Each local profile starts at **1,000 MMR**. With **Auto** checked, local solo wins and losses adjust the rating shared by 1v1, 2v2 and 2vAI. Loading shows your rating and the AI's. Bot decks and tactics vary. The game adjusts bot resources, damage and health between its Easy, Normal and Hard presets.
+
+- For unranked practice, clear **Auto**, enter **0–2,000** and select **Save**. To return to the ladder, check **Auto** and save again.
+- **Reset Rating** sets your local score to zero and turns Auto back on. It keeps your decks and settings.
+- **Try Deck** keeps its own difficulty in **Settings → General**. Try Deck, replays and server-hosted matches have no effect on the local ladder.
 
 **Check** in the launcher shows reachability, version and ping on supported servers. In the game, open **Settings** to see your installed build and current connection. **Local AI** means the match is running on your PC.
 

@@ -37,6 +37,13 @@ static const char* stageText(Stage stage) {
         case Stage::Loading:return "Loading match";case Stage::Starting:return "Starting match";}
     return "Preparing match";
 }
+static std::string ratingText() {
+    std::string text="You  "+std::to_string(model.playerRating)+" MMR     vs     AI  "+std::to_string(model.opponentRating)+" MMR\n";
+    if(model.ratingsFixed)text+="Practice (fixed) | ";
+    text+=stageText(model.stage);
+    if(model.pending)text+=std::string(1+(GetTickCount64()/400)%3,'.');
+    return text;
+}
 static int frame() {
     Root value(ba::invoke(ba::find_class("UnityEngine","Time"),nullptr,"get_frameCount",0));
     require(value.get()!=nullptr,"loading UI frame unavailable");
@@ -121,10 +128,12 @@ static void paint(bool force=false) {
         require(view && ba::read<Obj>(view->object.get(),0x10),"loading UI owned canvas was destroyed");
         const auto now=GetTickCount64();
         if(!force && paintedVisible==visible && (!visible || now-lastPaint<400))return;
-        std::string text=persistent?model.persistentMessage:model.notice?model.message:stageText(model.stage);
-        if(model.pending && !persistent)text+=std::string(1+(now/400)%3,'.');
-        setValue(view->panel.get(),"set_sizeDelta",persistent?Vec2{720,84}:Vec2{560,54});
-        setValue(view->text.get(),"set_fontSize",persistent?20.0f:22.0f);
+        std::string text=persistent?model.persistentMessage:model.notice?model.message:
+            model.ratingsVisible?ratingText():stageText(model.stage);
+        if(model.pending && !persistent && !model.ratingsVisible)text+=std::string(1+(now/400)%3,'.');
+        const bool rated=model.ratingsVisible && !persistent && !model.notice;
+        setValue(view->panel.get(),"set_sizeDelta",persistent?Vec2{720,84}:rated?Vec2{760,78}:Vec2{560,54});
+        setValue(view->text.get(),"set_fontSize",persistent?20.0f:rated?18.0f:22.0f);
         if(visible && text!=painted) {
             Root label(ba::str(text.c_str()));setObject(view->text.get(),"set_text",label.get());
             setValue(view->text.get(),"set_color",(persistent || model.notice)?Color{1,.78f,.46f,1}:Color{.83f,.95f,1,1});
@@ -159,6 +168,10 @@ static Ticket begin(Source source,const std::string& identity,Stage stage) {
     }catch(const std::exception& e){ba::log("Match loading UI failed to begin: %s",e.what());return 0;}
 }
 static void advance(Ticket ticket,Stage stage) {if(unityThread() && model.advance(ticket,stage))changed("stage");}
+static void showRatings(Ticket ticket,int player,int opponent,bool fixed) {
+    if(!unityThread() || !model.setRatings(ticket,player,opponent,fixed))return;
+    changed("ratings");
+}
 static void success(Ticket ticket) {if(unityThread() && model.finish(ticket))changed("ready");}
 static void cancel(Ticket ticket,const char* reason) {if(unityThread() && model.finish(ticket))changed("cancel",reason);}
 static void error(Ticket ticket,const char* message) {if(unityThread() && model.error(ticket,message,GetTickCount64()))changed("error",message);}

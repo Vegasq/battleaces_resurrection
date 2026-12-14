@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include "native_storage.hpp"
+#include "ai_ladder_profile.hpp"
 #include "native_backup_store.hpp"
 #include <iostream>
 #include <functional>
@@ -28,6 +29,7 @@ struct Folder {
         // Fixed owned fixtures only. No recursive/enumerated deletion.
         for(const auto key:{L"alpha",L"beta"}) {
             const auto folder=path+L".battleaces-resurrection\\profiles\\"+key;
+            DeleteFileW((folder+L"\\ai-ladder.txt").c_str());
             for(const auto child:{L"AutoSaveReplays",L"StorageSyncBackup"}) {
                 const auto directory=folder+L"\\"+child;
                 DeleteFileW((directory+L"\\authored-fixture").c_str());RemoveDirectoryW(directory.c_str());DeleteFileW(directory.c_str());
@@ -43,6 +45,21 @@ struct Folder {
 };
 static void arguments() {
     check(settings::profile(ba_command_line::parse(L"game.exe"))=="default","default profile missing");
+    {
+        namespace ladder=ba_ai_ladder;
+        Folder root;
+        settings::Session alpha(root.path,"alpha"),beta(root.path,"beta");
+        check(ladder::read(alpha).player==1000,"initial MMR");
+        write(ladder::path(alpha),"2000 1777\n");
+        const auto fixed=ladder::read(alpha);
+        check(fixed.fixed && fixed.player==2000 && fixed.opponent==1777,"practice record");
+        ladder::write(alpha,0);
+        check(read(ladder::path(alpha))=="0 -1\n","rating reset format");
+        ladder::write(alpha,968);
+        check(ladder::read(alpha).player==968 && ladder::read(beta).player==1000,"AI profile isolation");
+        for(auto invalid:{"","a -1\n","0 -2\n","1 2001\n","2001 0\n","001 0\n","1 0\nX"})
+            rejects([&]{ladder::parse(invalid);});
+    }
     check(settings::profile(ba_command_line::parse(L"game.exe -local-profile=alpha_2"))=="alpha_2","profile option missing");
     for(const auto key:{L"",L"..",L"../alpha",L"CON",L"con",L"com1",L"lpt9",L"Upper",L"\u00e9",L"alpha.beta",L"alpha beta"})
         rejects([&]{settings::profile({L"game.exe",std::wstring(L"-local-profile=")+key});});

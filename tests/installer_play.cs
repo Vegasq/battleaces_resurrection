@@ -17,7 +17,8 @@ class PlayChecks {
     [STAThread] static int Main(string[] args) {
         // The fixture also stands in for the installed client. Never run a game.
         if (args.Length > 0 && args[0] == "-I") {
-            File.AppendAllLines("started.txt", args);
+            File.WriteAllLines("launching.tmp", args);
+            File.Move("launching.tmp", "started.txt");
             for(int i=0;i<300 && !File.Exists("end.txt");i++) Thread.Sleep(20);
             return 0;
         }
@@ -40,6 +41,8 @@ class PlayChecks {
                 Wait(() => primary.Enabled);
                 if (primary.Text != text || field("reinstall").Visible != (text == "PLAY"))
                     throw new Exception("Step "+step+" expected "+text+", got "+primary.Text+" and "+field("status").Text);
+                if (field("practiceChevron").Visible != (text == "PLAY"))
+                    throw new Exception("Practice chevron visibility mismatch at step " + step);
             };
             expect("INSTALL / UPDATE");
             field("game").Text = game;
@@ -58,6 +61,54 @@ class PlayChecks {
             }
             // Only the private fixture can exercise mutation and the launch path.
             if (args.Length != 2 || !File.Exists(Path.Combine(game,"play-test.fixture"))) return 2;
+            const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
+            var inspect = type.GetMethod("InspectClient", staticFlags);
+            var initialClient = inspect.Invoke(null, new object[]{game});
+            Func<string,object[],object> invokeProfile = (methodName, values) => type.GetMethod(methodName, staticFlags).Invoke(null, values);
+            if ((int)invokeProfile("ReadAiRating", new object[]{initialClient}) != 1000 ||
+                (int)invokeProfile("ReadAiTarget", new object[]{initialClient}) != -1)
+                throw new Exception("Synthetic AI profile did not use its documented defaults");
+            click("practiceChevron");
+            if (!field("practiceMenu").Visible || !field("practiceRating").Text.Contains("1000"))
+                throw new Exception("AI rating was not shown in the practice options");
+            click("practiceChevron");
+            click("practiceChevron");
+            ((CheckBox)field("practiceAuto")).Checked=false;
+            ((NumericUpDown)field("practiceFixed")).Value=1375;
+            click("practiceSave");
+            var reloadedClient = inspect.Invoke(null, new object[]{game});
+            if ((int)invokeProfile("ReadAiTarget", new object[]{reloadedClient}) != 1375)
+                throw new Exception("Fixed AI target did not persist across client inspection");
+            invokeProfile("ResetAiRating", new object[]{reloadedClient});
+            var resetClient = inspect.Invoke(null, new object[]{game});
+            if ((int)invokeProfile("ReadAiRating", new object[]{resetClient}) != 0 ||
+                (int)invokeProfile("ReadAiTarget", new object[]{resetClient}) != -1)
+                throw new Exception("Reset AI profile did not restore zero rating and Auto target");
+
+            Action<string,bool> launchPractice = (key,offline) => {
+                string started = Path.Combine(game,"started.txt"), ended = Path.Combine(game,"end.txt");
+                string settings = Path.Combine(game,".battleaces-resurrection","client-config.json");
+                byte[] savedSettings = File.ReadAllBytes(settings);
+                if (File.Exists(started)) File.Delete(started);
+                if (File.Exists(ended)) File.Delete(ended);
+                if (!field("practiceMenu").Visible) click("practiceChevron");
+                if (!field("practiceMenu").Visible || !field("offlinePlay").Visible || !field("onlinePlay").Visible)
+                    throw new Exception("Practice options menu did not expose both launch actions");
+                click(key);
+                Wait(() => primary.Text=="IN GAME" && File.Exists(started));
+                var launched = File.ReadAllLines(started);
+                bool hasOffline = Array.IndexOf(launched,"--offline") >= 0;
+                if (hasOffline != offline || Array.IndexOf(launched,"--config") < 0)
+                    throw new Exception("Wrong package client arguments for "+key+": "+String.Join(" ",launched));
+                if (Convert.ToBase64String(savedSettings)!=Convert.ToBase64String(File.ReadAllBytes(settings)))
+                    throw new Exception("Play action changed saved client settings");
+                File.WriteAllText(ended,"quit");
+                expect("PLAY");
+            };
+            launchPractice("offlinePlay",true);
+            launchPractice("onlinePlay",false);
+            File.Delete(Path.Combine(game,"end.txt"));
+            if (File.Exists(Path.Combine(game,"started.txt"))) File.Delete(Path.Combine(game,"started.txt"));
             foreach (string file in new [] {"BattleAcesOffline.dll","GameAssembly.dll","Start Battle Aces.cmd"}) {
                 string path = Path.Combine(game,file);
                 var bytes = File.ReadAllBytes(path);

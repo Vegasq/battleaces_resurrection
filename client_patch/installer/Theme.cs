@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 internal sealed class ActionButton : Button {
-    internal bool Primary, Danger, SelectedTab;
+    internal bool Primary, Danger, SelectedTab, SmallChevron;
     bool hovering, pressed;
     internal ActionButton() {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -60,7 +60,10 @@ internal sealed class ActionButton : Button {
         if (Enabled && SelectedTab) using (var b = new SolidBrush(Color.FromArgb(109,208,250)))
             g.FillRectangle(b, 1, Height-3, Width-8, 3);
         var area = ClientRectangle;
-        if (Primary) {
+        if (SmallChevron) {
+            using (var brush=new SolidBrush(ink))
+                g.FillPolygon(brush,new[]{new Point(Width/2-6,Height/2-2),new Point(Width/2+6,Height/2-2),new Point(Width/2,Height/2+4)});
+        } else if (Primary) {
             area.Width -= 24;
             using (var brush = new SolidBrush(ink)) for (int i = 0; i < 2; ++i) {
                 int x = Width - 37 + i*8, y = Height/2;
@@ -122,11 +125,13 @@ internal sealed partial class Installer {
         box.Enter += delegate { Invalidate(); }; box.Leave += delegate { Invalidate(); };
     }
     void ShowProduct() {
+        HidePracticeOptions();
         foreach (var field in clientFields) field.Visible = !Server;
         foreach (var field in hostFields) field.Visible = Server;
         if (changes != null) changes.Visible = !Server;
         panelTitle.Text = Server ? "LAN SETTINGS" : "CHANGELOG";
         reset.Visible = uninstall.Visible = !Server;
+        practiceChevron.Visible = false;
         install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
         clientTab.SelectedTab = !Server; serverTab.SelectedTab = Server;
         clientTab.AccessibleName = Server ? "Client" : "Client, selected";
@@ -208,6 +213,7 @@ internal sealed partial class Installer {
         reinstall.Visible = false; reinstall.TabIndex = 23;
         install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL / UPDATE",695,565,267,60);
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
+        SetupPracticeMenu();
         game.TabIndex = 2; browse.TabIndex = 3;
         playerName.TabIndex = serverFolder.TabIndex = 4;
         address.TabIndex = destination.TabIndex = 5; check.TabIndex = 6;

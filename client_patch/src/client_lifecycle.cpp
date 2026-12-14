@@ -88,7 +88,7 @@ static bool optionalFailure(const char* where,const std::exception& error) {
     ba_lan::closeSocket();return true;
 }
 static void requestConnect() {
-    if(!ba::unified())return;
+    if(!ba::unified() || ba::flag(L"-play-offline"))return;
     require(worldOwner==Owner::None,"finish the active match before connecting");
     connectRequested=true;
 }
@@ -154,7 +154,7 @@ static void update(Obj front) {
         }
         ba_custom_transition::update(front);
         smoke();
-        if(worldOwner==Owner::Remote || connectRequested)ba_dedicated_session::update(front);
+        if(worldOwner==Owner::Remote || (connectRequested && !ba::flag(L"-play-offline")))ba_dedicated_session::update(front);
         ba_cosmetics::remoteProof(front);
         synchronizeLoadout(front);
         ba_public::update(front);

@@ -254,6 +254,7 @@ def game_arguments(config, player_id, handle, args):
     else: result.append(f'-player-id={player_id}')
     result.append('-local-profile=' + profile)
     if unified: result.extend(('-unified-client', '-solo-ai-host=' + ai_host))
+    if unified and getattr(args, 'offline', False): result.append('-play-offline')
     if original_commands: result.append('-original-command-scheduling-experimental')
     if original_commands and getattr(args, 'online_backlog_recovery', False):
         result.append('-online-backlog-recovery')

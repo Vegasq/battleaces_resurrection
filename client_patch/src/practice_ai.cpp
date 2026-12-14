@@ -1,4 +1,5 @@
 #pragma once
+#include "ai_ladder_profile.hpp"
 // Local AI coordinator, deliberately separate from dedicated match seats.
 // Original-build evidence: docs/try-deck-ai-native.txt. Opt-in until qualified.
 namespace ba_practice {
@@ -25,6 +26,7 @@ struct State {
     std::string match;
     uint32_t request=0;
     int mode=4;
+    ba_ai_ladder::Match ladder{};
     ba_practice_maps::Map map=ba_practice_maps::Map::Standard;
     uint64_t worldLease=0;
     bool reserved=false,buildStarted=false,aiStarted=false,loopStarted=false,result=false;
@@ -121,9 +123,9 @@ static Obj tableElement(const char* name,uint32_t id) {
     method=ba::api<Obj(*)(Obj,Obj)>("il2cpp_object_get_virtual_method")(loaded.get(),method);
     void* args[]={&id};return ba_local::invokeMethod(method,loaded.get(),args);
 }
-static void applyDifficultyModifiers(Obj config,const Bot& selectedBot) {
-    if(!ba::localMenu())return;
-    Root profile(tableElement("AIProfileTable",selectedBot.difficulty));
+struct Strength {int64_t resources,damage,health;};
+static Strength authoredStrength(uint32_t difficulty) {
+    Root profile(tableElement("AIProfileTable",difficulty));
     require(profile.get() && ba::get<bool>(profile.get(),"Enable") && ba::get<int>(profile.get(),"GameMode")==4,"difficulty modifier profile mismatch");
     Root definition(need(ba::get<Obj>(profile.get(),"AIConfigDefinition"),"difficulty definition missing"));
     Root rows(need(ba::get<Obj>(definition.get(),"_cheatModifiersByRating"),"difficulty rating row missing"));
@@ -136,6 +138,19 @@ static void applyDifficultyModifiers(Obj config,const Bot& selectedBot) {
     const int64_t damage=ba::get<int64_t>(strength.get(),"armyDamageMultiplier_");
     const int64_t health=ba::get<int64_t>(strength.get(),"armyHealthMultiplier_");
     for(int64_t value:{resources,damage,health})require(value>0 && value<=4*unity,"difficulty strength outside supported bounds");
+    return {resources,damage,health};
+}
+static Strength matchStrength() {
+    if(state.mode==4)return authoredStrength(state.bots.front().difficulty);
+    const auto easy=authoredStrength(17),normal=authoredStrength(18),hard=authoredStrength(19);
+    const auto interpolate=[&](int64_t Strength::*field) {
+        return ba_ai_ladder::strength(state.ladder.opponent,easy.*field,normal.*field,hard.*field);
+    };
+    return {interpolate(&Strength::resources),interpolate(&Strength::damage),interpolate(&Strength::health)};
+}
+static void applyDifficultyModifiers(Obj config,const Bot& selectedBot,Strength values) {
+    const int64_t unity=ba_ai_ladder::q32;
+    const auto [resources,damage,health]=values;
     Root armies(ba::get<Obj>(config,"armies_"));
     require(ba_local::count(armies.get())==static_cast<int>(participants()),"difficulty army count changed");
     Root bot(ba_bootstrap::item(armies.get(),selectedBot.army));
@@ -229,10 +244,20 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
     if(ba::unified())ba_client::prepareLocal(front);
     state.mode=mode;
     state.map=map;
+    if(mode!=4) {
+        try {state.ladder=ba_ai_ladder::read(ba_native_settings::prepareSession());}
+        catch(const std::exception& e) {
+            // Continue unranked without overwriting an unreadable save.
+            ba::log("AI ladder unavailable, using fixed practice: %s",e.what());
+            state.ladder=ba_ai_ladder::match(ba_ai_ladder::initial,ba_ai_ladder::initial);
+        }
+        ba::log("AI ladder pairing: player=%d opponent=%d fixed=%d mode=%d",state.ladder.player,state.ladder.opponent,state.ladder.fixed,mode);
+    }
     state.bots.reserve(participants()-1);
     for(uint32_t army=1;army<participants();++army) {
         Bot bot;bot.army=army;
-        bot.difficulty=mode!=4?17+ba_public_bots::random(3):ba::localMenu()?ba_practice_settings::selection():
+        // Keep the nearest named preset for diagnostics. The match uses the exact rating.
+        bot.difficulty=mode!=4?17+(state.ladder.opponent+500)/1000:ba::localMenu()?ba_practice_settings::selection():
             ba_practice_settings::profile(ba::argument(L"-practice-ai-profile=","17"));
         // Easy uses working Normal tactics plus Easy's authored strength.
         bot.profile=ba::localMenu() && bot.difficulty==17?18:bot.difficulty;
@@ -353,7 +378,10 @@ static void consume(Obj front,Obj request,Obj data) {
     Obj config=need(ba::get<Obj>(data,"gameConfig_"),"practice static config missing");
     require(ba::get<int>(config,"gameMode_")==state.mode,"local AI builder changed mode");
     ba_practice_maps::repairStarts(data,config,state.map);
-    for(const auto& bot:state.bots)applyDifficultyModifiers(config,bot);
+    if(ba::localMenu()) {
+        const auto strength=matchStrength();
+        for(const auto& bot:state.bots)applyDifficultyModifiers(config,bot,strength);
+    }
     Obj armies=ba::get<Obj>(config,"armies_");
     require(ba_local::count(armies)==static_cast<int>(participants()),"local AI primary map army count mismatch");
     for(size_t index=0;index<participants();++index) {
@@ -376,7 +404,11 @@ static void consume(Obj front,Obj request,Obj data) {
     ba::set<Obj>(server(),"<ClientConfig>k__BackingField",local);
     if(ba::flag(L"-practice-ai-smoke"))ba_lan_smoke::prepare(data,0);
     root(state.encoded,ba_bootstrap::encodeGameData(data));state.phase=Phase::Loading;
-    if(state.searchTicket)require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
+    if(state.searchTicket) {
+        require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
+        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
+        ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,state.ladder.fixed);
+    }
     ba_match_loading::advance(state.loadingTicket,ba_match_loading::Stage::Loading);
     ba::log("Practice map ready: mode=%d armies=%zu humanProfile=0 aiProfile=%u selectedHumanDeck=1 primaryMap=%d map=%s",
         state.mode,participants(),state.bots.front().profile,state.map==ba_practice_maps::Map::Standard,ba_practice_maps::name(state.map));
@@ -740,7 +772,16 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 if(!state.completionUI){root(state.completionUI,listener);return true;}
                 require(listener==state.completionUI->get(),"practice completion UI changed before result");
                 ba_local::ready.store(false);state.result=true;state.phase=Phase::Result;
-                ba_dedicated_results::endResponse(gameServer,info,0,humanId(),ba::get<uint32_t>(info,"WinningAllianceId"),false);
+                const auto winner=ba::get<uint32_t>(info,"WinningAllianceId");
+                ba_dedicated_results::endResponse(gameServer,info,0,humanId(),winner,false);
+                // After validated completion and the one-way transition to Result.
+                // Local army 0 is always on alliance 0 (checked in mapReady).
+                if(state.mode!=4 && !state.ladder.fixed && winner<=1)try {
+                    const int next=ba_ai_ladder::ratingAfter(state.ladder,winner==0);
+                    ba_ai_ladder::write(ba_native_settings::prepareSession(),next);
+                    ba::log("AI ladder result: before=%d opponent=%d won=%d after=%d match=%s",
+                        state.ladder.player,state.ladder.opponent,winner==0,next,state.match.c_str());
+                } catch(const std::exception& e) {ba::log("AI ladder save failed: %s",e.what());}
             }
         }
     }catch(const std::exception& e){fail("game update",e);}

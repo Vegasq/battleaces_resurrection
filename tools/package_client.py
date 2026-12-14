@@ -37,6 +37,7 @@ def main(argv=None):
     sub.add_argument('--config', type=Path, default=PACKAGE / 'config/client.json')
     sub.add_argument('--game', type=Path, help='working game folder for first launch')
     sub.add_argument('--replay', nargs='?', const='', help='watch a replay file; omit FILE to choose one')
+    sub.add_argument('--offline', action='store_true', help='play locally without resolving or connecting to the saved server')
     scheduling = sub.add_mutually_exclusive_group()
     scheduling.add_argument('--original-command-scheduling-experimental', action='store_true',
                             help='use command scheduling for server matches (default in this test build)')
@@ -83,6 +84,7 @@ def main(argv=None):
             arguments = ['--config', str(args.config.resolve())]
             if getattr(args, 'game', None) is not None: arguments.extend(['--game', str(args.game.resolve())])
             if getattr(args, 'replay', None) is not None: arguments.extend(['--replay', args.replay])
+            if getattr(args, 'offline', False): arguments.append('--offline')
             if getattr(args, 'original_command_scheduling_experimental', False):
                 arguments.append('--original-command-scheduling-experimental')
             if getattr(args, 'buffered_input_experimental', False): arguments.append('--buffered-input-experimental')

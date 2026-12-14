@@ -214,6 +214,9 @@ extern "C" __declspec(dllexport) void OfflineDedicatedSaveSelectedDeck(void* acc
 extern "C" __declspec(dllexport) void OfflineDedicatedJoinQueue(void* front,void* controller,int mode,void*) {
     try {
         if(mode==4){ba_practice::start(front,controller);return;}
+        if(ba::unified() && ba::flag(L"-play-offline") && (mode==1 || mode==2 || mode==5)) {
+            ba_practice::startPublic(front,controller,mode);return;
+        }
         if(ba::unified() && ba::flag(L"-public-queue-experimental")) {ba_public::start(front,controller,mode);return;}
         // Public queue arbitration is integrated separately. Keep the local
         // public path opt-in until online timeout/cancellation are qualified.
