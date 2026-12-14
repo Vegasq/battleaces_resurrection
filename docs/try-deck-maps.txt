@@ -22,3 +22,21 @@ JoinArmy input and accepted a build command on all three maps. Each completed
 through native Results, Continue, and Quit. The standard-map smoke invoked
 Try Deck during the editor transition and verified the default map entry.
 See local/try-deck-maps-run01/verification-reviewed.json for all three cases.
+
+0.5.1 MAP LIST VISIBILITY
+
+The Edit Deck screen uses a world-space canvas. Its unit models can cover
+the top of a tall popup even when the game's raycaster hits the right row.
+Keep the closed field on the Try Deck button. While the native TMP list is
+open, project the field's corners through the menu camera and display just
+the list on a screen-space overlay. Its width follows the field and its row
+height is capped by the available space. Release the overlay on dismissal.
+The Custom lobby uses its existing canvas.
+
+For visual checks, add -practice-map-popup-proof to a muted owned Try Deck
+smoke run with -practice-ai-smoke-map=local and at least one valid .bamap.
+Wait for the 3D models to appear. The check saves closed, open, dismissed
+and reopened frames and verifies the raycast at every row on both openings.
+Check the images as well as the pointer results. A hidden game window can
+return black menu frames. Keep the test window behind other apps and
+isolate Unity's display preferences from the installed game.

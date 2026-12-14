@@ -15,6 +15,7 @@ static constexpr const char* mapNames[]={"Platform 17","Test Grid","Desert","Tem
 static auto& options=*new std::vector<std::string>();
 static auto& slots=*new std::vector<size_t>();
 static auto& selectedFile=*new std::wstring();
+static constexpr float fieldHeight=44.f,optionHeight=42.f,popupGap=3.f;
 static unsigned page=0;
 static int row=0;
 static const char* name(Map map) {
@@ -46,6 +47,8 @@ static void entries() {
 }
 struct View {
     Root button, object, dropdown;
+    std::unique_ptr<Root> overlay, popup;
+    ULONGLONG nextLayout=0;
     View(Obj owner,Obj container,Obj control):button(owner),object(container),dropdown(control){}
 };
 static auto& view=*new std::unique_ptr<View>();
@@ -105,7 +108,7 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
         Root parent(ba::call(button,"get_transform"));
         Root rect(custom?
             rectangle(object.get(),parent.get(),{.5f,1},{.5f,1},{.5f,1},{40,-204},{300,48}):
-            rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,44}));
+            rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,fieldHeight}));
         if(custom) {
             Root titleObject(makeObject("CustomMapLabel",objects));
             Root title(label(titleObject.get(),rect.get(),font.get(),516,{-215,0},{-207,0}));
@@ -133,10 +136,10 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
         Root templateObject(makeObject("MapOptions",objects));
         setValue(templateObject.get(),"SetActive",false);
         const size_t count=custom?3u:options.size();
-        const float listHeight=42.0f*static_cast<float>(count);
+        const float listHeight=optionHeight*static_cast<float>(count);
         Root list(custom?
             rectangle(templateObject.get(),rect.get(),{0,0},{1,0},{.5f,1},{0,-3},{0,listHeight}):
-            rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,3},{0,listHeight}));
+            rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,popupGap},{0,listHeight}));
         // TMP animates a copy of this template on a nested canvas. Register
         // its graphics with their own raycaster for the duration of the popup.
         add(templateObject.get(),"UnityEngine","Canvas");
@@ -146,7 +149,7 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
         Root contentObject(makeObject("Content",objects));
         Root content(rectangle(contentObject.get(),list.get(),{0,1},{1,1},{.5f,1},{0,0},{0,listHeight}));
         Root itemObject(makeObject("MapOption",objects));
-        Root item(rectangle(itemObject.get(),content.get(),{0,1},{1,1},{.5f,1},{0,0},{0,42}));
+        Root item(rectangle(itemObject.get(),content.get(),{0,1},{1,1},{.5f,1},{0,0},{0,optionHeight}));
         Root itemBackground(add(itemObject.get(),"UnityEngine.UI","Image"));
         setValue(itemBackground.get(),"set_color",Color{.15f,.24f,.30f,1});
         Root toggle(add(itemObject.get(),"UnityEngine.UI","Toggle"));
@@ -211,16 +214,95 @@ static Map selected() {
     return button.get()==view->button.get()?readChoice():Map::Standard;
 }
 
+struct Rect { float x,y,width,height; };
+struct Vec3 { float x,y,z; };
+static Vec2 screenPoint(Obj control,float x,float y) {
+    const auto unbox=ba::api<void*(*)(Obj)>("il2cpp_object_unbox");
+    Root graphic(ba::call(control,"get_targetGraphic"));
+    Root transform(ba::call(graphic.get(),"get_rectTransform"));
+    Root bounds(ba::call(transform.get(),"get_rect"));
+    const auto rect=*static_cast<Rect*>(unbox(bounds.get()));
+    Vec3 local{rect.x+rect.width*x,rect.y+rect.height*y,0};
+    void* transformArgs[]={&local};
+    Root world(ba::call(transform.get(),"TransformPoint",1,transformArgs));
+    Root canvas(ba::call(graphic.get(),"get_canvas"));
+    Root rootCanvas(ba::call(canvas.get(),"get_rootCanvas"));
+    const bool cameraSpace=ba_practice_settings_ui::integer(ba::call(rootCanvas.get(),"get_renderMode"))!=0;
+    Root camera(cameraSpace?ba::call(rootCanvas.get(),"get_worldCamera"):nullptr);
+    void* projectArgs[]={camera.get(),unbox(world.get())};
+    Root screen(ba::invoke(ba::find_class("UnityEngine","RectTransformUtility"),nullptr,"WorldToScreenPoint",2,projectArgs));
+    return *static_cast<Vec2*>(unbox(screen.get()));
+}
+
+static void releasePopup() {
+    if(view && view->overlay){
+        destroy(view->overlay->get());
+        view->overlay.reset();
+        view->popup.reset();
+        view->nextLayout=0;
+    }
+}
+
+// The menu canvas is in world space, behind the deck's 3D unit previews.
+// Float just TMP's live list on a screen overlay. Its toggles, raycaster,
+// selection, dismiss blocker and fade remain owned by the dropdown.
+static void positionPopup(Obj popup) {
+    using ba_match_loading::add;
+    const auto now=GetTickCount64();
+    if(view->popup && view->popup->get()==popup && now<view->nextLayout)return;
+    const auto low=screenPoint(view->dropdown.get(),0,0);
+    const auto high=screenPoint(view->dropdown.get(),1,1);
+    if(high.x<=low.x || high.y<=low.y)return;
+    if(!view->overlay || !alive(view->overlay->get()) || view->popup->get()!=popup) {
+        releasePopup();
+        std::vector<std::unique_ptr<Root>> created;
+        Root go(ba_match_loading::makeObject("BattleAcesTryDeckMapOverlay",created));
+        view->overlay=std::make_unique<Root>(go.get());
+        view->popup=std::make_unique<Root>(popup);
+        Root parent(add(go.get(),"UnityEngine","RectTransform"));
+        Root canvas(add(go.get(),"UnityEngine","Canvas"));
+        setValue(canvas.get(),"set_renderMode",0);
+        setValue(canvas.get(),"set_sortingOrder",30000);
+        Root list(ba::call(popup,"get_transform"));
+        ba_match_loading::parent(list.get(),parent.get());
+        setValue(list.get(),"set_anchorMin",Vec2{0,0});
+        setValue(list.get(),"set_anchorMax",Vec2{0,0});
+        setValue(list.get(),"set_pivot",Vec2{.5f,0});
+    }
+    // Match the live button's pixel size even during a menu transition or
+    // resolution change. Keep all rows inside the top of short viewports.
+    auto screen=ba::find_class("UnityEngine","Screen");
+    const float width=static_cast<float>(ba_practice_settings_ui::integer(ba::invoke(screen,nullptr,"get_width",0)));
+    const float height=static_cast<float>(ba_practice_settings_ui::integer(ba::invoke(screen,nullptr,"get_height",0)));
+    const float fieldScale=(high.y-low.y)/fieldHeight;
+    const float y=high.y+popupGap*fieldScale;
+    const float listHeight=optionHeight*static_cast<float>(options.size());
+    const float scale=(std::min)(fieldScale,(height-y-4.f)/listHeight);
+    if(scale<=0 || width<=8)return;
+    const float w=(std::min)(high.x-low.x,width-8.f);
+    const float x=(std::max)(w/2+4.f,(std::min)((low.x+high.x)/2,width-w/2-4.f));
+    Root list(ba::call(popup,"get_transform"));
+    setValue(list.get(),"set_localScale",Vec3{scale,scale,1.f});
+    setValue(list.get(),"set_sizeDelta",Vec2{w/scale,listHeight});
+    setValue(list.get(),"set_anchoredPosition",Vec2{x,y});
+    view->nextLayout=now+50;
+}
+
 static void update() {
-    if(failed || !ba_match_loading::unityThread() || !ba_dedicated_session::inMenu())return;
+    if(failed || !ba_match_loading::unityThread())return;
     try {
+        if(!ba_dedicated_session::inMenu()){releasePopup();return;}
+        if(view && alive(view->dropdown.get())) {
+            Obj popup=ba::get<Obj>(view->dropdown.get(),"m_Dropdown");
+            if(alive(popup) && liveView()){positionPopup(popup);return;}
+        }
+        releasePopup();
         static ULONGLONG retryAt=0,scanAt=0;
         const auto now=GetTickCount64();
         if(now<retryAt)return;
         retryAt=now+250;
         bool redraw=false;
         if(liveView()) {
-            if(ba_match_loading::boolean(ba::call(view->dropdown.get(),"get_IsExpanded")))return;
             if(nextPage(readRow())) {
                 ++page;row=0;selectedFile.clear();redraw=true;
             } else readChoice();
@@ -239,29 +321,13 @@ static void update() {
     } catch(const std::exception& error) {
         failed=true;
         ba::log("Try Deck map dropdown unavailable: %s",error.what());
-        if(view){try{destroy(view->object.get());}catch(...){}view.reset();}
+        if(view){try{releasePopup();destroy(view->object.get());}catch(...){}view.reset();}
     }
 }
 
-static void smokeClick(Obj control) {
+static void smokeClick(Obj control,bool activate=true) {
     using ba_match_loading::require;
-    struct Rect { float x,y,width,height; };
-    struct Vec3 { float x,y,z; };
-    const auto unbox=ba::api<void*(*)(Obj)>("il2cpp_object_unbox");
-    Root graphic(ba::call(control,"get_targetGraphic"));
-    Root transform(ba::call(graphic.get(),"get_rectTransform"));
-    Root bounds(ba::call(transform.get(),"get_rect"));
-    const auto rect=*static_cast<Rect*>(unbox(bounds.get()));
-    Vec3 center{rect.x+rect.width/2,rect.y+rect.height/2,0};
-    void* transformArgs[]={&center};
-    Root world(ba::call(transform.get(),"TransformPoint",1,transformArgs));
-    Root canvas(ba::call(graphic.get(),"get_canvas"));
-    Root rootCanvas(ba::call(canvas.get(),"get_rootCanvas"));
-    const bool cameraSpace=ba_practice_settings_ui::integer(ba::call(rootCanvas.get(),"get_renderMode"))!=0;
-    Root camera(cameraSpace?ba::call(rootCanvas.get(),"get_worldCamera"):nullptr);
-    void* projectArgs[]={camera.get(),unbox(world.get())};
-    Root screen(ba::invoke(ba::find_class("UnityEngine","RectTransformUtility"),nullptr,"WorldToScreenPoint",2,projectArgs));
-    const auto point=*static_cast<Vec2*>(unbox(screen.get()));
+    const auto point=screenPoint(control,.5f,.5f);
 
     constexpr auto ns="UnityEngine.EventSystems";
     const auto eventClass=ba::find_class(ns,"EventSystem");
@@ -291,9 +357,16 @@ static void smokeClick(Obj control) {
     ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
         ba_practice_settings_ui::objectName(target.get()).c_str());
     require(target.get()==expected.get(),"map dropdown does not receive pointer hit");
+    if(!activate)return;
     setObject(control,"OnPointerDown",pointer.get());
     setObject(control,"OnPointerUp",pointer.get());
     setObject(control,"OnPointerClick",pointer.get());
+}
+
+static void capturePicker(const wchar_t* stage) {
+    const auto file=ba_export::moduleDirectory()+L"investigation\\runtime\\custom-map-"+
+        std::to_wstring(GetCurrentProcessId())+L"-deck-"+stage+L".png";
+    ba_local_menu::captureDiagnostic(file);
 }
 
 static bool smokeSelect(Map map) {
@@ -304,16 +377,47 @@ static bool smokeSelect(Map map) {
         // active frame of this dynamically added control.
         if(!ba::get<Obj>(dropdown,"m_AlphaTweenRunner"))return false;
         Root expanded(ba::call(dropdown,"get_IsExpanded"));
+        static ULONGLONG settle=0;
+        static unsigned phase=0;
+        const bool proof=phase<2 && ba::flag(L"-practice-map-popup-proof");
+        if(proof && !settle)settle=GetTickCount64()+1800;
+        if(GetTickCount64()<settle)return false;
         if(!ba_match_loading::boolean(expanded.get())) {
+            if(proof) {
+                ba_match_loading::require(!view->overlay,"stale map overlay after dismiss");
+                capturePicker(phase?L"dismissed":L"closed");
+            }
             smokeClick(dropdown);
             Root nowExpanded(ba::call(dropdown,"get_IsExpanded"));
             ba_match_loading::require(ba_match_loading::boolean(nowExpanded.get()),"map dropdown did not open");
+            settle=GetTickCount64()+(proof?1100:180);
             // The popup first participates in raycasts after its canvas renders.
             return false;
         }
         Root items(ba::get<Obj>(dropdown,"m_Items"));
         ba_match_loading::require(ba_local::count(items.get())==static_cast<int>(options.size()),
             "native map dropdown option count");
+        if(proof) {
+            capturePicker(phase?L"reopened":L"open");
+            Root first(ba_bootstrap::item(items.get(),0));
+            Root toggle(ba::get<Obj>(first.get(),"m_Toggle"));
+            Root graphic(ba::call(toggle.get(),"get_targetGraphic"));
+            Root canvas(ba::call(graphic.get(),"get_canvas")),root(ba::call(canvas.get(),"get_rootCanvas"));
+            Root go(ba::call(root.get(),"get_gameObject"));
+            ba_match_loading::require(view->overlay && go.get()==view->overlay->get() &&
+                ba_practice_settings_ui::integer(ba::call(root.get(),"get_renderMode"))==0,
+                "Try Deck map list is not on the screen overlay");
+            for(size_t i=0;i<options.size();++i) {
+                Root entry(ba_bootstrap::item(items.get(),static_cast<int>(i)));
+                smokeClick(ba::get<Obj>(entry.get(),"m_Toggle"),false);
+            }
+            ba::log("TRY DECK picker overlay verified: pass=%u rows=%zu",phase+1,options.size());
+            if(++phase==1) {
+                ba::call(dropdown,"Hide");
+                settle=GetTickCount64()+500;
+                return false;
+            }
+        }
         Root item(ba_bootstrap::item(items.get(),static_cast<int>(map)));
         Root toggle(ba::get<Obj>(item.get(),"m_Toggle"));
         smokeClick(toggle.get());
