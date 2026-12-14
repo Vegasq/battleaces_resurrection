@@ -45,6 +45,21 @@ def compress(data):
 
 
 if __name__ == '__main__':
-    for file in sys.argv[1:]:
-        path = Path(file)
-        path.with_suffix('.lzms').write_bytes(compress(pack(path.read_bytes())))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from math import floor
+    from tools.map_turtle import starting_objects
+    from server.custom_maps import MAPS, unpack
+    from server.protobuf_wire import field_bytes
+
+    for map_id, (name, _) in MAPS.items():
+        path = Path(f'map-{map_id}.bin')
+        data = path.read_bytes()
+        cells, actions = unpack(map_id, (Path(sys.argv[1]) / name).read_bytes())
+        if len(actions) != 4 or data[4:4+len(cells)] != cells:
+            raise ValueError("Practice starts and terrain must match")
+        required = [floor(224 + 2*z)*448 + floor(224 + 2*x)
+                    for obj in starting_objects(actions)
+                    for x, z in [(obj['x'], obj['z']), *obj['workers']]]
+        path.with_suffix('.points').write_bytes(struct.pack(f'<{len(required)}I', *required))
+        path.with_suffix('.starts').write_bytes(b''.join(field_bytes(2, a) for a in actions))
+        path.with_suffix('.lzms').write_bytes(compress(pack(data)))

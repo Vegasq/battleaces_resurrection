@@ -1,3 +1,11 @@
+2026-12-14 LOCAL MAP EDITING AND TRY DECK
+The 0.5.1 launcher editor supports nine terrain brushes and practice files
+in Documents / Battle Aces / Maps. Scripted Try Deck runs loaded both
+bundled layouts and two saved sketches. Turtle Rock and Painted Ridge
+each returned to stock Test Grid in the same process. Manual targeting,
+camera coverage and arbitrary user terrain remain open. See section 7
+of map-engineering.md. Local files stay out of Custom lobbies.
+
 2026-12-14 CUSTOM MAPS AND EDITOR
 The 0.5.1 worktree adds a host map dropdown to Custom 1v1 and a Map Editor
 tab to combined setup. Native two-seat TLS runs passed a TempleMap match

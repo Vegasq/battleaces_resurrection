@@ -23,7 +23,7 @@ OFFLINE PLAY AND CUSTOM MAPS
   offline-ai-ladder.txt - local pairing, practice controls and observed results
   try-deck-maps.txt - how installed practice maps are selected and verified
   map-engineering.md - map format, coordinates, workers, minimap and experiments
-  map-editor-preview.txt - build the editor and test Turtle Rock and TempleMap
+  map-editor-preview.txt - paint terrain, save local Try Deck maps and build the editor
   map-editor-plan.txt - Turtle Rock reference, two start pairs and Try Deck tests
 
 CURRENT PLANNING AND ACCEPTANCE

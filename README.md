@@ -38,12 +38,22 @@ In the **0.5.1 preview**, use **Play ▾ → Play Offline** to skip the search a
 
 | Mode | What to expect |
 | --- | --- |
-| **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid or Desert. The last two are experimental practice maps. |
+| **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid, Desert, TempleMap, Turtle Rock or a local practice map with the 0.5.1 map pack. |
 | **1v1 or 2v2** | Search for players for up to 30 seconds. AI fills remaining seats. |
 | **2vAI** | A second player can join as your teammate during the same search window. |
 | **Custom** | Invite other people connected to the same server. These rooms are human-only. |
 
 You can keep the community address saved for solo play. By default, matches with only one human run locally and stay out of server match history. Matches with other players run on the host.
+
+### Make a practice map in 0.5.1
+
+1. In the installer, select **Map Editor**, then **Open Map Editor**. Choose TempleMap, Turtle Rock or **Blank grid**. On a blank grid, click **Fill blank grid with grass**.
+2. Click a terrain tile and drag. Trees block ground units. Grass and dunes are walkable. Choose **Off** under **Symmetry** to paint only one spot. Hold Shift while painting to restore the original terrain.
+3. Use **Movement** to check paths. If a base or worker gets cut off, **Show problem** takes you there. **Save project** keeps an editable JSON file even if paths are blocked.
+4. Choose **Save for Try Deck**. Put the `.bamap` file in **Documents / Battle Aces / Maps**. If the browser downloads it automatically, use **Open Maps Folder** in the launcher and move it there.
+5. Open **Edit Deck** and use the dropdown above **Try Deck**. Choose **Local /** followed by your filename. The list refreshes between matches while the dropdown is closed. Reopen either file in the editor to continue editing.
+
+Local maps use fixed starts and simplified scenery. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.
 
 ### Local AI ladder in 0.5.1
 

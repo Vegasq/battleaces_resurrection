@@ -1,10 +1,11 @@
 #pragma once
 #include "worker_borders.hpp"
+#include "practice_scenery.hpp"
 #include <compressapi.h>
 #pragma comment(lib, "cabinet.lib")
 
-// Only the two bundled layouts can mount on Test Grid. The server owns all
-// simulation data. Never patch the received GameData or load a remote path.
+// The server owns network simulation data. Only the local Try Deck builder
+// installs the bundled starts and cells. Never modify a network bootstrap.
 namespace ba_practice_map_markers {
 static void repair(ba::Obj, ba::Obj);
 }
@@ -28,13 +29,13 @@ struct Packed {
     const unsigned char *data = nullptr;
     size_t size = 0;
 };
-static Packed resource(unsigned id) {
+static Packed resource(unsigned id, unsigned base = 200) {
     if (id != 1 && id != 2)
         return {};
     auto module = GetModuleHandleW(L"BattleAcesOffline.dll");
     if (!module)
         return {};
-    auto info = FindResourceW(module, MAKEINTRESOURCEW(200 + id), MAKEINTRESOURCEW(10));
+    auto info = FindResourceW(module, MAKEINTRESOURCEW(base + id), MAKEINTRESOURCEW(10));
     if (!info)
         return {};
     auto size = SizeofResource(module, info);
@@ -42,9 +43,17 @@ static Packed resource(unsigned id) {
         return {};
     return {static_cast<const unsigned char *>(LockResource(LoadResource(module, info))), size};
 }
+static std::vector<uint32_t> points(unsigned id) {
+    auto raw = resource(id, 220);
+    if (!raw.data || raw.size != 100 * sizeof(uint32_t)) return {};
+    std::vector<uint32_t> result(100);
+    memcpy(result.data(), raw.data, raw.size);
+    return result;
+}
 static bool available() {
 #ifdef BA_CUSTOM_MAPS
-    return resource(1).data && resource(2).data;
+    return resource(1).data && resource(2).data && resource(1, 210).data && resource(2, 210).data &&
+           resource(1, 220).data && resource(2, 220).data;
 #else
     return false;
 #endif
@@ -64,7 +73,7 @@ struct Scene {
     std::string match;
     ba_lan::Bytes pack;
     int handle = 0;
-    bool built = false, done = false, captured = false;
+    bool practice = false, built = false, done = false, captured = false;
     std::vector<Pose> markers;
     std::vector<std::unique_ptr<Root>> disabled;
     float width = 0, depth = 0;
@@ -110,9 +119,9 @@ static void clear() {
         }
     scene = Scene{};
 }
-static void prepare(Obj data, unsigned id) {
+static ba_lan::Bytes unpack(unsigned id) {
     const Packed compressed = resource(id);
-    require(compressed.data && !ba_lan::dedicatedMatchId.empty(), "custom map resources missing");
+    require(compressed.data, "custom map resources missing");
     ba_lan::Bytes pack(id == 1 ? 12223656u : 7021444u);
     DECOMPRESSOR_HANDLE handle = nullptr;
     require(CreateDecompressor(COMPRESS_ALGORITHM_LZMS, nullptr, &handle), "custom map decoder unavailable");
@@ -121,6 +130,10 @@ static void prepare(Obj data, unsigned id) {
                                pack.size(), &size);
     CloseDecompressor(handle);
     require(ok && size == pack.size(), "custom scenery archive invalid");
+    return pack;
+}
+static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &match, bool practice) {
+    require(!match.empty(), "missing custom match ID");
     Obj map = get<Obj>(get<Obj>(data, "gameConfig_"), "map_");
     uint32_t crc = 0;
     memcpy(&crc, pack.data(), 4);
@@ -134,8 +147,49 @@ static void prepare(Obj data, unsigned id) {
     clear();
     scene.id = id;
     scene.pack = std::move(pack);
-    scene.match = ba_lan::dedicatedMatchId;
+    scene.match = match;
+    scene.practice = practice;
     ba::log("Custom map verified: id=%u match=%s crc=%08x", id, scene.match.c_str(), crc);
+}
+static void prepare(Obj data, unsigned id) {
+    mount(data, id, unpack(id), ba_lan::dedicatedMatchId, false);
+}
+static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local = nullptr) {
+    auto &state = ba_practice::state;
+    require(available() && state.mode == 4 && state.phase == ba_practice::Phase::Building &&
+            get<int>(get<Obj>(data, "gameConfig_"), "gameMode_") == 4, "expected a local Try Deck build");
+    const auto raw = resource(id, 210);
+    require(raw.data && raw.size <= 32768, "missing practice starts");
+    Root actions(ba_lan::parse("GameData", {raw.data, raw.data + raw.size}));
+    auto pack = unpack(id);
+    if (local) {
+        auto grid = pack.data() + 4;
+        memcpy(grid + 16, local->cells.data(), ba_terrain::area);
+        const auto checksum = ba_terrain::checksum(grid, gridSize);
+        memcpy(pack.data(), &checksum, 4);
+        for (size_t i=0;i<ba_terrain::area;++i) {
+            const auto rgb = ba_terrain::colors[local->materials[i]];
+            for (int j=0;j<3;++j)
+                pack[chart+4*i+j] = static_cast<unsigned char>(rgb >> (16-j*8));
+            pack[chart+4*i+3] = 255;
+        }
+        ba_terrain::geometry(pack, geometry, local->materials);
+        ba::log("Try Deck local terrain loaded: layout=%u crc=%08x", id, checksum);
+    }
+    // Clone the stock map so the next Test Grid match retains its own data.
+    Obj config = get<Obj>(data, "gameConfig_");
+    Root map(call(get<Obj>(config, "map_"), "Clone"));
+    Root grid(ba_lan::byteString({pack.data() + 4, pack.data() + 4 + gridSize}));
+    uint32_t crc = 0;
+    memcpy(&crc, pack.data(), 4);
+    ba::set<Obj>(map.get(), "cellData_", grid.get());
+    ba::set<uint32_t>(map.get(), "checkSum_", crc);
+    ba::set<Obj>(config, "map_", map.get());
+    ba::set<Obj>(data, "initialActions_", get<Obj>(actions.get(), "initialActions_"));
+    mount(data, id, std::move(pack), state.match, true);
+}
+static bool currentMatch() {
+    return scene.match == (scene.practice ? ba_practice::state.match : ba_community_match::activeMatch);
 }
 static bool belongs(Obj component) {
     Root go(call(component, "get_gameObject")), location(call(go.get(), "get_scene"));
@@ -150,7 +204,7 @@ static V pose(int index) {
 static bool beginScene(Obj map, Obj metadata) {
     if (available() && (!cached.live() || cached.map->get() != map || cached.metadata->get() != metadata))
         cached = {std::make_unique<Root>(map), std::make_unique<Root>(metadata)};
-    if (!scene.id || scene.match != ba_community_match::activeMatch)
+    if (!scene.id || !currentMatch())
         return false;
     if (scene.map && scene.map->get() == map)
         return false;
@@ -478,7 +532,7 @@ static void update() {
         return;
     try {
         if (scene.id) {
-            if (scene.match != ba_community_match::activeMatch || (scene.map && !ui::alive(scene.map->get())))
+            if (!currentMatch() || (scene.map && !ui::alive(scene.map->get())))
                 clear();
             else if (!scene.map && cached.live() && !scene.done) {
                 ba::log("Custom map reusing loaded Test Grid");
@@ -494,19 +548,29 @@ static void update() {
                 } else
                     require(GetTickCount64() < scene.deadline, "resource model load timed out");
             }
-            if (scene.done && !scene.captured && ba_lan::running && ba_lan::nextFrame >= 140 &&
-                ba::flag(L"-custom-map-smoke")) {
+            if (scene.done && !scene.captured &&
+                ((scene.practice && ba::flag(L"-practice-ai-smoke") && ba_local::lastSubmittedFrame >= 140) ||
+                 (!scene.practice && ba_lan::running && ba_lan::nextFrame >= 140 && ba::flag(L"-custom-map-smoke")))) {
                 scene.captured = true;
                 diagnostic(L"play", scene.id);
             }
         }
-        menu();
+        if (!ba_practice::active())
+            menu();
     } catch (const std::exception &error) {
         scene.done = true;
         ba::log("Custom map presentation failed: %s", error.what());
     }
 }
 
+static void practiceUpdate(bool retiring) {
+    if (!scene.practice)
+        return;
+    if (retiring)
+        clear();
+    else
+        update();
+}
 // Opt-in two-seat diagnostic. Exercise the actual TMP raycast and wait for
 // authoritative readback before invoking the native Start handler.
 static bool smoke(unsigned round) {

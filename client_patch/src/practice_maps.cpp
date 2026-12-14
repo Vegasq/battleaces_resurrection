@@ -25,7 +25,7 @@ static const DeveloperMap& developerMap(Map map) {
         "ec1c27c930e178f671a264f84ca096358dd9c3d471ced1628b9b340a2b9d4032",
         {0,2,0,2,0,2,0,2,0,2, 1,3,1,3,1,3,1,3,1,3, 0,0,0,0,0,1,1,1,1,1},4
     };
-    return map==Map::TestGrid?grid:desert;
+    return map==Map::Desert?desert:grid;
 }
 
 static Obj installedScene(Obj controller,const DeveloperMap& map) {
@@ -55,7 +55,7 @@ static Obj installedScene(Obj controller,const DeveloperMap& map) {
 static Obj configure(Obj source,Obj controller,Map map) {
     if(map==Map::Standard)return source;
     static auto& configs=*new std::array<std::unique_ptr<Root>,2>();
-    auto& config=configs[map==Map::TestGrid?0:1];
+    auto& config=configs[map==Map::Desert?1:0];
     if(!config) {
         const int mode=ba::get<int>(source,"GameMode");
         require(mode==4,"alternate practice scene requested outside Try Deck");
@@ -91,6 +91,15 @@ static void repairStarts(Obj data,Obj config,Map map) {
     require(ba_export::hash(ba_export::arrayBytes(encoded.get(),64*1024))==layout.startsHash,
         "practice map starting positions differ from the shipped scene");
 
+    if(map==Map::Local) {
+        const auto &local=localMap();
+        ba_custom_maps::preparePractice(data,local.layout,&local);
+        return;
+    }
+    if(map==Map::Temple || map==Map::Turtle) {
+        ba_custom_maps::preparePractice(data,map==Map::Temple?1u:2u);
+        return;
+    }
     std::array<int,4> orders{};
     for(size_t i=0;i<layout.owners.size();++i) {
         Root action(ba_bootstrap::item(actions.get(),static_cast<int>(i)));

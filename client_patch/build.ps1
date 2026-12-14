@@ -126,9 +126,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WebView diagnostic policy tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/secure_bridge_probe.cpp') "/Fe:$OutputDirectory/secure_bridge_probe.exe" /link ws2_32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Native secure transport probe build failed.' }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/practice_terrain_tests.cpp') "/Fe:$OutputDirectory/practice_terrain_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Practice terrain test build failed.' }
+    & (Join-Path $OutputDirectory 'practice_terrain_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Practice terrain tests failed.' }
     $mapResources = @()
     if ($CustomMaps) {
-        # Embed only approved authored terrain, minimaps and marker transforms.
+        # Embed the approved terrain, scenery and four Try Deck start actions.
         $hashes = @('08a2314dfdb8350471809add4099f31562fa83fe5868ce9eca7a04039cb35bde',
                     'ef0c5f40d1ce30624c9693dfc928f8ef0b9c815285d5d3fe865b2f7979926dbb')
         $entries = foreach ($id in 1,2) {
@@ -136,8 +140,10 @@ try {
             Copy-Item -LiteralPath (Join-Path $CustomMaps $leaf) -Destination $leaf -Force
             if ((Get-FileHash -LiteralPath $leaf).Hash -ne $hashes[$id-1]) { throw "Wrong $leaf revision" }
             '{0} RCDATA "map-{1}.lzms"' -f (200+$id),$id
+            '{0} RCDATA "map-{1}.points"' -f (220+$id),$id
+            '{0} RCDATA "map-{1}.starts"' -f (210+$id),$id
         }
-        & python (Join-Path $repo 'tools/compress_custom_maps.py') map-1.bin map-2.bin
+        & python (Join-Path $repo 'tools/compress_custom_maps.py') $CustomMaps
         if ($LASTEXITCODE -ne 0) { throw 'Custom map compression failed.' }
         Set-Content -LiteralPath custom-maps.rc -Encoding ascii -Value $entries
         & (Join-Path $sdk "bin/$SdkVersion/x64/rc.exe") /nologo custom-maps.rc

@@ -11,6 +11,14 @@ _FINGERPRINT = re.compile(r"[0-9a-f]{64}\Z")
 _FIELDS = {"version", "name", "fingerprint", "width", "height", "order", "runs"}
 _MAX_BYTES = 2 * 1024 * 1024
 
+# Stable v2 project IDs. The first seven match map_temple.materials().
+# Neutral terrain keeps movement-only templates and v1 edits unambiguous.
+TERRAIN = (
+    ("Water", 0), ("Trees", 0), ("Walls", 0), ("Shrine", 0),
+    ("Path", 2), ("Paving", 2), ("Grass", 2), ("Dunes", 2),
+    ("Rocks", 0), ("Blocked", 0), ("Open", 2),
+)
+
 
 def _integer(value, label):
     if type(value) is not int:
@@ -46,12 +54,14 @@ def apply_project(template, raw):
         document = json.loads(raw.decode("utf-8"), object_pairs_hook=_object, parse_constant=_constant)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ValueError("invalid project JSON") from error
-    if type(document) is not dict or set(document) != _FIELDS:
+    if type(document) is not dict:
         raise ValueError("project fields do not match schema")
-
-    version = _integer(document["version"], "version")
-    if version != 1:
+    version = _integer(document.get("version"), "version")
+    if version not in (1, 2):
         raise ValueError("unsupported project version")
+    fields = _FIELDS | {"brushOrder"} if version == 2 else _FIELDS
+    if set(document) != fields:
+        raise ValueError("project fields do not match schema")
     name = document["name"]
     if type(name) is not str or name != name.strip() or not 1 <= len(name) <= 64:
         raise ValueError("project name must be 1..64 stripped characters")
@@ -76,6 +86,10 @@ def apply_project(template, raw):
         raise ValueError("project dimensions do not match template")
     if width <= 0 or height <= 0 or order not in (1, 2, 4) or (order == 4 and width != height):
         raise ValueError("invalid project symmetry or dimensions")
+    if version == 2:
+        brush = _integer(document["brushOrder"], "brush order")
+        if brush not in (1, 2, 4) or (brush == 4 and width != height) or order not in (1, brush):
+            raise ValueError("invalid brush symmetry")
 
     cells = template.cells
     if type(cells) is not bytes or len(cells) != width * height:
@@ -101,7 +115,11 @@ def apply_project(template, raw):
             raise ValueError("runs must be sorted and nonoverlapping")
         if start // width != (start + count - 1) // width:
             raise ValueError("a run cannot cross a row")
-        if value not in (0, 2):
+        if version == 2:
+            if not 0 <= value < len(TERRAIN):
+                raise ValueError("unknown terrain ID")
+            value = TERRAIN[value][1]
+        elif value not in (0, 2):
             raise ValueError("run values must be 0 or 2")
         aggregate += count
         if aggregate > width * height:

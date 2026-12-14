@@ -22,9 +22,19 @@ class LauncherEditorTests(unittest.TestCase):
             page = map_editor.launcher_editor(archive)
             self.assertIn('"key":"blank"', page)
             self.assertNotIn('/*LAYOUTS*/', page)
+            self.assertNotIn('/*TERRAIN*/', page)
+            self.assertIn('function artwork(', page)
+            self.assertNotIn('"practice":3', page)
             archive.writestr("battleaces-server-win64/program/app/server/temple.layout", b"not a layout")
             with self.assertRaisesRegex(ValueError, "Unsupported custom map"):
                 map_editor.launcher_editor(archive)
+
+    def test_palette_corresponds_to_authored_movement(self):
+        from tools.map_project import TERRAIN
+        from tools import map_temple
+        self.assertEqual([name for name, _ in TERRAIN], [
+            "Water", "Trees", "Walls", "Shrine", "Path", "Paving", "Grass", "Dunes", "Rocks", "Blocked", "Open"])
+        self.assertEqual(bytes(TERRAIN[i][1] for i in map_temple.materials()), map_temple.cells())
 
     def test_assembly_keeps_local_rules(self):
         from server.custom_maps import assemble

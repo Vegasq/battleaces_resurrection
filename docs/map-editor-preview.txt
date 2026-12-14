@@ -1,6 +1,24 @@
 OFFLINE MAP EDITOR PREVIEW
 Build 37822, 2026-12-14
 
+In the combined 0.5.1 launcher, select Map Editor > Open Map Editor.
+Pick Trees, Grass, Dunes, Water, Rocks, Path, Paving, Walls or Shrine.
+Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
+an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
+one connected region of the same material. Brackets change brush size.
+
+Use Movement before Save for Try Deck. If a base or worker is blocked,
+Show problem zooms to it. Blank grid uses TempleMap starts. Fill it with
+grass to begin. Save .bamap under Documents / Battle Aces / Maps and look
+for Local / filename in Edit Deck above Try Deck. Open Maps Folder in the
+launcher points to the same directory. The list refreshes when closed.
+A new file affects the next match. Current matches keep their original data.
+Open project accepts .bamap and JSON. Save project downloads editable JSON
+even while a layout is unfinished. Local sketches use simplified scenery
+and fixed starts. Custom lobbies only support the paired, bundled maps.
+
+Standalone developer preview
+
 The editor reads local templates, displays the grid and starting objects,
 and saves terrain changes as a small JSON project. Open the generated
 index.html locally in a desktop browser. It is self-contained. There is no
@@ -41,13 +59,13 @@ Editing
   Source army 0 is displayed as Army 1. The viewer preserves the raw
   developer map owners. Try Deck applies its own corrections in the game.
 
-  Select a rotation before painting. Half turn links opposite points.
+  Set a rotation for the next stroke. Half turn links opposite points.
   Quarter turn needs a square grid. The original map can be asymmetric.
   Restore or Shift-drag restores each partner's own original value.
   Undo, redo, Show original, Save project and Open project operate locally.
   Save before switching templates. The outermost row and column stay fixed.
-  The terrain tools are experimental. They do not check placement clearance,
-  object reachability or whether a game can finish.
+  The terrain tools check base and worker connectivity on island layouts.
+  They cannot guarantee unit clearance, balance or a playable match.
 
   Test Grid > Paired obstacle demo places two linked 10 by 12 cell patches.
   When the pathing report is present, the gold detours, dashed original
@@ -178,6 +196,5 @@ Observed results
   978fe411db213c71b690c2cc89d23b99ddb8f7bf1c53934f89ca794761b6e7c8.
   Both half and quarter turns were saved, reopened and compiled twice.
 
-Next is the Unity portion of milestone B in map-editor-plan.txt. Verify scene
-outlines, minimap alignment, click targets, camera limits and restore behavior
-in an isolated Try Deck match before enabling an in-game selection.
+See map-engineering.md section 7 for the practice file format, native
+Try Deck runs and remaining camera and input checks.

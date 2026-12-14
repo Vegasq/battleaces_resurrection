@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from tools.map_template import read_map, MapTemplate
-from tools.map_project import apply_project
+from tools.map_project import TERRAIN, apply_project
 from tools import map_temple, map_turtle
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -140,23 +140,31 @@ def launcher_editor(bundle):
     cells = struct.pack('<IIII', 448, 448, 0x80000000, 0) + bytes(448 * 448)
     blank = MapTemplate(canonical_gzip(assemble(cells, [])))
     templates.append(('blank', 'Blank grid', blank))
-    return make_editor(templates, [])
+    return make_editor(templates, [], launcher=True)
 
 
-def make_editor(templates, missing, reference=None, tracks=None, temple_reference=None):
+def make_editor(templates, missing, reference=None, tracks=None, temple_reference=None, *, launcher=False):
     layouts = []
     for key, label, src in templates:
         info = inspect(key, label, src)
+        if launcher and len(templates) == 3:
+            info["practice"] = {"temple-ac": 1, "turtle-even-ac": 2, "blank": 3}[key]
+            if key == "blank":
+                info["objects"] = layouts[0]["objects"]
+                info["counts"] = layouts[0]["counts"]
+                info["island"] = dict(layouts[0]["island"], family="blank", points=[])
         info["body"] = base64.b64encode(src.cells).decode("ascii")
         layouts.append(info)
-    data = dict(layouts=layouts, missing=missing, reference=reference, tracks=tracks)
+    data = dict(layouts=layouts, missing=missing, reference=reference, tracks=tracks, terrain=TERRAIN)
     if any(info["key"] in map_temple.KEYS for info in layouts):
-        data["temple"] = dict(reference=temple_reference, colors=map_temple.COLORS,
+        data["temple"] = dict(reference=temple_reference,
                               materials=base64.b64encode(map_temple.materials()).decode("ascii"))
     # No filename, name or label from the exports can terminate the script element.
     payload = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB/"index.html").read_text(encoding="utf-8")
     page = page.replace("/*STYLE*/", (WEB/"editor.css").read_text(encoding="utf-8"))
+    if "/*TERRAIN*/" in page:
+        page = page.replace("/*TERRAIN*/", (WEB/"terrain.js").read_text(encoding="utf-8"))
     page = page.replace("/*APP*/", (WEB/"editor.js").read_text(encoding="utf-8"))
     return page.replace("/*LAYOUTS*/", payload)
 

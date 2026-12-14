@@ -148,10 +148,11 @@ static void update(Obj front) {
         }
         if(!gateReady())return; // Explicit external qualification gate only.
         if(ba::flag(L"-native-quit-after-practice")) {
+            const unsigned target=ba::flag(L"-practice-ai-smoke-return-grid")?2u:1u;
             require(ba::localMenu() && ba::flag(L"-practice-ai-smoke") &&
-                ba::argument(L"-practice-ai-smoke-matches=","1")=="1" && ba_practice::completed<=1,
-                "native Quit post-practice requires exactly one owned local diagnostic match");
-            if(ba_practice::completed!=1 || ba_practice::active())return;
+                ba::argument(L"-practice-ai-smoke-matches=","1")==std::to_string(target) && ba_practice::completed<=target,
+                "native Quit post-practice requires the requested owned local diagnostic matches");
+            if(ba_practice::completed!=target || ba_practice::active())return;
         }
         const auto now=GetTickCount64();if(!deadline){deadline=now+60000;due=now+2500;return;}
         require(now<deadline,"native Quit menu diagnostic deadline");if(now<due)return;

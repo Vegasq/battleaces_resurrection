@@ -3,7 +3,8 @@
 ### Since 0.5.0
 
 - **Custom maps** Pick TempleMap or Turtle Rock in a Custom 1v1 lobby. The host can change maps between matches when both players and the server have the map pack.
-- **Map Editor** Open the offline terrain editor from the launcher. Save and reopen projects without changing live games.
+- **Map Editor** Paint trees, grass, dunes and six other terrain types. Save a project or choose Save for Try Deck to play your own map against the AI.
+- **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps.
 - **Play Offline** Use the arrow next to Play to skip matchmaking and play local AI immediately. Your usual server stays saved.
 - **AI ladder** Local solo 1v1, 2v2 and 2vAI start at 1,000 MMR. Wins and losses adjust the next opponent. See both ratings while loading.
 - **Practice at your pace** Choose a fixed AI rating from 0 to 2,000 without changing your score, or reset your ladder to zero. Try Deck keeps its own difficulty.

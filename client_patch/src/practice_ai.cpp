@@ -808,6 +808,7 @@ static void release() {
     ba_dedicated_session::releaseRoot(ba_bootstrap::frontRoot);ba_bootstrap::bootstrapThread=0;
     // This boundary proves actual native shutdown; requesting a menu transition
     // alone must not pretend that an outstanding async load has been cancelled.
+    ba_custom_maps::practiceUpdate(true);
     ba_match_loading::cancel(state.loadingTicket,"practice returned to menu");state.loadingTicket=0;
     if(ba::localMenu()) {
         if(ba::unified())ba_client::releaseLocal(state.front->get(),state.worldLease);
@@ -825,6 +826,7 @@ static bool frontUpdate(Obj front) {
     if(!active())return false;
     try {
         require(state.front && state.front->get()==front,"practice front ownership");
+        ba_custom_maps::practiceUpdate();
         if(!ba::localMenu() && !ba_lan::stopped) {
             try{ba_lan::poll();ba_community_native::update(front);}
             catch(const std::exception& e){ba_lan::fail("practice presence",e);}
@@ -1052,11 +1054,16 @@ static void smoke(Obj front) {
     Root control(ba::native<Obj(*)(Obj,Obj,Obj)>(0x50856a0)(vm.get(),buttonType.get(),nullptr));
     if(!control.get() || !ba::native<bool(*)(Obj,Obj)>(0x5084710)(control.get(),nullptr) ||
         !ba::native<bool(*)(Obj,Obj)>(0x53af310)(control.get(),nullptr))return;
-    const auto mapOption=ba::argument(L"-practice-ai-smoke-map=");
+    const auto mapOption=completed && ba::flag(L"-practice-ai-smoke-return-grid")?std::string("test-grid"):ba::argument(L"-practice-ai-smoke-map=");
     auto map=ba_practice_maps::Map::Standard;
     if(!mapOption.empty()) {
-        require(mapOption=="test-grid" || mapOption=="desert","unknown practice map diagnostic choice");
-        map=mapOption=="test-grid"?ba_practice_maps::Map::TestGrid:ba_practice_maps::Map::Desert;
+        using Map=ba_practice_maps::Map;
+        if(mapOption=="test-grid")map=Map::TestGrid;
+        else if(mapOption=="desert")map=Map::Desert;
+        else if(mapOption=="temple" && ba_custom_maps::available())map=Map::Temple;
+        else if(mapOption=="turtle" && ba_custom_maps::available())map=Map::Turtle;
+        else if(mapOption=="local" && ba_custom_maps::available())map=Map::Local;
+        else require(false,"unknown or unavailable practice map diagnostic choice");
         if(!ba_practice_maps::smokeSelect(map))return;
     }
     ba::native<void(*)(Obj,Obj)>(0x3d25e20)(vm.get(),nullptr);clicked=true;
