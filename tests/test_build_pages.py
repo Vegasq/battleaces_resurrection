@@ -38,7 +38,22 @@ class PagesTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 site.render(release)
 
-    def test_art_verification_and_isolated_output(self):
+    def test_only_verified_installer_and_game_icon(self):
+        with TemporaryDirectory() as folder, patch.object(site, 'icon_group') as read_icon:
+            path = Path(folder) / 'setup.exe'
+            path.write_bytes(b'example')
+            release = current()
+            with self.assertRaisesRegex(ValueError, 'Installer'):
+                site.game_icon(path, release)
+            read_icon.assert_not_called()
+            release['assets'][0].update(size=7, digest='sha256:' + hashlib.sha256(b'example').hexdigest())
+            read_icon.return_value = b'other'
+            with self.assertRaisesRegex(ValueError, 'icon'):
+                site.game_icon(path, release)
+            read_icon.assert_called_once_with(path, 32512)
+
+    @patch.object(site, 'game_icon', return_value=b'game icon')
+    def test_art_verification_and_isolated_output(self, _icon):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'image').write_bytes(b'example')
@@ -46,21 +61,22 @@ class PagesTests(unittest.TestCase):
             digest = hashlib.sha256(b'example').hexdigest()
             output = root / 'website'
             with patch.object(site, 'ART', {'logo.png': ('image', 'unused', digest)}):
-                site.build(current(), output, root)
+                site.build(current(), output, root/'setup.exe', root)
                 self.assertEqual({p.name for p in output.iterdir()},
-                                 {'index.html', 'mark.svg', 'logo.png', 'site.css', 'site.js'})
+                                 {'index.html', 'battle-aces.ico', 'logo.png', 'site.css', 'site.js'})
+                self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
                 with self.assertRaises(ValueError):
-                    site.build(current(), output, root)
+                    site.build(current(), output, root/'setup.exe', root)
                 (root / 'image').write_bytes(b'changed')
                 with self.assertRaisesRegex(ValueError, 'artwork'):
-                    site.build(current(), root / 'bad', root)
+                    site.build(current(), root / 'bad', root/'setup.exe', root)
                 self.assertFalse((root / 'bad').exists())
 
     def test_source_audit_allows_only_reviewed_site_paths(self):
-        for name in ['index.html', 'site.css', 'site.js', 'mark.svg']:
+        for name in ['index.html', 'site.css', 'site.js']:
             path = 'deploy/pages/' + name
             self.assertFalse(inspect_content(path, (site.SOURCE / name).read_bytes()))
             self.assertTrue(inspect_content(path, b'MZbinary'))
             self.assertTrue(inspect_content(path, b'ghp_' + b'a'*30))
-        for name in ['private.html', 'private.js', 'logo.png', 'nested/site.css']:
+        for name in ['private.html', 'private.js', 'logo.png', 'battle-aces.ico', 'nested/site.css']:
             self.assertTrue(inspect_content('deploy/pages/' + name, b'example'))

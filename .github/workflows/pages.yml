@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/stable.json"
-          python3 -m tools.build_pages --release "$RUNNER_TEMP/stable.json" --output dist/pages
+          $metadata = Join-Path $env:RUNNER_TEMP stable.json
+          $installer = Join-Path $env:RUNNER_TEMP setup.exe
+          gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" > $metadata
+          $tag = (Get-Content -Raw $metadata | ConvertFrom-Json).tag_name
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable tag' }
+          gh release download $tag -p 'BattleAces-Installer-*.exe' -O $installer
+          if ($LASTEXITCODE) { exit 1 }
+          python -m tools.build_pages --release $metadata --installer $installer --output dist/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/pages

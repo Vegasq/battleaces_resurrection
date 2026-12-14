@@ -85,16 +85,18 @@ Replace <game> with that folder. Keep the untouched recovery copy separate.
 PLAYER WEBSITE
   .github/workflows/pages.yml builds an isolated GitHub Pages artifact
   on website changes to release/0.5.1 and main. The build verifies the
-  three images against the press kit and embeds the current public
-  installer. Browser updates accept stable GitHub releases only.
+  three images against the press kit. It reads the game icon from the
+  verified public installer as data. Only the icon and a download link
+  go onto the website. Browser updates accept stable releases only.
 
-  For a PowerShell 7 preview, choose an empty output folder and run from the
+  For a Windows PowerShell 7 preview, use an empty output folder from the
   repository root. Append --art-dir "<Steam Store Art folder>" to the
   build command to use the same images from the local press kit.
 
   New-Item -ItemType Directory -Force -Path dist
   gh api repos/Vegasq/battleaces_resurrection/releases/latest > dist/stable.json
-  python -m tools.build_pages --release dist/stable.json --output dist/pages
+  gh release download -p 'BattleAces-Installer-*.exe' -O dist/setup.exe
+  python -m tools.build_pages --release dist/stable.json --installer dist/setup.exe --output dist/pages
   python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 
 DOCUMENTATION HISTORY

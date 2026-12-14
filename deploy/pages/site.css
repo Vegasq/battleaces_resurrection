@@ -148,7 +148,7 @@ footer a { color: #e3edf6; text-decoration: none }
 @media (max-width: 700px) {
   .nav { min-height: 60px }
   .brand { font-size: 19px; gap: 7px; letter-spacing: .7px }
-  .brand img { width: 31px; height: auto }
+  .brand img { width: 38px; height: auto }
   nav { gap: 18px; font-size: 16px; letter-spacing: .45px }
   .repo { display: none }
   .hero::before { bottom: auto; height: clamp(255px,62vw,380px); background-position: 84% center }
@@ -169,7 +169,7 @@ footer a { color: #e3edf6; text-decoration: none }
 }
 @media (max-width: 380px) {
   .brand { font-size: 16px; gap: 4px }
-  .brand img { width: 27px }
+  .brand img { width: 30px }
   nav { gap: 10px; font-size: 15px }
   .actions { flex-direction: column; align-items: stretch }
   .actions .button { width: 100% }

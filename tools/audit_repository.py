@@ -23,7 +23,6 @@ DOC_MEDIA = {
 }
 DEPLOY_SOURCES = {
     "deploy/pages/index.html",
-    "deploy/pages/mark.svg",
     "deploy/pages/site.css",
     "deploy/pages/site.js",
     "deploy/linux/README.md",
