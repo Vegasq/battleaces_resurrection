@@ -423,6 +423,13 @@ static void tap(Obj b,const char* part="Background") {
     ba_practice_maps::smokeClick(b,true,t.get(),face.get());
 }
 // Only enabled in a private muted practice fixture with a separate profile.
+static void selectTab(const char* path) {
+    require(choices!=nullptr,"profile tabs unavailable");
+    Root tr(child(choices->owner.get(),path));
+    Root toggle(ui::component(tr.get(),"Doozy.Runtime.UIManager.Components","UIToggle"));
+    require(toggle.get(),"no profile toggle");
+    setValue(toggle.get(),"set_isOn",true);
+}
 static void exercise(ULONGLONG now) {
     if(!ba::flag(L"-ace-proof"))return;
     static int step=0;
@@ -458,11 +465,7 @@ static void exercise(ULONGLONG now) {
         case 11:tap(choices->buttons[9]->control.get());break;
         case 12:require(dialogue!=nullptr,"reopen failed");ba_rating::capture(L"review");break;
         case 13:close();break;
-        case 14: {
-            Root tr(child(choices->owner.get(),"TopSection/ProfileTabsContainer/MatchHistoryTab"));
-            Root toggle(ui::component(tr.get(),"Doozy.Runtime.UIManager.Components","UIToggle"));
-            require(toggle.get(),"no history toggle");setValue(toggle.get(),"set_isOn",true);break;
-        }
+        case 14:selectTab("TopSection/ProfileTabsContainer/MatchHistoryTab");break;
         case 15:ba_rating::capture(L"history");break;
         case 16:ba::call(button(choices->owner.get(),"BackButton"),"Click");break;
         case 17:require(!choices,"profile back failed");ba_rating::capture(L"back");ba::log("ACE PROBE done");break;
@@ -472,7 +475,7 @@ static void exerciseReturn(Obj main,ULONGLONG now) {
     if(!ba_practice::completed || ba_practice::active() || !ba::flag(L"-ace-return-proof"))return;
     static int step=0;
     static ULONGLONG due=now+1400;
-    if(now<due || step>=6)return;
+    if(now<due || step>=7)return;
     due=now+1200;
     switch(++step) {
         case 1:{
@@ -481,18 +484,20 @@ static void exerciseReturn(Obj main,ULONGLONG now) {
             require(ui::selectable(current.get()),"disabled post-match profile control");
             tap(current.get(),"Portrait_Generic");break;
         }
-        case 2:require(choices!=nullptr,"post-match profile click failed");
+        case 2:
+            // The pooled screen remembers the tab selected before the match.
+            require(choices!=nullptr,"post-match profile click failed");
+            selectTab("TopSection/ProfileTabsContainer/SummaryTab");break;
+        case 3:
+            require(choices!=nullptr,"post-match summary unavailable");
             ba_rating::capture(L"return-profile");tap(choices->buttons[2]->control.get());break;
-        case 3:{
+        case 4:
             require(choices && choices->selected==3,"post-match preview failed");
-            Root tr(child(choices->owner.get(),"TopSection/ProfileTabsContainer/MatchHistoryTab"));
-            Root toggle(ui::component(tr.get(),"Doozy.Runtime.UIManager.Components","UIToggle"));
-            require(toggle.get(),"no history toggle");setValue(toggle.get(),"set_isOn",true);break;
-        }
-        case 4:ba_rating::capture(L"return-history");break;
-        case 5:require(choices!=nullptr,"lost post-match profile");
+            selectTab("TopSection/ProfileTabsContainer/MatchHistoryTab");break;
+        case 5:ba_rating::capture(L"return-history");break;
+        case 6:require(choices!=nullptr,"lost post-match profile");
             ba::call(button(choices->owner.get(),"BackButton"),"Click");break;
-        case 6:require(!choices,"post-match profile back failed");ba::log("ACE RETURN done");break;
+        case 7:require(!choices,"post-match profile back failed");ba::log("ACE RETURN done");break;
     }
 }
 static void menu(Obj front,Obj main,Obj root,ULONGLONG now) {
