@@ -8,13 +8,17 @@ from tools import match_loading_evidence
 
 def log(events):
     lines = ['Match loading UI created: privateCanvas=1 inputBlocked=0 owner=fixture']
+    rated = set()
     for event, source, ticket, stage in events:
+        if event == 'ratings':
+            rated.add(ticket)
         lines.append(f'Match loading event={event} source={source} ticket={ticket} identity=match-{ticket} '
                      f'stage={stage} pending={0 if event == "ready" else 1} '
                      f'visible={0 if event == "ready" else 1} nativeVisible={0 if event == "ready" else 1} '
                      'rendererFailed=0 reason=')
         if event == 'ready':
-            lines.insert(-1, f'Match loading readiness: source={source} ticket={ticket} nativeInGame=1 botReady=1')
+            game_source = 'public' if ticket in rated else source
+            lines.insert(-1, f'Match loading readiness: source={game_source} ticket={ticket} nativeInGame=1 botReady=1')
     return '\n'.join(lines) + '\n'
 
 

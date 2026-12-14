@@ -17,6 +17,7 @@ import ctypes
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -87,6 +88,8 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
         events = list(RATINGS.finditer(segment))
         require(len(events) == 1, 'native MMR loading event missing or duplicated')
         event = events[0]
+        require(event.group(2) == starts[start_index][1] and event.group(3) == 'preparing',
+                'rating event belongs to another game or stage')
         require(event.group(4) == event.group(5) == event.group(6) == '1' and event.group(7) == '0',
                 'MMR loading event was not natively visible')
         ratings.append(dict(player=player, opponent=opponent, fixed=bool(fixed), ticket=int(event.group(1))))
@@ -100,6 +103,9 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
             before, result_opponent, won, after = map(int, result[:4])
             require(before == player and result_opponent == opponent and result[4] == starts[start_index][1],
                     'AI ladder result does not match its frozen pairing')
+            expected = 1 / (1 + 10 ** ((opponent - player) / 400))
+            require(after == max(0, min(2000, math.floor(player + 64 * (won - expected) + 0.5))),
+                    'AI ladder result differs from the Elo update')
             results.append(dict(before=before, opponent=result_opponent, won=bool(won), after=after,
                                 match=result[4]))
             expected_player = after
@@ -129,7 +135,13 @@ def search_evidence(log, game, output, pid, matches):
     require(log.count('Native search original Cancel invoked: ') == 2, 'original Cancel callback count')
     require(log.count('Native search button: ') == len(tickets), 'original Searching button not observed')
     require(log.count('Native search stale ticket rejected: ') == len(tickets)-1, 'stale generation guard not exercised')
-    require('Match loading UI created:' not in log, 'public search used the replacement overlay')
+    # An accepted solo game switches to the local loading canvas. Neither
+    # cancelled search may display it before the original search accepts.
+    accepted_at = log.find('Native search match accepted:')
+    require(accepted_at >= 0 and 'Match loading UI created:' not in log[:accepted_at],
+            'public search showed the loading overlay before acceptance')
+    require(log.count('Match loading event=ratings source=practice ') == matches,
+            'ratings must be shown once per accepted solo match')
     timers = {}
     for ticket in tickets:
         seconds = [int(row[1]) for row in re.finditer(rf'Native search timer: ticket={ticket} seconds=(\d+)', log)]
@@ -174,8 +186,12 @@ def run(args):
     settings = client.defaults(game); settings['display_name'] = 'Public AI Tester'
     settings['local_profile'] = 'publicai_' + secrets.token_hex(6)
     rating_path = ladder_record_path(game, settings['local_profile'])
+    rating_path.parent.mkdir(parents=True, exist_ok=False)
+    if args.skip_intro:
+        # This is the game's own "already watched" setting. Set it only in
+        # this verifier's freshly created, isolated profile.
+        (rating_path.parent/'gameconfig-localuser.toml').write_bytes(b'[account]\nPlayIntroCinematic = false\n')
     if args.fixed_rating is not None:
-        rating_path.parent.mkdir(parents=True, exist_ok=True)
         with rating_path.open('xb') as stream:
             stream.write(f'1000 {args.fixed_rating}\n'.encode('ascii'))
     else:
@@ -282,6 +298,8 @@ def run(args):
         require([int(start[2]) for start in starts]==modes,'native mode order differs from requested sequence')
         report['ai_ladder'] = verify_ladder_evidence(log, game, settings['local_profile'], modes,
             fixed_rating=args.fixed_rating, cancelled_attempts=2 if args.search_smoke else 0)
+        from tools.match_loading_evidence import check as check_loading
+        report['loading'] = check_loading(log, game, output, process.pid, source='practice', ready=matches)
         require(log.count('Practice AI JoinedGame delivered:') == sum(1 if mode in (1,4) else 3 for mode in modes), 'not every bot joined exactly once')
         for marker in ('Practice native EndOfGameResponse delivered;',
                        'PRACTICE SMOKE native Continue (automated)'):
@@ -296,7 +314,7 @@ def run(args):
                 practice_settings.append(difficulty.groups())
             else:
                 difficulty=re.search(r'Public AI difficulty snapshot: selected=(\w+) modifierProfile=(17|18|19) practiceSelectionUnchanged=1',segment)
-                require(difficulty is not None,'separate random public difficulty snapshot missing')
+                require(difficulty is not None,'local AI preset snapshot missing')
             armies = [json.loads(line.split('Practice army snapshot: ', 1)[1])
                       for line in segment.splitlines() if 'Practice army snapshot: ' in line]
             require(len(armies) == bots_per_match+1, 'local roster size mismatch')
@@ -370,6 +388,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('game', 'output'): parser.add_argument('--'+key, type=Path, required=True)
     parser.add_argument('--offline', action='store_true', help='use the ordinary unified --offline / -play-offline launcher path')
+    parser.add_argument('--skip-intro', action='store_true', help='disable cinematic only for the disposable test profile')
     parser.add_argument('--fixed-rating', type=int, help='seed an exact AI rating in this run\'s private profile; do not update it')
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--frames', type=int, default=3600)

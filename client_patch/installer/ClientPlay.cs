@@ -224,36 +224,36 @@ internal sealed partial class Installer {
         practiceChevron.TabIndex=19; practiceChevron.Primary=true; practiceChevron.SmallChevron=true;
         practiceChevron.SetBounds(920,565,42,60); practiceChevron.Visible=false; Controls.Add(practiceChevron);
         practiceChevron.Click += delegate { if (!practiceChevron.Enabled) return; practiceMenuOpen=!practiceMenuOpen; if(practiceMenuOpen)ShowPracticeMenu();else HidePracticeMenu(); };
-        practiceMenu.SetBounds(690,384,278,168); practiceMenu.BackColor=Side; practiceMenu.Visible=false;
-        practiceMenu.BorderStyle=BorderStyle.FixedSingle; Controls.Add(practiceMenu);
+        practiceMenu.SetBounds(614,239,354,289); practiceMenu.BackColor=Side; practiceMenu.Visible=false;
+        Controls.Add(practiceMenu);
         MouseDown += delegate { HidePracticeMenu(); };
         foreach (Control control in Controls) {
             if (control != practiceChevron && control != practiceMenu)
                 control.MouseDown += delegate { HidePracticeMenu(); };
         }
-        practiceRating.SetBounds(12,8,248,24); practiceRating.ForeColor=White; practiceRating.Font=Face(14,true);
+        practiceRating.SetBounds(0,69,349,30); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(18,true);
         practiceRating.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceRating);
         onlinePlay.Text="PLAY ONLINE"; offlinePlay.Text="PLAY OFFLINE";
-        onlinePlay.SetBounds(12,38,120,34); offlinePlay.SetBounds(144,38,120,34);
-        foreach(var button in new[]{onlinePlay,offlinePlay}) { button.Font=Face(13,true); practiceMenu.Controls.Add(button); }
+        onlinePlay.SetBounds(0,6,167,44); offlinePlay.SetBounds(181,6,167,44);
+        foreach(var button in new[]{onlinePlay,offlinePlay}) { button.Font=Face(15,true); practiceMenu.Controls.Add(button); }
         onlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true); };
         offlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true,false,true); };
-        practiceTargetLabel.SetBounds(12,80,68,24); practiceTargetLabel.Text="AI target";
+        practiceTargetLabel.SetBounds(0,110,94,30); practiceTargetLabel.Text="AI TARGET";
         practiceTargetLabel.ForeColor=Muted; practiceTargetLabel.Font=Face(13,true); practiceTargetLabel.TextAlign=ContentAlignment.MiddleLeft;
         practiceMenu.Controls.Add(practiceTargetLabel);
-        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(80,80,62,24);
+        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(102,110,101,30);
         practiceAuto.ForeColor=White; practiceAuto.BackColor=Side; practiceAuto.Checked=true; practiceMenu.Controls.Add(practiceAuto);
-        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(150,80,110,24);
+        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(211,112,137,26);
         practiceFixed.BackColor=Input; practiceFixed.ForeColor=White; practiceFixed.Font=Face(14,true);
         practiceFixed.BorderStyle=BorderStyle.FixedSingle; practiceFixed.TextAlign=HorizontalAlignment.Center;
         practiceFixed.AccessibleName="Fixed AI rating"; practiceMenu.Controls.Add(practiceFixed);
-        practiceAuto.CheckedChanged += delegate { practiceFixed.Enabled=!practiceAuto.Checked; };
-        practiceHelp.SetBounds(12,104,248,20); practiceHelp.Text="Fixed target is unranked (0-2000).";
-        practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(12); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
+        practiceAuto.CheckedChanged += delegate { UpdatePracticeTarget(); };
+        practiceHelp.SetBounds(0,147,349,65);
+        practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(14); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
         practiceSave.Text="SAVE"; practiceSave.AccessibleName="Save AI target";
-        practiceSave.SetBounds(12,128,92,32); practiceSave.Font=Face(12,true); practiceMenu.Controls.Add(practiceSave);
+        practiceSave.SetBounds(0,230,167,42); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
         practiceReset.Text="RESET RATING"; practiceReset.AccessibleName="Reset AI rating"; practiceReset.Danger=true;
-        practiceReset.SetBounds(112,128,148,32); practiceReset.Font=Face(12,true); practiceMenu.Controls.Add(practiceReset);
+        practiceReset.SetBounds(181,230,167,42); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
         practiceSave.Click += delegate {
             if(installed==null)return;
             try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value); RefreshPracticeProfile(); status.Text="Local AI target saved."; }
@@ -265,18 +265,30 @@ internal sealed partial class Installer {
             catch(Exception e) { status.Text="Could not reset the local AI rating: "+e.Message; }
         };
     }
+    void UpdatePracticeTarget() {
+        practiceFixed.Enabled=!practiceAuto.Checked;
+        practiceHelp.Text=practiceAuto.Checked
+            ? "Auto adjusts the next opponent after each solo win or loss. Clear Auto to practice at a fixed rating."
+            : "Choose an AI rating from 0 to 2,000 and save. Fixed practice leaves your own rating unchanged.";
+    }
     void RefreshPracticeProfile() {
         if(installed==null)return;
         int rating=ReadAiRating(installed),target=ReadAiTarget(installed);
         practiceRating.Text="Local AI rating: "+rating+" MMR";
-        practiceAuto.Checked=target<0; practiceFixed.Value=target<0?rating:target; practiceFixed.Enabled=target>=0;
+        practiceAuto.Checked=target<0; practiceFixed.Value=target<0?rating:target; UpdatePracticeTarget();
     }
     void ShowPracticeMenu() {
         if(Server || !ReadyToPlay() || launching || worker.IsBusy || !install.Enabled) { HidePracticeMenu(); return; }
         try { RefreshPracticeProfile(); }
         catch(Exception e) { practiceRating.Text="Local AI rating unavailable"; status.Text="Could not read local AI profile: "+e.Message; }
+        changes.Visible=false;
+        panelTitle.Text="PLAY OPTIONS";
         practiceMenu.BringToFront(); practiceMenu.Visible=true;
     }
-    void HidePracticeMenu() { practiceMenuOpen=false; if(practiceMenu!=null)practiceMenu.Visible=false; }
+    void HidePracticeMenu() {
+        practiceMenuOpen=false;
+        practiceMenu.Visible=false;
+        if (!Server && changes!=null) { changes.Visible=true; panelTitle.Text="CHANGELOG"; }
+    }
     void HidePracticeOptions() { HidePracticeMenu(); practiceChevron.Visible=false; practiceChevron.Enabled=false; if(install!=null)install.SetBounds(695,565,267,60); }
 }

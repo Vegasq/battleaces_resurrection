@@ -69,9 +69,12 @@ class PlayChecks {
                 (int)invokeProfile("ReadAiTarget", new object[]{initialClient}) != -1)
                 throw new Exception("Synthetic AI profile did not use its documented defaults");
             click("practiceChevron");
-            if (!field("practiceMenu").Visible || !field("practiceRating").Text.Contains("1000"))
+            if (!field("practiceMenu").Visible || field("changes").Visible ||
+                field("panelTitle").Text!="PLAY OPTIONS" || !field("practiceRating").Text.Contains("1000"))
                 throw new Exception("AI rating was not shown in the practice options");
             click("practiceChevron");
+            if (field("practiceMenu").Visible || !field("changes").Visible || field("panelTitle").Text!="CHANGELOG")
+                throw new Exception("Closing Play options did not restore the changelog");
             click("practiceChevron");
             ((CheckBox)field("practiceAuto")).Checked=false;
             ((NumericUpDown)field("practiceFixed")).Value=1375;

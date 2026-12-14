@@ -17,7 +17,7 @@ class PublicAILadderEvidenceTests(unittest.TestCase):
             log = (
                 '[1] AI ladder pairing: player=1000 opponent=1000 fixed=0 mode=1\n'
                 f'[2] Practice requested: match={match_id} mode=1 selectedDeckSnapshot=1 standalone=1\n'
-                '[3] Match loading event=ratings source=practice ticket=1 identity=match '
+                f'[3] Match loading event=ratings source=practice ticket=1 identity={match_id} '
                 'stage=preparing pending=1 visible=1 nativeVisible=1 rendererFailed=0 reason=\n'
                 f'[4] AI ladder result: before=1000 opponent=1000 won=1 after=1032 match={match_id}\n'
             )
@@ -37,7 +37,7 @@ class PublicAILadderEvidenceTests(unittest.TestCase):
             log = (
                 '[1] AI ladder pairing: player=1000 opponent=1277 fixed=1 mode=1\n'
                 f'[2] Practice requested: match={match_id} mode=1 selectedDeckSnapshot=1 standalone=1\n'
-                '[3] Match loading event=ratings source=practice ticket=2 identity=match '
+                f'[3] Match loading event=ratings source=practice ticket=2 identity={match_id} '
                 'stage=preparing pending=1 visible=1 nativeVisible=1 rendererFailed=0 reason=\n'
             )
             result = verify_ladder_evidence(log, game, profile, [1], fixed_rating=1277)
@@ -56,7 +56,7 @@ class PublicAILadderEvidenceTests(unittest.TestCase):
             log = (
                 '[1] AI ladder pairing: player=1000 opponent=1000 fixed=0 mode=1\n'
                 f'[2] Practice requested: match={match_id} mode=1 selectedDeckSnapshot=1 standalone=1\n'
-                '[3] Match loading event=ratings source=practice ticket=1 identity=match '
+                f'[3] Match loading event=ratings source=practice ticket=1 identity={match_id} '
                 'stage=preparing pending=1 visible=1 nativeVisible=0 rendererFailed=0 reason=\n'
                 f'[4] AI ladder result: before=1000 opponent=1000 won=1 after=1032 match={match_id}\n'
             )
