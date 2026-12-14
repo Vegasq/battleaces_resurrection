@@ -193,9 +193,22 @@ struct Choices {
                 setValue(tr.get(),"set_sizeDelta",Vec2{half?238.f:490.f,54.f});
                 setValue(tr.get(),"set_anchoredPosition",Vec2{i==8?1582.f:1330.f,-45.f-64.f*(i==9?8:(std::min)(i,7))});
             }
-            visible(tr.get(),true);
             Root b(ui::component(tr.get(),"Doozy.Runtime.UIManager.Components","UIButton"));
-            require(b.get(),"profile action");
+            Root audio(ui::component(tr.get(),"Uncapped.UI","UIButtonAudioComponent"));
+            require(b.get() && audio.get(),"profile action");
+            // The screen's lifecycle owner has already injected the prefab
+            // by the time we clone its inactive button. Initialize the copy
+            // before it can receive hover, press or click events.
+            if(!ba::get<Obj>(audio.get(),"_audioManager") || !ba::get<Obj>(audio.get(),"_selectable")) {
+                Root controller(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField"));
+                Root dependencies(ba::get<Obj>(controller.get(),"_menuDependencies"));
+                require(dependencies.get(),"profile menu dependencies");
+                setObject(audio.get(),"Uncapped.UI.IInjectMenuDependencies.Inject",dependencies.get());
+                ba::call(audio.get(),"Uncapped.Lifecycle.ICreateHandler.Create");
+                require(ba::get<Obj>(audio.get(),"_audioManager") && ba::get<Obj>(audio.get(),"_selectable")==b.get(),
+                    "profile button audio initialization");
+            }
+            visible(tr.get(),true);
             buttons[i]=std::make_unique<Click>(b.get());
         }
     }
@@ -413,6 +426,17 @@ static void exercise(ULONGLONG now) {
         if(dialogue)tap(button(dialogue->get(),"GameObject/Dialog/DialogMain/Vertical/Buttons/CancelButton"));
     };
     if(step>=4 && step<16)require(choices!=nullptr,"profile unavailable during test");
+    // Cover all seven previews before testing locked and usable actions.
+    static const int previewOrder[]={2,3,5,6,7};
+    static size_t preview=0;
+    if(step==4 && preview<std::size(previewOrder)) {
+        if(preview)require(choices->selected==previewOrder[preview-1],"Ace preview did not change");
+        tap(choices->buttons[previewOrder[preview]-1]->control.get());
+        ++preview;due=now+550;return;
+    }
+    if(step==4)require(choices->selected==7,"last Ace preview did not change");
+    if(step==5)require(choices->selected==4,"fourth Ace preview did not change");
+    if(step==7)require(choices->selected==1,"first Ace preview did not change");
     switch(++step) {
         case 1:ba_rating::capture(L"daily");break;
         case 2:close();break;

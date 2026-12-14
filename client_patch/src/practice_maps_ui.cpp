@@ -369,6 +369,38 @@ static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,O
         require(ba_tables::boolean(ba::call(graphic.get(),"IsChildOf",1,parent)),"hit outside Warpath tile");
     } else require(target.get()==expected.get(),"control does not receive pointer hit");
     if(!activate)return;
+    if(face) {
+        // Profile controls also handle input through components independent
+        // of the Doozy click trigger, including the game's sound handler.
+        const auto dispatch=[&](const char* type,const char* getter) {
+            Root iface(ba_tables::reflectedType(type,ns));
+            void* find[]={iface.get()};
+            Root parts(ba::call(expected.get(),"GetComponents",1,find));
+            Root handler(ba::invoke(ba::find_class(ns,"ExecuteEvents"),nullptr,getter,0));
+            require(parts.get() && handler.get(),"profile pointer handler missing");
+            int invoked=0;
+            bool audio=false;
+            for(size_t i=0;i<ba_catalog::length(parts.get());++i) {
+                Obj part=ba_catalog::arrayAt(parts.get(),i);
+                if(!ba_tables::boolean(ba::call(part,"get_isActiveAndEnabled")))continue;
+                void* args[]={part,pointer.get()};
+                ba::call(handler.get(),"Invoke",2,args);
+                if(ba::klass(part)==ba::find_class("Uncapped.UI","UIButtonAudioComponent"))audio=true;
+                ++invoked;
+            }
+            if(!strcmp(type,"IPointerClickHandler")) {
+                const auto name=ba_practice_settings_ui::objectName(control);
+                ba::log("Profile click: %s handlers=%d audio=%d",name.c_str(),invoked,audio);
+                require(invoked && (name.rfind("ResurrectionAce",0)!=0 || audio),"missing profile click handler");
+            }
+        };
+        dispatch("IPointerEnterHandler","get_pointerEnterHandler");
+        dispatch("IPointerDownHandler","get_pointerDownHandler");
+        dispatch("IPointerUpHandler","get_pointerUpHandler");
+        dispatch("IPointerClickHandler","get_pointerClickHandler");
+        dispatch("IPointerExitHandler","get_pointerExitHandler");
+        return;
+    }
     setObject(control,"OnPointerDown",pointer.get());
     setObject(control,"OnPointerUp",pointer.get());
     setObject(control,"OnPointerClick",pointer.get());
