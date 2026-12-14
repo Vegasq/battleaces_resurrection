@@ -6,7 +6,8 @@ Using the launcher
   Install the matching patch. Open the arrow beside Play. The right panel
   shows the local rating for the selected installation's active profile.
   Play Offline skips the public queue and the saved endpoint for this run.
-  Use the normal 1v1, 2v2 or 2vAI button. Each starts a local game with AI.
+  During Proving Grounds, only 1v1 is enabled among the three match buttons.
+  Outside the series, each button starts a local game with AI in Play Offline.
   Play Online and the main Play button use the saved settings again.
   The launcher's own server probe and update check are independent of the
   game session. A reachable launcher status can coexist with offline play.
@@ -92,15 +93,18 @@ Proving Grounds
 
   The main menu shows Proving Grounds below the portrait, above Warpath.
   Select a tile for a unit preview or the fifth-win milestone. Back returns
-  to the menu. Choose 1v1 in an offline session to play. The original
+  to the menu. Choose 1v1 in an online or offline session. The original
   rewards screen has no separate Start button. In the launcher, choose
   Auto and Proving Grounds to start or resume without resetting MMR.
   Just opening or closing the screen never changes the saved profile.
 
-  A new rating record starts in Proving Grounds. With Auto enabled, select
-  Play Offline and 1v1. Solo 1v1 after a search uses the same path. One win
-  advances one stage. Losses update MMR and repeat the opponent. Fixed AI,
-  team games and network wins leave the series alone. On an existing profile
+  A new rating record starts in Proving Grounds. With Auto enabled, 1v1
+  loads the next local bot directly, including when server hosting is the
+  normal preference. No search ticket or public matchmaking request is
+  created. Both 2v2 and 2vAI are disabled in the native menu and at queue
+  entry. Try Deck and Custom remain separate. A loss repeats the opponent.
+  The fifth win restores the normal buttons and matchmaking. Fixed AI
+  pauses the series and uses the normal mode choices. On an existing profile
   enable Proving Grounds and Save in Play options to start at zero wins
   without losing MMR. Clearing the check and saving ends the series.
 
@@ -184,6 +188,13 @@ Checks for the 0.5.1 Proving Grounds update
   the original completion view, and Wasp available on return. The selected
   deck reverted to the original eight IDs. Both match runs exited normally
   and preserved the persisted decks field byte for byte.
+  For direct play, pgdirect01 used the native offline 1v1 callback at
+  four wins. Only 1v1 was interactable. The local loading panel appeared
+  on the same tick as the click, with no search ticket. After winning,
+  all three buttons were interactable on return. pgdirect02 used the
+  online launch path with a private loopback transport and server AI
+  preference. It acquired a local world and selected Proving Ground One
+  (profile 7) without creating a public search.
   These isolated menu captures stop the test job after returning. The
   launcher fixture also checks the three-field reset and retained pass XP.
 

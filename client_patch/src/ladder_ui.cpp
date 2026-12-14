@@ -57,11 +57,14 @@ static void menu() {
         if(!model.get())continue;
         const int mode=ba::get<int>(model.get(),"<GameMode>k__BackingField");
         if(mode!=1 && mode!=2 && mode!=5)continue;
-        if(lastWins!=profile.wins) {
-            ba::call(button.get(),"RefreshViewModel");
-            if(proof())ba::log("PG button mode=%d lock=%d interactable=%d",mode,ba::get<int>(button.get(),"_lockedReason"),
+        // Recalculate the original deck, party and queue restrictions on
+        // graduation. Never force-enable an otherwise unavailable button.
+        if(lastWins!=profile.wins)ba::call(button.get(),"RefreshViewModel");
+        if(playRoute(profile,mode)==PlayRoute::TeamLocked)
+            show(button.get(),"_interactable","set_Interactable",false);
+        if(lastWins!=profile.wins && proof())
+            ba::log("PG button mode=%d lock=%d interactable=%d",mode,ba::get<int>(button.get(),"_lockedReason"),
                 ba_catalog::unbox<bool>(ba::call(button.get(),"get_Interactable")));
-        }
         show(button.get(),"_rating","set_Rating",profile.player);
         show(button.get(),"_league","set_League",league(profile.player));
         show(button.get(),"_showRatingAndLeague","set_ShowRatingAndLeague",true);++buttons;
@@ -244,7 +247,7 @@ static void rewardLabels(Obj screen,bool menu=false) {
         else if(value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos)
             replacement=profile.wins==graduation?"All units are available. Replay Proving Grounds from Play options.":
                 profile.fixed?"Choose Auto in Play options to resume Proving Grounds.":
-                "Win solo 1v1 games offline to unlock units. Five wins unlock the full roster.";
+                "Select 1v1 to play your next opponent. Five wins unlock all units and team modes.";
         else if(menu && value=="1 Wins")replacement="1 Win";
         else if(menu && (value=="Next Reward" || value=="NEXT REWARD") && profile.wins==graduation)
             replacement="REWARDS";

@@ -245,7 +245,10 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
     state.mode=mode;
     state.map=map;
     if(mode!=4) {
-        try {state.ladder=ba_ai_ladder::read(ba_native_settings::prepareSession());}
+        try {
+            // Use the same session snapshot that selected the route and roster.
+            state.ladder=ba_rating::load()?ba_rating::profile:ba_ai_ladder::read(ba_native_settings::prepareSession());
+        }
         catch(const std::exception& e) {
             // Continue unranked without overwriting an unreadable save.
             ba::log("AI ladder unavailable, using fixed practice: %s",e.what());
@@ -285,8 +288,14 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
         state.phase=Phase::Reserving;
         state.request=ba_community::send(wire::practice(ba_community::nextRequest(),true));
     }
-    if(mode==4)state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
-    else {
+    const auto pg=ba_ai_ladder::provingProfile(state.ladder,mode);
+    if(mode==4 || (pg && !inheritedSearch)) {
+        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
+        if(pg) {
+            ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,false);
+            ba::log("Proving Grounds direct 1v1: wins=%d profile=%u offline=%d",state.ladder.wins,pg,ba::flag(L"-play-offline"));
+        }
+    } else {
         try{state.searchTicket=inheritedSearch?inheritedSearch:ba_match_search::begin(front,mode);}
         catch(...){state.cancelRequested=true;throw;}
     }
@@ -371,7 +380,7 @@ static void consume(Obj front,Obj request,Obj data) {
     require(state.phase==Phase::Building && state.buildStarted && front==state.front->get(),"practice create callback ownership");
     require(ba::get<Obj>(request,"gameData_")==data,"practice request data changed");
     state.builderReturned=true;
-    if(state.mode==1 && ba_match_search::diagnostic() && cancelledSearches==1)
+    if(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && cancelledSearches==1)
         ba_match_search::clickCancel(state.searchTicket);
     if(state.cancelRequested || ba_match_search::cancelled(state.searchTicket)) {
         state.cancelRequested=true;
@@ -866,7 +875,7 @@ static bool frontUpdate(Obj front) {
             catch(const std::exception& e){ba_lan::fail("practice presence",e);}
         }
         if(!active())return true;
-        if(state.mode==1 && ba_match_search::diagnostic() && !ba::flag(L"-public-late-assignment-smoke") && cancelledSearches==0 &&
+        if(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && !ba::flag(L"-public-late-assignment-smoke") && cancelledSearches==0 &&
             state.phase==Phase::Building && !state.buildStarted && GetTickCount64()-state.began>=2500)
             ba_match_search::clickCancel(state.searchTicket);
         if(state.cancelRequested) {
@@ -888,7 +897,7 @@ static bool frontUpdate(Obj front) {
             state=State{};return true;
         }
         if(state.phase==Phase::Building && !state.buildStarted &&
-           !(state.mode==1 && ba_match_search::diagnostic() && GetTickCount64()-state.began<4000))build();
+           !(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && GetTickCount64()-state.began<4000))build();
         if((state.phase==Phase::Running || state.phase==Phase::Failed) && !ba_bootstrap::creating &&
            !ba_bootstrap::awaitingWorld && ba_dedicated_session::inMenu() && ba_dedicated_session::worldIdle(server()) &&
            !ba::get<uint64_t>(manager(),"_aiWorld") && !ba_local::count(ba::get<Obj>(manager(),"_aiPlayers"))) {
@@ -987,7 +996,7 @@ static bool publicSmoke(Obj front,int mode) {
     if(!selected)return false;
     ba::native<void(*)(Obj,Obj)>(0x3d23220)(selected,nullptr);
     require(active() && state.mode==mode && state.front->get()==front,"public original button did not start local AI match");
-    ba_match_search::observeButton(selected);
+    if(state.searchTicket)ba_match_search::observeButton(selected);
     ba::log("PUBLIC AI SMOKE original mode%d OnMapSelected: owned=1 visible=1 interactable=1 preamble=1 (automated; not mouse input)",mode);
     return true;
 }

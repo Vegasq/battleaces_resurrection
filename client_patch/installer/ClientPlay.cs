@@ -312,7 +312,7 @@ internal sealed partial class Installer {
         practiceGrounds.Enabled=practiceAuto.Checked;
         practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
         practiceHelp.Text=practiceAuto.Checked
-            ? (practiceGrounds.Checked ? "Earn units in offline 1v1. Five wins unlock the full roster."
+            ? (practiceGrounds.Checked ? "1v1 starts immediately. Five wins unlock all units, 2v2 and 2vAI."
                 : (provingWins<5 ? "Saving ends the series and opens all units. You keep your MMR."
                     : "Auto matches AI strength to your MMR. Human matches share the same rating."))
             : "Fixed AI pauses solo MMR and Proving Grounds. Human matches still count.";

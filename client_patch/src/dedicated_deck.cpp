@@ -287,6 +287,18 @@ extern "C" __declspec(dllexport) void OfflineDedicatedSaveSelectedDeck(void* acc
 extern "C" __declspec(dllexport) void OfflineDedicatedJoinQueue(void* front,void* controller,int mode,void*) {
     try {
         if(mode==4){ba_practice::start(front,controller);return;}
+        // Decide before either the online queue or the offline AI search.
+        // Recheck here for hotkeys and clicks during native menu refresh.
+        if(ba::unified() && ba_rating::load()) {
+            const auto route=ba_ai_ladder::playRoute(ba_rating::profile,mode);
+            if(route==ba_ai_ladder::PlayRoute::TeamLocked) {
+                ba::log("Proving Grounds: team mode %d unavailable until graduation",mode);
+                return;
+            }
+            if(route==ba_ai_ladder::PlayRoute::ProvingGrounds) {
+                ba_practice::startPublic(front,controller,mode);return;
+            }
+        }
         if(ba::unified() && ba::flag(L"-play-offline") && (mode==1 || mode==2 || mode==5)) {
             ba_practice::startPublic(front,controller,mode);return;
         }

@@ -38,6 +38,14 @@ inline unsigned provingProfile(const Match& game,int mode) {
     return mode==1 && !game.fixed && game.wins>=0 && game.wins<graduation ? profiles[game.wins] : 0;
 }
 
+enum class PlayRoute { Standard, ProvingGrounds, TeamLocked };
+inline PlayRoute playRoute(const Match& game,int mode) {
+    if(!provingProfile(game,1))return PlayRoute::Standard;
+    if(mode==1)return PlayRoute::ProvingGrounds;
+    if(mode==2 || mode==5)return PlayRoute::TeamLocked;
+    return PlayRoute::Standard;
+}
+
 inline void validateRating(int rating) {
     if (rating < 0 || rating > upper) {
         throw std::invalid_argument("AI ladder rating outside 0..2000");

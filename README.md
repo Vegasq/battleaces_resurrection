@@ -34,7 +34,9 @@ The installer also checks the other game files. If any are missing or from a dif
 
 ## Choose a match
 
-In the **0.5.1 preview**, use **Play ▾ → Play Offline** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
+In the **0.5.1 preview**, new profiles start in **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
+
+Outside Proving Grounds, use **Play ▾ → Play Offline** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
 
 | Mode | What to expect |
 | --- | --- |
@@ -69,7 +71,7 @@ Open the arrow next to **Play** to see your league and MMR. New profiles start a
 
 Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Play ▾ → Auto → Proving Grounds → Save** in the launcher. Your MMR stays the same.
 
-Choose **Play Offline**, then **1v1**. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Win five unlocks the entire roster. Battle Pass XP and **Unlock All** apply to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
+Choose **1v1** from either **Play** or **Play Offline**. Your next Proving Grounds opponent loads on your PC without a player search. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Win five unlocks the entire roster and restores normal matchmaking, including **2v2** and **2vAI**. Battle Pass XP and **Unlock All** apply to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
 
 During the series you play with a temporary deck. Shade and Stinger are in free rotation to fill the two remaining slots alongside the six free units. You can edit the deck for this session. Your previous selected deck returns when the series ends.
 

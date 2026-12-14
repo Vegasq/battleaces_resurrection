@@ -74,6 +74,10 @@ clear Auto, choose a fixed opponent rating and Save. Check Auto and Save to
 resume. Reset Rating sets your rating to 0 and restores Auto. Try Deck and
 server-hosted games are separate.
 
+During Proving Grounds, 1v1 loads the next local opponent immediately with
+either Play or Play Offline. Five wins unlock 2v2 and 2vAI and restore
+normal matchmaking. Fixed AI pauses Proving Grounds.
+
 Solo AI games run on your PC by default,even with a server IP saved. Public
 1v1/2v2/2vAI search for human players for up to 30 seconds,then fill open seats
 with AI. In 2vAI,this gives another human time to join as your co-op teammate.

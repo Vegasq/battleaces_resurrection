@@ -36,15 +36,21 @@ int main() {
     }
     for(unsigned profile:{7u,10u,11u,57u,61u}) {
         assert(provingProfile(learner,1)==profile);
+        assert(playRoute(learner,1)==PlayRoute::ProvingGrounds);
+        assert(playRoute(learner,2)==PlayRoute::TeamLocked);
+        assert(playRoute(learner,5)==PlayRoute::TeamLocked);
+        assert(playRoute(learner,4)==PlayRoute::Standard);
         assert(!provingProfile(learner,2) && !provingProfile(learner,5));
         assert(afterSolo(learner,1,false).wins==learner.wins);
         assert(afterSolo(learner,2,true).wins==learner.wins);
         assert(afterSolo(learner,4,true).player==learner.player);
         Match practice=learner;practice.fixed=true;
+        for(int mode:{1,2,4,5})assert(playRoute(practice,mode)==PlayRoute::Standard);
         assert(!provingProfile(practice,1) && afterSolo(practice,1,true).wins==learner.wins);
         learner=afterSolo(learner,1,true);
     }
     assert(!provingProfile(learner,1) && afterSolo(learner,1,true).wins==graduation);
+    for(int mode:{1,2,4,5})assert(playRoute(learner,mode)==PlayRoute::Standard);
     Roster duel{2,{1000,1200}};
     assert(duel.after(0,0)==1049 && duel.after(1,0)==1151 && duel.after(0,1)==985);
     Roster teams{4,{950,800,1050,1200}};
