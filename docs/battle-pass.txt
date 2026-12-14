@@ -84,3 +84,16 @@ Evidence
   the same authoritative frame 1200 result. The launcher fixture covers
   stale panel data, both override actions, active profile locks, malformed
   data and MMR reset. The test sessions used scripted input.
+
+  Additional network evidence, same installed helper. The ordinary player
+  path needs a native cosmetic selection, a shared settings baseline and a
+  catalog on the test host. A partial setup in season-pair03 failed on
+  matchmaking. With full inputs season-pair04 detected a mismatch in the
+  test adapter. The launcher sends status before the private identity when
+  client_status is enabled. The verifier now makes the same choice.
+  season-pair05 passed with ordinary player options, different loadouts,
+  one earned profile and one Unlock All profile. Both summaries appeared
+  once. The extra fixture assertion expected a 1200-frame finish at the
+  surrender request. The server completed at frame 1227. Rechecking the
+  same records against that result gave 92 XP each, 5500 to 5592 and
+  0 to 92, with both override flags and shared settings unchanged.

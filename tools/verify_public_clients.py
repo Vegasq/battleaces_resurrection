@@ -240,12 +240,16 @@ async def run(args):
             async def resolve(index=index):
                 attempts[index] += 1
                 return bridge.Remote('127.0.0.1', port, context, *identities[index])
-            record = dict(name=config['display_name'], writer=writer, log='',
-                          task=asyncio.create_task(bridge.Bridge(reader, writer, resolve, version=2).run()))
-            clients.append(record)
             options = client.player_options(original_command_scheduling_experimental=scheduling == 'arrival') if args.ordinary_player else argparse.Namespace(
                 run_name=f'public-clients-{index}', unified_experimental=True,
                 original_command_scheduling_experimental=scheduling == 'arrival', buffered_input_experimental=scheduling == 'buffered')
+            # Match the launcher. A client with status enabled expects its
+            # endpoint before the authenticated identity on the private bridge.
+            transport = bridge.Bridge(reader, writer, resolve, version=2,
+                                      status_messages=getattr(options, 'client_status', False))
+            record = dict(name=config['display_name'], writer=writer, log='',
+                          task=asyncio.create_task(transport.run()))
+            clients.append(record)
             command = launcher.game_arguments(config, None, child.fileno(), options)
             require(('-original-command-scheduling-experimental' in command) == (scheduling == 'arrival') and
                     ('-buffered-input-experimental' in command) == (scheduling == 'buffered'),
