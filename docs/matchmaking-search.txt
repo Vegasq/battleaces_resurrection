@@ -1,4 +1,12 @@
 ORIGINAL PUBLIC MATCHMAKING PRESENTATION - BUILD37822
+Proving Grounds in 0.5.1
+The local 1v1 opponent is chosen immediately. Use this same notification,
+timer, Cancel action and JoiningGameSignal for map preparation. A presentation
+ticket does not enqueue a public match. The Proving Grounds route does not
+create a separate ratings canvas. Keep FeatureLockedContainer and the native
+queue lock mutually exclusive on the 2v2 and 2vAI cards. The controlled
+search smoke test adds delays to exercise Cancel. Normal play does not.
+
 Updated2026-10-18. Original-code/asset trace complete. Native presentation is now
 implemented in opt-in local and server public paths. A visible online1v1
 cancel/retry checkpoint now passes; ordinary-launcher integration and broader

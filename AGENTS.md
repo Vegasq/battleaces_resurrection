@@ -1,5 +1,14 @@
 # Battle Aces project instructions
 
+## Original game UI
+
+Reuse the original Battle Aces UI and interaction flow by default. This includes
+screens, controls, icons, localized messages, disabled and locked states,
+notifications, loading transitions and cancellation. Check the shipped views
+and bindings before implementing UI. Use the existing presentation even when
+the underlying match or data is local. Only substitute custom UI when Nick
+explicitly requests it. Verify affected states in the running game.
+
 ## Start here
 
 - Read `DEV.txt` first for Nick's latest answers and pending requests.

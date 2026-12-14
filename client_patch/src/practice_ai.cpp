@@ -289,15 +289,14 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
         state.request=ba_community::send(wire::practice(ba_community::nextRequest(),true));
     }
     const auto pg=ba_ai_ladder::provingProfile(state.ladder,mode);
-    if(mode==4 || (pg && !inheritedSearch)) {
+    if(mode==4) {
         state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
-        if(pg) {
-            ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,false);
-            ba::log("Proving Grounds direct 1v1: wins=%d profile=%u offline=%d",state.ladder.wins,pg,ba::flag(L"-play-offline"));
-        }
     } else {
+        // This ticket owns the original Searching panel, Cancel and joining
+        // signal only. The Proving Grounds opponent is already selected locally.
         try{state.searchTicket=inheritedSearch?inheritedSearch:ba_match_search::begin(front,mode);}
         catch(...){state.cancelRequested=true;throw;}
+        if(pg)ba::log("Proving Grounds direct 1v1: wins=%d profile=%u offline=%d nativePanel=1",state.ladder.wins,pg,ba::flag(L"-play-offline"));
     }
     ba::log("Practice requested: match=%s mode=%d selectedDeckSnapshot=1 standalone=%d",state.match.c_str(),state.mode,ba::localMenu()?1:0);
     const auto& first=state.bots.front();
@@ -417,8 +416,12 @@ static void consume(Obj front,Obj request,Obj data) {
     root(state.encoded,ba_bootstrap::encodeGameData(data));state.phase=Phase::Loading;
     if(state.searchTicket) {
         require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
-        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
-        ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,state.ladder.fixed);
+        // Proving Grounds uses the native JoiningGameSignal and its map
+        // loading screen without the additional ratings canvas.
+        if(!ba_ai_ladder::provingProfile(state.ladder,state.mode)) {
+            state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
+            ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,state.ladder.fixed);
+        }
     }
     ba_match_loading::advance(state.loadingTicket,ba_match_loading::Stage::Loading);
     ba::log("Practice map ready: mode=%d armies=%zu humanProfile=0 aiProfile=%u selectedHumanDeck=1 primaryMap=%d map=%s",

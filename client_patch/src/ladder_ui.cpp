@@ -42,6 +42,34 @@ static void alignCoopRating(Obj main,Obj button) {
     aligned=id;
 }
 static void seriesMenu(Obj main);
+static void teamLock(Obj button,bool locked) {
+    // The feature padlock and its localized message are a separate child
+    // from the matchmaking queue/party lock bound to LockedReason.
+    if(locked) {
+        show(button,"_interactable","set_Interactable",false);
+        locked=!ba_catalog::unbox<bool>(ba::call(button,"get_IsLocked"));
+    }
+    Root tr(ba::call(button,"get_transform")),path(ba::str("FeatureLockedContainer"));
+    void* args[]={path.get()};
+    Root child(ba::call(tr.get(),"Find",1,args));
+    if(!child.get())return;
+    Root go(ba::call(child.get(),"get_gameObject"));
+    if(ba_catalog::unbox<bool>(ba::call(go.get(),"get_activeSelf"))!=locked) {
+        void* toggle[]={&locked};ba::call(go.get(),"SetActive",1,toggle);
+    }
+}
+static void refreshTeamLocks() {
+    if(!loaded || !provingProfile(profile,1) || !ba::owner)return;
+    try {
+        Obj controller=ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField");
+        Obj main=controller?ba::get<Obj>(controller,"_mainMenu"):nullptr;
+        if(!initialized(main))return;
+        for(const char* name:{"_2v2Button","_2vAIButton"}) {
+            Obj button=ba::get<Obj>(main,name);
+            if(initialized(button))teamLock(button,true);
+        }
+    } catch(const std::exception& e){ba::log("Proving Grounds lock update failed: %s",e.what());}
+}
 static void menu() {
     Root controller(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField"));
     if(!controller.get() || !load())return;
@@ -60,8 +88,10 @@ static void menu() {
         // Recalculate the original deck, party and queue restrictions on
         // graduation. Never force-enable an otherwise unavailable button.
         if(lastWins!=profile.wins)ba::call(button.get(),"RefreshViewModel");
-        if(playRoute(profile,mode)==PlayRoute::TeamLocked)
-            show(button.get(),"_interactable","set_Interactable",false);
+        if(mode==2 || mode==5) {
+            const bool locked=playRoute(profile,mode)==PlayRoute::TeamLocked;
+            if(locked || lastWins!=profile.wins)teamLock(button.get(),locked);
+        }
         if(lastWins!=profile.wins && proof())
             ba::log("PG button mode=%d lock=%d interactable=%d",mode,ba::get<int>(button.get(),"_lockedReason"),
                 ba_catalog::unbox<bool>(ba::call(button.get(),"get_Interactable")));

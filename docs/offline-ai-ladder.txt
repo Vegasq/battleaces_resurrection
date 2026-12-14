@@ -100,9 +100,12 @@ Proving Grounds
 
   A new rating record starts in Proving Grounds. With Auto enabled, 1v1
   loads the next local bot directly, including when server hosting is the
-  normal preference. No search ticket or public matchmaking request is
-  created. Both 2v2 and 2vAI are disabled in the native menu and at queue
-  entry. Try Deck and Custom remain separate. A loss repeats the opponent.
+  normal preference. The original Searching panel and Cancel button are
+  active while the local opponent and map are being prepared. There is no
+  public matchmaking request or artificial wait. The original joining
+  screen takes over once the connection is ready. Both 2v2 and 2vAI are
+  disabled in the native menu and at queue entry. Try Deck and Custom
+  remain separate. A loss repeats the opponent.
   The fifth win restores the normal buttons and matchmaking. Fixed AI
   pauses the series and uses the normal mode choices. On an existing profile
   enable Proving Grounds and Save in Play options to start at zero wins
@@ -189,12 +192,21 @@ Checks for the 0.5.1 Proving Grounds update
   deck reverted to the original eight IDs. Both match runs exited normally
   and preserved the persisted decks field byte for byte.
   For direct play, pgdirect01 used the native offline 1v1 callback at
-  four wins. Only 1v1 was interactable. The local loading panel appeared
-  on the same tick as the click, with no search ticket. After winning,
+  four wins. Only 1v1 was interactable. After winning,
   all three buttons were interactable on return. pgdirect02 used the
   online launch path with a private loopback transport and server AI
   preference. It acquired a local world and selected Proving Ground One
   (profile 7) without creating a public search.
+
+  The native presentation update restores the local presentation ticket
+  described in matchmaking-search.txt. The team's FeatureLockedContainer
+  has the game's own lock icon and localized Proving Grounds text. It shares
+  space with LockedContainer, which uses MatchmakingButtonVM.LockedReason.
+  Yield to the latter while the game reports a queue or party restriction.
+  Refresh both when matchmaking status changes, including the Cancel path.
+  In the muted pgnative02 run the first two attempts were cancelled, one
+  before and one during map preparation. Both restored the original padlocks.
+  The third entered the native joining flow without the ratings overlay.
   These isolated menu captures stop the test job after returning. The
   launcher fixture also checks the three-field reset and retained pass XP.
 

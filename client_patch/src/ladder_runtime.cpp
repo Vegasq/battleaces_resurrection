@@ -69,6 +69,7 @@ static bool proof() {
         ba_native_settings::session && ba_native_settings::session->profile().rfind("nativestest_",0)==0;
 }
 static void prepareRewards();
+static void refreshTeamLocks();
 static void networkResult(const std::string& id,uint32_t winner,int seat) {
     if(winner>1 || id.empty() || pairedMatch!=id || relayGeneration!=ba_community::generation)return;
     pairedMatch.clear();

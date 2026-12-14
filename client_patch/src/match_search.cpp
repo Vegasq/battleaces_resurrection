@@ -42,6 +42,9 @@ static void publish(bool searching,bool found) {
     ba::set<int32_t>(front,"_localMatchmakingGameMode",mode);
     ba::set<int32_t>(front,"_matchmakingGameMode",searching || found?mode:0);
     int32_t error=0;void* args[]={&error};ba::call(front,"UpdateMatchmakingStatus",1,args);
+    // Queue and feature explanations share the same area on the cards.
+    // Resolve their visibility on the same transition, including Cancel.
+    if(ba::unified())ba_rating::refreshTeamLocks();
 }
 static void release(Ticket value,const char* reason) {
     if(!owns(value))return;
