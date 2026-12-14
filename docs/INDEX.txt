@@ -19,7 +19,9 @@ history/2026-10-24/ with exact hashes in manifest.json. See history/README.txt.
 Focused evidence files were not renamed because tools and retained reports
 depend on their paths. Top-level reference documents are indexed below.
 
-DEFERRED FEATURES
+OFFLINE PLAY AND CUSTOM MAPS
+  offline-ai-ladder.txt - local pairing, practice controls and observed results
+  map-editor-preview.txt - build the offline editor and reproduce the path test
   map-editor-plan.txt - Turtle Rock reference, two start pairs and Try Deck tests
 
 CURRENT PLANNING AND ACCEPTANCE

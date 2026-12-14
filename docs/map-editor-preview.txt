@@ -1,0 +1,108 @@
+OFFLINE MAP EDITOR PREVIEW
+Build 37822, 2026-12-13
+
+The editor reads local templates, displays the grid and starting objects,
+and saves terrain changes as a small JSON project. Open the generated
+index.html locally in a desktop browser. It is self-contained. There is no
+web server, upload, or live game hook. The generated HTML includes local
+layout data and any selected reference image. Keep it private.
+
+Build a preview
+
+  From the repository root with Python 3.12, point --assets to your own
+  verified map exports. Use a new output folder under local/ on each run.
+
+    python -m tools.map_editor --assets local/exports --output local/editor01
+
+  Omitting --output prints a read-only inventory. Required files are
+  map-1v1.pb.gz and map-2v2.pb.gz. Optional files are map-2vai.pb.gz,
+  map-1v1-test-grid.pb.gz and map-2v2-desert.pb.gz. Missing optional
+  templates appear in the inventory. Keep the original exports untouched.
+
+  With the full private Windows assets, including the supported Simulation.dll,
+  unit catalog and descriptors, reproduce the headless Test Grid experiment.
+
+    python -m tools.verify_map_pathing --assets local/exports --output local/path01
+
+  Add --pathing-report local/path01/verification.json to the editor command.
+  The measured paths display only on the exact paired obstacle demo.
+  Both template hashes and the recorded routes are checked before use.
+
+  For the Turtle Rock guides, add --reference followed by the original
+  Turtle Reef JPEG path. The importer verifies the fingerprint recorded
+  in map-editor-plan.txt. The source image stays outside Git.
+
+Editing
+
+  Select a layout. Pan by dragging or use the right button with any tool.
+  Use the wheel to zoom, F to fit, or Next difference to visit cells whose
+  opposite differs. The readout uses zero-based X and Y. Circles mark
+  expansions, numbers mark cores and G/A mark ground/air blockers.
+  Source army 0 is displayed as Army 1. The viewer preserves the raw
+  developer map owners. Try Deck applies its own corrections in the game.
+
+  Select a rotation before painting. Half turn links opposite points.
+  Quarter turn needs a square grid. The original map can be asymmetric.
+  Restore or Shift-drag restores each partner's own original value.
+  Undo, redo, Show original, Save project and Open project operate locally.
+  Save before switching templates. The outermost row and column stay fixed.
+  The terrain tools are experimental. They do not check placement clearance,
+  object reachability or whether a game can finish.
+
+  Test Grid > Paired obstacle demo places two linked 10 by 12 cell patches.
+  When the pathing report is present, the gold detours, dashed original
+  paths and green controls come from the native simulation. Editing the
+  example hides the measured tracks until the same layout is restored.
+
+  Test Grid > Turtle Rock guides overlays the source image and 17 measured
+  landmarks. Rotate starts 180 degrees adds rings about the fitted center.
+  The guides keep the original offsets. These are comparison marks only.
+  No new start locations or playable Turtle Rock terrain are installed.
+
+Project and export format
+
+  Projects record version 1, name, layout fingerprint, width, height, order
+  and sorted [index, count, value] runs. A linked group stores the smallest
+  row-major index once. The reader rejects mismatches, duplicate orbits,
+  invalid runs, unsupported values and border changes before compilation.
+  The layout fingerprint includes scene, display name, mode, grid and create
+  actions. It excludes changing player details. It is a project compatibility
+  check. Multiplayer revision verification is a separate, later task.
+
+  To validate and write a private revision, use a fresh output directory.
+
+    python -m tools.map_editor --assets local/exports --template 1v1-test-grid --project local/demo.json --output local/revision01
+
+  The compiler preserves the 16-byte header, other protobuf fields and
+  starting actions. An untouched export retains its original gzip bytes.
+  Edited exports get a fresh CRC32 and deterministic gzip. revision.pb.gz
+  is for inspection. Never overwrite an installed map with a revision.
+
+Observed results
+
+  Five layouts passed the bounded import, header, CRC and unchanged export
+  checks. All three standard exports share a 542 by 540 grid with CRC
+  7bbeb40a and 771 differing half-turn pairs. Standard 1v1 has 2 cores,
+  8 expansions and no blocker objects. Standard 2v2 and 2vAI have 4 cores,
+  16 expansions and 2 air plus 8 ground blockers. Test Grid is 240 by 240,
+  CRC 2b4df867 with 4 differing pairs. Desert is 586 by 552, CRC 0edb3a23
+  with 15 differing pairs. Its objects and starts differ from standard 2v2.
+
+  In a fresh native Test Grid match, change cells X 126..135, Y 150..161
+  and their half-turn partners from 2 to 0. The horizontal path at world
+  Z = 18 crosses the stock patch, then detours on the changed map. Both
+  armies reached their destinations at the frame 672 sample. Maximum
+  separation from the stock path was 4.5692 world units. The control at
+  Z = 7 had zero measured change. Both repeated stock runs matched, and
+  post-order mirror errors were zero. This supports a projection of two
+  cells per world unit with X and Z increasing along columns and rows.
+  Exact boundaries and projection on other scenes remain unverified.
+
+  Private evidence in local/cartography/verification02 and editor. The
+  browser's paired project compiled to the tested edited export with SHA-256
+  978fe411db213c71b690c2cc89d23b99ddb8f7bf1c53934f89ca794761b6e7c8.
+  Both half and quarter turns were saved, reopened and compiled twice.
+
+Next is the Unity portion of milestone B in map-editor-plan.txt. Verify scene
+outlines, minimap alignment, click targets, camera limits and restore behavior
+in an isolated Try Deck match before enabling an in-game selection.

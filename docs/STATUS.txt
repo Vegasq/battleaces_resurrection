@@ -1,4 +1,12 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-13 LOCAL AI AND MAP PREVIEW
+The 0.5.1 branch build 370d7b1 adds Play Offline, local AI ratings and
+fixed practice. The prior GitHub draft is separate. See offline-ai-ladder.txt
+for the muted match checks. The standalone map editor loads five local
+exports. A paired Test Grid edit changed native movement on both sides.
+Unity presentation and playable custom maps remain open. Details in
+map-editor-preview.txt. No release acceptance gate changed.
+
 2026-12-13 WINDOWS 0.5.1 DRAFT
 The Server tab configures, starts and stops a LAN host. Players can use
 a shared address with a custom port. The launcher also recognizes the

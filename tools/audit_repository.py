@@ -22,6 +22,8 @@ DOC_MEDIA = {
     "docs/media/discord-server.webp": (14522, "20a8cc9fad8aa716d0f85c1782b0aab35ec22c95b53468a91779f9833e87ea83"),
 }
 DEPLOY_SOURCES = {
+    "tools/map_ui/index.html",
+    "tools/map_ui/editor.css",
     "deploy/pages/index.html",
     "deploy/pages/site.css",
     "deploy/pages/site.js",

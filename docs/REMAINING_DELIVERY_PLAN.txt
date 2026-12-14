@@ -1,8 +1,16 @@
 BATTLE ACES - CURRENT DELIVERY ROADMAP
-Updated:2026-11-17. Final release acceptance remains OPEN.
+Updated:2026-12-13. Final release acceptance remains OPEN.
 [x] means complete at the stated scope;[ ] means remaining work/evidence;
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
+
+LOCAL AI AND CUSTOM MAPS
+[x] Play Offline, per-profile AI ladder and fixed practice. See offline-ai-ladder.txt.
+[x] Read-only map import, five-layout viewer and Test Grid native movement probe.
+[x] Local terrain project preview with half-turn and quarter-turn edits.
+[ ] Verify scene outlines, minimap, targeting and camera alignment in a
+    disposable Test Grid match before enabling custom Try Deck revisions.
+    Resume at milestone B in map-editor-plan.txt. See map-editor-preview.txt.
 
 N48 - COMPACT SERVER STATE
 [x] Record the task plan,model/effort routing,dependencies and acceptance gates.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Battle Aces · Map editor</title>
+<style>/*STYLE*/</style>
+</head><body>
+<header>
+ <div class="brand"><i></i>BATTLE ACES</div><span class="sep"></span><b>MAP EDITOR</b>
+ <span class="flag">LOCAL PREVIEW</span><div class="grow"></div>
+ <button id="open">Open project</button><input type="file" hidden id="file" accept=".json">
+ <button class="action" id="save">Save project ↓</button>
+</header>
+<main>
+ <aside>
+  <h2>Template</h2><select id="layout" aria-label="Map template"></select>
+  <div class="sub" id="dims"></div>
+  <h2>Tools</h2><div id="tools" class="buttons"></div>
+  <label class="row" for="value">Paint cell <select id="value"><option value="0">0 · dark</option><option value="2">2 · light</option></select></label>
+  <label class="row" for="size">Brush size <select id="size"><option>1</option><option selected>3</option><option>5</option><option>9</option></select></label>
+  <label for="symmetry">Linked edits</label>
+  <select id="symmetry"><option value="1">None</option><option value="2" selected>Half turn · 180°</option><option value="4">Quarter turn · 90°</option></select>
+  <div class="row"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button></div>
+  <h2>Layers</h2><div id="layers"></div>
+  <div id="refControls" hidden><label><input id="photo" type="checkbox">Turtle Rock reference</label>
+   <label><input type="checkbox" id="guides">17 landmarks</label>
+   <label><input type="checkbox" id="rotated">Rotate starts 180°</label>
+   <label for="opacity">Image opacity</label><input type="range" min="0" max="100" value="58" id="opacity">
+  </div>
+ </aside>
+ <section>
+  <div id="bar"><strong id="title"></strong><span class="grow"></span><button id="minus" aria-label="Zoom out">−</button><button id="zoom" title="Fit map">100%</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+  <div id="viewport"><canvas tabindex="0" id="map" aria-label="Map grid. Scroll to zoom. Drag with Pan or the right mouse button to move."></canvas>
+   <div id="toast" hidden role="status"></div></div>
+  <div id="status"><span id="point">Move over the grid</span><span class="grow"></span><span id="dirty"></span></div>
+ </section>
+ <aside>
+  <h2>Project</h2><input id="name" type="text" maxlength="64" aria-label="Project name">
+  <p id="hint">Save edits as a local JSON project. Original maps and game files stay unchanged.</p>
+  <h2>Layout</h2><dl id="stats"></dl>
+  <label><input type="checkbox" id="compare">Show original</label>
+  <button id="next" class="wide">Next difference →</button>
+  <div id="experiment" hidden><h2>Test Grid</h2>
+   <button class="wide" id="sample">Paired obstacle demo</button>
+   <div id="tracks" hidden><label><input type="checkbox" id="routes">Measured paths</label>
+    <p><span class="gold">Gold</span> follows the edited route. The dashed line marks the original path. Both control paths overlap in green.</p>
+   </div>
+   <button class="wide" id="turtle" hidden>Turtle Rock guides</button>
+  </div>
+  <h2>Selected point</h2><p id="selection">Click a marker with Pan for its exported owner and world position.</p>
+  <details><summary>Source details</summary><p id="info"></p></details>
+  <h2>View controls</h2><p>Scroll to zoom. Right-drag to pan. Press F to fit the map. Hold Shift while drawing to restore original cells.</p>
+ </aside>
+</main>
+<footer><span id="notice">Templates loaded locally</span><span class="grow"></span>Build 37822 · Layout preview only</footer>
+<script type="application/json" id="dataset">/*LAYOUTS*/</script>
+<script>/*APP*/</script></body></html>

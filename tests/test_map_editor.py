@@ -1,0 +1,102 @@
+"""Offline editor integration checks using only synthetic map templates."""
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+import zlib
+from unittest import mock
+
+from server.game_data import canonical_gzip, decompress_game_data
+from server.protobuf_wire import field_bytes, field_uint, get_bytes, replace_fields
+from tests.test_map_template import sample
+from tools import map_editor
+from tools.map_template import MapTemplate
+
+
+def template_bytes(*, width=2, height=2, mode=1, name=None, body=None):
+    base = MapTemplate(sample()[0])
+    body = body if body is not None else bytes(width * height)
+    header = struct.pack('<II', width, height) + base.header[8:]
+    cell_data = header + body
+    map_fields = {3: (field_uint(3, zlib.crc32(cell_data) & 0xffffffff),),
+                  5: (field_bytes(5, cell_data),)}
+    if name is not None:
+        map_fields[2] = (field_bytes(2, name.encode('utf-8')),)
+    map_config = replace_fields(base.map_config, map_fields)
+    config = replace_fields(base.game_config, {4: (field_bytes(4, map_config),),
+                                                36: (field_uint(36, mode),)})
+    raw = replace_fields(base.raw, {1: (field_bytes(1, config),)})
+    return canonical_gzip(raw)
+
+
+def write_assets(root, *, optional=True, wrong_required_mode=False):
+    files = [('1v1', 1), ('2v2', 2)]
+    if optional:
+        files += [('2vai', 5), ('1v1-test-grid', 1), ('2v2-desert', 2)]
+    for key, mode in files:
+        actual_mode = 5 if wrong_required_mode and key == '1v1' else mode
+        (root / ('map-' + key + '.pb.gz')).write_bytes(template_bytes(mode=actual_mode))
+
+
+def project_for(template, *, runs=None, fingerprint=None, order=2):
+    metadata = template.metadata()
+    return json.dumps(dict(version=1, name='Synthetic map',
+        fingerprint=fingerprint or metadata['fingerprint'], width=metadata['width'],
+        height=metadata['height'], order=order, runs=[] if runs is None else runs),
+        separators=(',', ':')).encode('utf-8')
+
+
+class MapEditorTests(unittest.TestCase):
+    def test_sources_report_optional_missing_and_reject_wrong_required_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            assets = Path(temp)
+            write_assets(assets, optional=False)
+            templates, missing = map_editor.source_maps(assets)
+            self.assertEqual([key for key, _, _ in templates], ['1v1', '2v2'])
+            self.assertEqual(missing, ['map-2vai.pb.gz', 'map-1v1-test-grid.pb.gz', 'map-2v2-desert.pb.gz'])
+            self.assertTrue(all(src.with_cells(src.cells) == src.compressed for _, _, src in templates))
+            (assets / 'map-1v1.pb.gz').unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing required export map-1v1.pb.gz'):
+                map_editor.source_maps(assets)
+            write_assets(assets, optional=False, wrong_required_mode=True)
+            with self.assertRaisesRegex(ValueError, 'Unexpected game mode in map-1v1.pb.gz'):
+                map_editor.source_maps(assets)
+
+    def test_symmetric_revision_compiles_with_source_header_and_actions_intact(self):
+        source = MapTemplate(template_bytes(width=4, height=4, body=bytes(16)))
+        document = project_for(source, runs=[[5, 1, 2]])
+        output = map_editor.compile_project(source, document)
+        revised = MapTemplate(output)
+        self.assertEqual(revised.cells[5], 2)
+        self.assertEqual(revised.cells[10], 2)
+        self.assertEqual(revised.header, source.header)
+        self.assertEqual(revised.initial_actions, source.initial_actions)
+        self.assertEqual(revised.checksum, zlib.crc32(revised.header + revised.cells) & 0xffffffff)
+        bad = project_for(source, runs=[[5, 1, 2]], fingerprint='0' * 64)
+        with self.assertRaisesRegex(ValueError, 'fingerprint does not match'):
+            map_editor.compile_project(source, bad)
+
+    def test_make_editor_escapes_untrusted_name_with_temporary_html(self):
+        injection = '</script><script>bad()</script>'
+        source = MapTemplate(template_bytes(name=injection))
+        with tempfile.TemporaryDirectory() as temp:
+            web = Path(temp)
+            (web / 'index.html').write_text('<html><style>/*STYLE*/</style><script>/*LAYOUTS*/\n/*APP*/</script></html>', encoding='utf-8')
+            (web / 'editor.css').write_text('/* mocked css */', encoding='utf-8')
+            (web / 'editor.js').write_text('/* mocked js */', encoding='utf-8')
+            with mock.patch.object(map_editor, 'WEB', web):
+                page = map_editor.make_editor([('synthetic', injection, source)], [], None)
+        self.assertNotIn(injection, page)
+        self.assertIn(r'\u003c/script>\u003cscript>bad()', page)
+
+    def test_reference_fingerprint_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / 'reference.jpg'
+            image.write_bytes(b'not the approved reference')
+            with self.assertRaisesRegex(ValueError, 'original 447'):
+                map_editor.reference_data(image)
+
+
+if __name__ == '__main__':
+    unittest.main()

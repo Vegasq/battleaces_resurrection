@@ -1,10 +1,10 @@
 BATTLE ACES RESURRECTION
 CUSTOM MAP EDITOR PLAN
 
-Deferred by request on 2026-12-13. No implementation is scheduled.
+Resumed 2026-12-13. See map-editor-preview.txt for the standalone editor,
+five verified layouts and the paired obstacle experiment. Next is the
+Unity visual and input portion of B. Custom layouts remain outside Try Deck.
 Reference build 37822, Resurrection v0.5.0, commit ca2c415.
-This is a design proposal. Keep the active delivery queue unchanged until
-the project is resumed.
 
 1. WHAT A PLAYER SHOULD BE ABLE TO DO
 
@@ -547,12 +547,12 @@ for example with git show v0.5.0:docs/try-deck-maps.txt.
   tests/test_game_data.py                Match construction test examples
   tests/test_protobuf_wire.py            Wire format test examples
 
-First work session when resumed
-  [ ] Recheck these references against current source and the game build.
-  [ ] Implement only the read-only summary in milestone A, step 2.
-  [ ] Confirm the shared grid, different object sets, CRCs and symmetry
+First work session, 2026-12-13
+  [x] Recheck these references against current source and the game build.
+  [x] Implement the read-only summary in milestone A, step 2.
+  [x] Confirm the shared grid, different object sets, CRCs and symmetry
       counts. Record any differences before interpreting coordinates.
-  [ ] Sketch the viewer from that output. Check the E1 JPEG fingerprint
+  [x] Build the viewer from that output. Check the E1 JPEG fingerprint
       and plot E2's 17 guides. Toggle the half-turn overlay to review the
       two pairs of starts before working on native placement.
-  [ ] Leave the running host, player installation and original maps untouched.
+  [x] Keep map experiments separate from the host, player installation and original maps.

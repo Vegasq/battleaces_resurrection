@@ -7,6 +7,15 @@ precedence over saved values. A fresh client defaults to be.sendsignal.cc.
 Blank addresses mean offline play. An existing custom port is shown after
 the hostname. An address without a port uses 47623.
 
+PLAY OPTIONS ON THE 0.5.1 BRANCH
+Once the matching client is installed, click the arrow beside Play.
+Play Offline starts one local session without changing the saved server.
+Play Online follows the usual Play path. Close the panel with Escape or the
+arrow. Auto adjusts local solo opponents after completed wins and losses.
+Clear Auto, enter a fixed target and Save to practice without rating changes.
+Reset Rating asks for confirmation and sets the local score to zero with
+Auto enabled. Reset Selected Deck is separate. See offline-ai-ladder.txt.
+
 Click either tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.
 For a new server, select the source game and a separate empty destination.

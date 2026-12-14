@@ -1,0 +1,77 @@
+PLAY OFFLINE AND LOCAL AI RATINGS
+Build 37822, Resurrection 0.5.1 branch, 2026-12-13
+
+Using the launcher
+
+  Install the matching patch. Open the arrow beside Play. The right panel
+  shows the local rating for the selected installation's active profile.
+  Play Offline skips the public queue and the saved endpoint for this run.
+  Use the normal 1v1, 2v2 or 2vAI button. Each starts a local game with AI.
+  Play Online and the main Play button use the saved settings again.
+  The launcher's own server probe and update check are independent of the
+  game session. A reachable launcher status can coexist with offline play.
+
+  Auto starts at 1000 MMR. To practice, clear Auto, enter a target from
+  0 to 2000 and select Save. It remains fixed until you change it. To
+  resume the ladder, check Auto and Save. Reset Rating asks for confirmation,
+  sets your score to zero and restores Auto. Close the game before saving
+  these settings. The native profile lock protects an active game.
+
+How the ladder works
+
+  Local solo matches across the three modes share the profile rating.
+  They include local matches after a normal online search. In 2v2 and
+  2vAI all bot armies use the same strength, including the AI teammate.
+  Try Deck still honors General > AI difficulty. Server-hosted matches,
+  games with other humans, replays and Try Deck are outside the ladder.
+
+  Auto selects the nearest 50-point target from 0 through 2000. An exact
+  tie goes to the lower target. Each completed match with a valid winner
+  updates the player once. For P = player and B = assigned bot rating,
+
+    expected = 1 / (1 + 10 ^ ((B - P) / 400))
+    next = clamp(round(P + 64 * (win - expected)), 0, 2000)
+
+  A win counts as 1 and a loss as 0. A completed surrender counts as a
+  loss. Aborted sessions, missing winners and fixed practice do not score.
+  There is no rating exchange with a public player or host.
+
+  The three original authored profiles 17, 18 and 19 anchor 0, 1000 and
+  2000. Between them, interpolate the game's fixed-point resource, damage
+  and health multipliers independently. Bot tactics, names and decks can
+  still vary. These are local strength ratings. There are no measured
+  population percentiles or guarantees of a 50 percent win rate.
+  See practice-difficulty.txt for original profile evidence.
+
+  The game snapshots the choice before building the match. During loading
+  a nonblocking canvas shows both ratings, then clears on readiness.
+  Fixed practice is labeled. An unreadable record falls back to unranked
+  Normal practice and preserves the record until an explicit reset.
+
+Storage
+
+  .battleaces-resurrection/profiles/<profile>/ai-ladder.txt
+  One ASCII line with player MMR, a space, target MMR and LF. Target -1
+  means Auto. The launcher and native client use the same exclusive writer
+  lock and replace a complete file. A new profile requires no migration.
+  Reset Rating and Reset Selected Deck affect separate state.
+
+Checks against the 0.5.1 build 370d7b1 helper
+
+  Muted, isolated 1v1 and 2v2 on the normal offline route. The first loss
+  went from 1000 to 968. The second game selected 950 and a loss left 934.
+  Both loads showed the native panel and both returned to menu. The short
+  1200-frame run did not capture a moving ordered unit for profile 58 in
+  1v1. A longer run using that same tactical profile passed the independent
+  unit-production and movement checks and saved 968 after the loss.
+
+  Muted 2vAI with a fixed target of 1375 passed for all three bots. The
+  stored record stayed "1000 1375". Both single-match verifiers checked
+  no remote connection or invite read, match result and native Continue.
+  The verifier ends its owned process after menu return. This tests neither
+  natural Quit nor a human win. Native policy tests cover positive updates.
+
+  Private evidence in local/ladder/auto01, auto02 and fixed01. Installer
+  checks in local/ai51. Play launches a synthetic client in the UI test.
+  A separate installation check verifies the installed runtime and shortcut
+  without opening a personal game. The GitHub draft is independently managed.
