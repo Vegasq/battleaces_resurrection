@@ -42,8 +42,8 @@ internal sealed partial class Installer {
     static int ReadAiRating(InstalledClient client) { return ReadAiProfile(client)[0]; }
     static int ReadAiTarget(InstalledClient client) { return ReadAiProfile(client)[1]; }
 
-    // The game owns XP. Re-read under its profile lock and change only the
-    // inventory override, including when a match finished with this panel open.
+    // The game owns XP. Re-read under its profile lock so changing access
+    // preserves the latest match. Only a confirmed pass reset clears XP.
     static string[] ReadSeason(InstalledClient client) {
         string file=Path.Combine(AiDirectory(client,false),"battle-pass-1.txt");
         try {
@@ -60,12 +60,12 @@ internal sealed partial class Installer {
         } catch(FileNotFoundException) { return new[]{"0","0","-"}; }
           catch(DirectoryNotFoundException) { return new[]{"0","0","-"}; }
     }
-    static void SetSeasonOverride(InstalledClient client,bool all) {
+    static void SaveSeason(InstalledClient client,bool all,bool reset) {
         string folder=AiDirectory(client,true);
         using(var lease=LockProfile(folder)) {
             string[] data=ReadSeason(client);
             PublishProfile(Path.Combine(folder,"battle-pass-1.txt"),
-                Encoding.ASCII.GetBytes(data[0]+(all?" 1 ":" 0 ")+data[2]+"\n"));
+                Encoding.ASCII.GetBytes(reset?"0 0 -\n":data[0]+(all?" 1 ":" 0 ")+data[2]+"\n"));
         }
     }
     static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true); }

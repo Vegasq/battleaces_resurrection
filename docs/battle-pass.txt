@@ -26,6 +26,12 @@ Playing
   The saved choice is retained for a later launch unless the player
   replaces that slot. Reset Rating and deck reset do not reset the pass.
 
+  To replay the season, choose Reset Pass and then Confirm Reset. This
+  sets XP to zero, clears the last match ID and turns off Unlock All.
+  All 20 rewards start locked on the next launch. MMR, Proving Grounds,
+  saved cosmetic choices and other profiles stay intact. Cancel or close
+  Play options to leave the pass unchanged.
+
 What comes from the installed game
 
   The local catalog maps SeasonOneDefinition to progression IDs 2 and 3.

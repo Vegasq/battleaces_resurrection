@@ -25,9 +25,9 @@ internal sealed partial class Installer {
     readonly ActionButton reinstall = new ActionButton();
     readonly ActionButton practiceChevron = new ActionButton(), offlinePlay = new ActionButton(), onlinePlay = new ActionButton(), practiceSave = new ActionButton(), practiceReset = new ActionButton();
     readonly Panel practiceMenu = new Panel();
-    readonly ActionButton seasonUnlock = new ActionButton();
+    readonly ActionButton seasonUnlock = new ActionButton(), seasonReset = new ActionButton();
     readonly Label seasonLevel = new Label();
-    bool seasonAll;
+    bool seasonAll, confirmingSeasonReset;
     readonly Label practiceRating = new Label(), practiceTargetLabel = new Label(), practiceHelp = new Label();
     readonly CheckBox practiceAuto = new CheckBox(), practiceGrounds = new CheckBox();
     int provingWins;
@@ -262,15 +262,36 @@ internal sealed partial class Installer {
         practiceSave.SetBounds(0,180,167,38); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
         practiceReset.Text="RESET RATING"; practiceReset.AccessibleName="Reset AI rating"; practiceReset.Danger=true;
         practiceReset.SetBounds(181,180,167,38); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
-        seasonLevel.SetBounds(0,231,180,49); seasonLevel.ForeColor=Cyan; seasonLevel.Font=Face(13,true);
+        seasonLevel.SetBounds(0,221,349,26); seasonLevel.ForeColor=Cyan; seasonLevel.Font=Face(13,true);
         seasonLevel.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(seasonLevel);
-        seasonUnlock.SetBounds(181,235,167,40); seasonUnlock.Font=Face(14,true); practiceMenu.Controls.Add(seasonUnlock);
+        seasonUnlock.SetBounds(0,248,167,38); seasonUnlock.Font=Face(14,true); practiceMenu.Controls.Add(seasonUnlock);
+        seasonReset.SetBounds(181,248,167,38); seasonReset.Font=Face(14,true); practiceMenu.Controls.Add(seasonReset);
+        seasonReset.Click += delegate {
+            if(installed==null || launching || !ReadyToPlay())return;
+            // Leave Cancel under the pointer so a double click cannot erase XP.
+            if(confirmingSeasonReset) {
+                try { RefreshSeason(); }
+                catch(Exception e) { status.Text="Could not read Battle Pass. "+e.Message; }
+                return;
+            }
+            confirmingSeasonReset=true;
+            seasonLevel.Text="Clear Battle Pass XP and relock all 20 rewards?";
+            seasonLevel.ForeColor=Color.Salmon;
+            seasonUnlock.Text="CONFIRM RESET";
+            seasonUnlock.AccessibleName="Confirm Battle Pass reset and turn off Unlock All";
+            seasonUnlock.Danger=true;
+            seasonReset.Text="CANCEL";
+            seasonReset.AccessibleName="Cancel Battle Pass reset";
+            seasonReset.Danger=false;
+        };
         seasonUnlock.Click += delegate {
             if(installed==null || launching || !ReadyToPlay())return;
+            bool resetPass=confirmingSeasonReset;
             try {
-                SetSeasonOverride(installed,!seasonAll);
+                SaveSeason(installed,!seasonAll,resetPass);
                 RefreshSeason();
-                status.Text=seasonAll ? "All cosmetics unlocked. You still earn Battle Pass XP."
+                status.Text=resetPass ? "Battle Pass reset to 0 XP. Unlock All is off. MMR is unchanged."
+                    : seasonAll ? "All cosmetics unlocked. You still earn Battle Pass XP."
                     : "Using earned Battle Pass rewards. Your XP is unchanged.";
             } catch(IOException) { status.Text="Close the game and check that your profile is writable."; }
               catch(Exception e) { status.Text="Could not save Battle Pass settings. "+e.Message; }
@@ -297,16 +318,22 @@ internal sealed partial class Installer {
             : "Fixed AI pauses solo MMR and Proving Grounds. Human matches still count.";
     }
     void RefreshSeason() {
-        seasonUnlock.Enabled=false;
-        seasonLevel.Text="BATTLE PASS\nUnavailable";
+        confirmingSeasonReset=false;
+        seasonUnlock.Enabled=seasonReset.Enabled=false;
+        seasonLevel.ForeColor=Cyan;
+        seasonLevel.Text="BATTLE PASS    Unavailable";
         seasonUnlock.Text="UNLOCK ALL";
+        seasonUnlock.Danger=false;
+        seasonReset.Text="RESET PASS";
+        seasonReset.AccessibleName="Reset Battle Pass";
+        seasonReset.Danger=true;
         string[] state=ReadSeason(installed);
         int xp=Int32.Parse(state[0],System.Globalization.CultureInfo.InvariantCulture);
         seasonAll=state[1]=="1";
-        seasonLevel.Text="BATTLE PASS   "+(xp/5500)+"/20\n"+(xp==110000?"Complete":(xp%5500)+" / 5500 XP");
+        seasonLevel.Text="BATTLE PASS    "+(xp/5500)+"/20      "+(xp==110000?"Complete":(xp%5500)+" / 5500 XP");
         seasonUnlock.Text=seasonAll?"USE EARNED":"UNLOCK ALL";
         seasonUnlock.AccessibleName=seasonAll?"Use earned Battle Pass cosmetics":"Unlock all cosmetics and keep earning XP";
-        seasonUnlock.Enabled=true;
+        seasonUnlock.Enabled=seasonReset.Enabled=true;
     }
     void RefreshPracticeProfile() {
         if(installed==null)return;

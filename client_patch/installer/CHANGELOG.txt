@@ -13,7 +13,7 @@
 - **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.
 - **Play for points online** All-human 1v1, Custom 1v1 and 2v2 use that same rating when everyone and the host have the update. Each PC keeps its own score. The host passes along the numbers players report.
 - **Proving Grounds** New profiles face five original opponents in solo 1v1. Each win advances the series. Open the arrow beside Play to start the series on an existing profile.
-- **Season One Battle Pass** Earn XP in completed matches and unlock 20 cosmetics. Click Battle Pass under your portrait to see the rewards. To use everything now, open the arrow beside Play in the launcher and choose Unlock All. You keep earning XP. Use Earned switches back.
+- **Season One Battle Pass** Earn XP in completed matches and unlock 20 cosmetics. Click Battle Pass under your portrait to see the rewards. In the launcher, open the arrow beside Play. Unlock All keeps XP counting. Use Earned keeps your progress. Reset Pass clears XP and locks all 20 rewards again.
 - **Practice at your pace** Choose a fixed AI rating from 0 to 2,000 without changing your score, or reset your ladder to zero. Try Deck keeps its own difficulty.
 - **Host a LAN game** Open Server in the launcher to install a new host or select an existing 0.5.0 server folder. Choose Start Server when you're ready to play.
 - **Choose your network** Select the Ethernet or Wi-Fi address shared with the other PCs. Choose This PC only for a solo test.

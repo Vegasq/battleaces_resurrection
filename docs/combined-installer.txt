@@ -34,8 +34,10 @@ score to zero with Auto enabled. See offline-ai-ladder.txt.
 
 Battle Pass shows your earned level and XP toward the next cosmetic.
 Unlock All immediately makes all season cosmetics available for the next
-launch. Use Earned switches back. Both actions preserve your earned XP
-and are independent of the AI controls and Save. See battle-pass.txt.
+launch. Use Earned switches back. Both actions preserve earned XP.
+Reset Pass followed by Confirm Reset clears Battle Pass XP and turns
+off Unlock All for this profile. MMR and Proving Grounds are unaffected.
+The pass buttons work independently of Save. See battle-pass.txt.
 
 Click either tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.

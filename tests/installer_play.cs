@@ -121,6 +121,43 @@ class PlayChecks {
             int[] replay=(int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient});
             if (replay[0]!=1000 || replay[1]!=-1 || replay[2]!=0)
                 throw new Exception("Replaying Proving Grounds must retain the rating");
+            string ladderFile=Path.Combine(passFolder,"ai-ladder.txt");
+            string ladderBefore=File.ReadAllText(ladderFile);
+            click("seasonUnlock");
+            if (field("seasonReset").Text!="RESET PASS" || !field("seasonReset").Visible ||
+                field("seasonReset").Bounds.IntersectsWith(field("seasonUnlock").Bounds) ||
+                !field("practiceMenu").ClientRectangle.Contains(field("seasonReset").Bounds))
+                throw new Exception("Reset Pass must fit beside Unlock All");
+            click("seasonReset");
+            if (field("seasonUnlock").Text!="CONFIRM RESET" || field("seasonReset").Text!="CANCEL" ||
+                File.ReadAllText(passFile)!="5520 1 "+match+"\n")
+                throw new Exception("Reset Pass must ask for confirmation before writing");
+            click("seasonReset");
+            if (field("seasonUnlock").Text!="USE EARNED" || File.ReadAllText(passFile)!="5520 1 "+match+"\n")
+                throw new Exception("Cancel changed season progress");
+            click("seasonReset");
+            click("practiceChevron");
+            click("practiceChevron");
+            if (field("seasonUnlock").Text!="USE EARNED")throw new Exception("Hidden panel retained confirmation");
+            using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
+                click("seasonReset");
+                click("seasonUnlock");
+                if(File.ReadAllText(passFile)!="5520 1 "+match+"\n")
+                    throw new Exception("Reset ignored active game lock");
+            }
+            click("practiceChevron");
+            click("practiceChevron");
+            click("seasonReset");
+            click("seasonUnlock");
+            if(File.ReadAllText(passFile)!="0 0 -\n" || field("seasonUnlock").Text!="UNLOCK ALL" ||
+                !field("seasonLevel").Text.Contains("0/20") || !field("seasonLevel").Text.Contains("0 / 5500 XP") ||
+                field("seasonReset").Text!="RESET PASS" || File.ReadAllText(ladderFile)!=ladderBefore)
+                throw new Exception("Pass reset must relock rewards and preserve MMR and Proving Grounds");
+            File.WriteAllText(passFile,"5520 0 "+match+"\n");
+            click("seasonReset");
+            click("seasonUnlock");
+            if(File.ReadAllText(passFile)!="0 0 -\n")throw new Exception("Earned-only pass reset failed");
+            File.WriteAllText(passFile,"5520 0 "+match+"\n");
             invokeProfile("ResetAiRating", new object[]{reloadedClient});
             if(File.ReadAllText(passFile)!="5520 0 "+match+"\n")throw new Exception("MMR reset changed Battle Pass");
             var resetClient = inspect.Invoke(null, new object[]{game});
