@@ -1,9 +1,11 @@
 BATTLE ACES RESURRECTION
 CUSTOM MAP EDITOR PLAN
 
-Resumed 2026-12-13. See map-editor-preview.txt for the standalone editor,
-five verified layouts and the paired obstacle experiment. Next is the
-Unity visual and input portion of B. Custom layouts remain outside Try Deck.
+Resumed 2026-12-13. See map-editor-preview.txt for the standalone editor.
+Read map-engineering.md before changing map behavior. Update it alongside
+each experiment with the measurements, failure cases and remaining limits.
+Milestone B still needs normal input and restoration checks. The private
+Turtle Rock scene is separate from the installed Try Deck choices.
 Reference build 37822, Resurrection v0.5.0, commit ca2c415.
 
 1. WHAT A PLAYER SHOULD BE ABLE TO DO
@@ -41,11 +43,13 @@ them on each new game build before enabling import.
 Layout          Grid       Cores  Expansions  Air blockers  Ground blockers
 1v1             542 x 540      2           8             0                0
 2v2             542 x 540      4          16             2                8
+2vAI            542 x 540      4          16             2                8
 Test Grid       240 x 240      2           2             0                0
 Desert          586 x 552      4          16             2                8
 
-The two standard modes share byte-identical cell data. They have different
-Unity scenes and starting objects. A grid alone cannot identify a layout.
+All three standard exports share byte-identical cell data. Standard 1v1
+and 2v2 have different scenes and starting objects. Use the full template
+fingerprint to identify a layout.
 
   * The exported .pb.gz files contain a gzip-compressed GameData protobuf.
     GameData.game_config.map contains the scene key, display name, checksum,
@@ -62,22 +66,22 @@ Unity scenes and starting objects. A grid alone cannot identify a layout.
   * The client loads a Unity scene. Try Deck already selects an installed
     scene and reconciles the developer maps' army and expansion indices
     with scene markers. Existing code verifies the original starting actions.
-    That work demonstrates scene selection and ownership repair. Moving
-    physical placements and displaying new walkable boundaries remain open.
+    The private Test Grid experiment also relocated bases and displayed
+    custom terrain. Normal input against those changes remains unverified.
   * Standard exports are map-1v1.pb.gz, map-2v2.pb.gz and map-2vai.pb.gz.
     Test Grid and Desert were also available in the investigation exports.
     A fresh installation may have only the standard exports. Normal Try Deck
     uses the installed client scenes and local simulation.
 
-Unproven until tested
-  * Which cell value permits each kind of movement, the exact index order,
-    world origin, cell spacing, axis signs, rounding and boundary rules.
-  * Whether native pathing accepts edited cells, what it derives from them,
-    and which additional data the AI, minimap and clients depend on.
-  * Whether a scene can display edited ground and move clickable markers
-    without rebuilding Unity assets. The Unity scene supplies the 3D environment.
-  * Whether worker locations are relative to a base or absolute world
-    positions. Resolve this before moving a base or rotating its workers.
+Test Grid evidence and remaining questions
+  * The paired obstacle diverted ground units after cells changed from
+    2 to 0. The observed paths support row-major X/Z indexing at two cells
+    per world unit. Check cell edges, air movement and other scenes separately.
+  * Test Grid worker points use world coordinates. Moving a base requires
+    transforming its workers and checking the visible ore mesh bounds.
+  * The private C against A run displayed the new island and minimap icons.
+    Verify ordinary clicks, fog, camera limits and stock restoration before
+    treating this as a playable editor revision. See map-engineering.md.
 
 3. SYMMETRY AND EDITING RULES
 

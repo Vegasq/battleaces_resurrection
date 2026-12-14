@@ -1,0 +1,180 @@
+# Battle Aces map engineering notes
+
+Updated 2026-12-13 for game build **37822**. These notes cover the five exports we inspected, the native Test Grid path test and the private Turtle Rock experiment on `release/0.5.1`. Recheck the observations before applying them to another game build.
+
+**Start with the symptom.** A map has several representations. An edit can be correct in one and missing in another.
+
+| Symptom | First check | Evidence to collect |
+| --- | --- | --- |
+| Same terrain, wrong bases or teams | Scene key, mode and initial actions | Layout fingerprint and ordered list of owners |
+| A unit walks through a visible cliff | The simulation's cell bytes and blocker entities | A path across the changed cells and one unaffected control |
+| An expansion belongs to the wrong player | Owner and expansion order in both the spawn and the Unity marker | One unique marker per active slot and order |
+| Workers stand beside the ore | World positions of worker points, marker transforms and visible mesh bounds | Separate distances for marker to mesh and workers to mesh |
+| Icons extend past the minimap | World extents, cell size and pathfinding texture dimensions | Compare an off-center HQ, its expansion and a moving unit |
+| A preview looks right but clicks miss | Camera projection and screen-to-world conversion | A physical click, its resolved world point and the unit's destination |
+
+For [normal Try Deck selection](try-deck-maps.txt), the client uses installed scenes. The [standalone editor](map-editor-preview.txt) works with private exports. Its Turtle Rock overlay contains guides only. The separate in-game experiment below used a disposable client with custom scene data. It is unavailable in the normal map picker.
+
+## 1. Identify the layout before editing
+
+The [template reader](../tools/map_template.py) opens a gzip-compressed `GameData` protobuf. The table counts starting entities in the exports before the client fixes developer-map ownership. The last column counts unequal **pairs** after a half turn.
+
+| Export | Cells | CRC32 | Cores | Expansions | Air / ground blockers | Unequal pairs |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `map-1v1.pb.gz` | 542 x 540 | `7bbeb40a` | 2 | 8 | 0 / 0 | 771 |
+| `map-2v2.pb.gz` | 542 x 540 | `7bbeb40a` | 4 | 16 | 2 / 8 | 771 |
+| `map-2vai.pb.gz` | 542 x 540 | `7bbeb40a` | 4 | 16 | 2 / 8 | 771 |
+| `map-1v1-test-grid.pb.gz` | 240 x 240 | `2b4df867` | 2 | 2 | 0 / 0 | 4 |
+| `map-2v2-desert.pb.gz` | 586 x 552 | `0edb3a23` | 4 | 16 | 2 / 8 | 15 |
+
+The three standard exports share identical cell bytes. Even the scene key is shared by 2v2 and 2vAI, whose exported mode numbers are 2 and 5. The editor's SHA-256 fingerprint includes the mode, scene, name, dimensions, header, cell body and ordered create actions. Player details are excluded. See `MapTemplate.metadata()` for the exact serialization.
+
+### Wire fields used by the reader
+
+Numbers below are protobuf field numbers relative to the containing message. A dot descends into a submessage.
+
+| Message | Fields observed |
+| --- | --- |
+| `GameData` | 1 game configuration, 2 repeated initial actions |
+| Game configuration | 4 map, 36 game mode |
+| Map | 1 scene key, 2 display name, 3 checksum, 5 cell data |
+| Initial action | 2 create entity, when present |
+| Create entity | 1 type, 2 army, 3 position, 4 rotation, 5 repeated setup messages |
+| Setup | 1.1 expansion order, 3.1 repeated worker points |
+| Worker point | 1 position, 2 rotation |
+
+Known entity types are 3 for cores, 19 for dormant expansions, 88 for air blockers and 89 for ground blockers. Preserve other types, unknown fields, action order and setup data. Missing zero-valued scalars are normal in these protobufs. Decode position components 1 and 3 as X and Z. Interpret each scalar as signed 64-bit fixed point divided by `2^32`. The experiment used the same representation for quaternion components X, Y, Z, W.
+
+### Terrain bytes and revision files
+
+| Byte offset within cell data | Meaning |
+| --- | --- |
+| 0 through 3 | Width, unsigned 32-bit little-endian |
+| 4 through 7 | Height, unsigned 32-bit little-endian |
+| 8 through 15 | Uninterpreted bytes preserved from the source |
+| 16 onward | One byte per cell, row-major, body index `row * width + column` |
+
+Require `16 + width * height` bytes. Compute CRC32 over the complete cell data, including its header. Store it in map field 3. The private preview's `tr-terrain.bin` adds a four-byte checksum prefix for transport. **Strip that prefix** before supplying cell data to the game. A 448 x 448 grid has 200,704 cells, 200,720 bytes of cell data and a 200,724-byte private file.
+
+The [version 1 project reader](../tools/map_project.py) applies terrain edits to the same fixed-size template. Runs are sorted `[body index, count, value]` triples contained in one row. Linked edits store the smallest index in each rotation group once. The reader rejects duplicates, overlaps, border edits, mismatched fingerprints and values outside 0 and 2. An unchanged export keeps its original gzip bytes. An edited export preserves starting actions and updates the cell data and CRC. Version 1 cannot express the resize and relocated objects in the private preview.
+
+## 2. Convert coordinates and test movement
+
+Use zero-based columns and rows. The measured Test Grid results support the following cell-center convention with two cells per world unit. The editor's second axis corresponds to world Z. Unity Y is height.
+
+```text
+X = (column + 0.5 - width  / 2) * 0.5
+Z = (row    + 0.5 - height / 2) * 0.5
+
+column = floor(2 * X + width  / 2)
+row    = floor(2 * Z + height / 2)
+```
+
+The inverse is a working convention for inspection. Exact native rounding at cell boundaries and projection on other scenes remain open. Check bounds before indexing. Keep camera direction separate from grid storage.
+
+For a half turn, use `(width - 1 - column, height - 1 - row)`. One clockwise quarter turn in a square editor grid uses `(width - 1 - row, column)`. [The symmetry helpers](../tools/map_symmetry.py) retain unique cells on seams. Preserve measured asymmetries unless a deliberate edit replaces them.
+
+**Native movement evidence.** On Test Grid, changing columns 126 through 135 and rows 150 through 161 from 2 to 0, plus their half-turn partners, made the tested ground units detour. The first patch spans X from 3 to 8 and Z from 15 to 21 under the convention above. Its opposite covers columns 104 through 113 and rows 78 through 89.
+
+As a quick check, cell (126, 150) has body index 36,126, byte offset 36,142 including the header, and world center (3.25, 15.25). Its opposite, (113, 89), has world center (-3.25, -15.25).
+
+The [path test](../tools/verify_map_pathing.py) sent one army from (34, 18) to (-32, 18) and the other along the half-turned route. The largest separation from the stock track was 4.5692 world units on each side. Both arrived within tolerance at sample frame 672. Control routes at Z = 7 and -7 showed zero change. Stock repeats matched. This supports 2 as traversable and 0 as blocking for that ground movement test. Air movement, sight and building placement need separate tests.
+
+## 3. Move a base and its workers together
+
+The installed developer maps have two sets of bindings. [Practice setup](../client_patch/src/practice_maps.cpp) checks the selected scene and original starting actions, then assigns armies and expansion orders. [Scene initialization](../client_patch/src/practice_map_markers.cpp) sets the corresponding `MapBaseFund` marker fields before `Map.Init`. Standard Try Deck leaves its normal configuration in place.
+
+On Test Grid both exported expansions have owner 0. After correction the four actions belong to armies 0, 1, 0, 1 in order, with one expansion of order 0 per army. The four scene markers must agree. Desert has 20 base markers for 30 create actions because ten entities are blockers. Match by scene, army, HQ flag and expansion order. A correct count alone can conceal two swapped owners.
+
+**Worker positions are absolute in the tested Test Grid actions.** For example, the core at (28, 28) has a worker point near (28.786, 47.433). The private relocation kept each point's displacement from its old base. For a yaw change around world Y, use the same rotation for the core and its worker points.
+
+```text
+dx = oldWorkerX - oldBaseX
+dz = oldWorkerZ - oldBaseZ
+newWorkerX = newBaseX + cos(yaw) * dx + sin(yaw) * dz
+newWorkerZ = newBaseZ - sin(yaw) * dx + cos(yaw) * dz
+newRotation = yawQuaternion * oldRotation
+```
+
+Use radians for the trigonometric functions. Keep heights and resource setup intact. Rotate the original orientation once. In the preview both HQs turned -90 degrees and both expansions kept their facing. Move the matching Unity markers as well.
+
+For the example above, moving the HQ to C at (-33, 67) and turning it -90 degrees puts the first worker at (-52.433, 67.786). This matches the recorded point. A mirrored X result is a useful first sign that the yaw convention differs.
+
+### Why workers appeared beside their platforms
+
+In the enlarged preview, seven of eight HQ ore renderers stayed 80 to 96 world units from their moved markers. One followed correctly. Checking only `Transform.position` missed the error. Compare each active renderer's world-space `bounds.center` with its marker in the XZ plane.
+
+The private experiment reused the correctly moving HQ's local-space mesh on a child of each affected marker, kept the original shared material and disabled the displaced renderer after checking the new bounds. The smaller expansion platforms already followed their markers. The result is consistent with baked geometry. The exact batching mechanism remains unconfirmed.
+
+| Measurement in both final runs | Result |
+| --- | ---: |
+| HQ renderer center to marker, 8 platforms | 0.0034 world units |
+| Expansion renderer center to marker, 8 platforms | 0.0525 world units |
+| Maximum worker-group center to visible platform center | 0.181 world units |
+
+Each HQ has four groups of eight points and each expansion has four groups of four. The check grouped consecutive points, averaged each group's X and Z, then matched the nearest unused rendered platform of the same kind. It covered all 96 configured points and 16 platforms. It measures group centers. Individual harvesting behavior, alignment through construction and the ordering on other maps still need testing.
+
+## 4. Turtle Rock in-game experiment
+
+The [editor plan, section E2](map-editor-plan.txt) records the supplied Turtle Reef image and 17 measured landmarks. Its 240-cell editor overlay and the 448-cell private scene use different scales. The original two-base scenery trial only tested movement and alignment. The following observations apply to the larger island.
+
+For source pixel (u, v) measured from the upper left of the 447 x 447 image, the private layout used `X = (228.5 - u) * 0.4` and `Z = (v - 229.5) * 0.4`. In the preview camera positive X points left and positive Z points down. These signs describe the chosen view. They do not change the cell indexing formula.
+
+| Start | Source pixel | World X, Z | Role in this run | Expansion X, Z |
+| --- | --- | --- | --- | --- |
+| A, northwest | 153, 64 | 30.2, -66.2 | AI, army 1 | 0.6, -34.2 |
+| B, east | 403, 291 | -69.8, 24.6 | Reserve | Inactive |
+| C, southeast | 311, 397 | -33.0, 67.0 | Controlled, army 0 | -0.6, 35.8 |
+| D, west | 47, 166 | 72.6, -25.4 | Reserve | Inactive |
+
+A half turn pairs A with C and B with D. Retain the measured offsets when comparing against the image. The island uses 20 authored route sketches because colors alone cannot establish traversability. The six unused gold clusters and three beacons have blocked footprints in this experiment. They affect movement and provide no income or neutral-building mechanics. Revisit these footprints before measuring balance.
+
+The private terrain CRC is `1e025971`. A connected-component check after requiring 2.5 world units of terrain clearance placed all four starts and both active expansion centers in one component. All 17 landmark centers were within 5.5 world units of that component. This calculation excludes dynamic units and buildings. Only the C versus A assignment ran in the client.
+
+### Why the minimap icons were outside the island
+
+The first enlarged run replaced the cell data, world extents and minimap artwork. HQ icons still fell outside the minimap. In the successful runs, the scene metadata also received a resized `PathfindTexture` built from the inner cells. The icons then appeared at the correct bases.
+
+| Layer | Stock Test Grid | Private island |
+| --- | --- | --- |
+| Terrain grid at 0.5 world units per cell | 240 x 240 | 448 x 448 |
+| Full world span from the grid | 120 x 120 | 224 x 224 |
+| `MapMeta._cellData` with header | 57,616 bytes | 200,720 bytes |
+| `MinimapImage` | 1024 x 1024 | 448 x 448, also used for `MinimapBGImage` |
+| `PathfindTexture` | 200 x 200 | 408 x 408 |
+
+The private code set `Map._mapWidth` and `_mapDepth` before initialization. It generated a chart in cell order and removed 20 cells from each edge for the inner pathfinding texture. The 20-cell margin came from Test Grid's dimensions. Its meaning on other maps is unknown.
+
+Unity rendered the island as separate 3D meshes over the Test Grid scene. An early overhead shot showed sky past the water mesh, so the water surface was extended beyond the camera view without changing collision. A different failure left the entire scene blue with the interface visible. Returning the orthographic camera to a distance of 400 world units from 165 restored the terrain. Adjusting orthographic size then controlled framing.
+
+The overview used a diagnostic camera with visual fog hidden in an isolated AI match. The movement clip used scripted world destinations. Neither exercise verified normal camera constraints, live fog, minimap click conversion or cursor targeting.
+
+## 5. Reproduce and extend the evidence
+
+From the repository root, run the synthetic map tests with no game assets.
+
+```powershell
+python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing
+```
+
+With private build-matched exports, inspect the inventory first. The second command also needs the supported Windows simulation library, descriptors, unit catalog and Test Grid export. Use a fresh output directory for each run.
+
+```powershell
+python -m tools.map_editor --assets local/exports
+python -m tools.verify_map_pathing --assets local/exports --output local/path01
+```
+
+The commands cover the reader and headless simulation. The private Unity capture used a separate test helper. Keep exports, imagery, binaries, raw logs and captures outside Git. Evidence paths below are relative to the original worktree and will be absent from a fresh checkout.
+
+| Evidence under `local/cartography/` | What it answers |
+| --- | --- |
+| `verification02/verification.json` | Native stock, edited and repeated movement samples |
+| `ingame/tr-layout.py`, `tr-layout.json` and `tr-audit.json` | Reference registration, chosen routes, active starts and clearance |
+| `ingame/tr-scenery.py` and `ingame/TURTLE-ROCK-PREVIEW.txt` | Mesh construction and private reproduction notes |
+| `ingame/turtle01/` and `ingame/turtle03/` | Original icon overflow and the closer camera that clipped the terrain |
+| `ingame/turtle04/` and `ingame/turtle05/` | Muted movie and still runs, each with its own helper source and native log |
+| `ingame/tr-padcheck.py`, `ingame/alignment-4012.json` and `ingame/alignment-27316.json` | Worker positions compared with rendered centers |
+
+Both final runs used the same terrain CRC, reached Results after scripted concession and exited normally. The helper SHA-256 prefixes were `8202e68cd521bf24` for the movie and `579e6cd7dfaebe79` for the stills. These were single-match diagnostics based on commit `1c75a78`. No custom map was packaged.
+
+**For each new map experiment**, update the relevant section here with the build, scene, template fingerprint or terrain CRC, change, control, measurement and remaining uncertainty. Keep the failure and the successful comparison together. Distinguish grid calculations, native simulation results, scripted Unity runs and physical input. Record the private evidence path while the experiment is still available. Track the next work in the [delivery plan](REMAINING_DELIVERY_PLAN.txt).

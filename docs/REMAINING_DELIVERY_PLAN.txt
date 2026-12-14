@@ -8,8 +8,11 @@ LOCAL AI AND CUSTOM MAPS
 [x] Play Offline, per-profile AI ladder and fixed practice. See offline-ai-ladder.txt.
 [x] Read-only map import, five-layout viewer and Test Grid native movement probe.
 [x] Local terrain project preview with half-turn and quarter-turn edits.
+[x] Private Turtle Rock preview with C against A, worker placement checks
+    and a corrected minimap display. Keep findings in map-engineering.md.
 [ ] Verify scene outlines, minimap, targeting and camera alignment in a
-    disposable Test Grid match before enabling custom Try Deck revisions.
+    disposable Test Grid match with normal controls, then reload stock
+    terrain and verify restoration before enabling custom Try Deck revisions.
     Resume at milestone B in map-editor-plan.txt. See map-editor-preview.txt.
 
 N48 - COMPACT SERVER STATE

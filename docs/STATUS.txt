@@ -1,4 +1,11 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-13 PRIVATE TURTLE ROCK PREVIEW
+Two isolated Try Deck runs used a 448 x 448 layout with the player at C
+and AI at A. Worker groups aligned with all 16 rendered platforms. Resizing
+the inner pathfinding texture corrected the visible minimap icon placement.
+See map-engineering.md for the measurements and limits. Normal input,
+restoration and selectable custom maps remain open. No release gate changed.
+
 2026-12-13 LOCAL AI AND MAP PREVIEW
 The 0.5.1 branch build 370d7b1 adds Play Offline, local AI ratings and
 fixed practice. The prior GitHub draft is separate. See offline-ai-ladder.txt

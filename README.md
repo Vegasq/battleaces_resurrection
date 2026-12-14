@@ -112,7 +112,7 @@ For hosts, keep `config/` including its private keys, `data/` and `assets/` toge
 
 - [Windows client](docs/windows-client-quickstart.txt) · [Windows server](docs/windows-server-quickstart.txt) · [Combined launcher](docs/combined-installer.txt)
 - [Dashboard](docs/server-dashboard175.txt) · [Experimental Linux and Wine hosting](docs/linux-server-quickstart.txt)
-- [Offline AI ratings](docs/offline-ai-ladder.txt) · [Local map editor preview](docs/map-editor-preview.txt)
+- [Offline AI ratings](docs/offline-ai-ladder.txt) · [Local map editor preview](docs/map-editor-preview.txt) · [Map engineering notes](docs/map-engineering.md)
 - [Developer setup](README.txt) · [Documentation index](docs/INDEX.txt) · [Release acceptance](docs/RELEASE_ACCEPTANCE.txt)
 
 Online latency and recovery from connection interruptions are still under evaluation. The [roadmap](docs/REMAINING_DELIVERY_PLAN.txt) tracks outstanding compatibility and privacy checks.

@@ -58,6 +58,9 @@ Editing
   landmarks. Rotate starts 180 degrees adds rings about the fitted center.
   The guides keep the original offsets. These are comparison marks only.
   No new start locations or playable Turtle Rock terrain are installed.
+  The separate in-game experiment in map-engineering.md used a larger
+  grid and moved the starting objects. The current project format cannot
+  load that layout.
 
 Project and export format
 
