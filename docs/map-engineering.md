@@ -114,6 +114,27 @@ The private experiment reused the correctly moving HQ's local-space mesh on a ch
 
 Each HQ has four groups of eight points and each expansion has four groups of four. The check grouped consecutive points, averaged each group's X and Z, then matched the nearest unused rendered platform of the same kind. It covered all 96 configured points and 16 platforms. It measures group centers. Individual harvesting behavior, alignment through construction and the ordering on other maps still need testing.
 
+### Worker borders are separate scenery
+
+Platform 17 draws the ore, the empty pad and the metal frame separately. The first custom previews moved the ore and checked its bounds. They missed two other placements.
+
+* At an HQ, four individual surrounds belong to the player-base environment. The active Test Grid markers supply the ore sheets. Load the installed `Env1v1_Resource_Main_LP` model and `Env1v1_Resource_Main_Mat` through the game's asset registry. The four measured stock transforms put the origin about 0.028 units across and 3.646 forward from each ore sheet, in its yaw-aligned axes. Subtract 4.23 from its world Y and 89.9° from its yaw. Use uniform scale 1.645. The ore uses Y scale 0.2. Preserve the new object's world scale and parent it outside the ore's switchable On child.
+* Each expansion uses one `Resource_Small` model for all four surrounds. Keep its local mesh when it already follows the marker. On the displaced expansion, the transform moved but the combined renderer stayed near (37.93, -37.07). Bind the installed `Env1v1_SmallResource_LP` mesh to a child with the original material instance. Disable the displaced renderer only after validating the replacement. Project the four stock socket positions through this expansion's yaw when comparing them with the worker groups.
+
+The [private preview helper](../tools/map_preview/worker_borders.hpp) uses the 37822 addressable models directly. The disposable Test Grid client includes it after the native table loader and polls `ba_map_borders::ready()` on the Unity thread after relocating the markers. Stop polling on success or exception. It assumes one match per private process. A new scene in the same process would need a new installation state. The regular client does not include this helper.
+
+The [scenery helper](../tools/map_preview/worker_clearance.py) computes distance from every cell center to the active worker positions. Keep large details 5.65 units away and palms 7.4 units away so the rails remain visible. Call `add_mounts(starts, quad)` before writing the scenery to put a shallow plate beneath each HQ frame's rear tabs at exposed shorelines. These plates and the foliage changes leave the collision grid and create actions intact.
+
+For a captured layout, run the [frame check](../tools/verify_map_borders.py) against its own unmodified revision and native log. It requires 8 HQ frames, 2 expansion assemblies, 16 visible pads and all 96 worker positions. Each group must match a unique pad and frame socket within 0.3 world units. It also checks model scale, height and world bounds independently.
+
+```powershell
+python -m tools.verify_map_borders local/preview/revision.pb.gz local/preview/native.log
+```
+
+Private evidence lives under `local/cartography/ingame/`. The first hidden stock capture in `rimStock01/` produced black images. Use `rimStock02/` for the stock comparison. The first TempleMap pass in `rimBD01/` revealed leaves covering the expansion edges. The next runs in `rimBD02/` and `rimRockAC01/` cleared the foliage and exposed detached rear tabs at the coast. The final scenery files are `mounted-scenery.bin` under each assignment in `temple/` and `dec14/`. The paired Turtle Rock directories use a trailing 2.
+
+The final muted runs used helper SHA-256 prefix `5752c559be92266e`. See `mountRock01/` (Turtle Rock paired AC, CRC `a2d6db05`) and `mountTemple01/` (TempleMap BD, CRC `c6c8bb1a`). Both installed the surrounds at frame 8. In each, all 16 worker groups matched a pad and a socket. The largest worker-group offset was 0.181 units to a pad and 0.180 to a socket, rounded. The largest horizontal renderer-center error against the model projection was 0.0096 units. The tops were at Y 0.462 for HQ and 0.387 for expansion frames. This covers two starting orders in the client. The other ten orders have generated scenery only for this change. Destruction, rebuilding and same-process map changes still need separate checks.
+
 ## 4. Original Turtle Rock experiment, 2026-12-13
 
 The [editor plan, section E2](map-editor-plan.txt) records the supplied Turtle Reef image and 17 measured landmarks. Its 240-cell editor overlay and the 448-cell private scene use different scales. The original two-base scenery trial only tested movement and alignment. The following observations apply to the larger island.
@@ -225,7 +246,7 @@ Two muted practice runs used a disposable client, scripted orders and a scripted
 From the repository root, run the synthetic map tests with no game assets.
 
 ```powershell
-python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing tests.test_map_turtle tests.test_map_temple
+python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing tests.test_map_turtle tests.test_map_temple tests.test_map_borders
 ```
 
 With private build-matched exports, inspect the inventory first. The second command also needs the supported Windows simulation library, descriptors, unit catalog and Test Grid export. Use a fresh output directory for each run.

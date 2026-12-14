@@ -24,7 +24,7 @@ struct Asset {
     ULONGLONG began=0;
     Asset(const char* name,const char* address):type(name),guid(address){}
     Obj get() const {return value?value->get():nullptr;}
-    bool ready() {
+    bool ready(const char* typeNamespace="Uncapped") {
         if(value)return true;
         if(!reference) {
             Obj cls=ba::find_class("UnityEngine.AddressableAssets","AssetReference");
@@ -48,7 +48,7 @@ struct Asset {
         require(GetTickCount64()-began<30000,"native asset load deadline");
         if(!boolean(done.get()))return false;
         Root loaded(ba::call(reference->get(),"get_Asset"));
-        require(loaded.get() && ba::klass(loaded.get())==ba::find_class("Uncapped",type),"native asset load failed or type mismatch");
+        require(loaded.get() && ba::klass(loaded.get())==ba::find_class(typeNamespace,type),"native asset load failed or type mismatch");
         value=std::make_unique<Root>(loaded.get());
         ba::log("Native asset load completed: %s",type);return true;
     }

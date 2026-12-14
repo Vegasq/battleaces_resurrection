@@ -14,6 +14,8 @@ LOCAL AI AND CUSTOM MAPS
     solo ground travel checks and private paired scene previews.
 [x] TempleMap editor templates for both opposite pairs, 40 solo travel
     checks and two private scene previews. See map-engineering.md.
+[x] Stock worker borders and alignment checks in private TempleMap BD
+    and paired Turtle Rock AC previews. See map-engineering.md section 3.
 [ ] Verify scene outlines, minimap, targeting and camera alignment in a
     disposable Test Grid match with normal controls, then reload stock
     terrain and verify restoration before enabling custom Try Deck revisions.

@@ -1,4 +1,10 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-14 CUSTOM MAP WORKER BORDERS
+Private TempleMap BD and paired Turtle Rock AC runs now use the installed
+HQ and expansion surrounds. All 16 worker groups on each map matched both
+their ore pad and their frame. See map-engineering.md section 3. No change
+to terrain collision, economy, normal Try Deck selection or host.
+
 2026-12-14 TEMPLEMAP
 The private editor supports TempleMap with north against south or east
 against west and either side controlled. All 40 solo travel checks passed.
