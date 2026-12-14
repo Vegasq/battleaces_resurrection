@@ -61,9 +61,15 @@ Local practice maps use simplified scenery, one starting base per player and up 
 
 ### Season One Battle Pass in 0.5.1
 
-Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. Select **Continue** on Match Results to see the XP you earned and your progress toward the next reward. Unit unlocks are separate and follow Proving Grounds.
+Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. Select **Continue** on Match Results to see the XP you earned and your progress toward the next reward. Check **Contracts** on the right of the main menu for today’s goals.
 
 To use all the cosmetics immediately, close the game and choose **Play ▾ → Unlock All** in the launcher. XP keeps accumulating. Choose **Use Earned** to keep your progress, or **Reset Pass → Confirm Reset** to start at zero and lock all 20 rewards again. Your MMR and Proving Grounds progress stay intact. [Battle Pass details](docs/battle-pass.txt)
+
+### Daily and Seasonal Contracts
+
+Everyone gets the same two daily tasks at **00:00 UTC**. A new seasonal task appears each Monday. You have until the end of the four-week season to finish them. Goals include playing or winning matches, building units and destroying enemy units. Both online and offline matches count. Try Deck and replays do not.
+
+Select **Continue** on Match Results to see your progress. Completed tasks automatically award **Contract XP**. It advances Warpath and permanently unlocks units. Wasp unlocks at 500 Contract XP, then another unit unlocks every 1,000. Open **Warpath** to see your next unit. Your points and units carry over when the tasks rotate or you reset the cosmetic pass. [Contract rules and calendar](docs/battle-pass.txt)
 
 ### Leagues, MMR and Proving Grounds in 0.5.1
 
@@ -71,9 +77,9 @@ Open the arrow next to **Play** to see your league and MMR. New profiles start a
 
 Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Play ▾ → Auto → Proving Grounds → Save** in the launcher. Your MMR stays the same.
 
-Choose **1v1** from either **Play** or **Play Offline**. Your next Proving Grounds opponent loads on your PC without a player search. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Win five unlocks the entire roster and restores normal matchmaking, including **2v2** and **2vAI**. Battle Pass XP and **Unlock All** apply to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
+Choose **1v1** from either **Play** or **Play Offline**. Your next Proving Grounds opponent loads on your PC without a player search. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Your fifth win opens **2v2** and **2vAI** and restores normal matchmaking. Players who already graduated before Contracts keep their full roster. The launcher’s **Unlock All** applies to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
 
-During the series you play with a temporary deck. Shade and Stinger are in free rotation to fill the two remaining slots alongside the six free units. You can edit the deck for this session. Your previous selected deck returns when the series ends.
+During the series you play with a temporary deck. Shade and Stinger are in free rotation to fill the two remaining slots alongside the six free units. You can edit the deck for this session. When the series ends, Shade and Stinger stay available. Your previous deck returns if all its units are unlocked.
 
 Solo 1v1, 2v2 and 2vAI on Auto share your rating with all-human 1v1, Custom 1v1 and 2v2. Online scoring requires an updated host and all players on updated clients. Each PC saves its own rating and reports it on the honor system. The host relays these scores. Matchmaking still uses the existing queue.
 

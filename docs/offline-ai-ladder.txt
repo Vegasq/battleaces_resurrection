@@ -125,17 +125,20 @@ Proving Grounds
   entitlements through the installed UnitTable for the native preview, and
   use the existing progress bar to show the full five-win series.
   The first four rewards resolve to Guardian Shield (unit 105), Airship
-  (72), Bulwark (47) and Recall (34). The fifth opens the whole roster.
+  (72), Bulwark (47) and Recall (34). Win five opens team modes.
   Warpath XP and the cosmetic override are independent of series wins.
 
   The April beta rollout described returning accounts as exempt. Two-field
-  records continue to open the full roster. The series is optional here.
+  records at first Contracts enrollment retain the full roster. Profiles
+  still in the series earn further units with Contract XP. See battle-pass.txt.
   https://store.steampowered.com/news/posts/?enddate=1743387168&feed=steam_community_announcements
 
   AccountService.GetUnitUnlockedFlags in build 37822 checks free definitions,
   ownership, rotation and VIP independently. Removing VIP alone leaves every
   offline unit available. The local patch limits only this ownership query
-  to earned keys 217, 74, 75 and 96. It makes no Steam inventory changes.
+  to earned keys 217, 74, 75 and 96 plus the permanent contract unlocks.
+  Shade and Stinger move from rotation to local grants at graduation.
+  No Steam inventory changes are made.
   The six free definitions are Crab, Hunter, Ballista, Butterfly, Heavy
   Ballista and King Crab. Both the menu and the network validator need a
   complete eight-unit deck. The local rotation supplies Shade and Stinger
@@ -144,7 +147,7 @@ Proving Grounds
 
   During the series the native selector uses a temporary deck, populated by
   DeckUtil.PopulateDeckWithAvailableUnits. LocalDeckStorage retains the
-  previous selected deck for graduation or opting out. The normal readiness
+  previous deck. Restore it only if valid at graduation. The normal readiness
   rules still apply to every match. Refresh the mode buttons when the new
   deck is in place, or they can still show the original deck as invalid.
 

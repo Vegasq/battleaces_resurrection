@@ -122,6 +122,6 @@ static void update(Obj server) {
     if(ba::get<uint32_t>(matchInfo,"WinningAllianceId")!=winningAlliance)throw std::runtime_error("dedicated authoritative result disagrees with local presented winner");
     endResponse(server,matchInfo,ba::lanSlot(),0,winningAlliance,!ba_public::active());delivered=true;pending=false;
     if(ba::unified())ba_rating::networkResult(matchId,winningAlliance,ba::lanSlot());
-    ba_pass::complete(matchId,ba_public::active()?ba::get<int>(matchInfo,"GameMode"):1,gameOverFrame,winningAlliance);
+    ba_pass::complete(matchId,ba_public::active()?ba::get<int>(matchInfo,"GameMode"):1,gameOverFrame,winningAlliance,sim);
 }
 }

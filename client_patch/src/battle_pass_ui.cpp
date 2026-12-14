@@ -14,6 +14,9 @@ static Obj childVM(Obj source,const char* name) {
     Root found(children(source,name));
     return found.get() && ba_catalog::length(found.get())?ba_catalog::arrayAt(found.get(),0):nullptr;
 }
+}
+#include "contracts_ui.cpp"
+namespace ba_pass {
 static Obj model(Obj account,int earned=0) {
     const uint64_t previous=progress.xp-earned;
     Root pass(ba::make("Uncapped","BattlePassRuntime"));
@@ -84,8 +87,10 @@ static void preview(Obj vm,uint32_t level) {
     if(ba_rating::proof())require(ba::get<uint32_t>(viewer,"_selectedCosmeticItem")==id,"preview binding mismatch");
     ba::log("Battle Pass preview: level=%u cosmetic=%u",level,id);
 }
-static void labels(Obj screen,bool button) {
+static void labels(Obj screen,bool button,bool results=false) {
     Root fields(children(screen,"TextMeshProUGUI","TMPro"));
+    const auto hint=ba_contracts::summary();
+    const auto gained=results?ba_contracts::unlocks():std::string{};
     for(size_t i=0;i<ba_catalog::length(fields.get());++i) {
         Obj field=ba_catalog::arrayAt(fields.get(),i);
         Root text(ba::call(field,"get_text"));
@@ -94,12 +99,12 @@ static void labels(Obj screen,bool button) {
         const char* replacement=nullptr;
         if(button) {
             if(value=="SEASON 0" || value=="Season 0")replacement="WARPATH";
-        } else if(value=="CLOSED BETA" || value=="Closed Beta")replacement="LOCAL PASS";
+        } else if(value=="CLOSED BETA" || value=="Closed Beta")replacement=hint.empty()?"LOCAL PASS":"CONTRACTS";
+        else if(!hint.empty() && value.find("All premium Warpath")==0)replacement=hint.c_str();
         else if(value.find("All premium Warpath")==0)
             replacement=progress.level()==tiers?"All rewards earned. Equip them in Cosmetics.":
                 progress.all?"All cosmetics available. Matches still earn XP.":"Earn XP in matches. Equip your rewards in Cosmetics.";
-        else if(value=="All Contracts completed.")replacement="No contracts available.";
-        else if(value.find("Season 0 - The North Star")==0)replacement="Season 1 - The North Star";
+        else if(value.find("Season 0 - The North Star")==0)replacement=gained.empty()?"Season 1 - The North Star":gained.c_str();
         if(replacement){Root label(ba::str(replacement));setObject(field,"set_text",label.get());}
     }
 }
@@ -136,7 +141,7 @@ static Obj bindPage(Obj vm,uint32_t& first,uint32_t target=0) {
     return focus;
 }
 struct Menu {
-    int key;
+    int key,contractDay=0;
     ULONGLONG labelAt=0;
     Root pass;
     uint32_t first=0,shown=0;
@@ -254,6 +259,7 @@ static void menu(Obj front,Obj main,ULONGLONG now) {
     if(!ba_rating::initialized(vm))vm=nullptr;
     if(vm)menuView->display(vm);
     else menuView->shown=menuView->first=0;
+    ba_contracts::menu(root.get(),menuView->contractDay);
     exercise(main,vm,now);
 }
 // The post-game controller reads its own ServiceManager when entering
@@ -341,11 +347,12 @@ static void result(ULONGLONG now) {
         return;
     }
     if(!p.labelsReady && now-p.since>=300) {
-        labels(vm,false);p.labelsReady=true;
+        labels(vm,false,true);p.labelsReady=true;
     }
     if(xp) {
         if(!p.shown) {
             p.shown=1;
+            ba_contracts::result(vm);
             ba::log("Battle Pass native XP: match=%llu total=%llu",
                 ba::get<uint64_t>(vm,"_matchXp"),ba::get<uint64_t>(vm,"_totalXpGained"));
         }

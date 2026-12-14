@@ -18,7 +18,8 @@ Playing
   replays, unresolved results and aborted matches do not count. At 20
   simulation frames per second, award floor(frames * 3 / 40) XP, capped
   at 900 per match. Pauses, menus and loading time do not count. The
-  season ends at 110,000 XP. There is no automatic reset or expiry.
+  cosmetic track ends at 110,000 XP. It has no automatic reset or expiry.
+  Contract bonuses stack on top of the match award until that cap.
 
   Open the arrow beside Play in the launcher. The bottom row shows the
   earned level and XP within that level. Close the game before changing
@@ -35,6 +36,40 @@ Playing
   saved cosmetic choices and other profiles stay intact. Cancel or close
   Play options to leave the pass unchanged.
 
+Daily and Seasonal Contracts
+
+  Open Contracts on the right of the main menu. Play or win matches,
+  build units and destroy enemy units. Match Results > Continue shows
+  the counts, completed tasks and XP. Rewards are automatic. A completed
+  task stays in the menu until reset and pays out once. Only completed
+  matches eligible for the pass count. The UTC date at the end of the
+  match determines the tasks. Players on the same UTC date get the same
+  tasks regardless of profile, local time zone, connection or rating.
+
+  Two new 500 XP daily tasks at midnight UTC. One is about match results,
+  the other about producing or destroying units. A four-week season
+  starts every fourth Monday from January 5, 2026 at 00:00 UTC. One new
+  seasonal goal each Monday, 3,200 or 4,500 XP. Each goal counts play
+  from its release until the next season starts. No daily backlog.
+  Seasons rotate tasks only. Match XP goes to cosmetics. Contract XP
+  counts toward both cosmetics and permanent units. Warpath shows the
+  next unit and the lifetime Contract XP needed. Unlock All, Reset Pass
+  and Reset Rating leave the contract record alone. Contracts still
+  earn unit points after the pass cap, when native XP pages are skipped.
+
+  For new players and those still in Proving Grounds at enrollment, the
+  first 500 Contract XP unlocks Wasp. Every further 1,000 unlocks another
+  unit in a fixed sequence, ending at 39,500. The order and entitlement
+  keys are in client_patch/src/contracts.hpp. Graduation opens team
+  modes. Players who had graduated before enrollment keep their roster.
+
+  The original design linked Contracts to Warpath and unit rewards.
+  https://store.steampowered.com/news/posts/?enddate=1730394893&feed=steam_community_announcements
+  https://www.reddit.com/r/BattleAces/comments/1g0o3bn
+  Goals and awards use the installed Quest and WeeklyQuest criteria.
+  The UTC calendar, four-week duration and automatic unit thresholds are
+  local choices. There is no shop, server validation or account sync.
+
 What comes from the installed game
 
   The local catalog maps SeasonOneDefinition to progression IDs 2 and 3.
@@ -44,19 +79,27 @@ What comes from the installed game
   At startup, read both BattlePassProgressionDefinition assets via the
   installed Addressables registry. Resolve each grant to a CosmeticItem
   using the definition's entitlement key. Names come from the installed
-  catalog. The other cosmetics remain available. Unit availability follows
-  Proving Grounds wins independently of XP, Unlock All and Reset Pass.
+  catalog. The other cosmetics remain available. Units follow the series
+  and Contracts independently of the cosmetic override.
 
   Resurrection combines both tracks into one local season. XP rounding,
   Custom credit, the no-expiry rule and the inventory override are local
   policies. The menu
   uses the installed BattlepassProgressVM and BattlepassMainScreenVM.
   The results use QuestProgressVM and BattlepassPostGameVM.
-  There are no purchases, remote claims, daily quests, season chests,
+  There are no purchases, remote claims, season chests,
   Steam inventory changes or historical account imports. Local XP starts at zero for each profile.
   Showing the results panel does not initiate an original store transaction.
 
 Storage and failure handling
+
+  .battleaces-resurrection/profiles/<profile>/contracts-1.txt
+  UTC Unix day, lifetime Contract XP, previous graduate bit, two daily
+  counts, four seasonal counts and last match ID or dash. Exact ASCII
+  round trip under the profile writer lock. A backward date never opens
+  another payout window. Invalid records are preserved. Each file is
+  replaced atomically. A disk failure between writes can leave cosmetic
+  XP behind contract points. The client trusts the local time and files.
 
   .battleaces-resurrection/profiles/<profile>/battle-pass-1.txt
   ASCII line with total XP, override 0 or 1, last credited match (32
@@ -159,7 +202,12 @@ Post-game screens (build 37822)
   screens, including their input handling, level progress and animations.
 
   Scope a display-only service to UIPostGameController. It holds the season
-  model and empty quest lists. Custom matches use a view copy of match data
+  model and initializes empty lists. Bind QuestProgressModel with the
+  current match rows on entry. Omit tasks already paid before this match
+  because the original VM totals every finalized row. Read UnitProduced
+  and UnitKilled from the local ConditionStatsTrackingSystem once, for
+  the 52 playable UnitTable entries. The raw total also counts workers
+  and base structures. Custom matches use a view copy of match data
   so their earned XP can be shown. Never change the authoritative match or
   account. Restore the original controller references as soon as the track
   holds its model and on exit. Resolve previews for recycled and claimed
@@ -174,3 +222,22 @@ Post-game screens (build 37822)
   warpair01 verified the same 90 match XP, both Continue actions and
   the return on two local network clients with different override flags.
   The paired test uses scripted inputs and does not qualify a WAN route.
+
+Contract checks, 2026-12-14
+
+  The muted private builds use temporary profiles and real match results.
+  warresultc04 recorded one scripted Crab and 37 starting entities. Read
+  the playable unit IDs individually. warresultc05 caught the independent
+  VIP flag at graduation. warresultc06 started one step from two daily
+  and one seasonal goals. The native screen showed 26 match XP, 4,226
+  total, and four unit unlocks. Both team buttons became available.
+  warresultc07 reloaded those counters in another isolated profile.
+  A loss gave 26 XP without paying the completed tasks again.
+  warresultc12 exercised the game's Contracts button, daily and seasonal
+  tabs, and the native countdowns. The calendar passes UTC durations to
+  both timestamps on the view's ServiceEventInformation. The installed
+  TimeTillNextRefresh subtracts local DateTime.Now, so the presentation
+  uses that same local base. All reward decisions use UTC.
+  The native settings tests cover a year of calendar dates, daily and
+  Monday boundaries, duplicate awards, season rollover, backward dates,
+  save reload, profile isolation, malformed records and unit milestones.

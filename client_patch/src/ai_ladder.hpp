@@ -12,7 +12,8 @@ constexpr int initial = 1000;
 constexpr int auto_rating = -1;
 constexpr int graduation = 5;
 // Build 37822, ProvingGroundsDefinition levels 1..4 resolved via UnitTable.
-// The final milestone opens the entire roster, including future selections.
+// The legacy series opens the roster at graduation. Contracts layer the
+// new unit track over the first four rewards for enrolled profiles.
 constexpr std::array<uint32_t,graduation-1> provingKeys={217,74,75,96};
 inline bool seriesAllows(int wins,uint32_t key) {
     if(wins>=graduation)return true;

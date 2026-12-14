@@ -56,10 +56,10 @@ static Obj selectedProto(Obj front) {
 // The offline inventory fallback normally reports every unit as owned.
 // Restrict only the local AccountService unit query. Free units continue
 // to use the game's independent Free flag. No inventory data is written.
-static std::atomic<int> seriesLimit{ba_ai_ladder::graduation};
+static std::atomic<int> seriesLimit{ba_ai_ladder::graduation},earnedUnits{ba_contracts::totalUnits};
 extern "C" __declspec(dllexport) bool OfflineSeriesUnit(uint32_t key,Obj method) {
     ba::init();
-    return ba_ai_ladder::seriesAllows(seriesLimit.load(),key) &&
+    return ba_contracts::allows(seriesLimit.load(),earnedUnits.load(),key) &&
         ba::native<bool(*)(uint32_t,Obj)>(0x3e86920)(key,method);
 }
 static int appliedWins=-1;
@@ -74,7 +74,10 @@ static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
     // protocol require eight distinct units. The six free definitions lack
     // an advanced starforge and one flex slot. Use the game's rotation for
     // two loaners throughout the series. Neither is a blueprint reward.
-    const uint64_t after=(before & ~UINT64_C(0x1f))|(wins==graduation?0x1f:0x0f);
+    const int count=ba_contracts::roster(wins);
+    // Mask 0x10 grants VIP access to every unit. Team buttons use series wins.
+    const bool vip=wins==graduation && count==ba_contracts::totalUnits;
+    const uint64_t after=(before & ~UINT64_C(0x1f))|(vip?0x1f:0x0f);
     Root rotation(ba::make("Uncapped","FreeUnitRotationRuntime"));
     if(wins<graduation) {
         Obj set=require(ba::get<Obj>(rotation.get(),"_fastLookUp"),"local unit rotation missing");
@@ -83,6 +86,7 @@ static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
         }
     }
     ba::set<Obj>(ownerAccount,"_freeUnitRotation",rotation.get());
+    earnedUnits.store(count);
     seriesLimit.store(wins);
     ba::set<uint64_t>(data,"featureFlags_",after);
     Obj changed=ba::get<Obj>(ownerAccount,"OnFeatureFlagsUpdated");
@@ -94,14 +98,18 @@ static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
 // A temporary onboarding deck must never replace the player's selected deck
 // in LocalDeckStorage. Keep the original selector events for the native UI.
 static auto& savedSelection=*new std::unique_ptr<Root>();
+static bool usable(Obj deck,Obj data,Obj owner) {
+    return deck && ba::native<bool(*)(Obj,Obj)>(0x3daa0a0)(deck,nullptr) &&
+        ba::native<bool(*)(Obj,Obj,Obj,Obj)>(0x3daa480)(deck,data,owner,nullptr);
+}
 static void seriesDeck(Obj ownerAccount,Obj data,int wins) {
     Obj selector=require(ba::get<Obj>(ownerAccount,"_deckSelector"),"missing deck selector");
     const char* slot="<SelectedDeck>k__BackingField";
-    if(wins==ba_ai_ladder::graduation) {
-        if(!savedSelection)return;
+    const bool graduate=wins==ba_ai_ladder::graduation;
+    if(graduate && savedSelection && usable(savedSelection->get(),data,ownerAccount)) {
         ba::set<Obj>(selector,slot,savedSelection->get());
         savedSelection.reset();
-    } else {
+    } else if((!graduate && !savedSelection) || !usable(selected(ownerAccount),data,ownerAccount)) {
         if(!savedSelection) {
             Root temporary(ba::make("Uncapped","Deck"));
             savedSelection=std::make_unique<Root>(selected(ownerAccount));
@@ -124,7 +132,7 @@ static void seriesDeck(Obj ownerAccount,Obj data,int wins) {
 static void refreshRoster() {
     if(!initialized)return;
     const int wins=seriesWins();
-    if(appliedWins==wins)return;
+    if(appliedWins==wins && earnedUnits.load()==ba_contracts::roster(wins))return;
     Obj owner=require(account(),"roster owner missing");
     Obj profile=require(ba::get<Obj>(owner,"<ProfileCache>k__BackingField"),"profile missing");
     Root data(staticData(owner));
@@ -137,8 +145,7 @@ static bool canReady(Obj front) {
     try {
         Obj ownerAccount=require(ba::get<Obj>(front,"_accountService"),"dedicated account missing");
         Obj value=selected(ownerAccount);Root data(staticData(ownerAccount));
-        const bool full=ba::native<bool(*)(Obj,Obj)>(0x3daa0a0)(value,nullptr);
-        const bool valid=full && ba::native<bool(*)(Obj,Obj,Obj,Obj)>(0x3daa480)(value,data.get(),ownerAccount,nullptr);
+        const bool valid=usable(value,data.get(),ownerAccount);
         if(!valid)ba::log("Dedicated lobby: fill all eight valid unit slots and use at most four active ability groups before ready");
         return valid;
     } catch(const std::exception& e){ba::log("Dedicated deck readiness check failed: %s",e.what());return false;}
@@ -181,7 +188,10 @@ static void initializeSelection(Obj front,Obj savedDeck) {
     seriesDeck(ownerAccount,data.get(),wins);
     appliedWins=wins;
     void* fromArgs[]={savedDeck};
-    Root runtime(savedDeck?ba::invoke(ba::find_class("Uncapped","Deck"),nullptr,"FromProto",1,fromArgs):selected(ownerAccount));
+    Root stored(savedDeck?ba::invoke(ba::find_class("Uncapped","Deck"),nullptr,"FromProto",1,fromArgs):nullptr);
+    if(savedDeck && earnedUnits.load()!=ba_contracts::totalUnits && !usable(stored.get(),data.get(),ownerAccount))
+        savedDeck=nullptr;
+    Root runtime(savedDeck?stored.get():selected(ownerAccount));
     void* abilityArgs[]={data.get(),ownerAccount};ba::call(runtime.get(),"AutoAssignAbilities",2,abilityArgs);
     Obj selector=require(ba::get<Obj>(front,"_deckSelector"),"dedicated front deck selector missing");
     if(savedDeck){void* selectArgs[]={runtime.get()};ba::call(selector,"SetDeck",1,selectArgs);}

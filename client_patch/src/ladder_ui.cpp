@@ -275,16 +275,16 @@ static void rewardLabels(Obj screen,bool menu=false) {
         const char* replacement=nullptr;
         if(value=="CLOSED BETA" || value=="Closed Beta")replacement="LOCAL LADDER";
         else if(value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos)
-            replacement=profile.wins==graduation?"All units are available. Replay Proving Grounds from Play options.":
+            replacement=profile.wins==graduation?"Team modes unlocked. Replay Proving Grounds from Play options.":
                 profile.fixed?"Choose Auto in Play options to resume Proving Grounds.":
-                "Select 1v1 to play your next opponent. Five wins unlock all units and team modes.";
+                "Select 1v1 to play. Five wins open team modes. Contracts unlock more units.";
         else if(menu && value=="1 Wins")replacement="1 Win";
         else if(menu && (value=="Next Reward" || value=="NEXT REWARD") && profile.wins==graduation)
             replacement="REWARDS";
         else if(value=="FEATURES:" || value=="Features:")replacement=menu?"FIFTH WIN":"SERIES COMPLETE";
         else if(value.find("Contracts")!=std::string::npos && value.find("XP")!=std::string::npos)
-            replacement=menu?"Unlock all units and face opponents matched to your rating.":
-                "All units unlocked! Your next solo opponent will be chosen by MMR.";
+            replacement=menu?"Unlock team modes and face opponents matched to your rating.":
+                "Team modes unlocked! Earn XP from Contracts to unlock more units.";
         if(replacement) {
             Root label(ba::str(replacement));void* args[]={label.get()};
             ba::call(field,"set_text",1,args);++updated;

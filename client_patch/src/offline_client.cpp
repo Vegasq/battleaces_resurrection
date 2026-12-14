@@ -77,7 +77,7 @@ static bool retryFromPlay(void* front,int mode);
 namespace ba_community_native { static void update(void* front);static void reset(); }
 namespace ba_community_roster { static void reset();static void changed();static void update();static void smoke(void* front); }
 namespace ba_rating { static void updateUI(void* front); }
-namespace ba_pass { static void complete(const std::string&,int,int,unsigned); static void updateUI(void*); }
+namespace ba_pass { static void complete(const std::string&,int,int,unsigned,void*); static void updateUI(void*); }
 namespace ba_community_wire {struct Ack;struct Invitation;struct Aborted;}
 namespace ba_practice {
 static bool active();static void start(void*,void*);static void startPublic(void*,void*,int);static void consume(void*,void*,void*);
@@ -372,6 +372,7 @@ static void update();
 #include "lan_transport.cpp"
 #include "online_presentation.cpp"
 #include "dedicated_transport.cpp"
+#include "contracts.cpp"
 #include "dedicated_deck.cpp"
 #include "dedicated_results.cpp"
 #include "local_bootstrap.cpp"

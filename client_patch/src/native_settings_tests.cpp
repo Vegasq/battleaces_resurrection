@@ -1,7 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include "native_storage.hpp"
 #include "ai_ladder_profile.hpp"
-#include "battle_pass.hpp"
+#include "contracts.hpp"
 #include "native_backup_store.hpp"
 #include <iostream>
 #include <functional>
@@ -32,6 +32,7 @@ struct Folder {
             const auto folder=path+L".battleaces-resurrection\\profiles\\"+key;
             DeleteFileW((folder+L"\\ai-ladder.txt").c_str());
             DeleteFileW((folder+L"\\battle-pass-1.txt").c_str());
+            DeleteFileW((folder+L"\\contracts-1.txt").c_str());
             for(const auto child:{L"AutoSaveReplays",L"StorageSyncBackup"}) {
                 const auto directory=folder+L"\\"+child;
                 DeleteFileW((directory+L"\\authored-fixture").c_str());RemoveDirectoryW(directory.c_str());DeleteFileW(directory.c_str());
@@ -53,6 +54,62 @@ static void arguments() {
         settings::Session alpha(root.path,"alpha"),beta(root.path,"beta");
         namespace pass=ba_pass;
         const std::string first(32,'a'),second(32,'b');
+        namespace contracts=ba_contracts;
+        constexpr int monday=20458;
+        check(contracts::seasonStart(monday-1)==monday-28 &&
+              contracts::seasonStart(monday+27)==monday &&
+              contracts::seasonStart(monday+28)==monday+28,"UTC season boundaries");
+        auto boundary=uint64_t(monday)*86400;
+        check(contracts::refresh(boundary-1).today==10000000 &&
+              contracts::refresh(boundary-1).week==10000000 &&
+              contracts::refresh(boundary).today==864000000000LL &&
+              contracts::refresh(boundary).week==6048000000000LL,"midnight and Monday countdowns");
+        auto tasks=contracts::schedule(20801);
+        check(tasks[0].stat==contracts::win && tasks[0].target==2 &&
+              tasks[1].stat==contracts::build && tasks[1].target==160,"shared calendar fixture");
+        for(int day=monday;day<monday+365;++day) {
+            auto plan=contracts::schedule(day);
+            check(plan[0].xp==500 && plan[1].xp==500,"daily payout");
+            auto full=contracts::schedule(contracts::seasonStart(day)+27);
+            for(int i=2;i<6;++i) {
+                if(i>2+(day-monday)%28/7)check(plan[i].target==0,"future week");
+                else check(plan[i].stat==full[i].stat && plan[i].target==full[i].target &&
+                           plan[i].xp==full[i].xp && plan[i].xp>0,"season continuity");
+                for(int j=i+1;j<6;++j)check(full[i].stat!=full[j].stat,"season variety");
+            }
+        }
+        auto book=contracts::read(alpha,20801,false);
+        check(!book.legacy && !book.count() && !contracts::allows(5,book.count(),118),"fresh contract track");
+        check(book.credit(20801,first,{false,1,123})==0 && !book.done[0] && book.done[1]==1,"loss and local production");
+        check(!book.credit(20801,first,{true,999,12}) && !book.done[0] && book.done[1]==1,"duplicate result");
+        check(book.credit(20801,second,{true,159,0})==500 && book.done[0]==1 && book.done[1]==160,"first contract");
+        check(book.count()==1 && contracts::allows(1,1,118) && !contracts::allows(5,1,78) &&
+              contracts::allows(5,1,115) && contracts::allows(5,1,79),"Wasp and graduate rotation");
+        contracts::write(alpha,book);
+        auto resumed=contracts::read(alpha,20801,true);
+        check(!resumed.legacy && resumed.count()==1 && !resumed.credit(20801,second,{true,999,0}),"session recovery");
+        check(resumed.credit(20801,std::string(32,'c'),{true,10,12})==500 && resumed.points==1000,"one payout per task");
+        auto tomorrow=resumed;
+        tomorrow.roll(20802);
+        check(!tomorrow.done[0] && !tomorrow.done[1] && tomorrow.done[2]==resumed.done[2] &&
+              tomorrow.points==1000 && !tomorrow.credit(20801,first,{true,10,0}),"day rollover and clock rollback");
+        auto graduate=contracts::read(beta,monday,true);
+        check(graduate.legacy && contracts::allows(5,graduate.count(),118),"keep graduate access");
+        const auto weekly=contracts::schedule(monday)[2];
+        graduate.done[2]=weekly.target-1;
+        graduate.done[0]=contracts::schedule(monday)[0].target;
+        graduate.done[1]=contracts::schedule(monday)[1].target;
+        check(graduate.credit(monday,first,{true,1,1})==weekly.xp &&
+              !graduate.credit(monday,second,{true,1,1}),"seasonal payout once");
+        graduate.roll(monday+7);
+        check(graduate.done[2]==weekly.target && !graduate.done[3],"second weekly release");
+        graduate.roll(monday+28);
+        check(!graduate.done[2] && graduate.points==weekly.xp,"keep lifetime points");
+        check(contracts::unlocked(499)==0 && contracts::unlocked(1500)==2 &&
+              contracts::unlocked(1000000000)==40,"permanent unit thresholds");
+        for(auto invalid:{"","20801 0 0 0 0 0 0 0 1 -\n","20801 -1 0 0 0 0 0 0 0 -\n",
+                          "20801 0 0 3 0 0 0 0 0 -\n","20801 0 0 0 0 0 0 0 0 junk\n"})
+            rejects([&]{contracts::parse(invalid);});
         const auto fresh=pass::read(alpha);
         check(!fresh.all && !fresh.available(1) && fresh.available(0),"fresh inventory");
         for(auto mode:{1,2,5}) {

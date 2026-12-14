@@ -811,7 +811,7 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 ba_local::ready.store(false);state.result=true;state.phase=Phase::Result;
                 const auto winner=ba::get<uint32_t>(info,"WinningAllianceId");
                 ba_dedicated_results::endResponse(gameServer,info,0,humanId(),winner,false);
-                ba_pass::complete(state.match,state.mode,ba::read<int>(sim,0xa8),winner);
+                ba_pass::complete(state.match,state.mode,ba::read<int>(sim,0xa8),winner,sim);
                 // After validated completion and the one-way transition to Result.
                 // Local army 0 is always on alliance 0 (checked in mapReady).
                 if(state.mode!=4 && !state.ladder.fixed && winner<=1)try {

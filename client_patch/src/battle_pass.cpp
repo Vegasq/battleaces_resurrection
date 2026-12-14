@@ -14,7 +14,7 @@ static auto& extra=*new ba_tables::Asset("BattlePassProgressionDefinition","4d4d
 static Progress progress;
 static bool loaded=false,damaged=false,catalog=false,catalogFailed=false;
 static std::string shownMatch;
-static int earnedXP=0;
+static int earnedXP=0,matchXP=0;
 static void load() {
     if(loaded || damaged)return;
     try {
@@ -26,12 +26,18 @@ static void load() {
         ba::log("Battle Pass file retained, progression unavailable: %s",e.what());
     }
 }
-static void complete(const std::string& id,int mode,int frame,unsigned winner) {
+static void complete(const std::string& id,int mode,int frame,unsigned winner,Obj sim) {
     if(!ba::unified())return;
     load();
-    if(!loaded || id==shownMatch || !validId(id) || winner>1 || (mode!=1 && mode!=2 && mode!=5))return;
+    if(!loaded || frame<=0 || id==shownMatch || id==progress.last || !validId(id) || winner>1 || (mode!=1 && mode!=2 && mode!=5))return;
     try {
         auto next=award(progress,id,mode,frame,winner);
+        ba_contracts::complete(id,sim,winner);
+        matchXP=next.xp-progress.xp;
+        if(ba_contracts::bonus) {
+            next.xp=(std::min)(maxXP,next.xp+ba_contracts::bonus);
+            next.last=id;
+        }
         if(next.xp!=progress.xp)write(ba_native_settings::prepareSession(),next);
         earnedXP=next.xp-progress.xp;
         progress=std::move(next);
