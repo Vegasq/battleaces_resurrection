@@ -217,6 +217,8 @@ static void fail(const char* where,const std::exception& error) {
     ba_local::ready.store(false);ba_local::accepting.store(false);
     state.phase=Phase::Failed;
     try{ba_match_search::release(state.searchTicket,"local match failed");}catch(const std::exception& e){ba::log("Native search failure cleanup: %s",e.what());}
+    if(!state.loadingTicket && state.searchTicket && !state.match.empty())
+        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Public,state.match,ba_match_loading::Stage::Loading);
     ba_match_loading::error(state.loadingTicket,state.mode==4?"Practice could not start.":"AI match could not start.");
     state.loadingTicket=0;
     ba::log("Practice stopped in %s: %s; retaining native objects until safe cleanup",where,error.what());
@@ -414,15 +416,9 @@ static void consume(Obj front,Obj request,Obj data) {
     ba::set<Obj>(server(),"<ClientConfig>k__BackingField",local);
     if(ba::flag(L"-practice-ai-smoke"))ba_lan_smoke::prepare(data,0);
     root(state.encoded,ba_bootstrap::encodeGameData(data));state.phase=Phase::Loading;
-    if(state.searchTicket) {
+    // The original joining signal owns presentation for all ladder modes.
+    if(state.searchTicket)
         require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
-        // Proving Grounds uses the native JoiningGameSignal and its map
-        // loading screen without the additional ratings canvas.
-        if(!ba_ai_ladder::provingProfile(state.ladder,state.mode)) {
-            state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
-            ba_match_loading::showRatings(state.loadingTicket,state.ladder.player,state.ladder.opponent,state.ladder.fixed);
-        }
-    }
     ba_match_loading::advance(state.loadingTicket,ba_match_loading::Stage::Loading);
     ba::log("Practice map ready: mode=%d armies=%zu humanProfile=0 aiProfile=%u selectedHumanDeck=1 primaryMap=%d map=%s",
         state.mode,participants(),state.bots.front().profile,state.map==ba_practice_maps::Map::Standard,ba_practice_maps::name(state.map));

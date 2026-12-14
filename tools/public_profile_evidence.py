@@ -1,6 +1,7 @@
 """Correlate original remote profile observations with the actual server bootstrap."""
 import json
 import re
+from tools.public_result_flow import single_result_route
 
 from server.game_data import decompress_game_data,decode_deck,decode_identity
 from server.protobuf_wire import get_bytes,get_repeated_bytes,get_uint
@@ -62,7 +63,7 @@ def validate(log,match,mode,expected):
     joined=one(f'Public native match joined: ticket=1 match={match} mode={mode} participants={len(expected)} seat=0 remoteWorld=1')
     delivered=one('Practice native EndOfGameResponse delivered;')
     complete=one(f'REMOTE PROFILE results complete: match={match} players={len(expected)} originalGetters=1 liveChildren=1')
-    continued=one(f'Public result Continue routed: mode={mode} source=remote next=End')
+    continued=one(single_result_route(log, mode))
     returned=one(f'Public native return: ticket=1 match={match} aborted=0 nativeIdle=1')
     retired=one(f'REMOTE PROFILE observer retired: match={match} rootedOwners=0')
     require(max(offset for offset,_ in frozen)<armed<joined<loading[0][0]<min(offset for offset,_ in native) and

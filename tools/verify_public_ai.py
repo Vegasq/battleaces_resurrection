@@ -37,8 +37,7 @@ from tools.verify_practice_ai import movement_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 PAIRING = re.compile(r'AI ladder pairing: player=(\d+) opponent=(\d+) fixed=([01]) mode=(\d+)')
-RATINGS = re.compile(r'Match loading event=ratings source=practice ticket=(\d+) identity=(\S+) '
-                     r'stage=(\w+) pending=([01]) visible=([01]) nativeVisible=([01]) rendererFailed=([01])')
+JOINING = re.compile(r'Native search joining signal: ticket=(\d+) mode=(\d+) activeConnection=1 originalRouter=1')
 RESULT = re.compile(r'AI ladder result: before=(\d+) opponent=(\d+) won=([01]) after=(\d+) match=([a-f0-9]{32})')
 
 
@@ -55,7 +54,7 @@ def ladder_record_path(game, profile):
 
 
 def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, cancelled_attempts=0, graduated=False):
-    """Bind completed public-AI matches to their private rating record and UI event."""
+    """Bind completed public-AI matches to their private rating record and original loading signal."""
     starts = list(re.finditer(r'Practice requested: match=([0-9a-f]{32}) mode=([1245]) ', log))
     require(len(starts) == len(modes) + cancelled_attempts, 'ladder match start count differs')
     ladder_modes = [mode for mode in modes if mode != 4]
@@ -86,14 +85,13 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
             expected_opponent = ((player + 24) // 50) * 50
             require(opponent == expected_opponent, 'automatic AI rating is not the nearest 50-point interval')
 
-        events = list(RATINGS.finditer(segment))
-        require(len(events) == 1, 'native MMR loading event missing or duplicated')
-        event = events[0]
-        require(event.group(2) == starts[start_index][1] and event.group(3) == 'preparing',
-                'rating event belongs to another game or stage')
-        require(event.group(4) == event.group(5) == event.group(6) == '1' and event.group(7) == '0',
-                'MMR loading event was not natively visible')
-        ratings.append(dict(player=player, opponent=opponent, fixed=bool(fixed), ticket=int(event.group(1))))
+        events = list(JOINING.finditer(segment))
+        require(len(events) == 1 and int(events[0][2]) == mode,
+                'native loading signal missing, duplicated or for a different mode')
+        require('Match loading event=ratings ' not in segment and
+                'Match loading event=show source=practice ' not in segment,
+                'custom rating or practice overlay covered the original loading screen')
+        ratings.append(dict(player=player, opponent=opponent, fixed=bool(fixed), ticket=int(events[0][1])))
 
         outcomes = list(RESULT.finditer(segment))
         if expected_fixed:
@@ -139,13 +137,8 @@ def search_evidence(log, game, output, pid, matches):
     require(log.count('Native search original Cancel invoked: ') == 2, 'original Cancel callback count')
     require(log.count('Native search button: ') == len(tickets), 'original Searching button not observed')
     require(log.count('Native search stale ticket rejected: ') == len(tickets)-1, 'stale generation guard not exercised')
-    # An accepted solo game switches to the local loading canvas. Neither
-    # cancelled search may display it before the original search accepts.
-    accepted_at = log.find('Native search match accepted:')
-    require(accepted_at >= 0 and 'Match loading UI created:' not in log[:accepted_at],
-            'public search showed the loading overlay before acceptance')
-    require(log.count('Match loading event=ratings source=practice ') == matches,
-            'ratings must be shown once per accepted solo match')
+    require('Match loading UI created:' not in log and 'Match loading event=ratings ' not in log,
+            'custom loading overlay appeared during native matchmaking')
     timers = {}
     for ticket in tickets:
         seconds = [int(row[1]) for row in re.finditer(rf'Native search timer: ticket={ticket} seconds=(\d+)', log)]

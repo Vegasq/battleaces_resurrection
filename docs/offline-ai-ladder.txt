@@ -45,9 +45,9 @@ How the ladder works
   population percentiles or guarantees of a 50 percent win rate.
   See practice-difficulty.txt for original profile evidence.
 
-  The game snapshots the choice before building the match. During loading
-  a nonblocking canvas shows both ratings, then clears on readiness.
-  Fixed practice is labeled. An unreadable record falls back to unranked
+  The game snapshots the choice before building the match. The original
+  map loading screen has no rating fields. Look for ratings on the play
+  buttons and results instead. An unreadable record falls back to unranked
   Normal practice and preserves the record until an explicit reset.
 
 Native ranks

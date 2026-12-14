@@ -1,5 +1,6 @@
 """Finite native lifecycle assertions for D2 T07/T08,with no UI mutation."""
 import re
+from tools.public_result_flow import single_result_route
 
 KINDS = ('C', 4, 'C', 1, 'C')
 
@@ -60,7 +61,7 @@ def validate(log, role, matches):
     ordered(public, ['Public search intent: ticket=1 mode=1 ', f'Public match assignment: ticket=1 match={matches[2]} ',
         'Public native match joined:', 'Practice native EndOfGameResponse delivered;',
         'DEDICATED REMATCH SMOKE automated original MatchResultVM.OnContinue;',
-        'Public result Continue routed: mode=1 source=remote next=End', 'Public native return: ticket=1 ',
+        single_result_route(public, 1), 'Public native return: ticket=1 ',
         'Public intent retired: ticket=1 reason=returned nativeIdle=1 disconnect=0',
         f'CUSTOM TRANSITION public returned: stage=4 role={role} publicCompleted=1 nativeIdle=1'])
     require(log.count('Public search intent:') == log.count('Public native match joined:') == 1,

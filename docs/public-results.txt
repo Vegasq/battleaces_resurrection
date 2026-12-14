@@ -1,12 +1,11 @@
-PUBLIC MATCH RESULTS AND REWARD-FREE CONTINUE
+PUBLIC MATCH RESULTS AND CONTINUE
 0.5.1 amendment, 2026-12-14
-Only a successfully saved solo Proving Grounds win now enters the original
-reward state with a temporary progress model. The view holds it during
-display and the service regains its original runtime before cleanup.
-Network wins and other local results keep the End route described below.
-See offline-ai-ladder.txt for ownership, rating policy and tests.
-The Season One update adds local XP beside the result. It runs separately
-from the original response and does not change Continue. See battle-pass.txt.
+The result response still has no service rewards. Continue now routes
+matches with earned Season One XP to the original QuestProgress and
+Battlepass screens. A solo Proving Grounds win opens its reward first.
+No XP means no Warpath screens. See battle-pass.txt for the display-only
+models and offline-ai-ladder.txt for unit rewards and rating policy.
+The older reward-free routing evidence follows.
 
 Updated:2026-10-18. Experimental build37822 client integration.
 

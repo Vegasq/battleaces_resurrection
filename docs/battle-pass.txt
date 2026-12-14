@@ -8,9 +8,10 @@ Playing
   Use the arrows to browse pages. Select a tile to preview a cosmetic.
   The checkmarks track earned rewards, even when Unlock All is on.
   Choose Back to leave. Equip earned items in Cosmetics.
-  A completed match shows XP and the next or newly
-  earned reward alongside the results. Continue still leads to the
-  Proving Grounds reward screen on a qualifying win.
+  Select Continue on Match Results to see your match XP, then Continue
+  again to watch your progress on the Warpath reward track. A qualifying
+  Proving Grounds win shows its unit reward before the XP breakdown.
+  Matches without an XP award skip both season screens.
 
   Local and network 1v1, 2v2, 2vAI and Custom 1v1 award XP on completion,
   including losses, surrenders, Proving Grounds and fixed AI. Try Deck,
@@ -47,12 +48,12 @@ What comes from the installed game
   Proving Grounds wins independently of XP, Unlock All and Reset Pass.
 
   Resurrection combines both tracks into one local season. XP rounding,
-  Custom credit, the no-expiry rule, the inventory override and the
-  XP summary on match results are community implementations. The menu
+  Custom credit, the no-expiry rule and the inventory override are local
+  policies. The menu
   uses the installed BattlepassProgressVM and BattlepassMainScreenVM.
-  There are no purchases,
-  remote claims, daily quests, season chests, Steam inventory changes or
-  historical account imports. Local XP starts at zero for each profile.
+  The results use QuestProgressVM and BattlepassPostGameVM.
+  There are no purchases, remote claims, daily quests, season chests,
+  Steam inventory changes or historical account imports. Local XP starts at zero for each profile.
   Showing the results panel does not initiate an original store transaction.
 
 Storage and failure handling
@@ -145,3 +146,31 @@ Original Warpath menu
   practice harness adds -warpath-proof and -pass-proof to its ladder
   proof run and allows 30 seconds before the scheduled AI match.
   Ordinary launches never drive these controls.
+
+Post-game screens (build 37822)
+
+  MatchResultVM.OnContinue 0x3d610c0 sends a signal after checking the
+  navigation stack. On XP gain, use screen 4 for Contracts. A qualifying
+  Proving Grounds win still starts at screen 2 and advances through the
+  original controller. QuestProgressState.BuildQuestProgressModel 0x3b7bfd0
+  subtracts PreviousTotalProgress from CurrentTotalProgress. The original
+  QuestProgressVM displays the delta. Its Continue selects BattlepassState
+  at 0x3b7c220, which binds BattlepassPostGameVM. Both are stock pooled
+  screens, including their input handling, level progress and animations.
+
+  Scope a display-only service to UIPostGameController. It holds the season
+  model and empty quest lists. Custom matches use a view copy of match data
+  so their earned XP can be shown. Never change the authoritative match or
+  account. Restore the original controller references as soon as the track
+  holds its model and on exit. Resolve previews for recycled and claimed
+  tiles through the same installed cosmetic rows used in the main menu.
+
+  Muted lab evidence in local/cartography/ingame. warresult01 covered
+  5,480 to 5,506 XP with the fifth Proving Grounds win. warresult02
+  caught the loss of the claimed tile during the inventory refresh.
+  warresult03 verified the corrected last tile after the native animation,
+  a capped gain from 109,980 to 110,000 and a normal menu return and Quit.
+  The captured main loading screen has no added ratings strip.
+  warpair01 verified the same 90 match XP, both Continue actions and
+  the return on two local network clients with different override flags.
+  The paired test uses scripted inputs and does not qualify a WAN route.

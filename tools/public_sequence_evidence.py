@@ -1,5 +1,6 @@
 """Read original native lifecycle evidence for the finite D2 T05 sequence."""
 import re
+from tools.public_result_flow import single_result_route
 
 MODES = (1, 2, 5, 1)
 
@@ -21,7 +22,7 @@ def stage(log, ticket, mode, gate, match, seat, human_mask):
         f'Public native match joined: ticket={ticket} match={match} mode={mode} participants={total} seat={seat} remoteWorld=1',
         'Practice native EndOfGameResponse delivered;',
         'DEDICATED REMATCH SMOKE automated original MatchResultVM.OnContinue;',
-        f'Public result Continue routed: mode={mode} source=remote next=End',
+        single_result_route(log, mode),
         f'Client world released: generation={ticket} owner=remote nativeIdle=1',
         f'Public native return: ticket={ticket} match={match} aborted=0 nativeIdle=1',
         f'PUBLIC QUEUE completed return: match={match} completed={ticket} seatReleased=1',

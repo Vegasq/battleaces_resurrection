@@ -3,7 +3,6 @@
 namespace ba_match_loading {
 static Ticket begin(Source,const std::string& identity,Stage);
 static void advance(Ticket,Stage);
-static void showRatings(Ticket,int player,int opponent,bool fixed);
 static void success(Ticket);
 static void cancel(Ticket,const char* reason);
 static void error(Ticket,const char* playerMessage);

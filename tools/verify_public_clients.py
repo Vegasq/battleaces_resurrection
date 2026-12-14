@@ -23,6 +23,7 @@ import subprocess
 import time
 import traceback
 
+from tools.public_result_flow import result_routes
 from client_patch.transport import bridge, client, launcher
 from server import admission, loadout_protocol, public_protocol as q, tls_transport as tls
 from server.ai_rules import RuleBook
@@ -391,7 +392,7 @@ async def run(args):
                     'native match/world/return ownership differs')
             require('PUBLIC QUEUE SMOKE original OnMapSelected:' in log and 'Native search joining signal:' in log and
                     'Native search released:' in log, 'original search/loading lifecycle missing')
-            require(log.count(f'Public result Continue routed: mode={args.mode} source=remote next=End') == (0 if args.disconnect else 1),
+            require(len(result_routes(log, args.mode)) == (0 if args.disconnect else 1),
                     'native result Continue count differs from completed/aborted flow')
             require(index != 1 or 'DEDICATED REMATCH SMOKE automated native deck edit:' in log, 'second native deck edit missing')
             frame = 300+100*seat
@@ -575,7 +576,7 @@ async def run(args):
                         log.count('owner=remote nativeIdle=1') == 2 and
                         log.count('Client world acquired:') == (3 if args.practice_between else 2) and
                         log.count('PUBLIC QUEUE completed return:') == (1 if args.disconnect and index == 0 else 2) and
-                        log.count(f'Public result Continue routed: mode={args.mode} source=remote next=End') == (1 if args.disconnect else 2) and
+                        len(result_routes(log, args.mode)) == (1 if args.disconnect else 2) and
                         'Public fallback accepted:' not in log and (args.practice_between or 'owner=local-practice' not in log),
                         'replacement native lifecycle duplicated or retained a world')
                 require('Native search stale ticket rejected:' in tail and 'Native search joining signal: ticket=2 ' in tail and

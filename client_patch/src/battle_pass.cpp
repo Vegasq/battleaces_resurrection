@@ -6,7 +6,6 @@ using ba_local::Root;
 using ba_tables::require;
 struct Tier {
     uint32_t key=0,item=0;
-    std::string label;
     std::unique_ptr<Root> definition;
 };
 static auto& rewards=*new std::array<Tier,tiers>();
@@ -15,7 +14,7 @@ static auto& extra=*new ba_tables::Asset("BattlePassProgressionDefinition","4d4d
 static Progress progress;
 static bool loaded=false,damaged=false,catalog=false,catalogFailed=false;
 static std::string shownMatch;
-static int earnedXP=0,shownMode=0;
+static int earnedXP=0;
 static void load() {
     if(loaded || damaged)return;
     try {
@@ -37,7 +36,6 @@ static void complete(const std::string& id,int mode,int frame,unsigned winner) {
         earnedXP=next.xp-progress.xp;
         progress=std::move(next);
         shownMatch=id;
-        shownMode=mode;
         ba::log("Battle Pass result: mode=%d frame=%d earned=%d xp=%d tier=%d all=%d match=%s",
             mode,frame,earnedXP,progress.xp,progress.level(),progress.all,id.c_str());
     } catch(const std::exception& e){ba::log("Battle Pass save failed, keeping previous XP: %s",e.what());}
@@ -78,18 +76,6 @@ static bool prepare(Obj cosmetics) {
             for(auto& t:rewards)if(t.key==key) {
                 require(!t.item,"duplicate season reward");
                 t.item=ba_catalog::unbox<uint32_t>(ba::call(item.get(),"get_ID"));
-                Root name(ba::call(item.get(),"get_Name"));
-                t.label=ba_catalog::utf8(name.get());
-                const auto end=t.label.rfind(" (");
-                if(end!=std::string::npos) {
-                    auto kind=t.label.substr(end+2);
-                    kind=kind.substr(0,kind.find_first_of("_ )"));
-                    if(kind=="ResBase")kind="Resource base";
-                    if(kind=="ArmyColor")kind="Army color";
-                    t.label=kind+"  /  "+t.label.substr(0,end);
-                }
-                require(!t.label.empty() && t.label.size()<=160,"season reward label");
-                for(char& c:t.label)if(c=='<' || c=='>' || c=='\r' || c=='\n')c=' ';
             }
         }
         for(const auto& t:rewards)require(t.item!=0,"season reward missing");
