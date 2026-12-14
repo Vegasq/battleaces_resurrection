@@ -68,7 +68,7 @@ function resetSites(){
 function setSiteMode(enabled){
     editingSites=enabled;adding=null;
     $('baseMode').setAttribute('aria-pressed',enabled);
-    $('terrainMode').setAttribute('aria-pressed',!enabled&&!pathMode);
+    $('terrainMode').setAttribute('aria-pressed',!enabled);
     $('terrainPanel').hidden=$('tools').hidden=enabled;
     $('basePanel').hidden=$('baseTools').hidden=!enabled;
     $('primaryLayers').hidden=enabled;
@@ -189,8 +189,9 @@ function bindSites(){
             for(let y=b-r;y<=b+r;y++)for(let u=a-r;u<=a+r;u++){
                 const i=y*W+u;
                 if(!within(draft||practiceBounds,u,y))continue;
-                if(draft)paintMovement(column(u),y,true);
-                else if(!walk(surface[i]))surface[i]=6;
+                if(walk(surface[i]))continue;
+                if(draft)paintDraft(column(u),y,6);
+                else surface[i]=6;
             }
         }
     });

@@ -18,23 +18,22 @@ The image starts at 50% opacity. By default the whole image fits inside
 the map. Stretch to edges fills the rectangle. You can change the image,
 hide it or adjust its opacity at any time. Images stay on your PC.
 
-Use the three buttons above the brushes in any order.
+Switch between Terrain and Spawns whenever you like.
 
-1. Paths starts with open ground. Choose Blocked and draw obstacles.
-   Use Passable to reopen a lane. Fill changes a connected region.
-   Brush symmetry starts off. Turn it on to draw matching routes.
-2. Terrain preserves paths by default on new maps. Paint matching areas,
-   or uncheck Keep paths fixed to make the brush change movement too.
+1. Terrain starts with grass and the Water brush selected. Draw water,
+   trees or walls to block movement. Paint grass or a path to reopen a
+   lane. Fill changes a connected area of the same material. Movement
+   previews which areas ground units can cross. Symmetry starts off.
    Choose TempleMap for Temple, Pillars, Ruins, Palms, Jungle, Ferns,
    Basalt, Moss, Crystals, Flagstone, Reef and Coral. Ferns and Flagstone
    are walkable. Leave separate patches for each temple, shrine or pillar.
    Keep at least 16 cells between temple centers. The editor shows tile
    patterns. Try Deck places the 3D scenery and leaves room for workers.
-3. Spawns shows both players and their worker fields. Drag them into
+2. Spawns shows both players and their worker fields. Drag them into
    place. Use Show problem if movement checks fail.
 
-Save the JSON project to keep the reference image, size and alternate
-terrain under each path. Save for Try Deck exports only the current
+Save the JSON project to keep the reference image and playable size.
+Save for Try Deck exports only the current
 playable layout. Opening the .bamap shows the whole game grid. Open
 the JSON to return to the cropped workspace with the reference.
 

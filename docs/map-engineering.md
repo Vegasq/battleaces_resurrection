@@ -295,8 +295,10 @@ Editor JSON v4 stores the blank fingerprint, playable width and height, brush
 order, name, sites and two base64 material rasters in game order. Each raster
 is 448 × 448 bytes. Inside the rectangle, grid has uniform movement per 3 × 3
 block and reserve holds the opposite movement class for each cell. The closed
-margin uses water with grass in reserve. Opening or closing a block swaps
-the materials. The optional local reference is a WebP data URL with a maximum
+margin uses water with grass in reserve. The brush paints the selected
+material directly. Movement comes from that material. The editor retains
+reserve for compatibility with earlier v4 projects. The optional local
+reference is a WebP data URL with a maximum
 side of 1536 pixels, with alpha, stretch and visible controls. There is no
 source path. The desktop JSON limit remains 2 MiB. Only the active material
 raster and placement records go into BAMAP002. The desktop editor reads v4.

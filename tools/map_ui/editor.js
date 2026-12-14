@@ -57,8 +57,7 @@ function selectTool(name) {
     tool=name;
     for(const button of $('tools').children)button.setAttribute('aria-pressed',button.dataset.tool===name);
     canvas.style.cursor=tool==='Pan'?'grab':tool==='Pick'?'copy':'crosshair';
-    $('toolHint').textContent=pathMode&&tool==='Fill'?'Click to change one connected movement area.':
-        pathMode&&tool==='Pick'?'Click to pick passable or blocked ground.':tools[tool][1];
+    $('toolHint').textContent=tools[tool][1];
     const disabled=!['Brush','Restore','Line'].includes(tool);
     for(const id of ['size','round','square'])$(id).disabled=disabled;
     if(active('compare')&&name!=='Pan')showOriginal(false);
@@ -232,7 +231,7 @@ function checkIsland(){
     $('test').disabled=Boolean(issue);
     $('testHint').textContent=conflict?'Use Spawns to move or rotate the highlighted field.':issue?
         problem<0?'Simplify the layout to save for Try Deck.':(m.key==='blank'&&count2===0?'First fill the grid with grass, then add terrain.':'Reconnect bases and workers or undo your last stroke to save a playable map.'):
-        draft?'Exports a playable copy. Save the project separately to keep your image and layers.':
+        draft?'Exports a playable copy. Save the project separately to keep your reference image.':
         desktop?'Saves directly to Maps. Choose it in Edit Deck above Try Deck.':
         'Save the .bamap file in Documents / Battle Aces / Maps. Find it above Try Deck in Edit Deck.';
     result.classList.toggle('invalid',Boolean(issue));
@@ -436,7 +435,7 @@ function draw() {
         $('point').textContent=draft&&!within(draft,x,y)?'Outside playable area':
             labelOf(grid[i])+'  ·  '+(movementAt(grid,i)?'Walkable':'Blocked')+'  ·  '+
             (draft?(x-draft.x)+', '+(y-draft.y):column(x)+', '+y);
-    }else $('point').textContent=tool+'  ·  '+(tool==='Restore'?'Original terrain':pathMode?(pathOpen?'Passable':'Blocked'):labelOf(material))+'  ·  '+(draft?.width||W)+' × '+(draft?.height||H);
+    }else $('point').textContent=tool+'  ·  '+(tool==='Restore'?'Original terrain':labelOf(material))+'  ·  '+(draft?.width||W)+' × '+(draft?.height||H);
     ctx.restore();
 }
 function inspect(x,y) {
@@ -458,8 +457,7 @@ function inspect(x,y) {
 function paint(x,y,value) {
     if(x<1||y<1||x>=W-1||y>=H-1)return;
     for(const [px,py] of points(x,y)){
-        if(pathMode){paintMovement(px,py,value);continue;}
-        if(draft){paintDraft(px,py,value,drag?.locked);continue;}
+        if(draft){paintDraft(px,py,value);continue;}
         const i=index(px,py);
         surface[i]=value===null?original[i]:value;
     }
@@ -475,16 +473,15 @@ function segment(a,b,fn) {
 }
 function fill(x,y,value) {
     const visited=new Uint8Array(cells.length), snapshot=surface.slice();
-    const read=i=>pathMode?!!movementAt(snapshot,i):snapshot[i];
-    const stack=[index(x,y)], old=read(stack[0]);
+    const stack=[index(x,y)], old=snapshot[stack[0]];
     if(old===value)return;
     while(stack.length){
         const i=stack.pop();
-        if(visited[i]||read(i)!==old)continue;
+        if(visited[i]||snapshot[i]!==old)continue;
         visited[i]=1;
         const [u,v]=axis(i);
         if(u===0||v===0||u===W-1||v===H-1)continue;
-        if((draft||pathMode)&&!within(draft||practiceBounds,u,v))continue;
+        if(draft&&!within(draft,u,v))continue;
         paint(u,v,value);
         stack.push(i-1,i+1,i-W,i+W);
     }
@@ -493,7 +490,7 @@ function record(){
     if(!unchanged(beforeDrag)){
         history.push(beforeDrag);future=[];
         if(history.length>60)history.shift();
-    }else if(drag?.skipped)notify(labelOf(material)+' needs '+(walk(material)?'passable':'blocked')+' ground. Use Paths or uncheck Keep paths fixed.');
+    }
     beforeDrag=null;update();
 }
 function step(from,to){
@@ -521,11 +518,10 @@ canvas.onpointerdown=e=>{
     }
     if(mode!=='Pan'&&!inBounds(x,y))return;
     if(!editingSites&&(mode==='Pick'||e.altKey)&&inBounds(x,y)&&!e.button){
-        if(pathMode){pathChoice(!!movementAt(active('compare')?original:surface,index(x,y)));return;}
         selectMaterial((active('compare')?original:surface)[index(x,y)],true);draw();return;
     }
     canvas.setPointerCapture(e.pointerId);hover=inBounds(x,y)?[x,y]:null;
-    drag={mode,mx,my,x,y,locked:active('lockPaths'),value:e.shiftKey||mode==='Restore'?null:pathMode?pathOpen:material};
+    drag={mode,mx,my,x,y,value:e.shiftKey||mode==='Restore'?null:material};
     origin=[x,y];
     if(mode==='Pan'){
         if(inBounds(x,y))inspect(x,y);
@@ -827,7 +823,7 @@ window.addEventListener('keydown',e=>{
         $('size').value=Number($('size').value)+(e.key==='['?-2:2);sizeHint();draw();
     }
     if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-9]$/.test(e.key)&&e.target.tagName!=='SELECT'){
-        if(editingSites||pathMode)setStep('terrain');
+        if(editingSites)setStep('terrain');
         selectMaterial(paletteOrder[Number(e.key)-1]);draw();
     }
     if(e.ctrlKey&&e.key==='z'){e.preventDefault();$('undo').click();}

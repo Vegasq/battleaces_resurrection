@@ -56,7 +56,7 @@ for(let w=192;w<=408;w+=6)for(let h=192;h<=408;h+=6){
     const records=ui.validateSites(ui.startSites(b));
     for(const [,,x,y] of records)assert(ui.within(b,x,y));
 }
-Object.assign(ui,{atob,btoa,order:2,drag:null,terrain:Array(23),walk:id=>[4,5,6,7,10,16,20].includes(id),
+Object.assign(ui,{atob,btoa,order:2,terrain:Array(23),walk:id=>[4,5,6,7,10,16,20].includes(id),
     layouts:[{key:'blank',practice:3,fingerprint:'study'}],discard:()=>true,notify:()=>{}});
 const b=ui.bounds(240,324);
 const reserve=new Uint8Array(W*H).fill(6);
@@ -68,20 +68,23 @@ for(let y=b.y;y<b.bottom;y++){
 ui.data={...b,reserve,visible:true,alpha:50,stretch:false};
 vm.runInContext("draft=data;sites=startSites(draft);m.fingerprint='study'",ui);
 const i=ui.index(145,128);
-ui.paintDraft(145,128,16,true);
-ui.paintDraft(145,128,11,true);
-assert.equal(surface[i],16);
-ui.paintMovement(145,128,false);
-ui.paintDraft(145,128,11,true);
+ui.original=surface.slice();
+ui.paintDraft(145,128,0);
+assert.equal(surface[i],0);
+assert.equal(reserve[i],6);
+ui.paintDraft(145,128,null);
+assert.equal(surface[i],6);
+ui.paintDraft(145,128,16);
+ui.paintDraft(145,128,11);
 assert.equal(surface[i],11);
 assert.equal(reserve[i],16);
 assert.equal(surface.filter(v=>v===11).length,9);
-ui.paintMovement(145,128,true);
+ui.paintDraft(145,128,16);
 assert.equal(surface[i],16);
-ui.paintDraft(145,128,12,false);
+ui.paintDraft(145,128,12);
 assert.equal(surface[i],12);
 assert.equal(reserve[i],16);
-ui.paintDraft(b.x-1,128,16,false);
+ui.paintDraft(b.x-1,128,16);
 assert.equal(surface[ui.index(b.x-1,128)],0);
 const mirrored=ui.halfCopy('top',true);
 assert.equal(mirrored.grid[W*H-1-i],12);

@@ -1,8 +1,7 @@
 'use strict';
 // A draft is centered inside the game's fixed grid. Its edges line up with
-// 3-cell movement blocks, even when mirrored. The inactive material in each
-// cell lets a designer close and reopen a route without losing its paint.
-let draft=null, pathMode=false, pathOpen=false;
+// 3-cell movement blocks, even when mirrored.
+let draft=null;
 const validSide=n=>Number.isInteger(n)&&n>=192&&n<=408&&n%6===0;
 function bounds(width,height){
     const x=(448-width)/2,y=(448-height)/2;
@@ -15,65 +14,29 @@ function startSites(b){
     return [[0,0,x,y],[1,0,447-x,447-y],[0,0,447-x,y],[1,0,x,447-y]];
 }
 function blockCenter(v){return Math.floor((v-2)/3)*3+3;}
-function setBlock(i,open){
-    if(walk(surface[i])===open)return;
-    if(draft)[surface[i],draft.reserve[i]]=[draft.reserve[i],surface[i]];
-    else surface[i]=open?6:0;
-}
-function paintMovement(x,y,open){
-    if(!within(draft||practiceBounds,x,y))return;
-    const a=blockCenter(x),b=blockCenter(y);
-    if(open===null)open=walk(original[index(a,b)]);
-    for(let v=b-1;v<=b+1;v++)for(let u=a-1;u<=a+1;u++)setBlock(index(u,v),open);
-}
-function paintDraft(x,y,value,locked){
+function paintDraft(x,y,value){
     if(!within(draft,x,y))return;
-    const a=blockCenter(x),b=blockCenter(y),open=walk(surface[index(a,b)]);
-    if(value===null)value=open?6:0;
-    if(locked&&walk(value)!==open){if(drag)drag.skipped=true;return;}
-    // Match the path footprint right up to the edge, even for small strokes.
+    const a=blockCenter(x),b=blockCenter(y);
+    if(value===null)value=original[index(a,b)];
+    // Paint complete native movement blocks. Keep the v4 reserve valid
+    // for earlier editors without using it to decide where a brush can paint.
     for(let v=b-1;v<=b+1;v++)for(let u=a-1;u<=a+1;u++){
         const i=index(u,v);
-        setBlock(i,walk(value));
+        if(walk(surface[i])!==walk(value))draft.reserve[i]=surface[i];
         surface[i]=value;
     }
 }
-function terrainHint(){
-    $('tileHint').textContent=!draft?'Choose a tile, then drag on the map.':active('lockPaths')?
-        'Paint only matching ground. Change passability in Paths.':'Terrain brushes also change movement.';
-}
-function pathChoice(open){
-    pathOpen=open;
-    $('passable').setAttribute('aria-pressed',open);
-    $('impassable').setAttribute('aria-pressed',!open);
-    selectTool(['Line','Box','Fill'].includes(tool)?tool:'Brush');
-    if(!walking)setView(true);
-    draw();
-}
 function setStep(step){
     if(drag)return;
-    pathMode=step==='paths';
-    $('pathMode').setAttribute('aria-pressed',pathMode);
-    $('pathBrush').hidden=!pathMode;$('tileBrush').hidden=pathMode;
     $('paint').scrollTop=0;
     setSiteMode(step==='spawns');
-    if(step==='spawns'){setView(false);return;}
     if(active('compare'))showOriginal(false);
-    selectTool('Brush');
-    if(pathMode)pathChoice(pathOpen);
-    else setView(false);
-    draw();
+    if(!editingSites)selectTool('Brush');
+    setView(false);
 }
 function resetTracing(value){
-    draft=value;pathMode=false;pathOpen=false;
-    $('pathMode').setAttribute('aria-pressed',false);
-    $('pathBrush').hidden=true;$('tileBrush').hidden=false;
+    draft=value;
     $('tracing').hidden=!draft;
-    $('pathNote').textContent=draft?'Start with blocked areas. Switch to Terrain to dress each side of the boundary.':
-        'Opening blocked ground paints grass. Blocking open ground paints water.';
-    $('lockOption').hidden=!draft;
-    $('lockPaths').checked=true;
-    terrainHint();
     if(!draft)return;
     $('mapSize').textContent=draft.width+' × '+draft.height;
     $('stretch').checked=draft.stretch;
@@ -118,7 +81,7 @@ function setupDraft(value,name,loaded){
     $('notice').textContent='The dark margin stays blocked in Try Deck.';
     $('island').hidden=true;
     $('layout').selectedOptions[0].textContent='Custom · '+draft.width+' × '+draft.height;
-    selectMaterial(6);setStep('paths');
+    selectMaterial(0);setStep('terrain');
     if(loaded)remember();else saved=null;
     update();fit();
 }
@@ -192,10 +155,6 @@ async function imageFromFile(file){
 function bindDraft(){
     if(!layouts.some(o=>o.key==='blank'&&o.practice===3))return;
     $('newMap').hidden=$('traceHelp').hidden=false;
-    $('pathMode').onclick=()=>setStep('paths');
-    $('lockPaths').onchange=terrainHint;
-    $('passable').onclick=()=>pathChoice(true);
-    $('impassable').onclick=()=>pathChoice(false);
     const dialog=$('newDialog'),file=$('imageFile'),preset=$('preset'),w=$('mapWidth'),h=$('mapHeight');
     const preview=$('preview').getContext('2d');
     let img=null,seq=0;
