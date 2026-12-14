@@ -185,6 +185,11 @@ li strong{color:white}
 @media(max-width:840px){header b{display:none}header button{padding:6px 9px}}
 @media(max-width:550px){.setup{grid-template-columns:1fr}#pickImage{max-width:200px;margin:auto}}
 #basePanel p,#baseHint{color:var(--sub);font-size:13px}
+#mirrorLabel{margin-top:9px;font-weight:650}
+#mirrorLabel:has(:checked){color:var(--accent)}
+#basePanel #mirrorHint{margin:3px 0 12px}
+#siteList button.partner{border-color:var(--player);border-style:dashed;border-left-style:solid}
+#siteList button.partner small{color:var(--player)}
 #basePanel .row{margin:9px 0}
 #siteList{display:grid;gap:5px;max-height:245px;overflow:auto}
 #siteList button{border-left:4px solid var(--player);font-size:13px;padding:8px;gap:4px;justify-content:space-between}

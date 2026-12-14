@@ -6,7 +6,7 @@
 - **Map Editor** Open a dedicated desktop window. Save changes in place, keep a new JSON project with Save As or save a playable map directly to your Maps folder.
 - **New map** Choose a playable size and trace a PNG, JPEG or WebP at adjustable opacity. Switch between Terrain and Spawns whenever you like. Save the JSON project to keep your reference.
 - **Terrain brushes** Paint with nine classic brushes and twelve TempleMap brushes, including stepped temples, palms, ruins and crystals. Water and trees block ground units. Paint grass or a path to open a route.
-- **Map tools** Move starting bases, rotate worker fields and add expansions. Use Copy half to preview and apply a 180-degree rotation.
+- **Map tools** Mirror bases across the center when you move a spawn, rotate workers or add an expansion. Use Copy half to preview and apply a 180-degree rotation.
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Play Offline** Use the arrow next to Play to skip matchmaking and play local AI immediately. Your usual server stays saved.

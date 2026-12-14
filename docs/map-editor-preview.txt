@@ -44,10 +44,18 @@ Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
 an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
 one connected region of the same material. Brackets change brush size.
 
-In Spawns, drag a spawn, expansion or worker to move the group.
-Press R to rotate the selected group by 90 degrees. To add a worker field,
-click + Player 1 or + Player 2 and place the expansion. Add on both sides
-creates an opposing site. Esc cancels placement. Each player starts with
+In Spawns, drag a base or any worker to move the group. Press R or use
+the arrow buttons to rotate the workers by 90 degrees. Click + Player 1
+or + Player 2 and place an expansion to add a worker field.
+
+Mirror bases shares the terrain symmetry setting. With symmetry on, a
+dashed circle marks the partner. Drag either base to place the other
+180 degrees across the center. Turning either field matches the worker
+orientations without moving the centers. Adding an expansion creates
+its partner too. Moving or turning an unpaired field adds the missing
+partner. Even with four-way terrain, there are only two players.
+Switch mirroring off to edit just one side. Esc cancels a drag or
+placement. Undo reverses both sides together. Each player starts with
 one core and one expansion. Each extra expansion has 16 worker slots.
 Remove expansion applies to the added sites. Clear ground under workers
 paints grass on blocked cells near the selected base and its workers.
@@ -56,8 +64,8 @@ Copy half works on a map you already opened. Select the half to keep.
 The yellow outline marks that half in the preview. Apply rotation replaces
 the opposite half in a single undoable step. Include bases and workers
 also matches the spawns and expansions. For that option, the retained
-half needs one spawn and one to four expansions. Brush symmetry only
-affects future strokes.
+half needs one spawn and one to four expansions. Changing symmetry
+only affects future edits.
 
 Use Movement before Save for Try Deck. If a base or worker is blocked,
 Show problem zooms to it. Blank grid uses TempleMap starts. Fill it with

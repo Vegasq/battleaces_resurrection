@@ -5,11 +5,42 @@ let sites=[], editingSites=false, selectedSite=0, adding=null;
 const initialSites=()=>[0,1,0,1].map(owner=>[owner,0,0,0]);
 const copySites=()=>sites.map(record=>record.slice());
 const sitesChanged=()=>m.practice&&JSON.stringify(sites)!==JSON.stringify(initialSites());
-const snapshotEdit=()=>({grid:surface.slice(),sites:copySites(),reserve:draft?.reserve.slice()});
+const snapshotEdit=()=>({grid:surface.slice(),sites:copySites(),selectedSite,reserve:draft?.reserve.slice()});
 const unchanged=edit=>JSON.stringify(edit.sites)===JSON.stringify(sites)&&surface.every((v,i)=>edit.grid[i]===v)&&
     (!draft||draft.reserve.every((v,i)=>edit.reserve[i]===v));
 const teamColors=['#6fe4ff','#ff8d7c'];
 const fieldCount=player=>sites.slice(2).filter(([owner])=>owner===player).length;
+
+// Opposing models already face each other. Their relative turns must match.
+// Exchange the two sentinels for exact, off-grid template positions.
+function oppositeSite([owner,turn,x,y]){
+    return [1-owner,turn,x<2?1-x:W-1-x,y<2?1-y:H-1-y];
+}
+function partnerFor(i){
+    if(order===1)return -1;
+    if(i<4)return i^1;
+    // Added fields can be interleaved or unbalanced. Preserve existing
+    // mirrored pairs first, then pair the remaining ones in expansion order.
+    const pairs=new Map(),left=[],right=[];
+    for(let j=4;j<sites.length;j++)(sites[j][0]?right:left).push(j);
+    function link(a,b){pairs.set(a,b);pairs.set(b,a);}
+    for(const a of left){
+        const [,,x,y]=oppositeSite(sites[a]);
+        const k=right.findIndex(b=>sites[b][2]===x&&sites[b][3]===y);
+        if(k>=0)link(a,right.splice(k,1)[0]);
+    }
+    for(const a of left)if(!pairs.has(a)&&right.length)link(a,right.shift());
+    // A site without an opposite has room on the smaller team. Create it
+    // only on an actual edit, never on selection or a cancelled drag.
+    return pairs.get(i)??sites.length;
+}
+function rotateSelected(delta){
+    const partner=partnerFor(selectedSite);
+    const record=sites[selectedSite];
+    record[1]=(record[1]+delta+4)%4;
+    if(partner===sites.length)sites.push(oppositeSite(record));
+    else if(partner>=0)sites[partner][1]=record[1];
+}
 
 function validateSites(records) {
     const counts=[0,0], interior=n=>n>=20&&n<428;
@@ -62,7 +93,6 @@ function placementConflict(list){
 function resetSites(){
     selectedSite=0;adding=null;sites=m.practice?initialSites():[];
     $('modeBar').hidden=!m.practice;
-    $('pairSites').checked=false;
     setSiteMode(false);
 }
 function setSiteMode(enabled){
@@ -82,12 +112,19 @@ function refreshSites(){
     if(!editingSites)return;
     const list=objects();
     if(selectedSite>=list.length)selectedSite=0;
+    const paired=order!==1,partner=partnerFor(selectedSite);
+    $('pairSites').checked=paired;
+    $('mirrorHint').textContent=(!paired?'Move, rotate or add one base at a time.':
+        partner===sites.length?'Moving or rotating this field creates its missing partner.':
+        'Moves, turns and new bases mirror for both players.')+
+        (order===4?' Four-way terrain uses two opposing bases.':' Shared with terrain symmetry.');
     $('siteList').replaceChildren();
     list.forEach((o,i)=>{
         const b=document.createElement('button'),count=document.createElement('small');
         b.textContent=siteLabel(o,i);count.textContent=o.workers.length+' workers';b.append(count);
         b.style.setProperty('--player',teamColors[o.owner]);
         b.setAttribute('aria-pressed',i===selectedSite&&adding===null);
+        if(i===partner&&adding===null){b.classList.add('partner');count.textContent='Linked';}
         b.onclick=()=>{
             adding=null;selectedSite=i;
             showOriginal(false);refreshSites();
@@ -102,12 +139,12 @@ function refreshSites(){
     $('removeSite').hidden=selectedSite<4;
     $('cancelSite').hidden=adding===null;
     for(const player of [0,1]){
-        $('add'+player).disabled=fieldCount(player)>=4||active('pairSites')&&fieldCount(1-player)>=4;
+        $('add'+player).disabled=fieldCount(player)>=4||paired&&fieldCount(1-player)>=4;
         $('add'+player).setAttribute('aria-pressed',player===adding);
     }
     for(const id of ['leftTurn','rightTurn','removeSite','clearSite'])$(id).disabled=adding!==null;
-    $('baseHint').textContent=adding===null?'Drag to move · R to rotate · Right-drag to pan':
-        active('pairSites')?'Click to place two opposite expansions':'Click to place a field for Player '+(adding+1);
+    $('baseHint').textContent=adding===null?'Drag a base or worker · R to rotate · Right-drag to pan':
+        paired?'Click to place two opposite expansions':'Click to place a field for Player '+(adding+1);
     canvas.style.cursor=adding===null?'grab':'crosshair';
 }
 function siteHit(x,y){
@@ -119,23 +156,25 @@ function siteHit(x,y){
     return result;
 }
 function additions(x,y){
-    const extra=[[adding,0,column(x),y]];
-    if(active('pairSites'))extra.push([1-adding,0,x,H-1-y]);
-    return extra;
+    const record=[adding,0,column(x),y];
+    return order===1?[record]:[record,oppositeSite(record)];
 }
 function drawSites(){
     const list=objects(), preview=adding!==null&&hover?additions(...hover):[];
     for(const record of preview)list.push(siteObject(record,list.length));
     const conflict=placementConflict(list);
+    const partner=adding!==null?-1:drag?.mode==='Site'?drag.partner:partnerFor(selectedSite);
     list.forEach((o,i)=>{
         const ghost=i>=sites.length,selected=i===selectedSite&&adding===null;
         const [x,y]=center(o.x,o.z).map(c=>c*scale);
         const color=teamColors[o.owner];
         ctx.save();
         if(ghost)ctx.globalAlpha=.8;
-        if(selected||ghost||conflict?.[0]===o){
+        if(selected||i===partner||ghost||conflict?.[0]===o){
             ctx.strokeStyle=conflict&&(ghost||conflict[0]===o)?'#ff574c':'#ffd44f';
+            if(i===partner)ctx.setLineDash([6,4]);
             ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,Math.max(15,8*scale),0,2*Math.PI);ctx.stroke();
+            ctx.setLineDash([]);
         }
         for(const pair of o.workers){
             const [u,v]=center(...pair).map(c=>c*scale);
@@ -145,7 +184,8 @@ function drawSites(){
         ctx.restore();
     });
     $('point').textContent=conflict?conflict[1]:adding!==null?'Click to place · Esc to cancel':
-        siteLabel(list[selectedSite],selectedSite)+' · '+list[selectedSite].workers.length+' workers';
+        siteLabel(list[selectedSite],selectedSite)+(list[partner]?' ↔ '+siteLabel(list[partner],partner):'')+
+        ' · '+list[selectedSite].workers.length+' workers';
 }
 function beginSite(x,y){
     if(adding!==null){
@@ -159,14 +199,18 @@ function beginSite(x,y){
     if(i<0)return notify('Drag a numbered circle or worker. Use + Player to add an expansion.');
     selectedSite=i;beforeDrag=snapshotEdit();
     const {x:u,z:v}=objects()[i];
-    drag={mode:'Site',x,y,gx:Math.floor(W/2+2*u),gy:Math.floor(H/2+2*v)};
+    drag={mode:'Site',x,y,partner:partnerFor(i),gx:Math.floor(W/2+2*u),gy:Math.floor(H/2+2*v)};
     refreshSites();canvas.style.cursor='grabbing';draw();
 }
 function moveSite(x,y){
     const b=draft||practiceBounds;
+    sites=beforeDrag.sites.map(r=>r.slice());
+    if(x===drag.x&&y===drag.y)return;
+    const gx=Math.max(b.x,Math.min(b.right-1,drag.gx+drag.x-x));
+    const gy=Math.max(b.y,Math.min(b.bottom-1,drag.gy+y-drag.y));
     const [owner,turn]=sites[selectedSite];
-    sites[selectedSite]=x===drag.x&&y===drag.y?beforeDrag.sites[selectedSite].slice():
-        [owner,turn,Math.max(b.x,Math.min(b.right-1,drag.gx+drag.x-x)),Math.max(b.y,Math.min(b.bottom-1,drag.gy+y-drag.y))];
+    sites[selectedSite]=[owner,turn,gx,gy];
+    if(drag.partner>=0)sites[drag.partner]=oppositeSite(sites[selectedSite]);
 }
 function cancelSite(){
     if(drag?.mode==='Site'){sites=beforeDrag.sites;drag=beforeDrag=null;}
@@ -179,9 +223,15 @@ function editSite(action){
 function bindSites(){
     $('baseMode').onclick=()=>setStep('spawns');
     $('terrainMode').onclick=()=>setStep('terrain');
-    $('leftTurn').onclick=()=>editSite(()=>sites[selectedSite][1]=(sites[selectedSite][1]+3)%4);
-    $('rightTurn').onclick=()=>editSite(()=>sites[selectedSite][1]=(sites[selectedSite][1]+1)%4);
-    $('cancelSite').onclick=$('pairSites').onchange=cancelSite;
+    $('leftTurn').onclick=()=>editSite(()=>rotateSelected(-1));
+    $('rightTurn').onclick=()=>editSite(()=>rotateSelected(1));
+    $('cancelSite').onclick=cancelSite;
+    $('pairSites').onchange=()=>{
+        const enabled=active('pairSites');
+        cancelSite();
+        $('symmetry').value=enabled?'2':'1';
+        $('symmetry').onchange();
+    };
     $('removeSite').onclick=()=>editSite(()=>{sites.splice(selectedSite,1);selectedSite=0;});
     $('clearSite').onclick=()=>editSite(()=>{
         for(const [j,[x,z]] of anchors(objects()[selectedSite]).entries()){

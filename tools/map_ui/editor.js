@@ -98,6 +98,7 @@ function sizeHint(){
 }
 function linkedHint(){
     $('linked').textContent=({1:'Only the spot under your brush changes.',2:'Each stroke repeats on the opposite side.',4:'Each stroke repeats in all four quarters.'})[order]+
+        (m.practice&&order!==1?' Bases mirror across the center.':'')+
         ($('symmetry').options[2].disabled?' Four sides needs a square map.':'');
 }
 function fit() {
@@ -498,6 +499,7 @@ function step(from,to){
     if(active('compare'))showOriginal(false);
     to.push(snapshotEdit());
     const edit=from.pop();surface=edit.grid;sites=edit.sites;adding=null;
+    selectedSite=edit.selectedSite;
     if(draft)draft.reserve=edit.reserve;
     update();
 }
@@ -774,7 +776,10 @@ function switchIsland(pair,paired){
 $('swap').onclick=()=>switchIsland(reversePair(m.island.pair),m.island.paired);
 $('otherPair').onclick=()=>switchIsland(oppositePair(m.island.pair),m.island.paired);
 $('variant').onclick=()=>switchIsland(m.island.pair,!m.island.paired);
-$('symmetry').onchange=()=>{order=+$('symmetry').value;linkedHint();status();draw();};
+$('symmetry').onchange=()=>{
+    order=+$('symmetry').value;
+    linkedHint();status();refreshSites();draw();
+};
 $('redo').onclick=()=>step(future,history);
 $('undo').onclick=()=>step(history,future);
 $('zoom').onclick=$('fit').onclick=fit;

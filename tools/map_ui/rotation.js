@@ -18,11 +18,8 @@ function rotatedSites(side){
         throw Error('Keep one spawn and one to four expansions, or uncheck Include bases and workers.');
     const result=[];
     for(const record of kept.flat()){
-        // The two armies already face opposite ways. Keep their relative turn.
-        // (1,1) mirrors the other template’s exact, off-grid coordinates.
-        const [owner,turn,x,y]=record;
-        const other=[1-owner,turn,x<2?1-x:W-1-x,y<2?1-y:H-1-y];
-        result.push(...(owner?[other,record.slice()]:[record.slice(),other]));
+        const other=oppositeSite(record);
+        result.push(...(record[0]?[other,record.slice()]:[record.slice(),other]));
     }
     return validateSites(result);
 }

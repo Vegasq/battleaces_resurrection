@@ -46,6 +46,42 @@ vm.runInContext('sites[1]=[1,0,300,70]',ui);
 assert.throws(()=>ui.halfCopy('top',true));
 assert.equal(ui.halfCopy('top',false).sites.length,6);
 
+// A linked drag starts from the original pair every time. Clicking or
+// dragging back to the starting cell preserves asymmetric templates.
+const run=source=>vm.runInContext(source,ui);
+Object.assign(ui,{order:2,column:x=>W-1-x});
+run('sites=initialSites(); selectedSite=1; beforeDrag=snapshotEdit(); drag={x:140,y:90,gx:307,gy:331,partner:partnerFor(1)}');
+ui.moveSite(157,85);
+assert.equal(run('JSON.stringify(sites.slice(0,2))'),'[[0,0,157,121],[1,0,290,326]]');
+ui.moveSite(140,90);
+assert(run('unchanged(beforeDrag)'));
+ui.rotateSelected(-1);
+assert.equal(run('JSON.stringify(sites.slice(0,2))'),'[[0,3,0,0],[1,3,0,0]]');
+run('selectedSite=2;beforeDrag=snapshotEdit();drag={x:80,y:80,gx:350,gy:132,partner:partnerFor(2)}');
+ui.moveSite(-200,800);
+assert.equal(run('JSON.stringify(sites.slice(2))'),'[[0,0,427,427],[1,0,20,20]]');
+ui.order=1;
+run('adding=1;sites.push(...additions(128,115))');
+assert.equal(ui.partnerFor(4),-1);
+assert.equal(run('sites.length'),5);
+ui.order=4;
+run('adding=0;sites.push(...additions(81,213));selectedSite=5');
+assert.equal(run('sites.length'),7);
+assert.equal(ui.partnerFor(5),6);
+assert.equal(ui.partnerFor(6),5);
+ui.rotateSelected(1);
+assert.equal(run('JSON.stringify(sites.slice(5))'),'[[0,1,366,213],[1,1,81,234]]');
+assert.equal(ui.partnerFor(4),7);
+run('selectedSite=4');
+ui.rotateSelected(1);
+assert.equal(ui.partnerFor(7),4);
+assert.equal(run('sites.length'),8);
+assert.equal(run('snapshotEdit().selectedSite'),4);
+ui.order=1;ui.rotateSelected(1);
+assert.equal(run('sites[7][1]'),1);
+assert.equal(run('sites[4][1]'),2);
+assert.doesNotThrow(()=>ui.decodeSites(ui.encodeSites()));
+
 // Every supported rectangle is centered on complete movement blocks.
 for(let w=192;w<=408;w+=6)for(let h=192;h<=408;h+=6){
     const b=ui.bounds(w,h);

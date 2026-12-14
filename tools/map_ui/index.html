@@ -23,7 +23,8 @@
   </div>
   <div id="basePanel" hidden>
    <h2>Bases &amp; workers</h2>
-   <p>Drag a base or any of its workers on the map. Select a row to find it.</p>
+   <label class="check" id="mirrorLabel"><input id="pairSites" type="checkbox" aria-describedby="mirrorHint">Mirror bases · 180°</label>
+   <p id="mirrorHint"></p>
    <div id="siteList"></div>
    <div class="divider"></div>
    <div class="row"><strong id="siteName"></strong><span class="grow"></span><output id="siteTurn"></output></div>
@@ -34,8 +35,7 @@
    <h2>Add a worker field</h2>
    <p>Each expansion comes with 16 workers. Click a player, then click open ground.</p>
    <div class="row views"><button id="add0">+ Player 1</button><button id="add1">+ Player 2</button></div>
-   <label class="check"><input id="pairSites" type="checkbox">Add on both sides</label>
-   <p>One spawn and up to four expansions per player. Move each independently.</p>
+   <p>One spawn and up to four expansions per player.</p>
   </div>
   <div id="terrainPanel">
   <div class="row views" id="paletteTabs" role="group" aria-label="Brush collection">
@@ -192,7 +192,7 @@
   <li><strong>Check Movement.</strong> Keep the bases and workers connected. If a route breaks, use Show problem or undo the last stroke.</li>
   <li id="saveHelp"><strong>Save project</strong> downloads a JSON file. Use Open project to resume.</li>
   <li id="practiceHelp">Use <strong>Save for Try Deck</strong> for a playable copy. Save it under Documents / Battle Aces / Maps and select it above Try Deck. Open either file to edit again.</li>
-  <li id="baseHelp">Choose <strong>Spawns</strong> to drag a spawn or expansion. Press R to turn its workers. Use + Player 1 or + Player 2 to add a field. Press Esc to cancel.</li>
+  <li id="baseHelp">Choose <strong>Spawns</strong> and drag a base or any worker. Press R to turn the group. Use + Player 1 or + Player 2 to add a field. <strong>Mirror bases</strong> links moves, rotations and additions across the center. It follows terrain symmetry. Esc cancels a drag or placement.</li>
  </ol>
  <div class="shortcuts"><span>1–9</span>Choose terrain<span>[ ]</span>Resize brush<span>Alt + click</span>Pick terrain<span>Shift + drag</span>Restore original<span>Ctrl + Z / Y</span>Undo / redo<span>F</span>Fit map</div>
  <button class="action wide">Back to the map</button></form>
