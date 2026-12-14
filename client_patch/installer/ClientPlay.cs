@@ -25,6 +25,9 @@ internal sealed partial class Installer {
     readonly ActionButton reinstall = new ActionButton();
     readonly ActionButton practiceChevron = new ActionButton(), offlinePlay = new ActionButton(), onlinePlay = new ActionButton(), practiceSave = new ActionButton(), practiceReset = new ActionButton();
     readonly Panel practiceMenu = new Panel();
+    readonly ActionButton seasonUnlock = new ActionButton();
+    readonly Label seasonLevel = new Label();
+    bool seasonAll;
     readonly Label practiceRating = new Label(), practiceTargetLabel = new Label(), practiceHelp = new Label();
     readonly CheckBox practiceAuto = new CheckBox(), practiceGrounds = new CheckBox();
     int provingWins;
@@ -232,33 +235,46 @@ internal sealed partial class Installer {
             if (control != practiceChevron && control != practiceMenu)
                 control.MouseDown += delegate { HidePracticeMenu(); };
         }
-        practiceRating.SetBounds(0,57,349,30); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(18,true);
+        practiceRating.SetBounds(0,52,349,27); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(17,true);
         practiceRating.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceRating);
         onlinePlay.Text="PLAY ONLINE"; offlinePlay.Text="PLAY OFFLINE";
         onlinePlay.SetBounds(0,6,167,44); offlinePlay.SetBounds(181,6,167,44);
         foreach(var button in new[]{onlinePlay,offlinePlay}) { button.Font=Face(15,true); practiceMenu.Controls.Add(button); }
         onlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true); };
         offlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true,false,true); };
-        practiceTargetLabel.SetBounds(0,110,94,30); practiceTargetLabel.Text="AI TARGET";
+        practiceTargetLabel.SetBounds(0,80,94,30); practiceTargetLabel.Text="AI TARGET";
         practiceTargetLabel.ForeColor=Muted; practiceTargetLabel.Font=Face(13,true); practiceTargetLabel.TextAlign=ContentAlignment.MiddleLeft;
         practiceMenu.Controls.Add(practiceTargetLabel);
-        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(102,110,101,30);
+        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(102,80,101,30);
         practiceAuto.ForeColor=White; practiceAuto.BackColor=Side; practiceAuto.Checked=true; practiceMenu.Controls.Add(practiceAuto);
-        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(211,112,137,26);
+        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(211,82,137,26);
         practiceFixed.BackColor=Input; practiceFixed.ForeColor=White; practiceFixed.Font=Face(14,true);
         practiceFixed.BorderStyle=BorderStyle.FixedSingle; practiceFixed.TextAlign=HorizontalAlignment.Center;
         practiceFixed.AccessibleName="Fixed AI rating"; practiceMenu.Controls.Add(practiceFixed);
         practiceAuto.CheckedChanged += delegate { UpdatePracticeTarget(); };
-        practiceGrounds.SetBounds(0,141,349,28); practiceGrounds.ForeColor=White;
+        practiceGrounds.SetBounds(0,110,349,25); practiceGrounds.ForeColor=White;
         practiceGrounds.BackColor=Side; practiceGrounds.Font=Face(14,true);
         practiceGrounds.CheckedChanged += delegate { UpdatePracticeTarget(); };
         practiceMenu.Controls.Add(practiceGrounds);
-        practiceHelp.SetBounds(0,168,349,58);
+        practiceHelp.SetBounds(0,135,349,40);
         practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(14); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
         practiceSave.Text="SAVE"; practiceSave.AccessibleName="Save AI target";
-        practiceSave.SetBounds(0,230,167,42); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
+        practiceSave.SetBounds(0,180,167,38); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
         practiceReset.Text="RESET RATING"; practiceReset.AccessibleName="Reset AI rating"; practiceReset.Danger=true;
-        practiceReset.SetBounds(181,230,167,42); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
+        practiceReset.SetBounds(181,180,167,38); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
+        seasonLevel.SetBounds(0,231,180,49); seasonLevel.ForeColor=Cyan; seasonLevel.Font=Face(13,true);
+        seasonLevel.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(seasonLevel);
+        seasonUnlock.SetBounds(181,235,167,40); seasonUnlock.Font=Face(14,true); practiceMenu.Controls.Add(seasonUnlock);
+        seasonUnlock.Click += delegate {
+            if(installed==null || launching || !ReadyToPlay())return;
+            try {
+                SetSeasonOverride(installed,!seasonAll);
+                RefreshSeason();
+                status.Text=seasonAll ? "All cosmetics unlocked. You still earn Battle Pass XP."
+                    : "Using earned Battle Pass rewards. Your XP is unchanged.";
+            } catch(IOException) { status.Text="Close the game and check that your profile is writable."; }
+              catch(Exception e) { status.Text="Could not save Battle Pass settings. "+e.Message; }
+        };
         practiceSave.Click += delegate {
             if(installed==null)return;
             try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value,practiceGrounds.Checked); RefreshPracticeProfile(); status.Text="Play options saved."; }
@@ -275,10 +291,22 @@ internal sealed partial class Installer {
         practiceGrounds.Enabled=practiceAuto.Checked;
         practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
         practiceHelp.Text=practiceAuto.Checked
-            ? (practiceGrounds.Checked ? "Save, then Play Offline and choose 1v1. Win five battles to complete the series."
-                : (provingWins>0 && provingWins<5 ? "Saving with Proving Grounds off will end this series. Your MMR stays the same."
-                    : "Auto adjusts AI strength. Solo matches and human matches on updated hosts share your rating."))
-            : "Fixed AI pauses Proving Grounds and solo rating changes. Human matches still count.";
+            ? (practiceGrounds.Checked ? "Save and play offline. Win five solo 1v1 games to complete the series."
+                : (provingWins>0 && provingWins<5 ? "Saving ends this series. You keep your MMR."
+                    : "Auto matches AI strength to your MMR. Human matches share the same rating."))
+            : "Fixed AI pauses solo MMR and Proving Grounds. Human matches still count.";
+    }
+    void RefreshSeason() {
+        seasonUnlock.Enabled=false;
+        seasonLevel.Text="BATTLE PASS\nUnavailable";
+        seasonUnlock.Text="UNLOCK ALL";
+        string[] state=ReadSeason(installed);
+        int xp=Int32.Parse(state[0],System.Globalization.CultureInfo.InvariantCulture);
+        seasonAll=state[1]=="1";
+        seasonLevel.Text="BATTLE PASS   "+(xp/5500)+"/20\n"+(xp==110000?"Complete":(xp%5500)+" / 5500 XP");
+        seasonUnlock.Text=seasonAll?"USE EARNED":"UNLOCK ALL";
+        seasonUnlock.AccessibleName=seasonAll?"Use earned Battle Pass cosmetics":"Unlock all cosmetics and keep earning XP";
+        seasonUnlock.Enabled=true;
     }
     void RefreshPracticeProfile() {
         if(installed==null)return;
@@ -291,6 +319,8 @@ internal sealed partial class Installer {
     }
     void ShowPracticeMenu() {
         if(Server || !ReadyToPlay() || launching || worker.IsBusy || !install.Enabled) { HidePracticeMenu(); return; }
+        try { RefreshSeason(); }
+        catch(Exception e) { status.Text="Could not read Battle Pass. "+e.Message; }
         try { RefreshPracticeProfile(); }
         catch(Exception e) { practiceRating.Text="Rating unavailable"; status.Text="Could not read local profile. "+e.Message; }
         changes.Visible=false;

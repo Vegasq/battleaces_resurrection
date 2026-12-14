@@ -41,34 +41,65 @@ internal sealed partial class Installer {
     }
     static int ReadAiRating(InstalledClient client) { return ReadAiProfile(client)[0]; }
     static int ReadAiTarget(InstalledClient client) { return ReadAiProfile(client)[1]; }
+
+    // The game owns XP. Re-read under its profile lock and change only the
+    // inventory override, including when a match finished with this panel open.
+    static string[] ReadSeason(InstalledClient client) {
+        string file=Path.Combine(AiDirectory(client,false),"battle-pass-1.txt");
+        try {
+            var info=new FileInfo(file);
+            if (info.Length>42 || (info.Attributes & FileAttributes.ReparsePoint)!=0)
+                throw new InvalidDataException("Invalid season file.");
+            string line;
+            using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete))
+            using(var reader=new StreamReader(stream,Encoding.ASCII,false)) line=reader.ReadToEnd();
+            Match m=Regex.Match(line,@"\A(0|[1-9][0-9]{0,5}) ([01]) (-|[0-9a-f]{32})\n\z");
+            if(!m.Success || Int32.Parse(m.Groups[1].Value,CultureInfo.InvariantCulture)>110000)
+                throw new InvalidDataException("Invalid season progress.");
+            return new[]{m.Groups[1].Value,m.Groups[2].Value,m.Groups[3].Value};
+        } catch(FileNotFoundException) { return new[]{"0","0","-"}; }
+          catch(DirectoryNotFoundException) { return new[]{"0","0","-"}; }
+    }
+    static void SetSeasonOverride(InstalledClient client,bool all) {
+        string folder=AiDirectory(client,true);
+        using(var lease=LockProfile(folder)) {
+            string[] data=ReadSeason(client);
+            PublishProfile(Path.Combine(folder,"battle-pass-1.txt"),
+                Encoding.ASCII.GetBytes(data[0]+(all?" 1 ":" 0 ")+data[2]+"\n"));
+        }
+    }
     static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true); }
     static void SetAiTarget(InstalledClient client, int target, bool proving) { WriteAiProfile(client, target, false, proving); }
 
     static void WriteAiProfile(InstalledClient client, int target, bool reset, bool proving=false) {
         if (target < -1 || target > 2000) throw new ArgumentOutOfRangeException("target");
         string folder = AiDirectory(client, true);
+        using(var lease=LockProfile(folder)) {
+            var current = reset ? new [] {0, -1, 5} : ReadAiProfile(client);
+            int wins = proving ? (current[2]==5 ? 0 : current[2]) : 5;
+            byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
+                current[0], target, wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
+            PublishProfile(Path.Combine(folder,"ai-ladder.txt"),data);
+        }
+    }
+    static FileStream LockProfile(string folder) {
         string guard = Path.Combine(folder, "native-settings.lock");
         if (File.Exists(guard) && (File.GetAttributes(guard) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException();
-        // A running game holds this lock through shutdown. Never let a stale
-        // launcher snapshot replace a completed game's new rating.
-        using (var lease = new FileStream(guard, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read)) {
-            var current = reset ? new [] {0, -1, 5} : ReadAiProfile(client);
-            int wins = proving ? (current[2]==5 ? 0 : current[2]) : 5;
-            string file = Path.Combine(folder, "ai-ladder.txt");
-            string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
-                current[0], target, wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
-            try {
-                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                    stream.Write(data, 0, data.Length);
-                    stream.Flush(true);
-                }
-                if (File.Exists(file)) {
-                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
-                    File.Replace(temp, file, null);
-                } else File.Move(temp, file);
-            } finally { if (File.Exists(temp)) File.Delete(temp); }
-        }
+        // Re-read each record under the same lock held by a running game.
+        return new FileStream(guard, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+    }
+    static void PublishProfile(string file,byte[] data) {
+        string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                stream.Write(data, 0, data.Length);
+                stream.Flush(true);
+            }
+            if (File.Exists(file)) {
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+                File.Replace(temp, file, null);
+            } else File.Move(temp, file);
+        } finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 }

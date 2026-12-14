@@ -72,6 +72,29 @@ class PlayChecks {
             if (!field("practiceMenu").Visible || field("changes").Visible ||
                 field("panelTitle").Text!="PLAY OPTIONS" || !field("practiceRating").Text.Contains("1000"))
                 throw new Exception("AI rating was not shown in the practice options");
+            string passFolder=(string)invokeProfile("AiDirectory",new object[]{initialClient,true});
+            string passFile=Path.Combine(passFolder,"battle-pass-1.txt");
+            if(field("seasonUnlock").Text!="UNLOCK ALL" || !field("seasonLevel").Text.Contains("0/20"))
+                throw new Exception("Fresh Battle Pass should start in earned mode");
+            // Another game may have exited since the panel was opened.
+            string match=new string('a',32);
+            File.WriteAllText(passFile,"5520 0 "+match+"\n");
+            click("seasonUnlock");
+            if(File.ReadAllText(passFile)!="5520 1 "+match+"\n" || field("seasonUnlock").Text!="USE EARNED" ||
+               !field("seasonLevel").Text.Contains("1/20") || !field("seasonLevel").Text.Contains("20 / 5500 XP"))
+                throw new Exception("Unlock All lost the latest progress or match ID");
+            using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
+                click("seasonUnlock");
+                if(File.ReadAllText(passFile)!="5520 1 "+match+"\n")
+                    throw new Exception("Live game profile lock ignored");
+            }
+            click("seasonUnlock");
+            if(File.ReadAllText(passFile)!="5520 0 "+match+"\n" || field("seasonUnlock").Text!="UNLOCK ALL")
+                throw new Exception("Earned-only selection changed the XP");
+            File.WriteAllText(passFile,"110001 1 -\n");
+            click("seasonUnlock");
+            if(File.ReadAllText(passFile)!="110001 1 -\n")throw new Exception("Damaged season overwritten");
+            File.WriteAllText(passFile,"5520 0 "+match+"\n");
             click("practiceChevron");
             if (field("practiceMenu").Visible || !field("changes").Visible || field("panelTitle").Text!="CHANGELOG")
                 throw new Exception("Closing Play options did not restore the changelog");
@@ -99,6 +122,7 @@ class PlayChecks {
             if (replay[0]!=1000 || replay[1]!=-1 || replay[2]!=0)
                 throw new Exception("Replaying Proving Grounds must retain the rating");
             invokeProfile("ResetAiRating", new object[]{reloadedClient});
+            if(File.ReadAllText(passFile)!="5520 0 "+match+"\n")throw new Exception("MMR reset changed Battle Pass");
             var resetClient = inspect.Invoke(null, new object[]{game});
             if ((int)invokeProfile("ReadAiRating", new object[]{resetClient}) != 0 ||
                 (int)invokeProfile("ReadAiTarget", new object[]{resetClient}) != -1)

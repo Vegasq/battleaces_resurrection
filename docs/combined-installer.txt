@@ -32,6 +32,11 @@ All-human matches on updated hosts use the same MMR even in fixed AI mode.
 Reset Rating asks for confirmation, clears the series and sets the shared
 score to zero with Auto enabled. See offline-ai-ladder.txt.
 
+Battle Pass shows your earned level and XP toward the next cosmetic.
+Unlock All immediately makes all season cosmetics available for the next
+launch. Use Earned switches back. Both actions preserve your earned XP
+and are independent of the AI controls and Save. See battle-pass.txt.
+
 Click either tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.
 For a new server, select the source game and a separate empty destination.

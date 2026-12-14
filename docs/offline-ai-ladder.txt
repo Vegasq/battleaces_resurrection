@@ -59,7 +59,8 @@ Native ranks
     Platinum 1000   Emerald 1250   Diamond 1500    Legend 1750
 
   These are community thresholds. No historical season cutoffs, leaderboard
-  positions, XP, account inventory or subscription state are inferred.
+  positions or subscription state are inferred. Season One XP and cosmetics
+  are handled separately. See battle-pass.txt.
 
 Network matches
 

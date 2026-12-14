@@ -6,6 +6,7 @@ Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt
 
 LOCAL AI AND CUSTOM MAPS
 [x] Play Offline, per-profile AI ladder and fixed practice. See offline-ai-ladder.txt.
+[x] Local Season One XP and optional Unlock All. See battle-pass.txt.
 [x] Read-only map import, five-layout viewer and Test Grid native movement probe.
 [x] Local terrain project preview with half-turn and quarter-turn edits.
 [x] Private Turtle Rock preview with C against A, worker placement checks

@@ -77,6 +77,7 @@ static bool retryFromPlay(void* front,int mode);
 namespace ba_community_native { static void update(void* front);static void reset(); }
 namespace ba_community_roster { static void reset();static void changed();static void update();static void smoke(void* front); }
 namespace ba_rating { static void updateUI(void* front); }
+namespace ba_pass { static void complete(const std::string&,int,int,unsigned); static void updateUI(void*); }
 namespace ba_community_wire {struct Ack;struct Invitation;struct Aborted;}
 namespace ba_practice {
 static bool active();static void start(void*,void*);static void startPublic(void*,void*,int);static void consume(void*,void*,void*);
@@ -324,6 +325,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
         else if(offlinePractice())ba_practice::offlineUpdate(front);
         else if(lan())lanFrontUpdate(front);
         if(unified())ba_rating::updateUI(front);
+        if(unified())ba_pass::updateUI(front);
         ba_replay_menu::update(front);
         ba_cosmetics::update(front);
         ba_match_search::update(front);
@@ -383,6 +385,7 @@ static void update();
 #include "local_menu.cpp"
 #include "native_settings_deck_smoke.cpp"
 #include "native_tables.cpp"
+#include "battle_pass.cpp"
 #include "bot_characters.cpp"
 #include "public_bots.cpp"
 #include "match_search.cpp"
@@ -405,6 +408,7 @@ static void update();
 #include "public_results.cpp"
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
+#include "battle_pass_ui.cpp"
 #include "custom_maps.cpp"
 #include "practice_map_markers.cpp"
 #include "settings_status_ui.cpp"

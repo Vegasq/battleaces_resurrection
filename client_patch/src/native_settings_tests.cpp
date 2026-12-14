@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include "native_storage.hpp"
 #include "ai_ladder_profile.hpp"
+#include "battle_pass.hpp"
 #include "native_backup_store.hpp"
 #include <iostream>
 #include <functional>
@@ -30,6 +31,7 @@ struct Folder {
         for(const auto key:{L"alpha",L"beta"}) {
             const auto folder=path+L".battleaces-resurrection\\profiles\\"+key;
             DeleteFileW((folder+L"\\ai-ladder.txt").c_str());
+            DeleteFileW((folder+L"\\battle-pass-1.txt").c_str());
             for(const auto child:{L"AutoSaveReplays",L"StorageSyncBackup"}) {
                 const auto directory=folder+L"\\"+child;
                 DeleteFileW((directory+L"\\authored-fixture").c_str());RemoveDirectoryW(directory.c_str());DeleteFileW(directory.c_str());
@@ -49,6 +51,30 @@ static void arguments() {
         namespace ladder=ba_ai_ladder;
         Folder root;
         settings::Session alpha(root.path,"alpha"),beta(root.path,"beta");
+        namespace pass=ba_pass;
+        const std::string first(32,'a'),second(32,'b');
+        const auto fresh=pass::read(alpha);
+        check(!fresh.all && !fresh.available(1) && fresh.available(0),"fresh inventory");
+        for(auto mode:{1,2,5}) {
+            check(pass::award(fresh,first,mode,1200,0).xp==90,"one minute XP");
+            check(pass::award(fresh,first,mode,INT_MAX,1).xp==900,"loss and cap");
+        }
+        check(pass::award(fresh,first,4,1200,0).xp==0 && pass::award(fresh,first,1,1200,31).xp==0 &&
+              pass::award(fresh,"",1,1200,0).xp==0 && pass::award(fresh,first,2,-1,0).xp==0,"invalid pass match");
+        auto reward=pass::award({5499,false,"-"},first,1,20,1);
+        check(reward.xp==5500 && reward.level()==1 && reward.available(1) && !reward.available(2),"tier boundary");
+        reward.all=true;
+        pass::write(alpha,reward);
+        check(pass::read(alpha).available(20) && pass::read(beta).xp==0,"profile isolation and override");
+        check(pass::award(pass::read(alpha),first,1,1200,1).xp==5500,"duplicate result");
+        auto earned=pass::award(pass::read(alpha),second,2,1200,1);
+        check(earned.xp==5590 && earned.all,"progress while unlocked");
+        earned.all=false;
+        check(!earned.available(2) && earned.available(1),"return to earned rewards");
+        auto final=pass::award({109999,false,"-"},first,5,1200,0);
+        check(pass::parse(pass::record(final)).xp==110000 && final.available(20),"final level");
+        for(auto invalid:{"","1 1","01 0 -\n","1 2 -\n","110001 0 -\n","2 1 !\n","0 0 -\nX"})
+            rejects([&]{pass::parse(invalid);});
         check(ladder::read(alpha).player==1000 && ladder::read(alpha).wins==0,"initial MMR and onboarding");
         for(auto invalid:{"5 2 5\n","1000 0 01\n","1 2 -1\n","1 -1 3 4\n"})
             rejects([&]{ladder::parse(invalid);});

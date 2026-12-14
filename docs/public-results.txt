@@ -5,6 +5,8 @@ reward state with a temporary progress model. The view holds it during
 display and the service regains its original runtime before cleanup.
 Network wins and other local results keep the End route described below.
 See offline-ai-ladder.txt for ownership, rating policy and tests.
+The Season One update adds local XP beside the result. It runs separately
+from the original response and does not change Continue. See battle-pass.txt.
 
 Updated:2026-10-18. Experimental build37822 client integration.
 

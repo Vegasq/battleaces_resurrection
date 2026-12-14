@@ -1,0 +1,86 @@
+SEASON ONE BATTLE PASS
+Resurrection 0.5.1, build 37822, 2026-12-14
+
+Playing
+
+  The Battle Pass button below the portrait opens the reward list. The blue
+  bar shows progress to the next tier. The XP numbers beside later rewards
+  are cumulative. Click anywhere on the list to close it. Equip earned
+  items in Cosmetics. A completed match shows XP and the next or newly
+  earned reward alongside the results. Continue still leads to the
+  Proving Grounds reward screen on a qualifying win.
+
+  Local and network 1v1, 2v2, 2vAI and Custom 1v1 award XP on completion,
+  including losses, surrenders, Proving Grounds and fixed AI. Try Deck,
+  replays, unresolved results and aborted matches do not count. At 20
+  simulation frames per second, award floor(frames * 3 / 40) XP, capped
+  at 900 per match. Pauses, menus and loading time do not count. The
+  season ends at 110,000 XP. There is no automatic reset or expiry.
+
+  Open the arrow beside Play in the launcher. The bottom row shows the
+  earned level and XP within that level. Close the game before changing
+  access. Unlock All makes all cosmetics available at the next launch.
+  Earning continues normally. Use Earned restores the earned-only rule
+  immediately for the next launch. Neither button needs a separate Save.
+  A selected season cosmetic that becomes locked uses a default in game.
+  The saved choice is retained for a later launch unless the player
+  replaces that slot. Reset Rating and deck reset do not reset the pass.
+
+What comes from the installed game
+
+  The local catalog maps SeasonOneDefinition to progression IDs 2 and 3.
+  The original tracks have nine and eleven grants. Together they provide
+  one cosmetic at each multiple of 5,500 XP. ProgressionManagementConfig
+  supplies 90 XP per minute and a 900 XP cap for queue types 1, 2 and 5.
+  At startup, read both BattlePassProgressionDefinition assets via the
+  installed Addressables registry. Resolve each grant to a CosmeticItem
+  using the definition's entitlement key. Names come from the installed
+  catalog. The other cosmetics and all playable units remain available.
+
+  Resurrection combines both tracks into one local season. XP rounding,
+  Custom credit, the no-expiry rule, the inventory override and the menu
+  and result panels are community implementations. There are no purchases,
+  remote claims, daily quests, season chests, Steam inventory changes or
+  historical account imports. Local XP starts at zero for each profile.
+  Showing the results panel does not initiate an original store transaction.
+
+Storage and failure handling
+
+  .battleaces-resurrection/profiles/<profile>/battle-pass-1.txt
+  ASCII line with total XP, override 0 or 1, last credited match (32
+  lowercase hexadecimal characters or a single dash), separated by
+  single spaces, then LF. Both writers use native-settings.lock and
+  publish by replacement. The launcher rereads the file under that lock.
+  The normal result transition runs once, plus the last credited ID
+  guards against a repeated completion. No server-side state is added.
+  A damaged file is preserved and XP disabled. If the installed tables
+  cannot be resolved, local cosmetics remain available. The pass does
+  not prevent normal matches.
+
+Evidence
+
+  Saved REA identity ev_eb210938bcdd35b32cf963f3bf190c95cb96c5e8562d853cc1bcb097c6f22ac6
+  GameAssembly SHA256 e59d08c01479b27404778048d7e13546dbf3771f6b3912744c7c2bdf80c4e758
+  Configuration bundle SHA256 033aff4f1f92f3204c252494719ff11c7239d91e07be4baf50aeeaba0850081a
+  Live REA transport closed. Local Addressables and type-tree inspection
+  in local/season01 identified the tracks, thresholds and reward links.
+  IL2CPP metadata and private runtime checks identified the menu location
+  and item name getter. The original online economy is outside this scope.
+
+  Muted, isolated checks in local/cartography/ingame. During development
+  war02 showed a 1v1 XP award and the Proving Grounds reward together.
+  The second menu visit attempted to reuse the diagnostic screenshot name.
+  The final probe captures once and tests Unity pointer hits on both open
+  and dismiss. war03 used an invalid short team test length. war04 ran
+  1200 frames with Unlock All and finished at the 110,000 XP cap. Its
+  four-player layout prompted the compact team result panel.
+
+  Final netbuild37 helper SHA256
+  6810745c305bfde96ceee5a1326916abb93fbbb7bef3b40f4612867b8942f60e
+  war05 verified pointer hits, the corrected team layout and a 2v2 loss
+  from 5,480 to 5,570 XP. The menu's owned season models changed from
+  zero to one after Continue. The fixture's unavailable selection stayed
+  on disk byte-for-byte. season-pair01 verified 90 XP on both clients for
+  the same authoritative frame 1200 result. The launcher fixture covers
+  stale panel data, both override actions, active profile locks, malformed
+  data and MMR reset. The test sessions used scripted input.

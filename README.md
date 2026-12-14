@@ -57,6 +57,12 @@ You can keep the community address saved for solo play. By default, matches with
 
 Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.
 
+### Season One Battle Pass in 0.5.1
+
+Select **Battle Pass** below your portrait to see all 20 rewards. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. All units stay playable.
+
+To use all the cosmetics immediately, close the game and choose **Play ▾ → Unlock All** in the launcher. XP keeps accumulating. Choose **Use Earned** to switch back. [Battle Pass details](docs/battle-pass.txt)
+
 ### Leagues, MMR and Proving Grounds in 0.5.1
 
 Open the arrow next to **Play** to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
