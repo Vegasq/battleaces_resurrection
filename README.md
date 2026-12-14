@@ -59,7 +59,7 @@ Local practice maps use simplified scenery, one starting base per player and up 
 
 ### Season One Battle Pass in 0.5.1
 
-Select **Battle Pass** below your portrait to see all 20 rewards. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. All units stay playable.
+Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. All units stay playable.
 
 To use all the cosmetics immediately, close the game and choose **Play ▾ → Unlock All** in the launcher. XP keeps accumulating. Choose **Use Earned** to keep your progress, or **Reset Pass → Confirm Reset** to start at zero and lock all 20 rewards again. Your MMR and Proving Grounds progress stay intact. [Battle Pass details](docs/battle-pass.txt)
 

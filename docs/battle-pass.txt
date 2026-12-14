@@ -3,10 +3,12 @@ Resurrection 0.5.1, build 37822, 2026-12-14
 
 Playing
 
-  The Battle Pass button below the portrait opens the reward list. The blue
-  bar shows progress to the next tier. The XP numbers beside later rewards
-  are cumulative. Click anywhere on the list to close it. Equip earned
-  items in Cosmetics. A completed match shows XP and the next or newly
+  Select Warpath below your portrait. The original Battle Pass screen
+  opens on the next reward, or the last reward if you finished the season.
+  Use the arrows to browse pages. Select a tile to preview a cosmetic.
+  The checkmarks track earned rewards, even when Unlock All is on.
+  Choose Back to leave. Equip earned items in Cosmetics.
+  A completed match shows XP and the next or newly
   earned reward alongside the results. Continue still leads to the
   Proving Grounds reward screen on a qualifying win.
 
@@ -44,8 +46,10 @@ What comes from the installed game
   catalog. The other cosmetics and all playable units remain available.
 
   Resurrection combines both tracks into one local season. XP rounding,
-  Custom credit, the no-expiry rule, the inventory override and the menu
-  and result panels are community implementations. There are no purchases,
+  Custom credit, the no-expiry rule, the inventory override and the
+  XP summary on match results are community implementations. The menu
+  uses the installed BattlepassProgressVM and BattlepassMainScreenVM.
+  There are no purchases,
   remote claims, daily quests, season chests, Steam inventory changes or
   historical account imports. Local XP starts at zero for each profile.
   Showing the results panel does not initiate an original store transaction.
@@ -76,12 +80,12 @@ Evidence
   Muted, isolated checks in local/cartography/ingame. During development
   war02 showed a 1v1 XP award and the Proving Grounds reward together.
   The second menu visit attempted to reuse the diagnostic screenshot name.
-  The final probe captures once and tests Unity pointer hits on both open
-  and dismiss. war03 used an invalid short team test length. war04 ran
+  The earlier list probe captured once and tested pointer hits on both
+  open and dismiss. war03 used an invalid short team test length. war04 ran
   1200 frames with Unlock All and finished at the 110,000 XP cap. Its
   four-player layout prompted the compact team result panel.
 
-  Final netbuild37 helper SHA256
+  Previous netbuild37 helper SHA256
   6810745c305bfde96ceee5a1326916abb93fbbb7bef3b40f4612867b8942f60e
   war05 verified pointer hits, the corrected team layout and a 2v2 loss
   from 5,480 to 5,570 XP. The menu's owned season models changed from
@@ -103,3 +107,40 @@ Evidence
   surrender request. The server completed at frame 1227. Rechecking the
   same records against that result gave 92 XP each, 5500 to 5592 and
   0 to 92, with both override flags and shared settings unchanged.
+
+Original Warpath menu
+
+  The beta names the screen BattlepassMainScreen. Its Doozy menu button
+  can open without passing a model. Bind a local BattlePassRuntime only
+  to the badge and the screen. Do not replace ServiceManager.CurrentSeason.
+  Grant IDs repeat across the two tracks. Index the validated definitions
+  by XP, then use the unique level for selection. SelectItemByLevel takes
+  a zero-based index. The grid recycles views between pages and releases
+  them on Back, even if the screen retains the same model. Refresh on
+  reopen. The final page includes a decorative TempRewardsGrid for
+  levels 21 through 30. The installed definitions end at 20.
+
+  Each tile gets its CosmeticItemModel from the installed table. The
+  large preview uses CosmeticItemPreviewVM.PreviewCosmeticItem with the
+  same row. English beta notices are replaced on those views only.
+  Titles and descriptions still come from the installed localization.
+  Prices, ownership and rarity from the former service are unavailable.
+  The game can show its default rarity.
+
+  The muted native09 harness crashed on a missing targetGraphic. The
+  prefab uses a Graphic on the same object, a child TooltipHitBox and
+  a separate PointerLeftClickTrigger. The corrected test checks where
+  Unity raycasts land, then sends scripted pointer events. Calling
+  UIButton.Click alone skips this trigger. native12 verified all 20
+  selections, three pages and Back twice on a 62,875 XP profile.
+  Menu-only runs use an isolated job stopped by the harness after the
+  final capture. They do not exercise normal Quit.
+
+  netbuild50 helper SHA256
+  fa49e87d608fe66b8c5e30aa2ecd7453abcdea3cdf9615e42b7685db9078b8b1
+  native13 repeated the 20 pointer selections with Unlock All and zero
+  earned XP. The preview model matched the expected cosmetic IDs and the
+  pass file stayed unchanged. To repeat the menu check, the isolated
+  practice harness adds -warpath-proof and -pass-proof to its ladder
+  proof run and allows 30 seconds before the scheduled AI match.
+  Ordinary launches never drive these controls.

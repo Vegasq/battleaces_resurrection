@@ -218,7 +218,11 @@ struct Rect { float x,y,width,height; };
 struct Vec3 { float x,y,z; };
 static Vec2 screenPoint(Obj control,float x,float y) {
     const auto unbox=ba::api<void*(*)(Obj)>("il2cpp_object_unbox");
-    Root graphic(ba::call(control,"get_targetGraphic"));
+    // Warpath tiles leave targetGraphic unset and raycast the image on
+    // the button itself. Never try calling a managed method on null.
+    Obj target=ba::call(control,"get_targetGraphic");
+    Root graphic(target?target:ba_practice_settings_ui::component(control,"UnityEngine.UI","Graphic"));
+    ba_match_loading::require(graphic.get(),"button graphic missing");
     Root transform(ba::call(graphic.get(),"get_rectTransform"));
     Root bounds(ba::call(transform.get(),"get_rect"));
     const auto rect=*static_cast<Rect*>(unbox(bounds.get()));
@@ -325,7 +329,7 @@ static void update() {
     }
 }
 
-static void smokeClick(Obj control,bool activate=true) {
+static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr) {
     using ba_match_loading::require;
     const auto point=screenPoint(control,.5f,.5f);
 
@@ -356,11 +360,19 @@ static void smokeClick(Obj control,bool activate=true) {
     Root target(ba::get<Obj>(hit.get(),"m_GameObject"));
     ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
         ba_practice_settings_ui::objectName(target.get()).c_str());
-    require(target.get()==expected.get(),"map dropdown does not receive pointer hit");
+    if(clickTrigger && target.get()!=expected.get()) {
+        namespace ui=ba_practice_settings_ui;
+        require(ui::objectName(target.get())=="TooltipHitBox","unexpected Warpath hit");
+        Root graphic(ba::call(target.get(),"get_transform"));
+        Root tile(ba::call(expected.get(),"get_transform"));
+        void* parent[]={tile.get()};
+        require(ba_tables::boolean(ba::call(graphic.get(),"IsChildOf",1,parent)),"hit outside Warpath tile");
+    } else require(target.get()==expected.get(),"control does not receive pointer hit");
     if(!activate)return;
     setObject(control,"OnPointerDown",pointer.get());
     setObject(control,"OnPointerUp",pointer.get());
     setObject(control,"OnPointerClick",pointer.get());
+    if(clickTrigger)setObject(clickTrigger,"OnPointerClick",pointer.get());
 }
 
 static void capturePicker(const wchar_t* stage) {

@@ -7,6 +7,7 @@ using ba_tables::require;
 struct Tier {
     uint32_t key=0,item=0;
     std::string label;
+    std::unique_ptr<Root> definition;
 };
 static auto& rewards=*new std::array<Tier,tiers>();
 static auto& standard=*new ba_tables::Asset("BattlePassProgressionDefinition","21a118501cd724640b7b7d22c1f5977a");
@@ -59,6 +60,7 @@ static void track(Obj asset,size_t count) {
             ba::get<int>(reward.get(),"_rewardType")==0,"season item");
         slot.key=ba::get<uint32_t>(ba_catalog::arrayAt(entries.get(),0),"_id");
         require(slot.key!=0,"empty cosmetic key");
+        slot.definition=std::make_unique<Root>(grant.get());
     }
 }
 static bool prepare(Obj cosmetics) {
