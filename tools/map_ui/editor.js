@@ -57,18 +57,27 @@ function selectTool(name) {
     tool=name;
     for(const button of $('tools').children)button.setAttribute('aria-pressed',button.dataset.tool===name);
     canvas.style.cursor=tool==='Pan'?'grab':tool==='Pick'?'copy':'crosshair';
-    $('toolHint').textContent=tools[tool][1];
+    $('toolHint').textContent=pathMode&&tool==='Fill'?'Click to change one connected movement area.':
+        pathMode&&tool==='Pick'?'Click to pick passable or blocked ground.':tools[tool][1];
     const disabled=!['Brush','Restore','Line'].includes(tool);
     for(const id of ['size','round','square'])$(id).disabled=disabled;
     if(active('compare')&&name!=='Pan')showOriginal(false);
 }
+function collection(extra){
+    $('palette').classList.toggle('temple',extra);
+    $('basicBrushes').setAttribute('aria-pressed',!extra);
+    $('templeBrushes').setAttribute('aria-pressed',extra);
+    for(const tile of $('palette').children)tile.hidden=(+tile.dataset.id>=11)!==extra;
+}
 function selectMaterial(id, pick=false) {
     material=id;
+    collection(id>=11);
     for(const tile of $('palette').children)tile.setAttribute('aria-pressed',Number(tile.dataset.id)===id);
     $('material').textContent=labelOf(id);
     $('pass').textContent=walk(id)?'Walkable':'Blocks ground';
     $('pass').classList.toggle('blocked',!walk(id));
     selectTool(!pick&&['Line','Box','Fill'].includes(tool)?tool:'Brush');
+    if([3,11,14].includes(id))$('toolHint').textContent='Paint one patch per '+(id===14?'pillar':id===3?'shrine':'temple')+'. Leave a gap between patches.';
     if(walking)setView(false);
 }
 function setView(value) {
@@ -90,10 +99,10 @@ function sizeHint(){
 }
 function linkedHint(){
     $('linked').textContent=({1:'Only the spot under your brush changes.',2:'Each stroke repeats on the opposite side.',4:'Each stroke repeats in all four quarters.'})[order]+
-        (W===H?'':' Four sides needs a square map.');
+        ($('symmetry').options[2].disabled?' Four sides needs a square map.':'');
 }
 function fit() {
-    zoom=1; scale=Math.max(.05,Math.min((canvas.clientWidth-42)/W,(canvas.clientHeight-42)/H));
+    zoom=1; scale=Math.max(.05,Math.min((canvas.clientWidth-42)/(draft?.width||W),(canvas.clientHeight-42)/(draft?.height||H)));
     offsetX=(canvas.clientWidth-W*scale)/2; offsetY=(canvas.clientHeight-H*scale)/2;
     draw();
 }
@@ -103,20 +112,27 @@ function magnify(ratio,x=canvas.clientWidth/2,y=canvas.clientHeight/2) {
     offsetX=x+(offsetX-x)*ratio; offsetY=y+(offsetY-y)*ratio;
     draw();
 }
-function choose(key) {
+function choose(key,value=null) {
     if(desktop)selectFile(null);
+    resetTracing(value);
+    const blank=$('layout').querySelector('[value=blank]');
+    if(blank)blank.textContent='Blank grid';
     m=layouts.find(item=>item.key===key); W=m.width; H=m.height;
     isTemple=m.island?.family==='temple';
     sourceImage=isTemple?templeImage:turtleImage;
     base=Uint8Array.from(atob(m.body),c=>c.charCodeAt(0)); cells=base.slice();
     original=isTemple?materials:base.map(v=>v===2?10:9);
+    if(draft){
+        original.fill(0);
+        for(let y=draft.y;y<draft.bottom;y++)original.fill(6,y*W+draft.x,y*W+draft.right);
+    }
     surface=original.slice(); history=[]; future=[]; currentPair=0; drag=hover=origin=beforeDrag=null;
     $('point').textContent='Move over the grid';
     $('toast').hidden=true;
     frame.width=W*pixels;frame.height=H*pixels;
     bitmap=raster.createImageData(frame.width,frame.height);stamp=new Int16Array(W*H).fill(-1); order=2;
     $('layout').value=key; $('symmetry').value=order;
-    $('symmetry').options[2].disabled=W!==H;
+    $('symmetry').options[2].disabled=draft?draft.width!==draft.height:W!==H;
     $('name').value=key==='blank'?'My map':isTemple?'TempleMap '+m.island.pair:
         m.island?'Turtle '+m.island.pair+(m.island.paired?' paired':' reference'):m.label+' study';
     $('title').textContent=m.label;
@@ -161,8 +177,9 @@ function choose(key) {
     selectTool('Brush');selectMaterial(material);
     linkedHint();sizeHint();remember();update();fit();setView(false);
 }
-function remember(){saved={name:$('name').value,order,...snapshotEdit()};}
-function clean(){return order===saved.order&&saved.name===$('name').value&&unchanged(saved);}
+function remember(){saved={name:$('name').value,order,reference:imageSettings(),...snapshotEdit()};}
+function clean(){return !!saved&&order===saved.order&&saved.name===$('name').value&&
+    imageSettings().every((v,i)=>v===saved.reference[i])&&unchanged(saved);}
 function status(){
     const dirty=!clean();
     $('dirty').textContent=dirty?'Unsaved changes':sitesChanged()||surface.some((v,i)=>v!==original[i])?'Project saved':'Original layout';
@@ -213,8 +230,9 @@ function checkIsland(){
     }
     $('locate').hidden=problem<0;
     $('test').disabled=Boolean(issue);
-    $('testHint').textContent=conflict?'Use Bases & workers to move or rotate the highlighted field.':issue?
+    $('testHint').textContent=conflict?'Use Spawns to move or rotate the highlighted field.':issue?
         problem<0?'Simplify the layout to save for Try Deck.':(m.key==='blank'&&count2===0?'First fill the grid with grass, then add terrain.':'Reconnect bases and workers or undo your last stroke to save a playable map.'):
+        draft?'Exports a playable copy. Save the project separately to keep your image and layers.':
         desktop?'Saves directly to Maps. Choose it in Edit Deck above Try Deck.':
         'Save the .bamap file in Documents / Battle Aces / Maps. Find it above Try Deck in Edit Deck.';
     result.classList.toggle('invalid',Boolean(issue));
@@ -241,7 +259,7 @@ function update() {
         if(cells[i]!==base[i]) changed++;
         if(cells[i]===2) count2++;
     }
-    status();$('meadow').hidden=m.key!=='blank'||surface.some((v,i)=>v!==original[i]);
+    status();$('meadow').hidden=!!draft||m.key!=='blank'||surface.some((v,i)=>v!==original[i]);
     $('tracks').hidden=!(tracks&&m.key==='1v1-test-grid'&&changed===240&&
         cells.every((v,i)=>{
             const k=Math.max(i,cells.length-1-i), [x,y]=axis(k);
@@ -272,14 +290,14 @@ function texture(){
         let id=grid[i];
         if(walking||diffMode){
             const open=movementAt(grid,i);
-            if(walking)id=open?11:12;
-            if(diffMode&&open!==movementAt(grid,grid.length-1-i))id=13;
+            if(walking)id=open?100:101;
+            if(diffMode&&open!==movementAt(grid,grid.length-1-i))id=102;
         }
         if(stamp[i]===id)continue;
         stamp[i]=id;
         const x=i%W,y=Math.floor(i/W),tile=patterns[id];
         left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
-        const solid=id===11?0xffb0cc61:id===12?0xff68503d:0xff8956ff;
+        const solid=id===100?0xffb0cc61:id===101?0xff68503d:0xff8956ff;
         for(let j=0;j<pixels;j++) {
             const at=(y*pixels+j)*frame.width+x*pixels, source=((y*pixels+j)%tileSide)*tileSide+(x*pixels)%tileSide;
             for(let k=0;k<pixels;k++)data[at+k]=tile?tile[source+k]:solid;
@@ -307,6 +325,7 @@ function draw() {
     ctx.imageSmoothingEnabled=scale<pixels;ctx.imageSmoothingQuality='medium';
     ctx.drawImage(frame,0,0,W*scale,H*scale);
     ctx.restore();
+    if(draft)drawDraft();
     if(active('photo')&&sourceImage?.naturalWidth){
         ctx.globalAlpha=Number($('opacity').value)/100;ctx.imageSmoothingEnabled=true;
         if(m.island){
@@ -380,7 +399,7 @@ function draw() {
             ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(u,v,14,0,2*Math.PI);ctx.stroke();
         }
     }
-    if(m.practice&&walking){
+    if(m.practice&&walking&&!draft){
         ctx.strokeStyle='#ffcd8280';ctx.setLineDash([5,5]);
         ctx.strokeRect(20*scale,20*scale,(W-40)*scale,(H-40)*scale);ctx.setLineDash([]);
     }
@@ -414,8 +433,10 @@ function draw() {
             ctx.fillStyle=n?'#ffce512f':'#ffffff32';ctx.fill();
         });
         ctx.restore();
-        $('point').textContent=labelOf(grid[i])+'  ·  '+(movementAt(grid,i)?'Walkable':'Blocked')+'  ·  '+column(x)+', '+y;
-    }else $('point').textContent=tool+'  ·  '+(tool==='Restore'?'Original terrain':labelOf(material))+'  ·  '+W+' × '+H;
+        $('point').textContent=draft&&!within(draft,x,y)?'Outside playable area':
+            labelOf(grid[i])+'  ·  '+(movementAt(grid,i)?'Walkable':'Blocked')+'  ·  '+
+            (draft?(x-draft.x)+', '+(y-draft.y):column(x)+', '+y);
+    }else $('point').textContent=tool+'  ·  '+(tool==='Restore'?'Original terrain':pathMode?(pathOpen?'Passable':'Blocked'):labelOf(material))+'  ·  '+(draft?.width||W)+' × '+(draft?.height||H);
     ctx.restore();
 }
 function inspect(x,y) {
@@ -437,6 +458,8 @@ function inspect(x,y) {
 function paint(x,y,value) {
     if(x<1||y<1||x>=W-1||y>=H-1)return;
     for(const [px,py] of points(x,y)){
+        if(pathMode){paintMovement(px,py,value);continue;}
+        if(draft){paintDraft(px,py,value,drag?.locked);continue;}
         const i=index(px,py);
         surface[i]=value===null?original[i]:value;
     }
@@ -452,14 +475,16 @@ function segment(a,b,fn) {
 }
 function fill(x,y,value) {
     const visited=new Uint8Array(cells.length), snapshot=surface.slice();
-    const stack=[index(x,y)], old=snapshot[stack[0]];
+    const read=i=>pathMode?!!movementAt(snapshot,i):snapshot[i];
+    const stack=[index(x,y)], old=read(stack[0]);
     if(old===value)return;
     while(stack.length){
         const i=stack.pop();
-        if(visited[i]||snapshot[i]!==old)continue;
+        if(visited[i]||read(i)!==old)continue;
         visited[i]=1;
         const [u,v]=axis(i);
         if(u===0||v===0||u===W-1||v===H-1)continue;
+        if((draft||pathMode)&&!within(draft||practiceBounds,u,v))continue;
         paint(u,v,value);
         stack.push(i-1,i+1,i-W,i+W);
     }
@@ -468,14 +493,16 @@ function record(){
     if(!unchanged(beforeDrag)){
         history.push(beforeDrag);future=[];
         if(history.length>60)history.shift();
-    }
+    }else if(drag?.skipped)notify(labelOf(material)+' needs '+(walk(material)?'passable':'blocked')+' ground. Use Paths or uncheck Keep paths fixed.');
     beforeDrag=null;update();
 }
 function step(from,to){
     if(!from.length||drag)return;
     if(active('compare'))showOriginal(false);
     to.push(snapshotEdit());
-    const edit=from.pop();surface=edit.grid;sites=edit.sites;adding=null;update();
+    const edit=from.pop();surface=edit.grid;sites=edit.sites;adding=null;
+    if(draft)draft.reserve=edit.reserve;
+    update();
 }
 function pointer(event) {
     const rect=canvas.getBoundingClientRect();
@@ -494,10 +521,11 @@ canvas.onpointerdown=e=>{
     }
     if(mode!=='Pan'&&!inBounds(x,y))return;
     if(!editingSites&&(mode==='Pick'||e.altKey)&&inBounds(x,y)&&!e.button){
+        if(pathMode){pathChoice(!!movementAt(active('compare')?original:surface,index(x,y)));return;}
         selectMaterial((active('compare')?original:surface)[index(x,y)],true);draw();return;
     }
     canvas.setPointerCapture(e.pointerId);hover=inBounds(x,y)?[x,y]:null;
-    drag={mode,mx,my,x,y,value:e.shiftKey||mode==='Restore'?null:material};
+    drag={mode,mx,my,x,y,locked:active('lockPaths'),value:e.shiftKey||mode==='Restore'?null:pathMode?pathOpen:material};
     origin=[x,y];
     if(mode==='Pan'){
         if(inBounds(x,y))inspect(x,y);
@@ -548,6 +576,7 @@ function projectName(){
 }
 function project(){
     const name=projectName();
+    if(draft)return draftProject(name);
     // Store one representative for linked edits where possible. With mixed
     // symmetry store individual changes, retaining the current brush setting.
     let linked=order;
@@ -612,7 +641,7 @@ async function saveForPractice(){
             await stream.write(data);await stream.close();
             message='Saved '+handle.name+'. Try Deck looks in Documents / Battle Aces / Maps.';
         }else download(data,file);
-        if(order===symmetry&&unchanged(snapshot)&&name===$('name').value) {
+        if(!draft&&order===symmetry&&unchanged(snapshot)&&name===$('name').value) {
             remember();status();
         }
         notify(message);
@@ -644,6 +673,7 @@ async function open(file) {
         // A project contains one flat object and arrays of integers. Check
         // duplicate fields before trusting JSON.parse's last-key-wins result.
         const structure=raw.replace(/"(?:[^"\\]|\\.)*"/g,'""');
+        if(p?.version===4)return await openDraft(p,structure);
         const placed=p?.version===3, modern=placed||p?.version===2;
         const fields=(modern?'brushOrder,':'')+'fingerprint,height,name,order,runs,'+(placed?'sites,':'')+'version,width';
         if((structure.match(/""\s*:/g)||[]).length!==(placed?9:modern?8:7) || /[.eE]/.test(structure))
@@ -695,13 +725,16 @@ for(const [name,[path,tip]] of Object.entries(tools)){
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+name;
     button.onclick=()=>{selectTool(name);draw();};$('tools').append(button);
 }
+$('basicBrushes').onclick=()=>{selectMaterial(1);draw();};
+$('templeBrushes').onclick=()=>{selectMaterial(11);draw();};
 for(const [key,id] of paletteOrder.entries()){
     const tile=document.createElement('button'),sample=document.createElement('canvas'),name=document.createElement('span');
     sample.width=192;sample.height=110;sample.setAttribute('aria-hidden','true');
     artwork(sample,id,true);
     name.textContent=labelOf(id);tile.dataset.id=id;tile.setAttribute('aria-label',labelOf(id));tile.append(sample,name);
-    tile.title=(key+1)+' · '+labelOf(id)+' · '+(walk(id)?'Walkable':'Blocks ground movement');
-    tile.setAttribute('aria-keyshortcuts',String(key+1));
+    tile.classList.toggle('walk',walk(id));
+    tile.title=(key<9?(key+1)+' · ':'')+labelOf(id)+' · '+(walk(id)?'Walkable':'Blocks ground movement');
+    if(key<9)tile.setAttribute('aria-keyshortcuts',String(key+1));
     tile.onclick=()=>{selectMaterial(id);draw();};$('palette').append(tile);
 }
 $('size').oninput=sizeHint;
@@ -778,9 +811,10 @@ $('turtle').onclick=()=>{
 };
 if(!desktop)window.addEventListener('beforeunload',e=>{if(!clean()){e.preventDefault();e.returnValue='';}});
 window.addEventListener('keydown',e=>{
-    if($('halfDialog').open)return;
+    if($('halfDialog').open||$('newDialog').open)return;
     if(editingSites&&e.key==='Escape'&&!$('guide').open&&!e.repeat){cancelSite();return;}
     if($('guide').open||drag)return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'&&!$('newMap').hidden){e.preventDefault();$('newMap').click();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
         e.preventDefault();
         if(desktop)nativeSave(e.shiftKey?'as':'save');else save();
@@ -793,13 +827,13 @@ window.addEventListener('keydown',e=>{
         $('size').value=Number($('size').value)+(e.key==='['?-2:2);sizeHint();draw();
     }
     if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-9]$/.test(e.key)&&e.target.tagName!=='SELECT'){
-        if(editingSites)setSiteMode(false);
+        if(editingSites||pathMode)setStep('terrain');
         selectMaterial(paletteOrder[Number(e.key)-1]);draw();
     }
     if(e.ctrlKey&&e.key==='z'){e.preventDefault();$('undo').click();}
     else if(e.ctrlKey&&e.key==='y'){e.preventDefault();$('redo').click();}
     else if(e.key==='f'&&!e.ctrlKey)fit();
 });
-bindSites();bindRotation();bindDesktop();
+bindSites();bindRotation();bindDesktop();bindDraft();
 choose(layouts.find(o=>o.key==='temple-ac')?.key||layouts.find(o=>o.key==='turtle-ac')?.key||layouts[0].key);
 new ResizeObserver(fit).observe($('viewport'));

@@ -35,6 +35,8 @@ class LauncherEditorTests(unittest.TestCase):
             self.assertNotIn('/*PLACEMENT*/', page)
             self.assertNotIn('/*ROTATION*/', page)
             self.assertIn('function halfCopy(', page)
+            self.assertNotIn('/*TRACING*/', page)
+            self.assertIn('function openDraft(', page)
             self.assertIn('function validateSites(', page)
             self.assertNotIn('"practice":3', page)
             archive.writestr("battleaces-server-win64/program/app/server/temple.layout", b"not a layout")
@@ -45,7 +47,9 @@ class LauncherEditorTests(unittest.TestCase):
         from tools.map_project import TERRAIN
         from tools import map_temple
         self.assertEqual([name for name, _ in TERRAIN], [
-            "Water", "Trees", "Walls", "Shrine", "Path", "Paving", "Grass", "Dunes", "Rocks", "Blocked", "Open"])
+            "Water", "Trees", "Walls", "Shrine", "Path", "Paving", "Grass", "Dunes", "Rocks", "Blocked", "Open",
+            "Temple", "Palms", "Jungle", "Pillars", "Ruins", "Flagstone", "Reef", "Basalt", "Crystals",
+            "Ferns", "Coral", "Moss"])
         self.assertEqual(bytes(TERRAIN[i][1] for i in map_temple.materials()), map_temple.cells())
 
     def test_assembly_keeps_local_rules(self):

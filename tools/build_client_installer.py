@@ -18,7 +18,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/EditorWindow.cs', 'tools/map_ui/desktop.js',
            'tools/map_editor.py', 'tools/map_template.py', 'tools/map_turtle.py', 'tools/map_temple.py',
            'tools/map_project.py', 'tools/map_ui/terrain.js', 'tools/map_ui/placement.js', 'tools/map_ui/rotation.js',
-           'tools/map_ui/index.html', 'tools/map_ui/editor.css', 'tools/map_ui/editor.js', 'server/custom_maps.py',
+           'tools/map_ui/index.html', 'tools/map_ui/editor.css', 'tools/map_ui/editor.js', 'tools/map_ui/tracing.js', 'server/custom_maps.py',
            'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
            'client_patch/installer/HostSession.py', 'tools/build_client_installer.py')
 ART = {

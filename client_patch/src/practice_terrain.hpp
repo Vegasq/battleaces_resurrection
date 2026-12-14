@@ -10,7 +10,8 @@
 namespace ba_terrain {
 using Bytes = std::vector<unsigned char>;
 constexpr size_t side = 448, area = side * side, header = 10, fileSize = header + area;
-constexpr unsigned char walkable[] = {0,0,0,0,2,2,2,2,0,0,2};
+// IDs 11-22 are the TempleMap palette, in tools/map_project.py order.
+constexpr unsigned char walkable[] = {0,0,0,0,2,2,2,2,0,0,2, 0,0,0,0,0,2,0,0,0,2,0,0};
 constexpr size_t maxFileSize = fileSize+1+ba_sites::maxSites*6;
 inline bool supportedSize(size_t n) {
     return n==fileSize || (n>=fileSize+25 && n<=maxFileSize && (n-fileSize-1)%6==0);
@@ -39,6 +40,7 @@ inline Map read(const Bytes &file, const std::vector<uint32_t> &required) {
     // Match the editor preview. Keep the native guard and sample one
     // movement value per 3x3 block while preserving visual detail on land.
     Map result{file[8] == 2 ? 2u : 1u, Bytes(area), Bytes(area), {}};
+    result.placement.required=required;
     unsigned changes = 0;
     for (size_t y=20; y<428; ++y) {
         for (size_t x=20; x<428; ++x) {

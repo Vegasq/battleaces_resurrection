@@ -188,7 +188,7 @@ static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local 
                 pack[chart+4*i+j] = static_cast<unsigned char>(rgb >> (16-j*8));
             pack[chart+4*i+3] = 255;
         }
-        ba_terrain::geometry(pack, geometry, local->materials);
+        ba_terrain::geometry(pack, geometry, local->materials, local->placement.required);
         ba::log("Try Deck local terrain loaded: layout=%u crc=%08x", id, checksum);
     }
     // Clone the stock map so the next Test Grid match retains its own data.

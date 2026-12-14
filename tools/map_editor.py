@@ -165,6 +165,8 @@ def make_editor(templates, missing, reference=None, tracks=None, temple_referenc
     page = page.replace("/*STYLE*/", (WEB/"editor.css").read_text(encoding="utf-8"))
     if "/*TERRAIN*/" in page:
         page = page.replace("/*TERRAIN*/", (WEB/"terrain.js").read_text(encoding="utf-8"))
+    if "/*TRACING*/" in page:
+        page = page.replace("/*TRACING*/", (WEB/"tracing.js").read_text(encoding="utf-8"))
     if "/*DESKTOP*/" in page:
         page = page.replace("/*DESKTOP*/", (WEB/"desktop.js").read_text(encoding="utf-8"))
     if "/*ROTATION*/" in page:

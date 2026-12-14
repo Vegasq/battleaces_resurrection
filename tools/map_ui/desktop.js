@@ -47,7 +47,8 @@ async function nativeSave(operation){
         for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
         const result=await requestFile(operation,filename(name),btoa(raw));
         if(!result)return;
-        if(result.id){selectFile(result);remember();status();}
+        // A playable copy cannot store the reference and alternate material.
+        if(result.id&&!(draft&&map)){selectFile(result);remember();status();}
         notify(operation==='practice'?'Saved '+result.name+' in Maps. Choose it above Try Deck.':'Saved '+result.name);
     }catch(error){notify(error.message);}
 }

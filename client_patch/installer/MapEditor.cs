@@ -18,7 +18,7 @@ internal sealed partial class Installer {
         int start = Controls.Count;
         Caption("OFFLINE WORKSPACE",34,250,510,22,Cyan,14,true);
         Caption("Edit a map",32,277,510,47,White,32,true);
-        Caption("Paint the terrain. In Bases & workers, drag a group to move it or press R to rotate it.",
+        Caption("Choose New map to trace an image. Switch between Paths, Terrain and Spawns at any time.",
                 34,329,491,92,White,18);
         Caption("Save for Try Deck writes directly to Documents / Battle Aces / Maps. Save As keeps an editable project.",
                 34,400,491,70,Muted,17);

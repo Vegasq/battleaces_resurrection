@@ -7,12 +7,45 @@ of the launcher. Ctrl+O opens a saved .bamap or JSON file. Ctrl+S saves
 the current file. Ctrl+Shift+S creates a JSON project with Save As.
 The current filename appears in the Project panel. A new map has no
 save target until its first save.
+
+New map
+
+Select New map (Ctrl+N) and choose a local PNG, JPEG or WebP, or start
+without one. Pick a square preset, match the image shape or enter a width
+and height. Each side can be 192 to 408 cells in steps of six. The playable
+area is centered on the existing game grid. The dark margin stays blocked.
+The image starts at 50% opacity. By default the whole image fits inside
+the map. Stretch to edges fills the rectangle. You can change the image,
+hide it or adjust its opacity at any time. Images stay on your PC.
+
+Use the three buttons above the brushes in any order.
+
+1. Paths starts with open ground. Choose Blocked and draw obstacles.
+   Use Passable to reopen a lane. Fill changes a connected region.
+   Brush symmetry starts off. Turn it on to draw matching routes.
+2. Terrain preserves paths by default on new maps. Paint matching areas,
+   or uncheck Keep paths fixed to make the brush change movement too.
+   Choose TempleMap for Temple, Pillars, Ruins, Palms, Jungle, Ferns,
+   Basalt, Moss, Crystals, Flagstone, Reef and Coral. Ferns and Flagstone
+   are walkable. Leave separate patches for each temple, shrine or pillar.
+   Keep at least 16 cells between temple centers. The editor shows tile
+   patterns. Try Deck places the 3D scenery and leaves room for workers.
+3. Spawns shows both players and their worker fields. Drag them into
+   place. Use Show problem if movement checks fail.
+
+Save the JSON project to keep the reference image, size and alternate
+terrain under each path. Save for Try Deck exports only the current
+playable layout. Opening the .bamap shows the whole game grid. Open
+the JSON to return to the cropped workspace with the reference.
+
+Classic brushes
+
 Pick Trees, Grass, Dunes, Water, Rocks, Path, Paving, Walls or Shrine.
 Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
 an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
 one connected region of the same material. Brackets change brush size.
 
-In Bases & workers, drag a spawn, expansion or worker to move the group.
+In Spawns, drag a spawn, expansion or worker to move the group.
 Press R to rotate the selected group by 90 degrees. To add a worker field,
 click + Player 1 or + Player 2 and place the expansion. Add on both sides
 creates an opposing site. Esc cancels placement. Each player starts with

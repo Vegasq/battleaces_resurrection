@@ -40,6 +40,12 @@ aside{padding:var(--pad);background:var(--panel);overflow:auto;scrollbar-width:t
 h2{font-size:15px;text-transform:uppercase;letter-spacing:1.5px;margin:0;font-weight:750}
 p,#toolHint,#dirty{margin:6px 0 0;color:var(--sub);font-size:13px;white-space:pre-line}
 #palette{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
+#paletteTabs{margin-top:0}
+#lockOption{margin-top:6px;font-size:13px}
+#palette.temple canvas{height:clamp(34px,4.8vh,60px)}
+#palette.temple span{font-size:12px}
+#palette.temple button:before{content:"";position:absolute;top:4px;left:4px;width:8px;height:8px;border-radius:50%;background:#ffa970;box-shadow:0 0 0 1px #111b}
+#palette.temple button.walk:before{background:#61ccb0}
 #palette button{position:relative;padding:0;flex-direction:column;gap:0;overflow:hidden;background:#142a40;border-color:#38536a}
 #palette canvas{display:block;width:100%;height:clamp(42px,6.1vh,72px)}
 #palette span{padding:4px 1px 5px;font-size:13px}
@@ -151,8 +157,39 @@ li strong{color:white}
  .history{flex-direction:column}.history button{padding:3px}
  #status{padding:3px}footer{padding:10px}
 }
-#modeBar{display:grid;grid-template-columns:1fr 1.8fr;gap:5px;margin-bottom:16px}
-#modeBar button{padding:8px 3px;font-size:13px}
+#modeBar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:16px;position:sticky;top:0;z-index:1;background:var(--panel);box-shadow:0 -18px 0 6px var(--panel),0 7px 0 var(--panel)}
+#modeBar button{padding:8px 1px;font-size:13px;gap:5px}
+#modeBar span{font-size:11px;opacity:.85}
+#newMap,#mapSize,#alphaValue{color:var(--cyan)}
+#mapSize,#alphaValue{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#imageOptions{margin-top:6px}
+#alpha{margin:0}
+#tracing .views{margin-top:5px}
+#pathBrush button{justify-content:flex-start;padding:14px 10px}
+#pathBrush small{margin-left:auto;color:var(--sub);font-weight:400}
+#pathBrush i{height:16px;width:16px;border-radius:3px;background:#61ccb0;border:1px solid #ffffff40}
+#impassable i{background:#3d5068}
+#pathNote{margin:12px 0}
+#newDialog{width:min(94vw,600px);max-width:none;padding:24px}
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0}
+#pickImage{width:100%;aspect-ratio:1;background:#091624;position:relative;border:1px dashed #5b849f;padding:0}
+#pickImage:hover{border-color:var(--cyan);background:#0e2234}
+#preview{width:100%;display:block}
+#imagePrompt{position:absolute;display:grid;justify-items:center;gap:6px;color:var(--cyan)}
+#imagePrompt svg{width:38px;height:38px;stroke-width:1.2;margin-bottom:4px}
+#imagePrompt small{color:var(--sub);font-weight:400}
+#previewActions{margin-top:8px}
+#previewActions button{flex:1;font-size:13px;padding:6px}
+.setup label{font-size:13px;color:#c4d5e4}
+.setup label:not(:first-child),#dimensions{margin-top:12px}
+#dimensions label{margin:0;flex:1}
+#dimensions span{align-self:flex-end;padding:10px 0}
+#dimensions input{display:block;width:100%;background:#0a1927;border:1px solid #365670;border-radius:5px;padding:9px;margin-top:6px}
+#imageError:not(:empty){margin-bottom:12px;color:#ffb090}
+@media(max-width:1150px){#modeBar button{font-size:12px;gap:3px} header .flag{display:none}}
+@media(max-width:1020px){header .brand{display:none}}
+@media(max-width:840px){header b{display:none}header button{padding:6px 9px}}
+@media(max-width:550px){.setup{grid-template-columns:1fr}#pickImage{max-width:200px;margin:auto}}
 #basePanel p,#baseHint{color:var(--sub);font-size:13px}
 #basePanel .row{margin:9px 0}
 #siteList{display:grid;gap:5px;max-height:245px;overflow:auto}

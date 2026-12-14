@@ -281,6 +281,36 @@ Try Deck first verifies the shipped mode 4 Test Grid actions. The build extracts
 
 Browser checks in local/cartography/ux-browser.cjs exercised the terrain buttons, shapes, picker, mixed rotations, undo, redo, original comparison, route failures, and JSON and .bamap reopening. The standalone page in ux-full01 switched all 17 layouts between Movement and Terrain. The version 2 paired obstacle demo in ux-gridcheck01 reproduced the original 978fe411db213c71b690c2cc89d23b99ddb8f7bf1c53934f89ca794761b6e7c8 revision. The first six-sided tree cones in try05 showed only part of each crown from above. Reversing the ring order in practice_scenery.hpp fixed the missing faces in try06. See custom-map-23632-play-1.png in that run for the same saved trees and dunes beside the starting base.
 
+### Tracing new maps and painting TempleMap scenery in 0.5.1
+
+The desktop New map action starts a blank practice layout with two opposing
+spawns and one expansion per player. It uses a centered playable rectangle
+inside the same 448-square game grid. Side lengths 192 through 408 in steps
+of six keep both edges on the 3-cell block boundary. This changes the area
+available to ground units. Camera bounds and the game minimap stay full size.
+Quarter-turn strokes require a square. Undo and Copy half include the
+inactive material as well as the visible one.
+
+Editor JSON v4 stores the blank fingerprint, playable width and height, brush
+order, name, sites and two base64 material rasters in game order. Each raster
+is 448 × 448 bytes. Inside the rectangle, grid has uniform movement per 3 × 3
+block and reserve holds the opposite movement class for each cell. The closed
+margin uses water with grass in reserve. Opening or closing a block swaps
+the materials. The optional local reference is a WebP data URL with a maximum
+side of 1536 pixels, with alpha, stretch and visible controls. There is no
+source path. The desktop JSON limit remains 2 MiB. Only the active material
+raster and placement records go into BAMAP002. The desktop editor reads v4.
+The standalone Python compiler handles only v1 and v2.
+
+IDs 11–22 are Temple, Palms, Jungle, Pillars, Ruins, Flagstone, Reef, Basalt,
+Crystals, Ferns, Coral and Moss. Only 16 and 20 are open. IDs 0–10 retain their
+old meanings. Clients predating these new IDs will skip a map containing them.
+The game builds scenery from material IDs in practice_scenery.hpp. It samples
+3 × 3 centers for details and groups connected shrine, temple and pillar centers
+into monuments. Each monument anchors to the painted sample nearest its
+centroid, with spacing checks. Tall palms avoid worker groups. The offline
+palette illustrates these materials. Bundled scenery remains authored separately.
+
 ### Moving worker groups and copying a half in 0.5.1
 
 The launcher editor writes JSON version 3 when positions change. This adds `sites` to version 2. Each record is `[owner, turn, column, row]`. Earlier projects open with the original sites. The standalone Python terrain compiler still accepts versions 1 and 2 only. Use the launcher editor for placement projects and playable copies.

@@ -17,6 +17,9 @@ TERRAIN = (
     ("Water", 0), ("Trees", 0), ("Walls", 0), ("Shrine", 0),
     ("Path", 2), ("Paving", 2), ("Grass", 2), ("Dunes", 2),
     ("Rocks", 0), ("Blocked", 0), ("Open", 2),
+    ("Temple", 0), ("Palms", 0), ("Jungle", 0), ("Pillars", 0), ("Ruins", 0),
+    ("Flagstone", 2), ("Reef", 0), ("Basalt", 0), ("Crystals", 0),
+    ("Ferns", 2), ("Coral", 0), ("Moss", 0),
 )
 
 

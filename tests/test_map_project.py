@@ -40,15 +40,15 @@ class ApplyProjectTests(unittest.TestCase):
 
     def test_material_runs_apply_walkability_and_keep_symmetry_strict(self):
         template = Template()
-        for material in range(11):
+        for material in range(23):
             with self.subTest(material=material):
                 raw = project(version=2, brushOrder=2, runs=[[7, 1, material]])
-                expected = 2 if material in (4, 5, 6, 7, 10) else 0
+                expected = 2 if material in (4, 5, 6, 7, 10, 16, 20) else 0
                 self.assertEqual(apply_project(template, raw)[7:17:9], bytes([expected, expected]))
         mixed = project(version=2, order=1, brushOrder=2, runs=[[7, 1, 7], [16, 1, 1]])
         self.assertEqual(apply_project(template, mixed)[7:17:9], bytes([2, 0]))
         for updates in (dict(brushOrder=1), dict(brushOrder=4), dict(brushOrder=True),
-                        dict(runs=[[7, 1, 11]]), dict(runs=[[7, 1, -1]]), dict(runs=[[16, 1, 1]])):
+                        dict(runs=[[7, 1, 23]]), dict(runs=[[7, 1, -1]]), dict(runs=[[16, 1, 1]])):
             with self.subTest(updates=updates), self.assertRaises(ValueError):
                 apply_project(template, project(**dict(dict(version=2, brushOrder=2), **updates)))
 

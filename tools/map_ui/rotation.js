@@ -27,12 +27,13 @@ function rotatedSites(side){
     return validateSites(result);
 }
 function halfCopy(side,include){
-    const grid=surface.slice();
+    const grid=surface.slice(),reserve=draft?.reserve.slice();
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
         if(!sourceHalf(side,x+.5,y+.5))continue;
         const i=index(x,y);grid[grid.length-1-i]=surface[i];
+        if(reserve)reserve[grid.length-1-i]=draft.reserve[i];
     }
-    return {grid,sites:include?rotatedSites(side):copySites()};
+    return {grid,sites:include?rotatedSites(side):copySites(),reserve};
 }
 function bindRotation(){
     const modal=$('halfDialog'),preview=$('halfPreview'),buttons=[...$('directions').children];
@@ -88,7 +89,7 @@ function bindRotation(){
     $('applyHalf').onclick=()=>{
         if(!pending)return;
         modal.close();showOriginal(false);adding=null;beforeDrag=snapshotEdit();
-        surface=pending.grid;sites=pending.sites;pending=null;
+        surface=pending.grid;sites=pending.sites;if(draft)draft.reserve=pending.reserve;pending=null;
         record();notify('Rotation applied. Undo restores the previous layout.');
     };
 }

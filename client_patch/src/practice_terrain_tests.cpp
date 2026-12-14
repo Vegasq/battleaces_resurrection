@@ -64,7 +64,12 @@ int main() {
     assert(!read(file,required).layout);
     file[header+a]=7;
     assert(read(file,required).materials[a]==7);
-    file[header+80*448+80]=255;
+    for(unsigned id=11;id<sizeof(walkable);++id){
+        file[header+a]=static_cast<unsigned char>(id);
+        assert(bool(read(file,required).layout)==(id==16||id==20));
+    }
+    file[header+a]=7;
+    file[header+80*448+80]=23;
     assert(!read(file,required).layout);
     file[header+80*448+80]=4;
     for(size_t i=0;i<448;i++)file[header+222*448+i]=0;
@@ -80,7 +85,7 @@ int main() {
     assert(!read(file,required).layout);
     assert(checksum(reinterpret_cast<const unsigned char*>("123456789"),9)==0xcbf43926u);
     Bytes pack(100,0);
-    for(size_t i=0;i<area;i++)map.materials[i]=static_cast<unsigned char>(i%11);
+    for(size_t i=0;i<area;i++)map.materials[i]=static_cast<unsigned char>((i%448)/20);
     geometry(pack,100,map.materials);
     size_t offset=100;
     while(offset<pack.size()) {
@@ -91,5 +96,12 @@ int main() {
         offset+=16+6*count;
     }
     assert(offset>100 && offset==pack.size());
+    Bytes again(100);
+    geometry(again,100,map.materials);
+    assert(again==pack);
+    for(unsigned id:{3,11,12,13,14,19,22}){
+        geometry(again,100,Bytes(area,static_cast<unsigned char>(id)),required);
+        assert(again.size()>100 && again.size()<16*1024*1024);
+    }
     puts("Try Deck terrain, guard, worker connectivity, file bounds and mesh limits passed");
 }

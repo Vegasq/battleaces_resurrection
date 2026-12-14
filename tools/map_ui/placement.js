@@ -5,8 +5,9 @@ let sites=[], editingSites=false, selectedSite=0, adding=null;
 const initialSites=()=>[0,1,0,1].map(owner=>[owner,0,0,0]);
 const copySites=()=>sites.map(record=>record.slice());
 const sitesChanged=()=>m.practice&&JSON.stringify(sites)!==JSON.stringify(initialSites());
-const snapshotEdit=()=>({grid:surface.slice(),sites:copySites()});
-const unchanged=edit=>JSON.stringify(edit.sites)===JSON.stringify(sites)&&surface.every((v,i)=>edit.grid[i]===v);
+const snapshotEdit=()=>({grid:surface.slice(),sites:copySites(),reserve:draft?.reserve.slice()});
+const unchanged=edit=>JSON.stringify(edit.sites)===JSON.stringify(sites)&&surface.every((v,i)=>edit.grid[i]===v)&&
+    (!draft||draft.reserve.every((v,i)=>edit.reserve[i]===v));
 const teamColors=['#6fe4ff','#ff8d7c'];
 const fieldCount=player=>sites.slice(2).filter(([owner])=>owner===player).length;
 
@@ -41,7 +42,7 @@ function siteObject([owner,turn,gx,gy],i) {
     });
     return {...src,x,z,workers,order:i<2?null:sites.slice(2,i).filter(r=>r[0]===owner).length};
 }
-function objects(compare=false){return m.practice&&!compare?sites.map(siteObject):m.objects;}
+function objects(compare=false){return draft&&compare?startSites(draft).map(siteObject):m.practice&&!compare?sites.map(siteObject):m.objects;}
 const anchors=o=>[[o.x,o.z],...o.workers];
 const siteLabel=(o,i)=>'P'+(o.owner+1)+(i<2?' spawn':' expansion '+(o.order+1));
 function placementConflict(list){
@@ -49,7 +50,7 @@ function placementConflict(list){
     for(const o of list){
         const group=anchors(o);
         for(const [j,[x,z]] of group.entries()){
-            if(x< -102||x>=102||z< -102||z>=102)return [o,'Worker field extends outside the playable area'];
+            if(!within(draft||practiceBounds,224+2*x,224+2*z))return [o,'Worker field extends outside the playable area'];
             for(const [a,b,k] of prev){
                 const min=j?(k?4:9):(k?9:16);
                 if((x-a)**2+(z-b)**2<min*min)return [o,'Bases or worker fields too close together'];
@@ -67,7 +68,7 @@ function resetSites(){
 function setSiteMode(enabled){
     editingSites=enabled;adding=null;
     $('baseMode').setAttribute('aria-pressed',enabled);
-    $('terrainMode').setAttribute('aria-pressed',!enabled);
+    $('terrainMode').setAttribute('aria-pressed',!enabled&&!pathMode);
     $('terrainPanel').hidden=$('tools').hidden=enabled;
     $('basePanel').hidden=$('baseTools').hidden=!enabled;
     $('primaryLayers').hidden=enabled;
@@ -149,7 +150,7 @@ function drawSites(){
 function beginSite(x,y){
     if(adding!==null){
         const extra=additions(x,y);
-        if(extra.some(([, ,gx,gy])=>gx<20||gy<20||gx>=428||gy>=428))return notify('Place the base inside the playable area.');
+        if(extra.some(([, ,gx,gy])=>!within(draft||practiceBounds,gx,gy)))return notify('Place the base inside the playable area.');
         beforeDrag=snapshotEdit();
         selectedSite=sites.length;sites.push(...extra);adding=null;
         record();return;
@@ -162,10 +163,10 @@ function beginSite(x,y){
     refreshSites();canvas.style.cursor='grabbing';draw();
 }
 function moveSite(x,y){
-    const limit=n=>Math.max(20,Math.min(427,n));
+    const b=draft||practiceBounds;
     const [owner,turn]=sites[selectedSite];
     sites[selectedSite]=x===drag.x&&y===drag.y?beforeDrag.sites[selectedSite].slice():
-        [owner,turn,limit(drag.gx+drag.x-x),limit(drag.gy+y-drag.y)];
+        [owner,turn,Math.max(b.x,Math.min(b.right-1,drag.gx+drag.x-x)),Math.max(b.y,Math.min(b.bottom-1,drag.gy+y-drag.y))];
 }
 function cancelSite(){
     if(drag?.mode==='Site'){sites=beforeDrag.sites;drag=beforeDrag=null;}
@@ -176,8 +177,8 @@ function editSite(action){
     showOriginal(false);beforeDrag=snapshotEdit();action();record();
 }
 function bindSites(){
-    $('baseMode').onclick=()=>setSiteMode(true);
-    $('terrainMode').onclick=()=>{setSiteMode(false);draw();};
+    $('baseMode').onclick=()=>setStep('spawns');
+    $('terrainMode').onclick=()=>setStep('terrain');
     $('leftTurn').onclick=()=>editSite(()=>sites[selectedSite][1]=(sites[selectedSite][1]+3)%4);
     $('rightTurn').onclick=()=>editSite(()=>sites[selectedSite][1]=(sites[selectedSite][1]+1)%4);
     $('cancelSite').onclick=$('pairSites').onchange=cancelSite;
@@ -187,7 +188,9 @@ function bindSites(){
             const a=Math.floor(W/2+2*x),b=Math.floor(H/2+2*z),r=j?5:10;
             for(let y=b-r;y<=b+r;y++)for(let u=a-r;u<=a+r;u++){
                 const i=y*W+u;
-                if(u>=20&&u<428&&y>=20&&y<428&&!walk(surface[i]))surface[i]=6;
+                if(!within(draft||practiceBounds,u,y))continue;
+                if(draft)paintMovement(column(u),y,true);
+                else if(!walk(surface[i]))surface[i]=6;
             }
         }
     });
