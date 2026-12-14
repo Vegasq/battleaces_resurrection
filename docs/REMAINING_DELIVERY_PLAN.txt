@@ -1,5 +1,5 @@
 BATTLE ACES - CURRENT DELIVERY ROADMAP
-Updated:2026-12-13. Final release acceptance remains OPEN.
+Updated:2026-12-14. Final release acceptance remains OPEN.
 [x] means complete at the stated scope;[ ] means remaining work/evidence;
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
@@ -10,6 +10,8 @@ LOCAL AI AND CUSTOM MAPS
 [x] Local terrain project preview with half-turn and quarter-turn edits.
 [x] Private Turtle Rock preview with C against A, worker placement checks
     and a corrected minimap display. Keep findings in map-engineering.md.
+[x] Four Turtle Rock assignments, reference and paired editor templates,
+    solo ground travel checks and private paired scene previews.
 [ ] Verify scene outlines, minimap, targeting and camera alignment in a
     disposable Test Grid match with normal controls, then reload stock
     terrain and verify restoration before enabling custom Try Deck revisions.

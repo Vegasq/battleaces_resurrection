@@ -1,4 +1,11 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-14 TURTLE ROCK LAYOUTS
+The offline editor handles AC, CA, BD and DB in reference and paired
+layouts. All 80 single-unit trips reached their target. The paired lanes
+removed the measured 24-frame B/D expansion approach gap. Four private
+paired scene checks used the resized fog volume. See map-engineering.md
+section 5 for limits. No installer, live host or release gate changed.
+
 2026-12-13 PRIVATE TURTLE ROCK PREVIEW
 Two isolated Try Deck runs used a 448 x 448 layout with the player at C
 and AI at A. Worker groups aligned with all 16 rendered platforms. Resizing

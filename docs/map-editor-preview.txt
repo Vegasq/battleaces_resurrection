@@ -1,5 +1,5 @@
 OFFLINE MAP EDITOR PREVIEW
-Build 37822, 2026-12-13
+Build 37822, 2026-12-14
 
 The editor reads local templates, displays the grid and starting objects,
 and saves terrain changes as a small JSON project. Open the generated
@@ -58,9 +58,47 @@ Editing
   landmarks. Rotate starts 180 degrees adds rings about the fitted center.
   The guides keep the original offsets. These are comparison marks only.
   No new start locations or playable Turtle Rock terrain are installed.
-  The separate in-game experiment in map-engineering.md used a larger
-  grid and moved the starting objects. The current project format cannot
-  load that layout.
+  Use the separate templates below to edit the larger layout.
+
+Turtle Rock templates
+
+  The source image is required once to generate the island. Use a private
+  Test Grid export alongside the standard layouts. The survey needs Pillow,
+  NumPy and SciPy. Subsequent editor builds can use the saved terrain file
+  with Python's standard library. Example commands from the worktree root
+  assume the original JPEG in the workspace's sibling art directory.
+
+    python -m tools.map_turtle_terrain --assets local/exports --reference ../../art/turtle_reef_battle_aces_demo_map.jpg --output local/island.bin
+    python -m tools.map_editor --assets local/exports --turtle-rock local/island.bin --reference ../../art/turtle_reef_battle_aces_demo_map.jpg --output local/island-editor
+
+  Open local/island-editor/index.html. The first letter is your starting
+  position. Use Other pair to switch from AC to BD, then Swap sides to
+  start on D. Try paired positions adjusts both economies about the pivot
+  and clears the B and D expansion approaches. Use reference positions
+  restores the original guides and lanes. Save before switching layouts.
+  Each assignment has a distinct project fingerprint.
+
+  Turn on Worker locations and zoom in. Try painting a blocked cell over
+  a core. The layout check should flag it. Undo, edit a pass and save.
+  Projects may be saved as drafts. Compilation rejects blocked points
+  and disconnected economies. This check ignores unit radius, construction
+  and dynamic collisions. The standalone editor cannot launch a game.
+
+  Reference keys are turtle-ac, turtle-ca, turtle-bd and turtle-db.
+  Paired keys insert even before the letters. For example, compile a
+  paired B versus D project saved as local/study.json with this command.
+
+    python -m tools.map_editor --assets local/exports --turtle-rock local/island.bin --template turtle-even-bd --project local/study.json --output local/study01
+
+  Omitting --reference leaves the landmark guides available. Use the
+  exact terrain file from the original editor build. A changed project
+  name does not affect the layout identity.
+
+  With the supported private Windows simulation assets, repeat all 80
+  solo routes on the measured templates. See map-engineering.md, section 5
+  for the target distances, sampling limits and expected frame counts.
+
+    python -m tools.verify_turtle_routes --assets local/exports --turtle-rock local/island.bin --output local/island-paths
 
 Project and export format
 

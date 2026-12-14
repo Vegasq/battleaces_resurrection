@@ -1,6 +1,6 @@
 # Battle Aces map engineering notes
 
-Updated 2026-12-13 for game build **37822**. These notes cover the five exports we inspected, the native Test Grid path test and the private Turtle Rock experiment on `release/0.5.1`. Recheck the observations before applying them to another game build.
+Updated 2026-12-14 for game build **37822**. These notes cover five exports, the native Test Grid path test and Turtle Rock on `release/0.5.1`. Section 5 covers the current reference and paired layouts. Recheck these observations before applying them to another game build.
 
 **Start with the symptom.** A map has several representations. An edit can be correct in one and missing in another.
 
@@ -13,7 +13,7 @@ Updated 2026-12-13 for game build **37822**. These notes cover the five exports 
 | Icons extend past the minimap | World extents, cell size and pathfinding texture dimensions | Compare an off-center HQ, its expansion and a moving unit |
 | A preview looks right but clicks miss | Camera projection and screen-to-world conversion | A physical click, its resolved world point and the unit's destination |
 
-For [normal Try Deck selection](try-deck-maps.txt), the client uses installed scenes. The [standalone editor](map-editor-preview.txt) works with private exports. Its Turtle Rock overlay contains guides only. The separate in-game experiment below used a disposable client with custom scene data. It is unavailable in the normal map picker.
+For [normal Try Deck selection](try-deck-maps.txt), the client uses installed scenes. The [standalone editor](map-editor-preview.txt) works with private exports and optional Turtle Rock templates. In-game verification used a disposable client with custom scene data. Turtle Rock remains outside the normal map picker.
 
 ## 1. Identify the layout before editing
 
@@ -114,7 +114,7 @@ The private experiment reused the correctly moving HQ's local-space mesh on a ch
 
 Each HQ has four groups of eight points and each expansion has four groups of four. The check grouped consecutive points, averaged each group's X and Z, then matched the nearest unused rendered platform of the same kind. It covered all 96 configured points and 16 platforms. It measures group centers. Individual harvesting behavior, alignment through construction and the ordering on other maps still need testing.
 
-## 4. Turtle Rock in-game experiment
+## 4. Original Turtle Rock experiment, 2026-12-13
 
 The [editor plan, section E2](map-editor-plan.txt) records the supplied Turtle Reef image and 17 measured landmarks. Its 240-cell editor overlay and the 448-cell private scene use different scales. The original two-base scenery trial only tested movement and alignment. The following observations apply to the larger island.
 
@@ -149,12 +149,49 @@ Unity rendered the island as separate 3D meshes over the Test Grid scene. An ear
 
 The overview used a diagnostic camera with visual fog hidden in an isolated AI match. The movement clip used scripted world destinations. Neither exercise verified normal camera constraints, live fog, minimap click conversion or cursor targeting.
 
-## 5. Reproduce and extend the evidence
+## 5. Four starts and the paired layout, 2026-12-14
+
+This revision replaces the two-start experiment above for editor work. It still uses a private Try Deck helper for game capture. [Build the editor and save a revision](map-editor-preview.txt) to inspect the actual 448 x 448 terrain. The read-only Test Grid guides remain available separately.
+
+**Two choices for each pairing.** The reference layout keeps the measured locations. The paired layout splits the rotation error equally between each pair of cores and each pair of inner expansions. Only the paired layout clears a lane of radius 4.5 world units from B and D to their respective expansions. This opened 320 cells. The rest of the island retains its measured asymmetry. Each version supports AC, CA, BD and DB, with the first letter controlled. The roster determines ownership. The player is always army 0.
+
+| Start | Paired core X, Z | Paired expansion X, Z | Core / expansion yaw change for army 0 |
+| --- | --- | --- | --- |
+| A | 31.6, -66.6 | 0.6, -35.0 | 90 / 180 degrees |
+| B | -71.2, 25.0 | -38.0, -2.4 | -90 / -90 degrees |
+| C | -31.6, 66.6 | -0.6, 35.0 | -90 / 0 degrees |
+| D | 71.2, -25.0 | 38.0, 2.4 | 90 / 90 degrees |
+
+The second Test Grid army already faces the opposite way. Subtract 180 degrees from the yaw change for its assigned letter. Derive worker poses from the original, absolute positions. Never apply a second rotation to a previously compiled action. The [compiler](../tools/map_turtle.py) verifies the base layout fingerprint, retains all four actions in order and preserves the rest of the protobuf. The eight resulting fingerprints distinguish assignment and terrain even when a project is renamed.
+
+The [terrain generator](../tools/map_turtle_terrain.py) reserves space for all four economies before selecting two. Unused starting areas and unused resource guides remain open. The extra gold piles and their collision were removed. Three beacons still occupy blocked areas. Editor X counts from the right in the island view to match the in-game camera. Serialize the original column index. For the reference overlay, multiply pixel displacement from the measured pivot by 0.8 cells per pixel. Align the centers of pixels and cells, including the half-pixel image boundary.
+
+### What changed the expansion timing
+
+The [native route probe](../tools/verify_turtle_routes.py) runs each trip in a fresh world with seed 162. It builds one ground unit (observed type 75) at frame 140 and moves it at frame 200. The first sample within 1.25 world units counts as arrival. The expansion target is 7.5 units short of the expansion toward home. The opponent target is 11.5 units short of the other HQ. The center targets are (0, -5) and (0, 5). A and B use the northeast pocket as their nearer destination. C and D use the southwest.
+
+| Route | Reference A / C | Paired A / C | Reference B / D | Paired B / D |
+| --- | ---: | ---: | ---: | ---: |
+| Expansion approach | 60 / 62 | 60 / 60 | 52 / 76 | 58 / 58 |
+| Center approach | 126 / 132 | 128 / 128 | 136 / 142 | 140 / 138 |
+| Opponent approach | 272 / 270 | 270 / 270 | 278 / 278 | 278 / 278 |
+| Near pocket | 190 / 186 | 192 / 184 | 186 / 178 | 186 / 178 |
+| Far pocket | 294 / 292 | 294 / 290 | 292 / 302 | 294 / 298 |
+
+Values are frames after the order at 20 Hz, sampled every two frames. Swapping armies reproduced these results by starting letter. A 24-frame difference at B/D fell to 14 after pairing positions alone and to zero after opening the lanes. Equal samples mean agreement to the test's 0.1-second resolution. The largest remaining paired pocket difference was eight frames. A simultaneous two-unit trial produced different crossing times when the units met. Keep that separate from solo comparisons. These results cover one unit type before expanding. They do not establish balance for armies or full matches.
+
+### Fog size and private scene checks
+
+The enlarged map had a vertical fog band across B and D. Scaling the fog object's transform did not move the band. All three parameter objects on the Test Grid fog volume had `RenderSizes = (128, 64, 128)`. The paired preview set X and Z to 232 before map initialization on the active, high and low presets. This keeps the original eight-unit difference between world span and render span. The band disappeared in the ordinary camera view with fog enabled. Only the later wide capture used the separate diagnostic camera and hidden visual fog. Do not infer visibility accuracy at every boundary from this check.
+
+The reference and paired CRCs are `3004bfa4` and `a2d6db05`. Private evidence is under `local/cartography/ingame/`. The `dec14/` directory holds the reference terrain, survey, placement tables and `verified-routes/` reports. `islandBD01` and `islandDB01` show the original band. The four `island*02` folders archive the paired helper (SHA-256 prefix `6512d1c4bf2adae2`), runtime logs and screenshots. See `alignment-34096.json`, `alignment-25788.json`, `alignment-30484.json` and `alignment-22556.json` for BD, DB, CA and AC respectively. The short matches used scripted movement and concession. Human clicks, expanded armies, real victories and restoring stock terrain in the same process still need checks.
+
+## 6. Reproduce and extend the evidence
 
 From the repository root, run the synthetic map tests with no game assets.
 
 ```powershell
-python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing
+python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing tests.test_map_turtle
 ```
 
 With private build-matched exports, inspect the inventory first. The second command also needs the supported Windows simulation library, descriptors, unit catalog and Test Grid export. Use a fresh output directory for each run.

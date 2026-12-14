@@ -9,9 +9,16 @@ const sourceImage = new Image();
 if (reference) sourceImage.src = 'data:image/jpeg;base64,' + reference.image;
 let m, W, H, base, cells, edits, history, future, diff, origin, drag, hover, tool, order;
 let zoom, scale, offsetX, offsetY, currentPair, toastTimer, saved, beforeDrag;
-const center = (x,z) => [W/2 + 2*x, H/2 + 2*z];
-const axis = i => [i%W, Math.floor(i/W)];
-const index = (x,y) => x + y*W;
+// The island camera looks along -Z. Flip the display, never the stored cells.
+const center = (x,z) => [W/2 + (m.turtle?-2:2)*x, H/2 + 2*z];
+const column = x => m.turtle ? W-1-x : x;
+const axis = i => [column(i%W), Math.floor(i/W)];
+const index = (x,y) => column(x) + y*W;
+function guide(x,y) {
+    if(!m.turtle)return [.5+x*(W-1)/446,.5+y*(H-1)/446];
+    const {pivot,pixelsToCells:s}=m.turtle;
+    return [W/2+(x-pivot[0])*s,H/2+(y-pivot[1])*s];
+}
 const inBounds = (x,y) => x>=0 && y>=0 && x<W && y<H;
 const active = id => $(id).checked;
 const points = (x,y) => {
@@ -53,23 +60,68 @@ function choose(key) {
     frame.width=W; frame.height=H; order=2;
     $('layout').value=key; $('symmetry').value=order;
     $('symmetry').options[2].disabled=W!==H;
-    $('name').value=m.label+' study';
+    $('name').value=m.turtle?'Turtle '+m.turtle.pair+(m.turtle.paired?' paired':' reference'):m.label+' study';
     $('title').textContent=m.label;
     $('dims').textContent=W+' × '+H+' cells · '+m.name.replace('.unity','');
     $('selection').textContent='Click a marker with Pan for its exported owner and world position.';
     $('experiment').hidden=key!=='1v1-test-grid'||W!==240||H!==240;
-    $('refControls').hidden=$('turtle').hidden=!reference||$('experiment').hidden;
+    $('turtle').hidden=!reference||$('experiment').hidden;
+    $('refControls').hidden=$('turtle').hidden&&!m.turtle;
+    $('photo').disabled=$('opacity').disabled=!reference;
+    $('island').hidden=!m.turtle;
     for (const id of ['photo','guides','rotated','compare','routes']) $(id).checked=false;
     $('bases').checked=true;
+    if(m.turtle){
+        const {pair,paired}=m.turtle;
+        $('guides').checked=true;
+        $('variant').textContent=paired?'Use reference positions':'Try paired positions';
+        $('placement').textContent='You · '+pair[0]+'       AI · '+pair[1]+'\n'+
+            (paired?'Half-turn starts and expansions, wider east and west lanes.':'Positions measured from the reference image.')+
+            (reference?'':'\nSource image unavailable. Landmark guides are included.');
+        $('selection').textContent='Large circles mark active cores. Outlined diamonds show reserve starts. Small rings mark expansions.';
+    }
     $('info').textContent=m.name+'\nScene '+m.scene+'\nOriginal CRC32 '+m.checksum.toString(16).padStart(8,'0')+
         '\nLayout SHA-256\n'+m.fingerprint+'\nSource SHA-256\n'+m.source;
-    $('notice').textContent=(key==='1v1-test-grid'&&tracks?'Test Grid · Native movement tested on selected routes':'Preview · World overlay uses an estimated projection')+
+    $('notice').textContent=(m.turtle?'Turtle Rock · North up · Green is open ground · Dark blue blocks ground movement':
+        key==='1v1-test-grid'&&tracks?'Test Grid · Native movement tested on selected routes':'Preview · World overlay uses an estimated projection')+
         (missing.length?' · Missing '+missing.join(', '):'');
     selectTool('Pan'); saved=signature(); update(); fit();
 }
 function signature() {return JSON.stringify([m.key,order,$('name').value,Array.from(edits)]);}
 function clean() {return signature()===saved;}
 function discard() {return clean()||confirm('Discard the unsaved changes in this project?');}
+// Report a problem while editing, but still allow a work-in-progress save.
+// Compilation independently checks connectivity against the source template.
+function checkIsland(){
+    const result=$('checkResult');
+    result.hidden=!m.turtle;
+    if(!m.turtle)return;
+    const needed=new Set();
+    for(const obj of m.objects){
+        for(const [x,z] of [[obj.x,obj.z],...obj.workers]){
+            const id=Math.floor(H/2+2*z)*W+Math.floor(W/2+2*x);
+            needed.add(id);
+        }
+    }
+    let issue='';
+    if([...needed].some(i=>cells[i]!==2)){
+        issue='Blocked base or worker point';
+    }else{
+        const todo=[needed.values().next().value],seen=new Uint8Array(cells.length);
+        seen[todo[0]]=1;
+        for(let head=0;head<todo.length&&needed.size;head++){
+            const i=todo[head];
+            needed.delete(i);
+            for(const j of [i-W,i+W,i-1,i+1]){
+                if(cells[j]!==2||seen[j]||(Math.abs(j-i)===1&&Math.floor(i/W)!==Math.floor(j/W)))continue;
+                seen[j]=1;todo.push(j);
+            }
+        }
+        if(needed.size)issue='Disconnected base or worker point';
+    }
+    result.classList.toggle('invalid',Boolean(issue));
+    result.textContent=issue?issue+' · Fix before compiling.':'Base and worker cells connected';
+}
 function stats() {
     const entries=[['Cores',m.counts.core||0],['Expansions',m.counts.expansion||0],
         ['Worker locations',m.objects.reduce((n,o)=>n+o.workers.length,0)],
@@ -99,14 +151,14 @@ function update() {
         }));
     $('undo').disabled=!history.length; $('redo').disabled=!future.length;
     $('symmetry').disabled=edits.size>0;
-    stats(); texture(); draw();
+    checkIsland(); stats(); texture(); draw();
 }
 function texture() {
     const original=active('compare'), body=original?base:cells, image=raster.createImageData(W,H);
     for(let i=0;i<body.length;i++){
         const changed=body[i]!==base[i], highlight=active('diff')&&body[i]!==body[body.length-1-i];
         const color=highlight?[255,86,137]:changed?(body[i]?[83,221,205]:[186,85,51]):
-            body[i]?[49,97,126]:[16,35,52];
+            body[i]?(m.turtle?[37,106,84]:[49,97,126]):[16,35,52];
         const k=i*4; image.data[k]=color[0]; image.data[k+1]=color[1]; image.data[k+2]=color[2]; image.data[k+3]=255;
     }
     raster.putImageData(image,0,0);
@@ -126,10 +178,17 @@ function draw() {
     $('zoom').textContent=Math.round(zoom*100)+'%';
     ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,cw,ch);ctx.imageSmoothingEnabled=false;
     ctx.save();ctx.translate(offsetX,offsetY);
+    ctx.save();
+    if(m.turtle){ctx.translate(W*scale,0);ctx.scale(-1,1);}
     ctx.drawImage(frame,0,0,W*scale,H*scale);
+    ctx.restore();
     if(active('photo')&&sourceImage.naturalWidth){
         ctx.globalAlpha=Number($('opacity').value)/100;ctx.imageSmoothingEnabled=true;
-        ctx.drawImage(sourceImage,0,0,W*scale,H*scale);ctx.globalAlpha=1;
+        if(m.turtle){
+            const [left,top]=guide(-.5,-.5),side=447*m.turtle.pixelsToCells*scale;
+            ctx.drawImage(sourceImage,left*scale,top*scale,side,side);
+        }else ctx.drawImage(sourceImage,0,0,W*scale,H*scale);
+        ctx.globalAlpha=1;
     }
     if(active('grid')&&zoom>=6){
         ctx.beginPath();ctx.strokeStyle='#a8dbf332';ctx.lineWidth=.8;
@@ -160,18 +219,34 @@ function draw() {
             const [wx,wy]=center(...p).map(c=>c*scale);
             dot(wx,wy,Math.min(4,Math.max(1.5,scale*.48)),color);
         }
-        if(o.kind==='core'&&active('bases'))dot(x,y,11,color,String(o.owner+1));
+        if(o.kind==='core'&&active('bases'))dot(x,y,11,color,m.turtle?m.turtle.pair[o.owner]:String(o.owner+1));
         if(o.kind==='expansion'&&active('bases'))dot(x,y,6,color,'',true);
         if((o.kind==='ground'||o.kind==='air')&&active(o.kind))
             dot(x,y,8,o.kind==='ground'?'#ffe372':'#ca97ff',o.kind==='ground'?'G':'A');
     }
-    if(active('guides')&&reference) reference.points.forEach(([name,x,y],i)=>{
+    const pointsOnMap=m.turtle?.points||reference?.points;
+    if(active('guides')&&pointsOnMap) pointsOnMap.forEach(([name,x,y],i)=>{
         const color=['#ff7d6a','#7caaff','#65ffff','#dd88ff'][i]||(i>=14?'#f5f4ec':'#ffda5b');
-        dot((.5+x*(W-1)/446)*scale,(.5+y*(H-1)/446)*scale,i<4?11:6,color,i<4?name[0]:'');
+        const [u,v]=guide(x,y).map(n=>n*scale);
+        if(m.turtle){
+            const letter='ABCD'[i<4?i:i-10];
+            if(active('bases')&&(i<4||(i>=10&&i<14))&&m.turtle.pair.includes(letter)){
+                if(m.turtle.paired){
+                    ctx.strokeStyle='#fff7b7';ctx.lineWidth=1;ctx.beginPath();
+                    ctx.arc(u,v,i<4?15:9,0,Math.PI*2);ctx.stroke();
+                }
+                return;
+            }
+            if(i<4){
+                ctx.save();ctx.translate(u,v);ctx.rotate(Math.PI/4);ctx.lineWidth=2;
+                ctx.strokeStyle=color;ctx.strokeRect(-9,-9,18,18);ctx.restore();
+                ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(letter,u,v);
+            }else dot(u,v,i>=14?5:3,color,'',i<14);
+        }else dot(u,v,i<4?11:6,color,i<4?name[0]:'');
     });
-    if(active('rotated')&&reference){
-        for(const [name,x,y] of reference.points.slice(0,4)){
-            const u=(.5+(457-x)*(W-1)/446)*scale, v=(.5+(459-y)*(H-1)/446)*scale;
+    if(active('rotated')&&pointsOnMap){
+        for(const [,x,y] of pointsOnMap.slice(0,4)){
+            const [u,v]=guide(457-x,459-y).map(n=>n*scale);
             ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(u,v,14,0,2*Math.PI);ctx.stroke();
         }
     }
@@ -185,7 +260,7 @@ function draw() {
                 (Math.abs(origin[0]-x)+1)*scale,(Math.abs(origin[1]-y)+1)*scale);
         }
         const i=index(x,y);
-        $('point').textContent='X '+x+'   Y '+y+'   ·   Cell '+(active('compare')?base[i]:cells[i])+'   ↔   '+(active('compare')?base:cells)[cells.length-1-i];
+        $('point').textContent='X '+column(x)+'   Y '+y+'   ·   Cell '+(active('compare')?base[i]:cells[i])+'   ↔   '+(active('compare')?base:cells)[cells.length-1-i];
     }
     ctx.restore();
 }
@@ -193,7 +268,7 @@ function inspect(x,y) {
     const i=index(x,y);
     const nearby=m.objects.map(o=>[o,Math.hypot(...center(o.x,o.z).map((n,j)=>n-[x+.5,y+.5][j]))])
         .sort((a,b)=>a[1]-b[1])[0];
-    let note='Cell '+x+', '+y+'  ·  '+cells[i]+'\nHalf turn '+(W-1-x)+', '+(H-1-y)+'  ·  '+cells[cells.length-1-i];
+    let note='Cell '+column(x)+', '+y+'  ·  '+cells[i]+'\nHalf turn '+(W-1-column(x))+', '+(H-1-y)+'  ·  '+cells[cells.length-1-i];
     if(nearby&&nearby[1]*scale<15){
         const o=nearby[0];
         note+='\n'+o.kind.toUpperCase()+' · Army '+(o.owner+1)+'\nWorld X '+o.x.toFixed(2)+' / Z '+o.z.toFixed(2);
@@ -358,7 +433,11 @@ async function open(file) {
         update();saved=signature();notify('Project opened');
     }catch(error){notify(error.message);}
 }
-for(const layout of layouts)$('layout').add(new Option(layout.label,layout.key));
+for(const layout of layouts){
+    const island=layout.turtle;
+    const label=island?'Turtle · '+island.pair.split('').join(' vs ')+(island.paired?' · Paired':''):layout.label;
+    $('layout').add(new Option(label,layout.key));
+}
 for(const name of ['Pan','Brush','Restore','Line','Rectangle','Fill']){
     const b=document.createElement('button');b.textContent=name;b.onclick=()=>selectTool(name);$('tools').append(b);
 }
@@ -368,6 +447,12 @@ for(const [id,text] of Object.entries(layerNames)){
     box.onchange=()=>{texture();draw();};label.append(box,text);$('layers').append(label);
 }
 $('layout').onchange=e=>{if(discard())choose(e.target.value);else e.target.value=m.key;};
+function switchIsland(pair,paired){
+    if(discard())choose((paired?'turtle-even-':'turtle-')+pair.toLowerCase());
+}
+$('swap').onclick=()=>switchIsland([...m.turtle.pair].reverse().join(''),m.turtle.paired);
+$('otherPair').onclick=()=>switchIsland(({AC:'BD',CA:'DB',BD:'AC',DB:'CA'})[m.turtle.pair],m.turtle.paired);
+$('variant').onclick=()=>switchIsland(m.turtle.pair,!m.turtle.paired);
 $('symmetry').onchange=()=>{if(edits.size)return;order=+$('symmetry').value;history=[];future=[];update();};
 $('redo').onclick=()=>step(future,history,2);
 $('undo').onclick=()=>step(history,future,1);
@@ -408,5 +493,5 @@ window.addEventListener('keydown',e=>{
     else if(e.ctrlKey&&e.key==='s'){e.preventDefault();save();}
     else if(e.key==='f')fit();
 });
-choose(layouts[0].key);
+choose(layouts.find(o=>o.key==='turtle-ac')?.key||layouts[0].key);
 new ResizeObserver(fit).observe($('viewport'));

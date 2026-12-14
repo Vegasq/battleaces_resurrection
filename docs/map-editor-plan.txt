@@ -1,7 +1,7 @@
 BATTLE ACES RESURRECTION
 CUSTOM MAP EDITOR PLAN
 
-Resumed 2026-12-13. See map-editor-preview.txt for the standalone editor.
+Resumed 2026-12-14. See map-editor-preview.txt for the standalone editor.
 Read map-engineering.md before changing map behavior. Update it alongside
 each experiment with the measurements, failure cases and remaining limits.
 Milestone B still needs normal input and restoration checks. The private
@@ -416,6 +416,12 @@ E. Deliver Turtle Rock in Try Deck                         Required example
        but spawn no workers, income, buildings, collision or click targets.
 
   E4. What ships and how to verify it
+
+    Progress on December 14. Both start pairs and swaps are available as
+    reference and paired templates in the standalone editor. The native
+    solo probe and private in-game runs are recorded in map-engineering.md
+    section 5. The checks below still need ordinary Try Deck integration,
+    additional unit types and complete matches.
 
     Deliver an editable local project, a playable 1v1 revision, a guided
     exercise and a reference comparison. Use the ordinary project format,

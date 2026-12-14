@@ -10,6 +10,7 @@ from pathlib import Path
 
 from tools.map_template import read_map, MapTemplate
 from tools.map_project import apply_project
+from tools import map_turtle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = Path(__file__).with_name("map_ui")
@@ -41,7 +42,7 @@ LANDMARKS = [["A red",153,64],
              ["House SW",124,344]]
 
 
-def source_maps(assets):
+def source_maps(assets, turtle_rock=None):
     templates, missing = [], []
     for key, label, mode in LAYOUTS:
         path = assets / ("map-" + key + ".pb.gz")
@@ -56,6 +57,11 @@ def source_maps(assets):
         if src.with_cells(src.cells) != src.compressed:
             raise ValueError("Pass-through changed " + path.name)
         templates.append((key, label, src))
+    if turtle_rock is not None:
+        grid = next((src for key, _, src in templates if key == "1v1-test-grid"), None)
+        if grid is None:
+            raise ValueError("Turtle Rock needs map-1v1-test-grid.pb.gz")
+        templates.extend(map_turtle.load_layouts(grid, turtle_rock, LANDMARKS))
     return templates, missing
 
 
@@ -72,6 +78,9 @@ def reference_data(path):
 
 def inspect(key, label, src):
     info = src.metadata()
+    if key in map_turtle.KEYS:
+        info["turtle"] = dict(pair=key[-2:].upper(), paired=key.startswith("turtle-even-"), points=LANDMARKS,
+                              pivot=map_turtle.PIVOT, pixelsToCells=map_turtle.SCALE * 2)
     info.update(key=key, label=label, source=hashlib.sha256(src.compressed).hexdigest(),
                 counts=dict(Counter(o["kind"] for o in info["objects"])),
                 owners=dict(Counter(o["owner"] for o in info["objects"])))
@@ -115,8 +124,10 @@ def make_editor(templates, missing, reference=None, tracks=None):
     return page.replace("/*LAYOUTS*/", payload)
 
 
-def compile_project(src, document):
+def compile_project(src, document, *, turtle=False):
     cells = apply_project(src, document)
+    if turtle:
+        map_turtle.validate_paths(cells, src.objects)
     data = src.with_cells(cells)
     checked = MapTemplate(data)
     if checked.cells != cells or checked.header != src.header or checked.initial_actions != src.initial_actions:
@@ -128,14 +139,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", required=True, type=Path, help="directory of verified local map exports")
     parser.add_argument("--output", type=Path, help="new private output directory under local/")
-    parser.add_argument("--reference", type=Path, help="optional original Turtle Reef JPEG for Test Grid")
+    parser.add_argument("--reference", type=Path, help="optional original Turtle Reef JPEG overlay")
+    parser.add_argument("--turtle-rock", type=Path, help="private terrain file from tools.map_turtle_terrain")
     parser.add_argument("--pathing-report", type=Path, help="overlay measured paths from verify_map_pathing")
     parser.add_argument("--project", type=Path, help="validate a saved editor project against its original layout")
-    parser.add_argument("--template", choices=[item[0] for item in LAYOUTS], help="source for --project")
+    parser.add_argument("--template", choices=[item[0] for item in LAYOUTS] + list(map_turtle.KEYS),
+                        help="source for --project")
     args = parser.parse_args()
     if bool(args.project) != bool(args.template):
         parser.error("--template and --project must be used together")
-    templates, missing = source_maps(args.assets.resolve())
+    templates, missing = source_maps(args.assets.resolve(), args.turtle_rock)
     report = [inspect(*entry) for entry in templates]
     for info in report:
         print(f"{info['label']:<24} {info['width']} × {info['height']}  CRC {info['checksum']:08x}  "
@@ -147,7 +160,7 @@ def main():
         template = next((src for key, _, src in templates if key == args.template), None)
         if not template or args.project.stat().st_size > 2 * 1024 * 1024:
             parser.error("Template unavailable or project over 2 MiB")
-        edited = compile_project(template, args.project.read_bytes())
+        edited = compile_project(template, args.project.read_bytes(), turtle=args.template in map_turtle.KEYS)
         print("Validated local revision", hashlib.sha256(edited).hexdigest())
     if not args.output:
         return

@@ -15,6 +15,11 @@
  <aside>
   <h2>Template</h2><select id="layout" aria-label="Map template"></select>
   <div class="sub" id="dims"></div>
+  <div id="island" hidden>
+   <div class="row"><button id="swap">Swap sides</button><button id="otherPair">Other pair</button></div>
+   <button id="variant" class="wide"></button>
+   <p id="placement"></p>
+  </div>
   <h2>Tools</h2><div id="tools" class="buttons"></div>
   <label class="row" for="value">Paint cell <select id="value"><option value="0">0 · dark</option><option value="2">2 · light</option></select></label>
   <label class="row" for="size">Brush size <select id="size"><option>1</option><option selected>3</option><option>5</option><option>9</option></select></label>
@@ -38,6 +43,7 @@
   <h2>Project</h2><input id="name" type="text" maxlength="64" aria-label="Project name">
   <p id="hint">Save edits as a local JSON project. Original maps and game files stay unchanged.</p>
   <h2>Layout</h2><dl id="stats"></dl>
+  <p id="checkResult" role="status" hidden></p>
   <label><input type="checkbox" id="compare">Show original</label>
   <button id="next" class="wide">Next difference →</button>
   <div id="experiment" hidden><h2>Test Grid</h2>
