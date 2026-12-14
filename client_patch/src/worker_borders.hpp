@@ -109,7 +109,7 @@ static void place(Obj marker,Obj mesh,Obj material,bool hq,Tracking track) {
 }
 
 template<class InScene>
-static bool ready(InScene inScene,Tracking track={}) {
+static bool ready(InScene inScene,Tracking track={},size_t expansionCount=2) {
     require(ba::initialThread==GetCurrentThreadId(),"worker frames need Unity thread");
     // Ask the existing game registry for local models and materials. Never
     // serialize mesh buffers, clone a combined scene mesh or edit an asset.
@@ -136,7 +136,7 @@ static bool ready(InScene inScene,Tracking track={}) {
         if(key=="Env_Earth_ResourceOre")hq.push_back(renderer);
         if(key=="Resource_Small")expansions.push_back(renderer);
     }
-    require(hq.size()==8 && expansions.size()==2,"unexpected worker frame layout");
+    require(hq.size()==8 && expansions.size()==expansionCount,"unexpected worker frame layout");
     for(auto marker:hq)place(marker,mainMesh.get(),mainSurface.get(),true,track);
     for(auto marker:expansions) {
         Root surface(call(marker,"get_sharedMaterial"));

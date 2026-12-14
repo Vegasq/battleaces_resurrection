@@ -358,6 +358,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 namespace ba_custom_maps {
 static bool available();
 static std::vector<uint32_t> points(unsigned id);
+static std::vector<unsigned char> siteModels(unsigned id);
 static bool smoke(unsigned round);
 static void prepare(ba::Obj data,unsigned id);
 static void practiceUpdate(bool retiring=false);

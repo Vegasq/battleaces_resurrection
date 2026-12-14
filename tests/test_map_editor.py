@@ -3,7 +3,9 @@ import io
 import json
 import zipfile
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import tempfile
 import unittest
 import zlib
@@ -17,6 +19,10 @@ from tools.map_template import MapTemplate
 
 
 class LauncherEditorTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js needed for editor logic")
+    def test_placement_roundtrip_and_half_rotation(self):
+        subprocess.run(["node", str(Path(__file__).with_name("map_editor_sites.cjs"))], check=True)
+
     def test_embedded_page_and_untrusted_layout(self):
         with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
             page = map_editor.launcher_editor(archive)
@@ -24,6 +30,10 @@ class LauncherEditorTests(unittest.TestCase):
             self.assertNotIn('/*LAYOUTS*/', page)
             self.assertNotIn('/*TERRAIN*/', page)
             self.assertIn('function artwork(', page)
+            self.assertNotIn('/*PLACEMENT*/', page)
+            self.assertNotIn('/*ROTATION*/', page)
+            self.assertIn('function halfCopy(', page)
+            self.assertIn('function validateSites(', page)
             self.assertNotIn('"practice":3', page)
             archive.writestr("battleaces-server-win64/program/app/server/temple.layout", b"not a layout")
             with self.assertRaisesRegex(ValueError, "Unsupported custom map"):

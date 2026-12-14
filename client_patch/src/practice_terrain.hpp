@@ -1,4 +1,5 @@
 #pragma once
+#include "practice_sites.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstddef>
@@ -10,9 +11,14 @@ namespace ba_terrain {
 using Bytes = std::vector<unsigned char>;
 constexpr size_t side = 448, area = side * side, header = 10, fileSize = header + area;
 constexpr unsigned char walkable[] = {0,0,0,0,2,2,2,2,0,0,2};
+constexpr size_t maxFileSize = fileSize+1+ba_sites::maxSites*6;
+inline bool supportedSize(size_t n) {
+    return n==fileSize || (n>=fileSize+25 && n<=maxFileSize && (n-fileSize-1)%6==0);
+}
 struct Map {
     unsigned layout = 0;
     Bytes materials, cells;
+    ba_sites::Layout placement;
 };
 inline uint32_t checksum(const unsigned char *bytes, size_t size) {
     uint32_t value = ~0u;
@@ -32,7 +38,7 @@ inline Map read(const Bytes &file, const std::vector<uint32_t> &required) {
         return {};
     // Match the editor preview. Keep the native guard and sample one
     // movement value per 3x3 block while preserving visual detail on land.
-    Map result{file[8] == 2 ? 2u : 1u, Bytes(area), Bytes(area)};
+    Map result{file[8] == 2 ? 2u : 1u, Bytes(area), Bytes(area), {}};
     unsigned changes = 0;
     for (size_t y=20; y<428; ++y) {
         for (size_t x=20; x<428; ++x) {
@@ -46,7 +52,7 @@ inline Map read(const Bytes &file, const std::vector<uint32_t> &required) {
         }
     }
     if (changes > 12000 || !result.cells[required.front()]) return {};
-    // Check all four fixed starts and every worker point before the layout
+    // Check all placed starts and every worker point before the layout
     // can reach the menu, including files copied in from outside the editor.
     auto open = result.cells;
     std::vector<uint32_t> todo{required.front()};
@@ -61,6 +67,20 @@ inline Map read(const Bytes &file, const std::vector<uint32_t> &required) {
     }
     for (auto i : required)
         if (!result.cells[i] || open[i]) return {};
+    return result;
+}
+inline Map readPlaced(Bytes file, const Bytes &resource) {
+    constexpr char magic[]="BAMAP002";
+    if (file.size()<=fileSize || !supportedSize(file.size()) ||
+        !std::equal(magic,magic+8,file.begin()))return {};
+    ba_sites::Models models{};
+    ba_sites::Layout layout;
+    const Bytes records(file.begin()+fileSize,file.end());
+    if (!ba_sites::load(resource,models) || !ba_sites::build(records,models,layout))return {};
+    file.resize(fileSize);
+    file[7]='1';
+    Map result=read(file,layout.required);
+    if(result.layout)result.placement=std::move(layout);
     return result;
 }
 } // namespace ba_terrain

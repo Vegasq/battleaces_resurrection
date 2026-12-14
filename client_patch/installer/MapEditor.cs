@@ -20,12 +20,12 @@ internal sealed partial class Installer {
         int start = Controls.Count;
         Caption("OFFLINE WORKSPACE",34,250,510,22,Cyan,14,true);
         Caption("Edit a map",32,277,510,47,White,32,true);
-        Caption("Pick a map and paint trees, grass, dunes and more. Use Movement to check the routes between bases.",
+        Caption("Paint the terrain. In Bases & workers, drag a group to move it or press R to rotate it.",
                 34,329,491,92,White,18);
         Caption("Choose Save for Try Deck and save the .bamap file in Documents / Battle Aces / Maps.",
                 34,400,491,70,Muted,17);
         Caption("SYMMETRY",614,252,344,22,Cyan,14,true);
-        Caption("Use a half turn or a quarter turn to repeat your edits across the map.",
+        Caption("Choose Copy half to rotate a side by 180 degrees. Preview it before applying.",
                 614,280,333,66,White,16);
         Caption("SHORTCUTS",614,363,340,22,Cyan,14,true);
         Caption("F             Fit the map to the window\r\nCtrl + Z    Undo the last edit\r\nCtrl + Y    Redo an edit\r\nCtrl + S    Save a project",

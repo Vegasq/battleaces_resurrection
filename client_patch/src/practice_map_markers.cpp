@@ -88,8 +88,27 @@ static void repair(Obj map,Obj metadata) {
         changes.push_back(marker);
     }
     require(changes.size()==(grid?4:20),"alternate map base marker count differs from shipped scene");
+    if(custom) {
+        // Build each new expansion from the same army's live Test Grid
+        // marker before moving any of them. The parent carries the ore pads.
+        for(const auto& site:ba_custom_maps::scene.sites) {
+            if(!site.order)continue;
+            const auto original=std::find_if(changes.begin(),changes.end(),[&](const Placement& p){
+                return !p.headquarters && p.army==int(site.owner) && p.order==0;
+            });
+            require(original!=changes.end(),"missing source expansion marker");
+            Root tr(ba::call(original->fund,"get_transform")),parent(ba::call(tr.get(),"get_parent"));
+            bool world=false;
+            void* args[]={original->fund,parent.get(),&world};
+            Root copy(ba::invoke(ba::find_class("UnityEngine","Object"),nullptr,"Internal_CloneSingleWithParent",3,args));
+            require(copy.get() && scene(copy.get())==mapScene,"local expansion marker could not be created");
+            Root object(ba::call(copy.get(),"get_gameObject"));
+            ba_custom_maps::retain(object.get());
+            changes.push_back({copy.get(),int(site.owner),int(site.order),false});
+        }
+    }
     for(const auto& marker:changes) {
-        if(custom)ba_custom_maps::moveMarker(marker.fund,marker.army,marker.headquarters);
+        if(custom)ba_custom_maps::moveMarker(marker.fund,marker.army,marker.headquarters,marker.order);
         ba::set<int>(marker.fund,"_armyPosition",marker.army);
         ba::set<int>(marker.fund,"_expansionOrder",marker.order);
     }

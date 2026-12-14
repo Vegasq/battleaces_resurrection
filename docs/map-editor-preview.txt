@@ -7,6 +7,21 @@ Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
 an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
 one connected region of the same material. Brackets change brush size.
 
+In Bases & workers, drag a spawn, expansion or worker to move the group.
+Press R to rotate the selected group by 90 degrees. To add a worker field,
+click + Player 1 or + Player 2 and place the expansion. Add on both sides
+creates an opposing site. Esc cancels placement. Each player starts with
+one core and one expansion. Each extra expansion has 16 worker slots.
+Remove expansion applies to the added sites. Clear ground under workers
+paints grass on blocked cells near the selected base and its workers.
+
+Copy half works on a map you already opened. Select the half to keep.
+The yellow outline marks that half in the preview. Apply rotation replaces
+the opposite half in a single undoable step. Include bases and workers
+also matches the spawns and expansions. For that option, the retained
+half needs one spawn and one to four expansions. Brush symmetry only
+affects future strokes.
+
 Use Movement before Save for Try Deck. If a base or worker is blocked,
 Show problem zooms to it. Blank grid uses TempleMap starts. Fill it with
 grass to begin. Save .bamap under Documents / Battle Aces / Maps and look
@@ -15,7 +30,7 @@ launcher points to the same directory. The list refreshes when closed.
 A new file affects the next match. Current matches keep their original data.
 Open project accepts .bamap and JSON. Save project downloads editable JSON
 even while a layout is unfinished. Local sketches use simplified scenery
-and fixed starts. Custom lobbies only support the paired, bundled maps.
+and up to four expansions per side. Custom lobbies only support the paired, bundled maps.
 
 Standalone developer preview
 

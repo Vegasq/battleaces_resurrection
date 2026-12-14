@@ -140,6 +140,7 @@ try {
             Copy-Item -LiteralPath (Join-Path $CustomMaps $leaf) -Destination $leaf -Force
             if ((Get-FileHash -LiteralPath $leaf).Hash -ne $hashes[$id-1]) { throw "Wrong $leaf revision" }
             '{0} RCDATA "map-{1}.lzms"' -f (200+$id),$id
+            '{0} RCDATA "map-{1}.sites"' -f (230+$id),$id
             '{0} RCDATA "map-{1}.points"' -f (220+$id),$id
             '{0} RCDATA "map-{1}.starts"' -f (210+$id),$id
         }

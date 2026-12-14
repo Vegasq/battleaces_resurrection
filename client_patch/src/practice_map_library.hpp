@@ -21,7 +21,7 @@ static bool refresh() {
     if (search != INVALID_HANDLE_VALUE) {
         do {
             if (info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT) ||
-                info.nFileSizeHigh || info.nFileSizeLow != ba_terrain::fileSize) continue;
+                info.nFileSizeHigh || !ba_terrain::supportedSize(info.nFileSizeLow)) continue;
             std::wstring file(info.cFileName);
             if (file.size() <= 6 || file.size() > 134 || _wcsicmp(file.c_str()+file.size()-6,L".bamap")) continue;
             const auto &time = info.ftLastWriteTime;
@@ -46,13 +46,15 @@ static bool refresh() {
         HANDLE input = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                    FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
         if (input == INVALID_HANDLE_VALUE) { retry = true; continue; }
-        ba_terrain::Bytes data(ba_terrain::fileSize+1);
+        ba_terrain::Bytes data(ba_terrain::maxFileSize+1);
         DWORD count = 0;
         const auto ok = ReadFile(input, data.data(), static_cast<DWORD>(data.size()), &count, nullptr);
         CloseHandle(input);
-        if (!ok || count != ba_terrain::fileSize) { retry = true; continue; }
+        if (!ok || !ba_terrain::supportedSize(count)) { retry = true; continue; }
         data.resize(count);
-        item.map = ba_terrain::read(data, ba_custom_maps::points(data[8]==2?2u:1u));
+        const unsigned source=data[8]==2?2u:1u;
+        item.map = count==ba_terrain::fileSize ? ba_terrain::read(data,ba_custom_maps::points(source)) :
+            ba_terrain::readPlaced(std::move(data),ba_custom_maps::siteModels(source));
         if (!item.map.layout)
             ba::log("Try Deck ignored a map with invalid terrain or blocked starts");
     }

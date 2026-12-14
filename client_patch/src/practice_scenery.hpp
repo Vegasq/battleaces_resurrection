@@ -8,7 +8,7 @@
 namespace ba_terrain {
 struct Vertex {float x,y,z;};
 constexpr unsigned colors[]{
-    0x22608c,0x20573e,0x51596a,0xe4a242,0xbe8758,0x9f9f92,0x84a852,0xe7bc72,
+    0x22608c,0x367a46,0x51596a,0xe4a242,0xbe8758,0x9f9f92,0x84a852,0xe7bc72,
     0x54576a,0x314357,0x59865d,0x339460,0x69bd69,0x7b8490,0xf6d889,0x17415e,
     0x9cbc62,0x76964d,0xceb064,0x49a3bb,0x418f53
 };
@@ -33,10 +33,11 @@ inline void geometry(Bytes &pack, size_t offset, const Bytes &materials) {
     for(int y=0;y<448;++y) {
         const float z=(y-224)*.5f;
         for(int x=0;x<448;) {
+            // Forest cells keep their collision and canopy but share the meadow floor.
             const int k=materials[y*448+x], start=x++;
             while(x<448 && materials[y*448+x]==k)++x;
             const float a=(start-224)*.5f,b=(x-224)*.5f;
-            quad(k,{a,.016f,z},{a,.016f,z+.5f},{b,.016f,z+.5f},{b,.016f,z});
+            quad(k==1?6:k,{a,.016f,z},{a,.016f,z+.5f},{b,.016f,z+.5f},{b,.016f,z});
         }
     }
     for(int y=21;y<428;y+=3)for(int x=21;x<428;x+=3) {
@@ -66,7 +67,8 @@ inline void geometry(Bytes &pack, size_t offset, const Bytes &materials) {
             const Vertex ridge{cx,.13f,cz+.06f},toe{cx-.1f,.02f,cz-.43f};
             quad(18,start,ridge,end,toe);
             quad(14,end,ridge,start,{cx,.02f,cz+.15f});
-        } else if(k==6) {
+        }
+        if(k==6 || k==1) {
             for(int b=-1;b<=1;++b) {
                 const float px=cx+b*.09f,t=.08f+(.1f+.04f*b)*yaw;
                 auto &batch=batches[b==1?16:17];

@@ -50,6 +50,11 @@ static std::vector<uint32_t> points(unsigned id) {
     memcpy(result.data(), raw.data, raw.size);
     return result;
 }
+static std::vector<unsigned char> siteModels(unsigned id) {
+    auto model=resource(id,230);
+    if (!model.data || model.size>32768)return {};
+    return {model.data,model.data+model.size};
+}
 static bool available() {
 #ifdef BA_CUSTOM_MAPS
     return resource(1).data && resource(2).data && resource(1, 210).data && resource(2, 210).data &&
@@ -75,12 +80,14 @@ struct Scene {
     int handle = 0;
     bool practice = false, built = false, done = false, captured = false;
     std::vector<Pose> markers;
+    std::vector<ba_sites::Site> sites;
     std::vector<std::unique_ptr<Root>> disabled;
     float width = 0, depth = 0;
     std::vector<std::pair<std::unique_ptr<Root>, V>> fog;
     std::unique_ptr<Root> map, metadata;
+    std::unique_ptr<Root> hoverImage, hoverOriginal;
     std::vector<std::unique_ptr<Root>> objects, original;
-    ULONGLONG deadline = 0;
+    ULONGLONG deadline = 0, hoverRetry = 0;
 };
 static auto &scene = *new Scene;
 static constexpr const char *properties[] = {"_cellData", "MinimapBGImage", "MinimapImage", "PathfindTexture"};
@@ -107,6 +114,10 @@ static void clear() {
         for (auto &param : scene.fog)
             ba::set<V>(param.first->get(), "RenderSizes", param.second);
     }
+    if (scene.hoverImage && scene.hoverOriginal && ui::alive(scene.hoverImage->get())) {
+        void *args[] = {scene.hoverOriginal->get()};
+        call(scene.hoverImage->get(), "set_texture", 1, args);
+    }
     // Scene GameObjects are children of the map. Textures, meshes and
     // materials have independent lifetimes, and metadata can be cached.
     if (scene.metadata && ui::alive(scene.metadata->get()))
@@ -132,13 +143,14 @@ static ba_lan::Bytes unpack(unsigned id) {
     require(ok && size == pack.size(), "custom scenery archive invalid");
     return pack;
 }
-static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &match, bool practice) {
+static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &match, bool practice, const ba_terrain::Map *local=nullptr) {
     require(!match.empty(), "missing custom match ID");
     Obj map = get<Obj>(get<Obj>(data, "gameConfig_"), "map_");
     uint32_t crc = 0;
     memcpy(&crc, pack.data(), 4);
+    const int count=local && !local->placement.sites.empty()?static_cast<int>(local->placement.sites.size()):4;
     require(map && ba_catalog::utf8(get<Obj>(map, "assetRuntimeKey_")) == "1cdc39bf0e977474c91d5f7389bd1fbf" &&
-                get<uint32_t>(map, "checkSum_") == crc && ba_local::count(get<Obj>(data, "initialActions_")) == 4,
+                get<uint32_t>(map, "checkSum_") == crc && ba_local::count(get<Obj>(data, "initialActions_")) == count,
             "custom map identity mismatch");
     Root bytes(call(get<Obj>(map, "cellData_"), "ToByteArray"));
     const auto cells = ba_lan::arrayBytes(bytes.get());
@@ -149,6 +161,7 @@ static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &
     scene.pack = std::move(pack);
     scene.match = match;
     scene.practice = practice;
+    if (local)scene.sites=local->placement.sites;
     ba::log("Custom map verified: id=%u match=%s crc=%08x", id, scene.match.c_str(), crc);
 }
 static void prepare(Obj data, unsigned id) {
@@ -160,7 +173,9 @@ static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local 
             get<int>(get<Obj>(data, "gameConfig_"), "gameMode_") == 4, "expected a local Try Deck build");
     const auto raw = resource(id, 210);
     require(raw.data && raw.size <= 32768, "missing practice starts");
-    Root actions(ba_lan::parse("GameData", {raw.data, raw.data + raw.size}));
+    const bool placed=local && !local->placement.sites.empty();
+    Root actions(ba_lan::parse("GameData", placed ? local->placement.actions :
+                               ba_lan::Bytes(raw.data, raw.data + raw.size)));
     auto pack = unpack(id);
     if (local) {
         auto grid = pack.data() + 4;
@@ -186,7 +201,7 @@ static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local 
     ba::set<uint32_t>(map.get(), "checkSum_", crc);
     ba::set<Obj>(config, "map_", map.get());
     ba::set<Obj>(data, "initialActions_", get<Obj>(actions.get(), "initialActions_"));
-    mount(data, id, std::move(pack), state.match, true);
+    mount(data, id, std::move(pack), state.match, true,local);
 }
 static bool currentMatch() {
     return scene.match == (scene.practice ? ba_practice::state.match : ba_community_match::activeMatch);
@@ -261,12 +276,20 @@ static bool beginScene(Obj map, Obj metadata) {
     ba::set<Obj>(metadata, "PathfindTexture", texture(408, mask.data()));
     return true;
 }
-static void moveMarker(Obj fund, int army, bool core) {
+static void moveMarker(Obj fund, int army, bool core, unsigned order=0) {
     Root tr(call(fund, "get_transform"));
     V p = ba_catalog::unbox<V>(call(tr.get(), "get_position"));
     V a = ba_catalog::unbox<V>(call(tr.get(), "get_eulerAngles"));
     scene.markers.push_back({std::make_unique<Root>(tr.get()), p, a});
-    V info = pose(army + (core ? 0 : 2));
+    const unsigned source=army+(core?0:2);
+    V info = pose(source);
+    for (const auto &site:scene.sites) {
+        if(site.source==source && site.order==order) {
+            info.x=site.x;info.y=site.z;info.z+=90.f*site.turn;
+            ba::log("Try Deck site owner=%d core=%d order=%u X=%.2f Z=%.2f turn=%u",army,core,order,info.x,info.y,site.turn);
+            break;
+        }
+    }
     p.x = info.x;
     p.z = info.y;
     void *args[] = {&p};
@@ -353,6 +376,9 @@ struct Bounds {
     V c, e;
 };
 
+static size_t expansionCount() {
+    return scene.sites.empty()?2:scene.sites.size()-2;
+}
 static void repairOre() {
     Root ms(all("MeshRenderer"));
     std::vector<Obj> ores;
@@ -424,7 +450,7 @@ static void repairOre() {
         if (distance(b.c, p) < .2)
             ++aligned;
     }
-    require(aligned == 8 && extra == 8, "worker platform alignment");
+    require(aligned == 8 && extra == int(4*expansionCount()), "worker platform alignment");
 }
 
 static void scenery() {
@@ -527,6 +553,32 @@ static void diagnostic(const wchar_t *kind, unsigned id) {
                       std::to_wstring(GetCurrentProcessId()) + L"-" + kind + L"-" + std::to_wstring(id) + L".png";
     ba_local_menu::captureDiagnostic(path);
 }
+// MinimapRenderer.SetupMap refreshes its background and foreground, but
+// the hover GameObject has a separate RawImage serialized with Test Grid.
+static void bindHoverChart() {
+    Root type(ba_tables::reflectedType("MinimapRenderer"));
+    void *arg[] = {type.get()};
+    Root list(invoke(find_class("UnityEngine", "Resources"), nullptr, "FindObjectsOfTypeAll", 1, arg));
+    for (unsigned i = 0; i < ba_catalog::length(list.get()); ++i) {
+        auto renderer = ba::read<Obj>(list.get(), 32 + i * 8);
+        if (!renderer || !ba_practice_settings_ui::active(renderer))
+            continue;
+        Root overlay(get<Obj>(renderer, "_hoverOverlay"));
+        Root imageType(ba_tables::reflectedType("RawImage", "UnityEngine.UI"));
+        void *args[] = {imageType.get()};
+        Root image(call(overlay.get(), "GetComponent", 1, args));
+        if (!image.get())
+            continue;
+        Root chart(get<Obj>(scene.metadata->get(), "MinimapImage"));
+        scene.hoverImage = std::make_unique<Root>(image.get());
+        scene.hoverOriginal = std::make_unique<Root>(call(image.get(), "get_texture"));
+        void *texture[] = {chart.get()};
+        call(image.get(), "set_texture", 1, texture);
+        require(call(image.get(), "get_texture") == chart.get(), "custom hover chart did not bind");
+        ba::log("Custom minimap hover chart verified: id=%u", scene.id);
+        return;
+    }
+}
 static void update() {
     if (!ba_match_loading::unityThread())
         return;
@@ -542,16 +594,29 @@ static void update() {
                     scenery();
                     scene.built = true;
                 }
-                if (ba_map_borders::ready(belongs, {retain, disabled})) {
+                if (ba_map_borders::ready(belongs, {retain, disabled}, expansionCount())) {
                     scene.done = true;
                     ba::log("Custom scene ready: id=%u scene=%d", scene.id, scene.handle);
                 } else
                     require(GetTickCount64() < scene.deadline, "resource model load timed out");
             }
+            if (scene.done && !scene.hoverImage && scene.metadata && GetTickCount64() < scene.deadline &&
+                GetTickCount64() >= scene.hoverRetry) {
+                scene.hoverRetry = GetTickCount64() + 500;
+                bindHoverChart();
+            }
             if (scene.done && !scene.captured &&
                 ((scene.practice && ba::flag(L"-practice-ai-smoke") && ba_local::lastSubmittedFrame >= 140) ||
                  (!scene.practice && ba_lan::running && ba_lan::nextFrame >= 140 && ba::flag(L"-custom-map-smoke")))) {
                 scene.captured = true;
+                if (scene.hoverImage && ba::flag(L"-custom-map-hover-smoke")) {
+                    Root go(call(scene.hoverImage->get(),"get_gameObject"));
+                    ui::setValue(go.get(), "SetActive", true);
+                    require(call(scene.hoverImage->get(), "get_texture") ==
+                            get<Obj>(scene.metadata->get(), "MinimapImage"), "wrong minimap on hover");
+                    ba::log("Custom minimap hover smoke: active=%d",
+                        ba_practice_settings_ui::active(scene.hoverImage->get()));
+                }
                 diagnostic(L"play", scene.id);
             }
         }

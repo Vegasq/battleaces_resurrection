@@ -2,7 +2,7 @@
 // Shared procedural artwork for the paint swatches and map. All coordinates
 // are in the source grid so the pattern stays put when panning and zooming.
 const paletteOrder=[1,6,7,0,8,4,5,2,3];
-const ground=['#175687','#154a38','#475066','#a96423','#b67c49','#9b9c90','#80a548','#deb66a','#515b6d','#233a50','#43765a'];
+const ground=['#175687','#80a548','#475066','#a96423','#b67c49','#9b9c90','#80a548','#deb66a','#515b6d','#233a50','#43765a'];
 function artwork(canvas,id,preview) {
     const c=canvas.getContext('2d'), w=canvas.width, h=canvas.height;
     let seed=42687+id;
@@ -17,7 +17,7 @@ function artwork(canvas,id,preview) {
     }
     const box=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b);};
     function pine(x,y,r) {
-        oval('#0b3029',x+2,y,r*.58,r*.19);
+        oval('#365528a0',x+2,y,r*.58,r*.19);
         box('#593e29',x-r*.07,y-r*.45,r*.14,r*.49);
         for(let i=0;i<3;i++){
             const b=y-r*(.17+i*.26), a=r*(.52-i*.09);
@@ -72,12 +72,12 @@ function artwork(canvas,id,preview) {
         poly('#e2a766',22,h,80,54,135,24,104,0,128,0,149,24,100,54,145,h);
     }
     if(preview&&[1,6,8].includes(id)){
-        poly(id===6?'#94bb48':'#447f72',0,37,53,16,101,41,161,6,192,23,192,60,0,60);
-        poly(id===6?'#6ca13a':'#2d694f',0,35,72,58,192,32,192,110,0,110);
+        poly(id!==8?'#94bb48':'#447f72',0,37,53,16,101,41,161,6,192,23,192,60,0,60);
+        poly(id!==8?'#6ca13a':'#2d694f',0,35,72,58,192,32,192,110,0,110);
     }
     for(let i=0;i<(preview?230:1450);i++){
         const x=rand()*w,y=rand()*h;
-        if(id===6 || id===10){
+        if(id===6 || id===1 || id===10){
             const a=rand()*(preview?17:6)+1;
             if(preview&&y<46)continue;
             poly(rand()<.5?'#dbf58b88':'#3a702799',x,y,x-a*.5,y-a,x,y-a*.48,x+a*.21,y-a*1.2,x+a*.25,y);
