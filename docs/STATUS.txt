@@ -1,5 +1,10 @@
 BATTLE ACES - CURRENT STATUS
-2026-12-13 WINDOWS 0.5.0 DRAFT
+2026-12-13 WINDOWS 0.5.1 DRAFT
+The Server tab configures, starts and stops a LAN host. Players can use
+a shared address with a custom port. The launcher also recognizes the
+published 0.5.0 host package. See combined-installer.txt for the steps.
+
+2026-12-13 WINDOWS 0.5.0
 Setup offers Play for a verified matching client and Reinstall as a
 secondary action. Hosts use the current package version for their default
 update message. The game protocol and required client revision are unchanged.

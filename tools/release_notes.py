@@ -21,7 +21,12 @@ Use `be.sendsignal.cc` to play on the community server. Leave the address blank 
 
 ### For hosts
 
-Select **Server** and choose an empty folder outside the game directory. This sets up a new host and leaves existing hosts untouched.
+1. Open **Server**. Choose an empty folder outside the game directory and select **Install Server**, or browse to an existing 0.5.0 server folder.
+2. Choose the Ethernet or Wi-Fi address on your shared network, check the port and room limit, then select **Start Server**.
+3. When the status reads **Online**, use **Copy Address**. Other players on the same network can paste it into **Server Address** on the Client tab. To join from the host, select **Use on This PC**. Save the address with **Install / Update**, then choose **Play**.
+4. Leave the launcher open or minimized while playing. Select **Stop Server** when everyone is done.
+
+LAN sessions leave your router and firewall settings unchanged. To return to the community server, save `be.sendsignal.cc` on the Client tab.
 
 ## What's changed
 

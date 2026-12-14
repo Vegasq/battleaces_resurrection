@@ -1,6 +1,6 @@
-WINDOWS SETUP, 0.5.0
+WINDOWS SETUP, 0.5.1
 
-BattleAces-Installer-0.5.0.exe contains a client and server package.
+BattleAces-Installer-0.5.1.exe contains a client and server package.
 Client opens by default and checks the existing marked desktop shortcut
 for an installed game. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.

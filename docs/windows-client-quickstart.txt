@@ -1,22 +1,25 @@
-BATTLE ACES RESURRECTION 0.5.0 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.5.1 - NATIVE WINDOWS CLIENT INSTALLER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Run BattleAces-Installer-0.5.0.exe. Client is selected by default.
+Run BattleAces-Installer-0.5.1.exe. Client is selected by default.
 After installation, click Play. When you reopen setup, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.
 The launcher stays open while you play. Closing it leaves the game running.
 When a newer stable release is public, select Download in the launcher to
 open the installer download in your browser. Updates are never automatic.
-Use the Server tab only if you want to install a new host on this PC.
+For LAN play, paste the host's address into Server Address, including
+the port if supplied. If you are hosting, choose Use on This PC on the
+Server tab instead. Save with Install / Update and choose Play. To return
+to the community server, save be.sendsignal.cc as the address.
 
 Check shows the selected server's reply time after the TLS handshake.
 Version reporting requires an updated RC server. Earlier hosts can show
 Reachable without a version. A failed check does not block installation.
 Leave the address blank for offline play. See CHANGELOG.txt for details.
 
-The 0.5.0 client works with the RC4 server. On a home network, you can keep
+The 0.5.1 client works with the 0.5.0 server. On a home network, you can keep
 the public hostname in the installer. When the router reports its own public
 address and a matching Battle Aces UPnP lease, the client checks the local
 server's TLS certificate against the public connection. A match lets it use
