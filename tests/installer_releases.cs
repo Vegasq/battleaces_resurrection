@@ -10,9 +10,17 @@ class ReleaseChecks {
     static void Require(bool value) {
         if (!value) throw new Exception("Unexpected launcher release result");
     }
+    // WinForms skips OnPaintBackground on opaque controls, even with a transparent BackColor.
+    static void CheckButtonBackgrounds(Form form) {
+        var getStyle = typeof(Control).GetMethod("GetStyle",Instance);
+        foreach (Control button in form.Controls) {
+            if (!(button is Button)) continue;
+            if (button.BackColor.A != 0 || (bool)getStyle.Invoke(button,new object[]{ControlStyles.Opaque}))
+                throw new Exception("Clipped button cannot repaint its corners: "+button.Text);
+        }
+    }
     // Repaint an actual button onto a surface with deliberately stale pixels.
     static void CheckCorners(Button button) {
-        Require(button.BackColor.A == 0);
         var size = button.Size;
         try {
             foreach (var dimensions in new[]{size, new Size(size.Width*3/4,size.Height*3/4)}) {
@@ -67,6 +75,7 @@ class ReleaseChecks {
             var set=type.GetMethod("SetUpdate",Instance);
             set.Invoke(form,new[]{found});
             Require(button.Visible && button.Enabled && button.Text.Contains("0.5.1"));
+            CheckButtonBackgrounds(form);
             CheckCorners(button);
             CheckCorners((Button)type.GetField("install",Instance).GetValue(form));
             var log=(Control)type.GetField("changes",Instance).GetValue(form);

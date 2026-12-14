@@ -16,7 +16,9 @@ internal sealed class ActionButton : Button {
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
         UseVisualStyleBackColor = false;
-        // Repaint the parent behind both clipped corners, including the header artwork.
+        // Flat buttons default to opaque. Let WinForms paint the parent in both cutouts
+        // so a reused paint buffer cannot leave another button's color there.
+        SetStyle(ControlStyles.Opaque, false);
         BackColor = Color.Transparent;
     }
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hovering = true; Invalidate(); }
