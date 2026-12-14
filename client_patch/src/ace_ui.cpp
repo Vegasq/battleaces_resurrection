@@ -355,6 +355,13 @@ static void history(Obj screen) {
 static auto& open=*new std::unique_ptr<Click>();
 static auto& choices=*new std::unique_ptr<Choices>();
 static auto& dialogue=*new std::unique_ptr<Root>();
+// The game pools the main menu and disables ProfileButton on reuse.
+// Its instance ID survives a match, but the binding belongs to one visit.
+static void leaveMenu() {
+    dialogue.reset();
+    choices.reset();
+    open.reset();
+}
 static void present(Obj main) {
     if(dialogue || !loginReady)return;
     Root dialog(showDaily(main));require(dialog.get(),"missing daily dialog");
@@ -368,7 +375,7 @@ static void run(Obj front,Obj main,Obj root,ULONGLONG now) {
     static int generation=0;
     const int key=ba_pass::menuView->key;
     if(!open || generation!=key || !ba_practice_maps::alive(open->control.get())) {
-        choices.reset();
+        leaveMenu();
         generation=key;
         Root b(button(main,"LeftMenus/ProfileButton"));require(b.get(),"profile button");
         setValue(b.get(),"set_interactable",true);
@@ -417,7 +424,7 @@ static void tap(Obj b,const char* part="Background") {
 }
 // Only enabled in a private muted practice fixture with a separate profile.
 static void exercise(ULONGLONG now) {
-    if(!ba_rating::proof() || !ba::flag(L"-ace-proof"))return;
+    if(!ba::flag(L"-ace-proof"))return;
     static int step=0;
     static ULONGLONG due=now+2600;
     if(now<due || step>=17)return;
@@ -461,12 +468,42 @@ static void exercise(ULONGLONG now) {
         case 17:require(!choices,"profile back failed");ba_rating::capture(L"back");ba::log("ACE PROBE done");break;
     }
 }
+static void exerciseReturn(Obj main,ULONGLONG now) {
+    if(!ba_practice::completed || ba_practice::active() || !ba::flag(L"-ace-return-proof"))return;
+    static int step=0;
+    static ULONGLONG due=now+1400;
+    if(now<due || step>=6)return;
+    due=now+1200;
+    switch(++step) {
+        case 1:{
+            Root current(button(main,"LeftMenus/ProfileButton"));
+            require(open && open->control.get()==current.get(),"stale profile control");
+            require(ui::selectable(current.get()),"disabled post-match profile control");
+            tap(current.get(),"Portrait_Generic");break;
+        }
+        case 2:require(choices!=nullptr,"post-match profile click failed");
+            ba_rating::capture(L"return-profile");tap(choices->buttons[2]->control.get());break;
+        case 3:{
+            require(choices && choices->selected==3,"post-match preview failed");
+            Root tr(child(choices->owner.get(),"TopSection/ProfileTabsContainer/MatchHistoryTab"));
+            Root toggle(ui::component(tr.get(),"Doozy.Runtime.UIManager.Components","UIToggle"));
+            require(toggle.get(),"no history toggle");setValue(toggle.get(),"set_isOn",true);break;
+        }
+        case 4:ba_rating::capture(L"return-history");break;
+        case 5:require(choices!=nullptr,"lost post-match profile");
+            ba::call(button(choices->owner.get(),"BackButton"),"Click");break;
+        case 6:require(!choices,"post-match profile back failed");ba::log("ACE RETURN done");break;
+    }
+}
 static void menu(Obj front,Obj main,Obj root,ULONGLONG now) {
     static ULONGLONG retry=0;
     if(now<retry)return;
     try {
         run(front,main,root,now);
-        exercise(now);
+        if(ba_rating::proof()) {
+            exercise(now);
+            exerciseReturn(main,now);
+        }
     } catch(const std::exception& e) {
         ba::log("Player profile UI unavailable: %s",e.what());
         retry=now+3500;

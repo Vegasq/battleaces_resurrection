@@ -403,7 +403,10 @@ static void updateUI(Obj front) {
             if(main && (menuView || ba_rating::initialized(main)))menu(front,main,now);
             return;
         }
-        menuView.reset();
+        if(menuView) {
+            ba_ace::leaveMenu();
+            menuView.reset();
+        }
         if(post)result(now);
     } catch(const std::exception& e){ba::log("Battle Pass UI unavailable: %s",e.what());next=now+1500;}
 }

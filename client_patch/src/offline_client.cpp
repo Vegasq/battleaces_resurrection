@@ -409,7 +409,10 @@ static void update();
 #include "custom_transition_smoke.cpp"
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
-namespace ba_ace {static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);}
+namespace ba_ace {
+static void leaveMenu();
+static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
+}
 #include "battle_pass_ui.cpp"
 #include "public_results.cpp"
 #include "proving_grounds_ui.cpp"

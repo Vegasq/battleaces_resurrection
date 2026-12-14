@@ -255,6 +255,22 @@ Post-game screens (build 37822)
   the return on two local network clients with different override flags.
   The paired test uses scripted inputs and does not qualify a WAN route.
 
+Profile return check, 2026-12-14
+
+  The native menu can keep its instance ID and portrait button through a
+  match. In the muted run warresultcret01, the same button became disabled
+  after Continue. The pointer still hit its border. Release the profile
+  listeners on menu exit and enable the button once per menu visit so the
+  game can still control input during dialogs and queue transitions.
+
+  On a fresh private ladder proof profile, use -ace-proof before an AI
+  match and -ace-return-proof after it. Allow time for the first probe
+  before matchmaking. When testing native Quit too, use the diagnostic
+  quit gate until ACE RETURN done. Check for one profile opening on
+  each side of the match, the updated record, a working Ace preview,
+  return-history with both decks, Back and the original Quit confirmation.
+  The test uses the game's pointer handlers and scripted input.
+
 Contract checks, 2026-12-14
 
   The muted private builds use temporary profiles and real match results.
