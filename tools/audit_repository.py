@@ -42,6 +42,8 @@ SOURCE_FIXTURES = {
 # current index always uses inspect_content without exceptions. Review evidence
 # and provenance are recorded in docs/repository-history-audit.txt.
 HISTORICAL_REVIEWS: dict[tuple[str, int, str], str] = {
+    ("deploy/pages/mark.svg", 207, "3365b56af473767d6e7c597a34a18a68a74985ffc9fa1993fa05288621ece06a"):
+        "not an allowed source/documentation path",
     ("tools/verify_prediction_multiplayer.py", 270502, "c434521815a5d99c5b99f281680aab23a19859446e70fb4a34327fb1ec9562fc"):
         "source file over 256 KiB; review for embedded payload",
     ("tools/verify_prediction_multiplayer.py", 271482, "23b9c6b9fc08671e6568de7d876df5e7341bd3c708cba4d6479fbd09c77b6002"):

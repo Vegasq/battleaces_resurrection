@@ -92,3 +92,17 @@ source. All four original uploaded asset IDs,sizes and SHA256 digests remain
 unchanged;draft/prerelease remain true,published_at null,and target941b507.
 No new game/installer/deployment was needed for these audit/test changes.
 Private receipt:local/history-audit-review20261116/ci-completion.json.
+
+2026-12-13  Retired website mark
+Commit 72d54a6 added deploy/pages/mark.svg. Commit 385d60d replaced it
+with the verified game icon at build time and removed the old path from
+the active source list. Runs 49198936777 and 49198942231 consequently
+flagged the previous mark when checking history.
+
+Reviewed Git blob e8f030c01d6ed1509d17ea82c6b983f75ebf905d, 207 bytes
+SHA-256 3365b56af473767d6e7c597a34a18a68a74985ffc9fa1993fa05288621ece06a
+The complete SVG contains a view box and two filled paths. It contains
+no scripts, linked resources or embedded files. Its sole finding was
+"not an allowed source/documentation path". Only that exact historical
+blob at that path receives this review. The current index still rejects
+the path. Neither the old SVG nor a game binary belongs in the site source.

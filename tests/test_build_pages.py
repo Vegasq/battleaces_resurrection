@@ -78,5 +78,5 @@ class PagesTests(unittest.TestCase):
             self.assertFalse(inspect_content(path, (site.SOURCE / name).read_bytes()))
             self.assertTrue(inspect_content(path, b'MZbinary'))
             self.assertTrue(inspect_content(path, b'ghp_' + b'a'*30))
-        for name in ['private.html', 'private.js', 'logo.png', 'battle-aces.ico', 'nested/site.css']:
+        for name in ['private.html', 'private.js', 'logo.png', 'battle-aces.ico', 'mark.svg', 'nested/site.css']:
             self.assertTrue(inspect_content('deploy/pages/' + name, b'example'))
