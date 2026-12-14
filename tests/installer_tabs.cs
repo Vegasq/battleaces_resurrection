@@ -26,12 +26,22 @@ class TestTabs {
       field("game").Text=client;
       field("address").Text="example.test";field("playerName").Text="Play tester";
       click("serverTab");verify(true);
+      if(field("changes").Visible || !field("network").Visible || field("copyHost").Enabled ||
+         field("useHost").Enabled || ((NumericUpDown)field("gamePort")).Value!=47623)
+          throw new Exception("Wrong LAN setup defaults");
+      ((NumericUpDown)field("gamePort")).Value=49337;
+      ((NumericUpDown)field("rooms")).Value=3;
+      if(!field("joinAddress").Text.EndsWith(":49337"))throw new Exception("Missing custom port");
       if(field("game").Text!=client)throw new Exception("Missing initial game path");
       field("game").Text=host; field("serverFolder").Text=destination;
       for(int i=0;i<3;i++){
        click("clientTab");verify(false);
+       if(field("network").Visible || !field("changes").Visible || !field("game").Enabled)
+           throw new Exception("Host settings leaked into Client");
        if(field("game").Text!=client || field("address").Text!="example.test" || field("playerName").Text!="Play tester")throw new Exception("Client values changed");
        click("serverTab");verify(true);
+       if(((NumericUpDown)field("gamePort")).Value!=49337 || ((NumericUpDown)field("rooms")).Value!=3)
+           throw new Exception("Lost LAN settings");
        if(field("game").Text!=host || field("serverFolder").Text!=destination)throw new Exception("Server values changed");
       }
       click("clientTab");verify(false);

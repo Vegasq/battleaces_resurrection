@@ -21,18 +21,19 @@ internal static class DesktopShortcut {
     }
 
     // Only preview our existing local install. Never run or save the shortcut.
-    internal static string CurrentGame() {
+    internal static string CurrentGame(bool server = false) {
         object shell = null, link = null;
         try {
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name(false));
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name(server));
             if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
             shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             link = Member(shell, "CreateShortcut", BindingFlags.InvokeMethod, new object[] { path });
-            if ((string)Member(link, "Description", BindingFlags.GetProperty, null) != Marker(false)) return null;
+            if ((string)Member(link, "Description", BindingFlags.GetProperty, null) != Marker(server)) return null;
             string file = (string)Member(link, "TargetPath", BindingFlags.GetProperty, null);
             if (!Path.IsPathRooted(file) || file.StartsWith(@"\\") ||
-                !String.Equals(Path.GetFileName(file), "Start Battle Aces.cmd", StringComparison.OrdinalIgnoreCase)) return null;
+                !String.Equals(Path.GetFileName(file), server ? "Start Server.exe" : "Start Battle Aces.cmd", StringComparison.OrdinalIgnoreCase)) return null;
             string game = Path.GetDirectoryName(file);
+            if (server) return File.Exists(file) ? game : null;
             if (File.Exists(file) && File.Exists(Path.Combine(game, "Battle Aces.exe")) &&
                 File.Exists(Path.Combine(game, ".battleaces-resurrection", "client-config.json"))) return game;
         } catch (Exception) { /* Manual folder selection remains available. */ }

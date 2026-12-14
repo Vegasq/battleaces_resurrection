@@ -13,7 +13,8 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
-           'client_patch/installer/DesktopShortcut.cs', 'tools/build_client_installer.py')
+           'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
+           'client_patch/installer/HostSession.py', 'tools/build_client_installer.py')
 ART = {
     'library_hero.jpg': '690044b7e88a079bee04fb984eb35f21e885c6db21f104401ded93a7af70d60b',
     'logo.png': '078be2bd63c2325257541136dc03d83e315f271864c57610f2eb7a788f54fced',
@@ -128,6 +129,8 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
     arguments = [str(compiler), '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
                  '/warnaserror+', '/out:'+str(target)]
     if server: arguments.append('/define:SERVER_INSTALLER')
+    if server or server_payload is not None:
+        arguments.append('/resource:'+str(ROOT/'client_patch/installer/HostSession.py')+',BattleAces.HostSession')
     note_file = output/'release-changes.txt'
     arguments.append('/resource:'+str(note_file)+',BattleAces.Changes')
     def art_inputs():

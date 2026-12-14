@@ -4,14 +4,45 @@ BattleAces-Installer-0.5.0.exe contains a client and server package.
 Client opens by default and checks the existing marked desktop shortcut
 for an installed game. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.
-Blank addresses mean offline play. An existing custom port is preserved.
+Blank addresses mean offline play. An existing custom port is shown after
+the hostname. An address without a port uses 47623.
 
 Click either tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.
-Server reads the source game and requires a separate empty destination.
+For a new server, select the source game and a separate empty destination.
 It imports data in an isolated copy, without audio or a wait for the movie.
 Installation does not launch a public host. Reset and uninstall belong to
 Client only. Changing tabs during an installation is disabled.
+
+LAN HOSTING IN THE LAUNCHER
+  The Server tab suggests a local folder. Install Server imports the files
+  once. Returning hosts can browse to the installed server folder. The
+  launcher checks the package and changes the button to Start Server.
+  An incompatible or incomplete folder is left alone.
+
+  Choose the Ethernet or Wi-Fi address shared with the other PCs. This PC
+  only uses loopback. The game port defaults to 47623. When busy, the
+  launcher suggests a free alternative. Max Rooms limits simultaneous
+  matches. Select Start Server and wait for Online.
+
+  Copy Address gives the IP and, when needed, the custom port. Other
+  players paste it into Server Address on Client. Use on This PC fills it
+  in for the host. Select Install / Update to save a changed address and
+  then Play. To return to the community host, enter be.sendsignal.cc and
+  save again. Older launchers require the default port in the address UI.
+
+  Keep the launcher running or minimized. Stop Server ends this session.
+  Closing the launcher asks before disconnecting players. This control
+  operates only the server process started by this launcher.
+
+  The first LAN start creates a local TLS identity and a host config.
+  Later launcher sessions remember the last working settings on this PC
+  and override the selected address, port and room limit in memory.
+  The launcher disables UPnP and the web dashboard for LAN sessions.
+  It leaves existing host.json files, identities, firewall and router
+  rules alone. An existing port forward can still expose that port.
+  The standalone Start Server.exe uses its own config and first-run
+  defaults. Keep using it for dedicated hosting or invite-only setups.
 
 RELEASE CHANGELOG
   Update client_patch/installer/CHANGELOG.txt for every GitHub release.

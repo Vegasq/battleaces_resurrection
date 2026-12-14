@@ -74,7 +74,7 @@ def install(package, request):
     package = Path(package).resolve()
     inventory = verify(package, 'client')
     required = {'game_directory', 'server_host'}
-    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name'}:
+    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name', 'server_port'}:
         raise PackageError('Choose the game folder, server IP and player name')
     if not all(isinstance(value, str) for value in request.values()):
         raise PackageError('Game folder and server IP must be text')
@@ -95,8 +95,14 @@ def install(package, request):
     if previous: client.local_settings(previous, config)
     name = previous['display_name'] if previous else default_name()
     if 'display_name' in request: name = chosen_name(request['display_name'])
+    port = previous.get('server_port', 47623)
+    if 'server_port' in request:
+        value = request['server_port']
+        if not (1 <= len(value) <= 5 and value.isascii() and value.isdecimal() and 1 <= int(value) <= 65535):
+            raise PackageError('Choose a port from 1 to 65535')
+        port = int(value)
     settings = dict(schema=4, game_directory=str(game), server_host=request['server_host'].strip(),
-                    server_port=previous.get('server_port', 47623), display_name=name,
+                    server_port=port, display_name=name,
                     local_profile=previous.get('local_profile', 'default'), room=previous.get('room', 'community'),
                     fullscreen=previous.get('fullscreen', True), solo_ai_host=previous.get('solo_ai_host', 'local'))
     validated = rc_setup.settings(settings, config)

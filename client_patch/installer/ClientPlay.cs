@@ -13,6 +13,7 @@ internal sealed partial class Installer {
     // A cached package alone says nothing about which patch is active.
     sealed class InstalledClient {
         internal string Host, Name;
+        internal int Port;
         internal ProcessStartInfo Start;
     }
 
@@ -38,14 +39,14 @@ internal sealed partial class Installer {
         return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(file));
     }
 
-    static string ClientDigest() {
-        using (var package = OpenPackage(false)) {
+    static string PackageDigest(bool server) {
+        using (var package = OpenPackage(server)) {
             if (package == null) {
                 using (var file = File.OpenRead(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, PackageManifest)))
                     return Digest(file);
             }
             using (var zip = new ZipArchive(package, ZipArchiveMode.Read)) {
-                var entry = zip.GetEntry(PackageFolder(false) + "/" + PackageManifest);
+                var entry = zip.GetEntry(PackageFolder(server) + "/" + PackageManifest);
                 if (entry == null || entry.Length > 1024*1024) throw new InvalidDataException();
                 using (var file = entry.Open()) return Digest(file);
             }
@@ -60,7 +61,7 @@ internal sealed partial class Installer {
             string launcher = Path.Combine(root, "Start Battle Aces.cmd");
             if (!File.Exists(Path.Combine(root,"Battle Aces.exe")) || !File.Exists(launcher) ||
                 new FileInfo(launcher).Length > 4096) return null;
-            string digest = ClientDigest();
+            string digest = PackageDigest(false);
             string relative = @".battleaces-resurrection\client-runtime\" + digest.Substring(0,20);
             string command = File.ReadAllText(launcher);
             if (!command.Contains("rem BA_RESURRECTION_GAME_LAUNCHER_V1") ||
@@ -96,6 +97,7 @@ internal sealed partial class Installer {
             // Use the verified runtime and fixed arguments, never execute a script from a chosen folder.
             return new InstalledClient {
                 Host = Field(settings,"server_host") as string, Name = Field(settings,"display_name") as string,
+                Port = (int)(Field(settings,"server_port") ?? 47623),
                 Start = new ProcessStartInfo(Path.Combine(runtime,@"program\runtime\python.exe")) {
                     WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
                     Arguments = "-I -B -m tools.package_client start --config " + Quote(config)
@@ -105,7 +107,8 @@ internal sealed partial class Installer {
     }
 
     bool ReadyToPlay() {
-        return !Server && installed != null && address.Text.Trim() == installed.Host && playerName.Text == installed.Name;
+        return !Server && installed != null && address.Text.Trim() == Endpoint(installed.Host,installed.Port)
+            && playerName.Text == installed.Name;
     }
 
     void UpdateAction() {

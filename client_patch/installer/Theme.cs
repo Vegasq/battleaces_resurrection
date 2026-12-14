@@ -88,7 +88,7 @@ internal sealed partial class Installer {
     readonly Label connection = new Label(), latency = new Label(), remoteVersion = new Label();
     readonly Image hero = Artwork("library_hero.jpg"), logo = Artwork("logo.png");
     ReleaseLog changes;
-    Label version;
+    Label version, panelTitle;
     int noteCount;
     const int W=996, H=652, Header=174;
     float scale = 1f;
@@ -124,6 +124,8 @@ internal sealed partial class Installer {
     void ShowProduct() {
         foreach (var field in clientFields) field.Visible = !Server;
         foreach (var field in hostFields) field.Visible = Server;
+        if (changes != null) changes.Visible = !Server;
+        panelTitle.Text = Server ? "LAN SETTINGS" : "CHANGELOG";
         reset.Visible = uninstall.Visible = !Server;
         install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
         clientTab.SelectedTab = !Server; serverTab.SelectedTab = Server;
@@ -160,7 +162,7 @@ internal sealed partial class Installer {
             Entry(playerName,"PLAYER NAME",326,522);
             Caption("1\u201332 characters",300,326,256,20,Muted,13,false,true);
             Entry(address,"SERVER ADDRESS",409,396);
-            Caption("Leave blank for offline play",263,409,293,20,Muted,13,false,true);
+            Caption("IP or host[:port]   /   Blank for offline",263,409,293,20,Muted,13,false,true);
             Place(check,"CHECK",442,433,114,40);
             check.AccessibleName = "Check server status";
             connection.SetBounds(53,486,122,30); remoteVersion.SetBounds(181,486,246,30); latency.SetBounds(435,486,121,30);
@@ -176,12 +178,11 @@ internal sealed partial class Installer {
         if (ServerOnly || Combined) {
             start = Controls.Count;
             Entry(serverFolder,"SERVER FOLDER",326,396); Place(destination,"BROWSE",442,350,114,40);
-            Caption("Empty folder only",300,326,256,20,Muted,13,false,true);
-            Caption("HOST SETUP",32,414,520,22,Cyan,15,true);
-            Caption("Setup reads maps, units and AI data from your game and creates a separate server. Launch it from the Battle Aces Server desktop shortcut when you're ready to host.",32,438,522,76,Muted,16);
+            Caption("New or installed server",300,326,256,20,Muted,13,false,true);
+            LayoutHost();
             for (int i=start; i<Controls.Count; i++) hostFields.Add(Controls[i]);
         }
-        Caption(ServerOnly ? "INSTALLATION" : "CHANGELOG",611,190,330,34,White,23,true);
+        panelTitle = Caption("CHANGELOG",611,190,330,34,White,23,true);
         if (!ServerOnly) {
             using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.Changes")))
                 changes = new ReleaseLog(reader.ReadToEnd());
@@ -192,20 +193,6 @@ internal sealed partial class Installer {
             update.Primary = true; Place(update,"DOWNLOAD",655,112,307,44);
             update.Font = Face(16,true); update.TabIndex = 25;
             update.Visible = false; update.Click += OpenUpdate;
-        } else {
-            foreach (var entry in new [] {
-                "01\nGame files\nChoose the folder that contains Battle Aces.exe.",
-                "02\nServer files\nChoose a separate folder for the server and its data.",
-                "03\nLaunch\nUse the Battle Aces Server desktop shortcut when you're ready to host."
-            }) {
-                string[] lines = entry.Split('\n');
-                int y = 239+noteCount*74;
-                Caption(lines[1],611,y,224,21,White,16,true);
-                Caption(lines[0],832,y,133,21,Cyan,14,true,true);
-                var body = Caption(lines[2],611,y+22,354,50,Muted,14);
-                body.TextAlign = ContentAlignment.TopLeft;
-                noteCount++;
-            }
         }
         progress.SetBounds(1,540,W-2,5); progress.Style = ProgressBarStyle.Marquee;
         progress.Visible = false; Controls.Add(progress);
@@ -270,7 +257,12 @@ internal sealed partial class Installer {
         }
         DrawEntry(g,game,267,396);
         DrawEntry(g,Server ? serverFolder : address,Server ? 350 : 433,396);
-        if (!Server) {
+        if (Server) {
+            foreach (int x in new [] {614,802}) {
+                using (var brush=new SolidBrush(Input)) g.FillRectangle(brush,x,344,156,37);
+                using (var pen=new Pen(Line)) g.DrawRectangle(pen,x,344,155,36);
+            }
+        } else {
             DrawEntry(g,playerName,350,522);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using(var brush=new SolidBrush(connection.ForeColor)) g.FillEllipse(brush,36,496,9,9);

@@ -63,6 +63,18 @@ class GameInstallerTests(unittest.TestCase):
         self.assertIs(after['fullscreen'], False)
         self.assertEqual(after['solo_ai_host'], 'server')
 
+    def test_lan_port_can_change_without_replacing_the_local_profile(self):
+        path=Path(self.install()['config'])
+        previous=json.loads(path.read_bytes())
+        request=dict(game_directory=str(self.game),server_host='192.168.1.25',server_port='47625')
+        installer.install(self.package,request)
+        expected=dict(previous,server_host=request['server_host'],server_port=47625)
+        self.assertEqual(json.loads(path.read_bytes()),expected)
+        for port in ('0','65536','-80','abc','01.23',''):
+            with self.assertRaisesRegex(ValueError, 'port'):
+                installer.install(self.package,dict(request,server_port=port))
+        self.assertEqual(json.loads(path.read_bytes()),expected)
+
     def test_legacy_update_defaults_to_local_and_keeps_saved_identity(self):
         result=self.install();path=Path(result['config'])
         value=json.loads(path.read_bytes())

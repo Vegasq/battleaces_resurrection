@@ -51,10 +51,11 @@ internal sealed partial class Installer : Form {
 #endif
         Text = "Battle Aces Resurrection - Install";
         LayoutWindow();
-        address.MaxLength = 253;
+        address.MaxLength = 261;
         if (ServerOnly || Combined) {
+            SetupHost(interactive);
             destination.Click += delegate { if (worker.IsBusy) return; using (var dialog = new FolderBrowserDialog()) {
-                dialog.Description = "Choose an empty folder for the dedicated server";
+                dialog.Description = "Choose an installed server or a new empty folder";
                 if (dialog.ShowDialog(this) == DialogResult.OK) serverFolder.Text = dialog.SelectedPath;
             }};
         }
@@ -95,17 +96,22 @@ internal sealed partial class Installer : Form {
         };
         EventHandler begin = delegate(object sender, EventArgs e) {
             if (worker.IsBusy || launching) return;
+            if (Server && HandleHostAction()) return;
             if (sender == install && ReadyToPlay()) { RefreshClient(true); return; }
             if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
             resetRequested = !Server && sender == reset;
             uninstallRequested = !Server && sender == uninstall;
             if (resetRequested && MessageBox.Show(this, "Close the game first. Restore the Starter deck with Crab and King Crab? Only the selected deck changes. Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            selectedGame = game.Text; selectedAddress = serverFolder.Text.Trim();
+            if (!Server && !ParseEndpoint(address.Text,out selectedAddress,out selectedPort) &&
+                !resetRequested && !uninstallRequested) {
+                status.Text = "Enter a server address, optionally followed by a port, or leave it blank."; return;
+            }
             ++inspection;
             installed = null;
             reinstall.Visible = false;
             install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
-            selectedGame = game.Text; selectedAddress = (Server ? serverFolder : address).Text.Trim();
             if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = false;
@@ -113,6 +119,7 @@ internal sealed partial class Installer : Form {
             probeDelay.Stop(); CancelProbe();
             progress.Visible = true; started = DateTime.UtcNow; timer.Start();
             status.Text = "Preparing installation..."; worker.RunWorkerAsync();
+            if (Server) LockHostOptions(true);
         };
         reinstall.Click += begin; install.Click += begin; reset.Click += begin; uninstall.Click += begin;
         worker.DoWork += RunInstall;
@@ -135,7 +142,10 @@ internal sealed partial class Installer : Form {
                     MessageBox.Show(this, error.Message, "Desktop shortcut unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
-            if (!Server && e.Error == null && !uninstallRequested) {
+            if (Server) {
+                LockHostOptions(false);
+                InspectHost();
+            } else if (e.Error == null && !uninstallRequested) {
                 if (!resetRequested) {
                     playerNameEdited = serverAddressEdited = false;
                     RefreshPlayerName(); RefreshServerAddress();
@@ -174,10 +184,14 @@ internal sealed partial class Installer : Form {
         changingTab = true;
         try {
             if (server) {
+                ++inspection;
+                installed = null;
+                reinstall.Visible = false;
                 clientGame = game.Text; clientMessage = status.Text;
                 game.Text = serverGame ?? clientGame;
                 status.Text = serverMessage ?? "Choose an empty destination outside your game folder.";
             } else {
+                game.Enabled = browse.Enabled = true;
                 serverGame = game.Text; serverMessage = status.Text;
                 game.Text = clientGame; status.Text = clientMessage;
             }
@@ -188,7 +202,8 @@ internal sealed partial class Installer : Form {
         } finally {
             changingTab = false;
             install.Enabled = true;
-            RefreshClient();
+            if (Server) InspectHost();
+            else RefreshClient();
             ResumeLayout();
             Invalidate(true);
         }
@@ -213,7 +228,24 @@ internal sealed partial class Installer : Form {
     readonly Timer probeDelay = new Timer();
     System.Threading.CancellationTokenSource activeProbe;
     bool probesEnabled;
-    int port = 47623;
+    int selectedPort;
+    static string Endpoint(string host, int port) {
+        if (String.IsNullOrEmpty(host) || port == 47623) return host ?? "";
+        return (host.Contains(":") ? "["+host+"]" : host) + ":" + port;
+    }
+    static bool ParseEndpoint(string input, out string host, out int gamePort) {
+        host = input.Trim();
+        gamePort = 47623;
+        if (host.Length == 0) return true;
+        int colon = host.LastIndexOf(':');
+        if (colon >= 0 && (colon == host.IndexOf(':') || host.StartsWith("[") && host.IndexOf(']') == colon-1)) {
+            if (!Int32.TryParse(host.Substring(colon+1), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out gamePort) || gamePort < 1 || gamePort > 65535) return false;
+            host = host.Substring(0,colon);
+        }
+        if (host.StartsWith("[") && host.EndsWith("]")) host = host.Substring(1,host.Length-2);
+        return ServerCheck.Normalize(host) != null;
+    }
     void CancelProbe() {
         if (activeProbe != null) { activeProbe.Cancel(); activeProbe = null; }
     }
@@ -234,19 +266,20 @@ internal sealed partial class Installer : Form {
         probeDelay.Stop(); CancelProbe();
         check.Enabled = false;
         if (String.IsNullOrWhiteSpace(address.Text)) { ShowResult(new ServerCheck("Offline play")); return; }
-        if (ServerCheck.Normalize(address.Text) == null) { ShowResult(new ServerCheck("Invalid host")); return; }
+        string host; int gamePort;
+        if (!ParseEndpoint(address.Text,out host,out gamePort)) { ShowResult(new ServerCheck("Invalid host")); return; }
         ShowResult(new ServerCheck("Checking..."));
         probeDelay.Interval = milliseconds; probeDelay.Start();
     }
     async void RunProbe() {
         probeDelay.Stop();
-        string host = ServerCheck.Normalize(address.Text);
-        if (Server || host == null || worker.IsBusy) return;
-        int selectedPort = port;
+        string host; int port;
+        if (Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
+        host = ServerCheck.Normalize(host);
         using (var request = new System.Threading.CancellationTokenSource()) {
             activeProbe = request;
             var token = request.Token;
-            var query = System.Threading.Tasks.Task.Run(() => ServerCheck.Probe(host, selectedPort, token), token);
+            var query = System.Threading.Tasks.Task.Run(() => ServerCheck.Probe(host, port, token), token);
             try {
                 var winner = await System.Threading.Tasks.Task.WhenAny(query, System.Threading.Tasks.Task.Delay(5000,token));
                 if (activeProbe != request || IsDisposed) return;
@@ -277,7 +310,7 @@ internal sealed partial class Installer : Form {
 
     void RefreshServerAddress() {
         if (Server) return;
-        port = 47623;
+        int port = 47623;
         string value = DefaultServerHost;
         try {
             string path = Path.Combine(game.Text, ".battleaces-resurrection", "client-config.json");
@@ -289,6 +322,7 @@ internal sealed partial class Installer : Form {
                 if (saved.TryGetValue("server_host", out host) && host is string) value = (string)host;
             }
         } catch (Exception) { /* The backend validates saved settings; this only previews the host. */ }
+        value = Endpoint(value,port);
         if (serverAddressEdited || address.Text == value) { ScheduleProbe(750); return; }
         loadingServerAddress = true;
         try { address.Text = value; } finally { loadingServerAddress = false; }
@@ -381,7 +415,10 @@ internal sealed partial class Installer : Form {
             var values = new Dictionary<string,string> {
                 {"game_directory", selectedGame}, {Server ? "server_directory" : "server_host", selectedAddress}
             };
-            if (!Server && !resetRequested && !uninstallRequested) values.Add("display_name", selectedPlayerName);
+            if (!Server && !resetRequested && !uninstallRequested) {
+                values.Add("display_name", selectedPlayerName);
+                if (selectedAddress.Length > 0) values.Add("server_port", selectedPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
             File.WriteAllText(request, new JavaScriptSerializer().Serialize(values), new UTF8Encoding(false));
             var info = new ProcessStartInfo(Path.Combine(package, "program", "runtime", "python.exe"));
             info.Arguments = "-I -B -m " + (Server ? "tools.package_server install-server" : "tools.package_client " + (uninstallRequested ? "uninstall-game" : resetRequested ? "reset-deck" : "install-game")) + " --request " + Quote(request);
