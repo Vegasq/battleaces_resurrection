@@ -47,6 +47,8 @@ static void menu() {
     if(!controller.get() || !load())return;
     Root main(ba::get<Obj>(controller.get(),"_mainMenu"));
     if(!initialized(main.get()))return;
+    ba_dedicated_deck::refreshRoster();
+    static int lastWins=-1;
     int buttons=0;
     for(const char* name:{"_1v1Button","_2v2Button","_2vAIButton","_playButton"}) {
         Root button(ba::get<Obj>(main.get(),name));
@@ -55,6 +57,11 @@ static void menu() {
         if(!model.get())continue;
         const int mode=ba::get<int>(model.get(),"<GameMode>k__BackingField");
         if(mode!=1 && mode!=2 && mode!=5)continue;
+        if(lastWins!=profile.wins) {
+            ba::call(button.get(),"RefreshViewModel");
+            if(proof())ba::log("PG button mode=%d lock=%d interactable=%d",mode,ba::get<int>(button.get(),"_lockedReason"),
+                ba_catalog::unbox<bool>(ba::call(button.get(),"get_Interactable")));
+        }
         show(button.get(),"_rating","set_Rating",profile.player);
         show(button.get(),"_league","set_League",league(profile.player));
         show(button.get(),"_showRatingAndLeague","set_ShowRatingAndLeague",true);++buttons;
@@ -65,6 +72,7 @@ static void menu() {
         previous=profile.player;
         ba::log("Native ladder menu: buttons=%d rating=%d league=%d wins=%d",buttons,profile.player,league(profile.player),profile.wins);
     }
+    if(buttons)lastWins=profile.wins;
     seriesMenu(main.get());
     static ULONGLONG due=0;
     if(proof() && buttons && !due)due=GetTickCount64()+2450;
@@ -106,7 +114,6 @@ static void resultScreen(Obj vm) {
     }
     if(due && GetTickCount64()>=due){due=0;capture(L"result");}
 }
-
 // A private runtime supplies only presentation data to the shipped post-game
 // controller. Keep the menu's original runtime rooted and restore it at exit.
 struct RewardView {
@@ -234,20 +241,17 @@ static void rewardLabels(Obj screen,bool menu=false) {
         std::string value=ba_catalog::utf8(text.get());
         const char* replacement=nullptr;
         if(value=="CLOSED BETA" || value=="Closed Beta")replacement="LOCAL LADDER";
-        else if((value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos) ||
-                (menu && (value.find("Start a new series")==0 || value.find("Switch to Auto")==0 ||
-                          value.find("Play offline 1v1.")==0)))
-            replacement=!menu?"Each solo 1v1 win advances the series. All units are already available.":
-                profile.fixed?"Switch to Auto to play solo 1v1. Your rating stays the same.":
-                profile.wins==graduation?"Start a new series at 0/5 wins. Keep your current MMR.":
-                "Play offline 1v1. Each win advances the series. All units are available.";
+        else if(value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos)
+            replacement=profile.wins==graduation?"All units are available. Replay Proving Grounds from Play options.":
+                profile.fixed?"Choose Auto in Play options to resume Proving Grounds.":
+                "Win solo 1v1 games offline to unlock units. Five wins unlock the full roster.";
         else if(menu && value=="1 Wins")replacement="1 Win";
-        else if(menu && (value=="Next Reward" || value=="NEXT REWARD"))replacement="SERIES";
-        else if(value=="New unit blueprint unlocked!")replacement="Unit spotlight";
+        else if(menu && (value=="Next Reward" || value=="NEXT REWARD") && profile.wins==graduation)
+            replacement="REWARDS";
         else if(value=="FEATURES:" || value=="Features:")replacement=menu?"FIFTH WIN":"SERIES COMPLETE";
         else if(value.find("Contracts")!=std::string::npos && value.find("XP")!=std::string::npos)
-            replacement=menu?"Finish the series. Your next solo opponent will be chosen by MMR.":
-                "Five wins! Your next solo opponent will be chosen by MMR.";
+            replacement=menu?"Unlock all units and face opponents matched to your rating.":
+                "All units unlocked! Your next solo opponent will be chosen by MMR.";
         if(replacement) {
             Root label(ba::str(replacement));void* args[]={label.get()};
             ba::call(field,"set_text",1,args);++updated;
@@ -302,6 +306,24 @@ static void updateUI(Obj front) {
             prepareRewards();
         if(ba_dedicated_session::inMenu()) {
             restore();
+            if(proof() && ba::flag(L"-grounds-picker")) {
+                static ULONGLONG shot=0;
+                static bool opened=false;
+                if(!shot && ba_practice::editDeckButton())shot=now+1900;
+                if(shot && now>=shot) {
+                    shot=UINT64_MAX;
+                    if(!opened) {
+                        capture(L"picker");
+                        Root button(ba_practice::editDeckButton());
+                        Root tr(ba::call(button.get(),"get_transform")),root(ba::call(tr.get(),"get_root"));
+                        Root go(ba::call(root.get(),"get_gameObject")),type(ba_tables::reflectedType("UnitDeckSlotVM","Uncapped.UI"));
+                        Root slots(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),type.get(),false,nullptr));
+                        ba_tables::require(ba_catalog::length(slots.get())>=8,"no native unit slots");
+                        ba::call(ba_catalog::arrayAt(slots.get(),0),"OnSelectSlot");
+                        opened=true;shot=now+2100;
+                    } else {capture(L"units");ba::log("PG PROOF done");}
+                }
+            }
             if(!ba_practice::active() && ba_dedicated_session::worldIdle(ba::read<Obj>(front,0xd8)))menu();
             return;
         }

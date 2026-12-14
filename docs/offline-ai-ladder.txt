@@ -92,9 +92,9 @@ Proving Grounds
 
   The main menu shows Proving Grounds below the portrait, above Warpath.
   Select a tile for a unit preview or the fifth-win milestone. Back returns
-  to the menu. Choose 1v1 in an offline session to play. Use Start Series
-  on an inactive profile. Fixed AI players can choose Start on Auto or
-  Resume on Auto. These actions keep MMR and preserve any unfinished wins.
+  to the menu. Choose 1v1 in an offline session to play. The original
+  rewards screen has no separate Start button. In the launcher, choose
+  Auto and Proving Grounds to start or resume without resetting MMR.
   Just opening or closing the screen never changes the saved profile.
 
   A new rating record starts in Proving Grounds. With Auto enabled, select
@@ -117,8 +117,29 @@ Proving Grounds
   service owner once the result view retains its own runtime. Resolve unit
   entitlements through the installed UnitTable for the native preview, and
   use the existing progress bar to show the full five-win series.
-  Reward previews celebrate a win. All units remain available throughout.
-  No inventory or login requests, deck changes or feature locks are added.
+  The first four rewards resolve to Guardian Shield (unit 105), Airship
+  (72), Bulwark (47) and Recall (34). The fifth opens the whole roster.
+  Warpath XP and the cosmetic override are independent of series wins.
+
+  The April beta rollout described returning accounts as exempt. Two-field
+  records continue to open the full roster. The series is optional here.
+  https://store.steampowered.com/news/posts/?enddate=1743387168&feed=steam_community_announcements
+
+  AccountService.GetUnitUnlockedFlags in build 37822 checks free definitions,
+  ownership, rotation and VIP independently. Removing VIP alone leaves every
+  offline unit available. The local patch limits only this ownership query
+  to earned keys 217, 74, 75 and 96. It makes no Steam inventory changes.
+  The six free definitions are Crab, Hunter, Ballista, Butterfly, Heavy
+  Ballista and King Crab. Both the menu and the network validator need a
+  complete eight-unit deck. The local rotation supplies Shade and Stinger
+  for the two open slots. This pair is a compatibility choice. The historical
+  rotation was service data and could not be verified.
+
+  During the series the native selector uses a temporary deck, populated by
+  DeckUtil.PopulateDeckWithAvailableUnits. LocalDeckStorage retains the
+  previous selected deck for graduation or opting out. The normal readiness
+  rules still apply to every match. Refresh the mode buttons when the new
+  deck is in place, or they can still show the original deck as invalid.
 
   Original binary identity, saved REA evidence
   ev_eb210938bcdd35b32cf963f3bf190c95cb96c5e8562d853cc1bcb097c6f22ac6
@@ -153,9 +174,16 @@ Checks for the 0.5.1 Proving Grounds update
   or matchmaking service. A public match does not advance this series.
 
   Muted pgmenu02 showed the native progress button with empty tiles.
-  pgmenu03 verified four unit icons and Bulwark at 2/5. pgmenu05 verified
-  that a two-field reset record offered Start Series, persisted 0 -1 0
-  after the scripted pointer click and reopened on Guardian Shield.
+  pgmenu03 verified four unit icons and Bulwark at 2/5. The later unit
+  progression change removed the extra Start Series control and kept
+  enrollment in the launcher. Opening the screen only previews rewards.
+  Muted pgunit07 verified a complete eight-slot deck at zero wins, a
+  native solo match and Guardian Shield becoming available at one win.
+  pgunit09 captured the locked core picker via UnitDeckSlotVM.OnSelectSlot.
+  pgunit10 verified the four earned units with Wasp locked, a fifth win,
+  the original completion view, and Wasp available on return. The selected
+  deck reverted to the original eight IDs. Both match runs exited normally
+  and preserved the persisted decks field byte for byte.
   These isolated menu captures stop the test job after returning. The
   launcher fixture also checks the three-field reset and retained pass XP.
 

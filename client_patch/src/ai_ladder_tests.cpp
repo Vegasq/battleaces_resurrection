@@ -26,6 +26,14 @@ int main() {
     assert(league(0)==1 && league(upper)==8);
     for(int i=1;i<8;++i)assert(league(250*i-1)==i && league(250*i)==i+1);
     Match learner{initial,initial,false,0};
+    for(int wins=0;wins<=graduation;++wins) {
+        int level=0;
+        for(uint32_t key:{217u,74u,75u,96u}) {
+            ++level;
+            assert(seriesAllows(wins,key)==(wins>=level));
+        }
+        assert(seriesAllows(wins,118)==(wins==graduation)); // Wasp
+    }
     for(unsigned profile:{7u,10u,11u,57u,61u}) {
         assert(provingProfile(learner,1)==profile);
         assert(!provingProfile(learner,2) && !provingProfile(learner,5));

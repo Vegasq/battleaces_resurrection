@@ -43,7 +43,8 @@ What comes from the installed game
   At startup, read both BattlePassProgressionDefinition assets via the
   installed Addressables registry. Resolve each grant to a CosmeticItem
   using the definition's entitlement key. Names come from the installed
-  catalog. The other cosmetics and all playable units remain available.
+  catalog. The other cosmetics remain available. Unit availability follows
+  Proving Grounds wins independently of XP, Unlock All and Reset Pass.
 
   Resurrection combines both tracks into one local season. XP rounding,
   Custom credit, the no-expiry rule, the inventory override and the

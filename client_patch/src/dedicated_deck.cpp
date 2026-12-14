@@ -53,6 +53,86 @@ static Obj selectedProto(Obj front) {
     Obj ownerAccount=require(ba::get<Obj>(front,"_accountService"),"dedicated account missing");
     return proto(selected(ownerAccount));
 }
+// The offline inventory fallback normally reports every unit as owned.
+// Restrict only the local AccountService unit query. Free units continue
+// to use the game's independent Free flag. No inventory data is written.
+static std::atomic<int> seriesLimit{ba_ai_ladder::graduation};
+extern "C" __declspec(dllexport) bool OfflineSeriesUnit(uint32_t key,Obj method) {
+    ba::init();
+    return ba_ai_ladder::seriesAllows(seriesLimit.load(),key) &&
+        ba::native<bool(*)(uint32_t,Obj)>(0x3e86920)(key,method);
+}
+static int appliedWins=-1;
+static int seriesWins() {
+    return ba::unified() && ba_rating::load()?ba_rating::profile.wins:ba_ai_ladder::graduation;
+}
+static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
+    using namespace ba_ai_ladder;
+    Obj data=ensure(profile,"accountData_","CommonPb","AccountData");
+    const uint64_t before=ba::get<uint64_t>(data,"featureFlags_");
+    // Keep standard menu access. Both native matchmaking and the community
+    // protocol require eight distinct units. The six free definitions lack
+    // an advanced starforge and one flex slot. Use the game's rotation for
+    // two loaners throughout the series. Neither is a blueprint reward.
+    const uint64_t after=(before & ~UINT64_C(0x1f))|(wins==graduation?0x1f:0x0f);
+    Root rotation(ba::make("Uncapped","FreeUnitRotationRuntime"));
+    if(wins<graduation) {
+        Obj set=require(ba::get<Obj>(rotation.get(),"_fastLookUp"),"local unit rotation missing");
+        for(uint32_t unit:{12u,70u}) { // Shade, Stinger
+            void* args[]={&unit};ba::call(set,"Add",1,args);
+        }
+    }
+    ba::set<Obj>(ownerAccount,"_freeUnitRotation",rotation.get());
+    seriesLimit.store(wins);
+    ba::set<uint64_t>(data,"featureFlags_",after);
+    Obj changed=ba::get<Obj>(ownerAccount,"OnFeatureFlagsUpdated");
+    if(changed && before!=after) {
+        uint64_t pair[2]={before,after};void* args[]={pair};ba::call(changed,"Invoke",1,args);
+    }
+    return after;
+}
+// A temporary onboarding deck must never replace the player's selected deck
+// in LocalDeckStorage. Keep the original selector events for the native UI.
+static auto& savedSelection=*new std::unique_ptr<Root>();
+static void seriesDeck(Obj ownerAccount,Obj data,int wins) {
+    Obj selector=require(ba::get<Obj>(ownerAccount,"_deckSelector"),"missing deck selector");
+    const char* slot="<SelectedDeck>k__BackingField";
+    if(wins==ba_ai_ladder::graduation) {
+        if(!savedSelection)return;
+        ba::set<Obj>(selector,slot,savedSelection->get());
+        savedSelection.reset();
+    } else {
+        if(!savedSelection) {
+            Root temporary(ba::make("Uncapped","Deck"));
+            savedSelection=std::make_unique<Root>(selected(ownerAccount));
+            ba::set<Obj>(selector,slot,temporary.get());
+        }
+        void* args[]={selector,data,ownerAccount};
+        ba::invoke(ba::find_class("Uncapped","DeckUtil"),nullptr,"PopulateDeckWithAvailableUnits",3,args);
+        ba::set<Obj>(selected(ownerAccount),"Changed",ba::get<Obj>(savedSelection->get(),"Changed"));
+    }
+    if(ba_rating::proof()) {
+        auto flags=[&](uint32_t id){return ba::native<int(*)(Obj,uint32_t,Obj)>(0x3e2e320)(ownerAccount,id,nullptr);};
+        Obj units=ba::get<Obj>(selected(ownerAccount),"_units");
+        ba::log("PG roster wins=%d flags Crab=%d Guardian=%d Airship=%d Bulwark=%d Recall=%d Wasp=%d deck=%u,%u,%u,%u,%u,%u,%u,%u",
+            wins,flags(75),flags(105),flags(72),flags(47),flags(34),flags(2),
+            ba::read<uint32_t>(units,0x20),ba::read<uint32_t>(units,0x24),ba::read<uint32_t>(units,0x28),
+            ba::read<uint32_t>(units,0x2c),ba::read<uint32_t>(units,0x30),ba::read<uint32_t>(units,0x34),
+            ba::read<uint32_t>(units,0x38),ba::read<uint32_t>(units,0x3c));
+    }
+}
+static void refreshRoster() {
+    if(!initialized)return;
+    const int wins=seriesWins();
+    if(appliedWins==wins)return;
+    Obj owner=require(account(),"roster owner missing");
+    Obj profile=require(ba::get<Obj>(owner,"<ProfileCache>k__BackingField"),"profile missing");
+    Root data(staticData(owner));
+    applyRoster(owner,profile,wins);
+    seriesDeck(owner,data.get(),wins);
+    Root cached(proto(selected(owner)));ba::set<Obj>(profile,"selectedDeck_",cached.get());
+    appliedWins=wins;
+}
 static bool canReady(Obj front) {
     try {
         Obj ownerAccount=require(ba::get<Obj>(front,"_accountService"),"dedicated account missing");
@@ -83,30 +163,23 @@ static void initializeSelection(Obj front,Obj savedDeck) {
     Obj ownerAccount=require(ba::get<Obj>(front,"_accountService"),"dedicated account missing");
     ba::local_profile(ownerAccount);
     Obj profile=require(ba::get<Obj>(ownerAccount,"<ProfileCache>k__BackingField"),"dedicated profile missing");
-    Obj accountData=ensure(profile,"accountData_","CommonPb","AccountData");
     ensure(profile,"profileLocks_","CommonPb","ProfileLocks");
     Obj progression=ensure(profile,"progression_","CommonPb","PlayerProgression");
     ensure(progression,"provingGrounds_","CommonPb","ProgressionState");
     ensure(progression,"globalStatSource_","CommonPb","StatSourceCollection");
     ensure(profile,"cosmeticLoadout_","CommonPb","CosmeticLoadout");
-    // These flags are local adapter state, never a claimed Steam entitlement.
-    // FeatureUnlockBit values0..4: proving grounds, both tutorials, onboarding,
-    // VIP. Original GetUnitUnlockedFlags ORs Vip16 when account flags bit4 set.
-    // Original IsFeatureUnlocked tests bit0; no progression lock bypass needed.
-    const uint64_t oldFlags=ba::get<uint64_t>(accountData,"featureFlags_");
-    const uint64_t newFlags=oldFlags|UINT64_C(0x1f);
-    ensure(ownerAccount,"_freeUnitRotation","Uncapped","FreeUnitRotationRuntime");
-    ba::set<uint64_t>(accountData,"featureFlags_",newFlags);
-    Obj changed=ba::get<Obj>(ownerAccount,"OnFeatureFlagsUpdated");
-    if(changed && oldFlags!=newFlags) {
-        uint64_t pair[2]={oldFlags,newFlags};void* args[]={pair};ba::call(changed,"Invoke",1,args);
-    }
+    const int wins=seriesWins();
+    if(account()!=ownerAccount)savedSelection.reset();
+    const uint64_t newFlags=applyRoster(ownerAccount,profile,wins);
     // Trigger only local static initialization for picker tracking. Its shipped
     // cctor creates the in-memory TailoredUXTracking object; do not call cloud
     // InitializeAll, login handlers, or Steam synchronization.
     Root trackingFile(ba::invoke(ba::find_class("Uncapped","UncappedSteamRemoteStorageSync"),nullptr,"get_TailoredUXTrackingFile",0));
     if(!trackingFile.get() || !ba::read<Obj>(trackingFile.get(),0x10))throw std::runtime_error("dedicated local UI tracking missing");
     Root data(staticData(ownerAccount));
+    if(wins<ba_ai_ladder::graduation)savedDeck=nullptr;
+    seriesDeck(ownerAccount,data.get(),wins);
+    appliedWins=wins;
     void* fromArgs[]={savedDeck};
     Root runtime(savedDeck?ba::invoke(ba::find_class("Uncapped","Deck"),nullptr,"FromProto",1,fromArgs):selected(ownerAccount));
     void* abilityArgs[]={data.get(),ownerAccount};ba::call(runtime.get(),"AutoAssignAbilities",2,abilityArgs);

@@ -120,6 +120,9 @@ DLSS_PRIVACY_PATCHES = [
      'offset': 0x4b281e0, 'before': '40534883ec50', 'after': '31c0c3909090'},
 ]
 COMMUNITY_CALL_HOOKS = [
+    # Only the unit availability query in AccountService. This filter can
+    # restrict local decks, never grant inventory or change Steam itself.
+    {'name': 'OfflineSeriesUnit', 'rva': 0x3e2e4db, 'offset': 0x3e2cadb, 'before': 'e840840500'},
     {'name': 'OfflineCommunityJoinGame', 'rva': 0x3e405e3, 'offset': 0x3e3ebe3, 'before': 'e858330100'},
     # Exact request enqueue callers; the shared generic entry remains original.
     # Experimental native lobby/invitation UI; not the normal-play recipe.
@@ -369,6 +372,8 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
         raise ValueError('Build a helper supporting experimental community invitation ABI1 before installing this patch.')
     if community and helper_bytes is not None and b'BA_RESURRECTION_COMMUNITY_MATCH_V1' not in helper_bytes:
         raise ValueError('Build a helper supporting experimental community match ABI1 before installing this patch.')
+    if community and helper_bytes is not None and b'OfflineSeriesUnit\0' not in helper_bytes:
+        raise ValueError('Build a helper supporting Proving Grounds unit selection before installing this patch.')
     loading = bundle_loading.prepare_install(game_dir, previous=previous, restore=restore, progress=progress)
     if loading is not None:
         originals[loading.backup] = loading.original

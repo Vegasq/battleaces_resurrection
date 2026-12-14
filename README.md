@@ -67,9 +67,11 @@ To use all the cosmetics immediately, close the game and choose **Play ▾ → U
 
 Open the arrow next to **Play** to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
 
-In the game, open **Proving Grounds** below your portrait, above **Warpath**. Select a reward to preview it. If the series is inactive, click **Start Series** in the lower left. If fixed practice paused it, choose **Resume on Auto**. You keep your rating, decks and units.
+Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Play ▾ → Auto → Proving Grounds → Save** in the launcher. Your MMR stays the same.
 
-Choose **Play Offline** in the launcher for a local session. In the main menu, select **1v1**. Each win advances to the next opponent. Five wins complete the series. You can also enable Proving Grounds in the launcher's Play options and select **Save**.
+Choose **Play Offline**, then **1v1**. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Win five unlocks the entire roster. Battle Pass XP and **Unlock All** apply to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
+
+During the series you play with a temporary deck. Shade and Stinger are in free rotation to fill the two remaining slots alongside the six free units. You can edit the deck for this session. Your previous selected deck returns when the series ends.
 
 Solo 1v1, 2v2 and 2vAI on Auto share your rating with all-human 1v1, Custom 1v1 and 2v2. Online scoring requires an updated host and all players on updated clients. Each PC saves its own rating and reports it on the honor system. The host relays these scores. Matchmaking still uses the existing queue.
 
