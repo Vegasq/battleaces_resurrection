@@ -113,7 +113,9 @@ PLAY FROM SETUP
   action becomes Play. Setup checks again before starting the installed
   client with the same arguments as the desktop shortcut. Editing the player
   name or server restores Install / Update. Reinstall stays available when
-  the patch matches. Server always keeps its own install action.
+  the patch matches. Server offers Install Server for an empty folder,
+  Start Server for a verified host and Stop Server for a running LAN
+  session owned by the launcher.
 
 PERSISTENT LAUNCHER
   Play starts the installed client and leaves setup open. Install actions
