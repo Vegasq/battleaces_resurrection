@@ -71,6 +71,7 @@ static void repair(Obj map,Obj metadata) {
     const bool grid=name=="RGamePlane.unity";
     if(!grid && name!="RGamePlaneLarge.unity")return;
     require(ba_match_loading::unityThread(),"alternate map markers require Unity thread");
+    const bool custom=grid && ba_custom_maps::beginScene(map,metadata);
     const int mapScene=scene(map);
     require(mapScene!=0,"alternate map scene has no handle");
     Root funds(objects("MapBaseFund"));
@@ -88,6 +89,7 @@ static void repair(Obj map,Obj metadata) {
     }
     require(changes.size()==(grid?4:20),"alternate map base marker count differs from shipped scene");
     for(const auto& marker:changes) {
+        if(custom)ba_custom_maps::moveMarker(marker.fund,marker.army,marker.headquarters);
         ba::set<int>(marker.fund,"_armyPosition",marker.army);
         ba::set<int>(marker.fund,"_expansionOrder",marker.order);
     }

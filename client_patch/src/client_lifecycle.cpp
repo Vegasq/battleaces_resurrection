@@ -155,6 +155,7 @@ static void update(Obj front) {
         ba_custom_transition::update(front);
         smoke();
         if(worldOwner==Owner::Remote || (connectRequested && !ba::flag(L"-play-offline")))ba_dedicated_session::update(front);
+        ba_custom_maps::update();
         ba_cosmetics::remoteProof(front);
         synchronizeLoadout(front);
         ba_public::update(front);

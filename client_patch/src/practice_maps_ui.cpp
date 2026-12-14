@@ -61,7 +61,7 @@ static Obj label(Obj object,Obj parent,Obj font,int alignment,Vec2 size,Vec2 pos
     return text.get();
 }
 
-static std::unique_ptr<View> create(Obj button) {
+static std::unique_ptr<View> create(Obj button,const char* const (&names)[3]=mapNames,int initial=-1) {
     using ba_match_loading::add;
     using ba_match_loading::makeObject;
     using ba_match_loading::require;
@@ -69,12 +69,22 @@ static std::unique_ptr<View> create(Obj button) {
     require(alive(font.get()),"map dropdown font unavailable");
     std::vector<std::unique_ptr<Root>> objects;
     try {
-        Root object(makeObject("BattleAcesResurrectionPracticeMap",objects));
+        const bool custom=initial>=0;
+        Root object(makeObject(custom?"BattleAcesCustomMap":"BattleAcesResurrectionPracticeMap",objects));
         setValue(object.get(),"SetActive",false);
         Root parent(ba::call(button,"get_transform"));
-        Root rect(rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,44}));
+        Root rect(custom?
+            rectangle(object.get(),parent.get(),{.5f,1},{.5f,1},{.5f,1},{40,-204},{300,48}):
+            rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,44}));
+        if(custom) {
+            Root titleObject(makeObject("CustomMapLabel",objects));
+            Root title(label(titleObject.get(),rect.get(),font.get(),516,{-215,0},{-207,0}));
+            Root captionText(ba::str("MAP"));
+            setObject(title.get(),"set_text",captionText.get());
+            setValue(title.get(),"set_fontSizeMax",20.f);
+        }
         Root background(add(object.get(),"UnityEngine.UI","Image"));
-        setValue(background.get(),"set_color",Color{.09f,.18f,.24f,1});
+        setValue(background.get(),"set_color",custom?Color{.17f,.25f,.33f,1}:Color{.09f,.18f,.24f,1});
         Root dropdown(add(object.get(),"TMPro","TMP_Dropdown"));
         setObject(dropdown.get(),"set_targetGraphic",background.get());
 
@@ -93,7 +103,9 @@ static std::unique_ptr<View> create(Obj button) {
         Root templateObject(makeObject("MapOptions",objects));
         setValue(templateObject.get(),"SetActive",false);
         constexpr float listHeight=42.0f*std::size(mapNames);
-        Root list(rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,3},{0,listHeight}));
+        Root list(custom?
+            rectangle(templateObject.get(),rect.get(),{0,0},{1,0},{.5f,1},{0,-3},{0,listHeight}):
+            rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,3},{0,listHeight}));
         // TMP animates a copy of this template on a nested canvas. Register
         // its graphics with their own raycaster for the duration of the popup.
         add(templateObject.get(),"UnityEngine","Canvas");
@@ -121,16 +133,16 @@ static std::unique_ptr<View> create(Obj button) {
             if(!strcmp(className(candidate),"OptionData")){nested=candidate;break;}
         }
         require(nested,"native map dropdown option class missing");
-        for(const char* name:mapNames) {
+        for(const char* name:names) {
             Root option(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(nested)),text(ba::str(name));
             ba::invoke(nested,option.get(),".ctor",0);
             setObject(option.get(),"set_text",text.get());
             setObject(options.get(),"Add",option.get());
         }
-        setValue(dropdown.get(),"SetValueWithoutNotify",static_cast<int>(choice));
+        setValue(dropdown.get(),"SetValueWithoutNotify",custom?initial:static_cast<int>(choice));
         ba::call(dropdown.get(),"RefreshShownValue");
         setValue(object.get(),"SetActive",true);
-        ba::log("Try Deck map dropdown installed");
+        ba::log("%s map dropdown installed",custom?"Custom":"Try Deck");
         return std::make_unique<View>(button,object.get(),dropdown.get());
     } catch(...) {
         for(auto it=objects.rbegin();it!=objects.rend();++it)destroy((*it)->get());

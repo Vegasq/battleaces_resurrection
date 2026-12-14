@@ -355,6 +355,12 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "native_settings_deck_guard.cpp"
 #include "lan_smoke.cpp"
 #include "community_transport.cpp"
+namespace ba_custom_maps {
+static bool available();
+static bool smoke(unsigned round);
+static void prepare(ba::Obj data,unsigned id);
+static void update();
+}
 #include "lan_transport.cpp"
 #include "online_presentation.cpp"
 #include "dedicated_transport.cpp"
@@ -392,6 +398,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "public_results.cpp"
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
+#include "custom_maps.cpp"
 #include "practice_map_markers.cpp"
 #include "settings_status_ui.cpp"
 #include "settings_status_smoke.cpp"

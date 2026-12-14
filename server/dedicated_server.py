@@ -73,6 +73,7 @@ class Peer:
         self.slot = None
         self.profile_id = None
         self.name = None
+        self.client_revision = 0
         self.community = False
         self.community_version = community_wire.VERSION
         self.next_input = 0
@@ -154,9 +155,12 @@ class BotSeat:
 
 class Room:
     def __init__(self, server, name, *, community_lobby=None, bots=(), mode=1, public_match=None,
-                 feedback_peers=None, command_scheduling=False):
+                 feedback_peers=None, command_scheduling=False, map_id=0):
         p.require(mode in server.templates, 'match mode assets unavailable')
-        self.template, self.mode = server.templates[mode], mode
+        p.require(not map_id or (community_lobby and mode == 1 and map_id in server.custom_maps),
+                  'custom maps require a supported custom lobby')
+        self.map_id, self.mode = map_id, mode
+        self.template = server.custom_maps[map_id] if map_id else server.templates[mode]
         self.slots = frozenset(range(self.template.player_count))
         p.require(mode == 1 or public_match is not None, 'team rooms require explicit public assignment')
         p.require(public_match is None or (p.KEY.fullmatch(public_match) and community_lobby is None),
@@ -789,7 +793,7 @@ class DedicatedServer:
     def __init__(self, template, profiles, *, sim_factory=None, ai_factory=None, audit=None, data_dir=None,
                  input_timeout=10, audit_state=True, max_rooms=4, lobby_timeout=300,
                  loading_timeout=120, completed_timeout=60, tls_context=None, admission=None,
-                 input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None,
+                 input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None, custom_maps=None,
                  minimum_client_revision=1, client_update_message=None, adaptive_input_window=True,
                  experimental_command_scheduling=False):
         if type(experimental_command_scheduling) is not bool:
@@ -805,6 +809,10 @@ class DedicatedServer:
         from .profile_io import ProfileIO
         self.profile_io = ProfileIO(profiles)
         self.cosmetic_catalog = profiles.catalog
+        self.custom_maps = dict(custom_maps or {})
+        p.require(not self.custom_maps or (set(self.custom_maps) == {1, 2} and all(
+            item.game_mode == 1 and item.player_count == 2 and item.slot_flags == template.slot_flags
+            for item in self.custom_maps.values())), 'custom map template contract')
         self.templates = dict(templates or {1: template})
         p.require(self.templates.get(1) is template and all(mode in public_wire.MODES and
                   item.game_mode == mode and item.player_count == public_wire.MODES[mode][0]
@@ -859,7 +867,7 @@ class DedicatedServer:
             humans = {slot: self.community.sessions[profile].peer for slot, profile in enumerate(lobby.members)}
             command_modes = {getattr(peer, 'command_scheduling', False) for peer in humans.values()}
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
-            room = Room(self, name, community_lobby=lobby.id,
+            room = Room(self, name, community_lobby=lobby.id, map_id=lobby.map_id,
                         feedback_peers=humans, command_scheduling=command_modes == {True})
             self.rooms[name] = room
             lobby.room = room
@@ -926,6 +934,7 @@ class DedicatedServer:
             else:
                 slot, profile_id, name, room_name = p.decode_hello(payload)
             revision = p.client_revision(payload[2:] if is_community else payload)
+            peer.client_revision = revision
             if revision < self.minimum_client_revision:
                 from .client_compatibility import rejection
                 self.audit('client_update_required', connection=peer.connection,
@@ -1038,6 +1047,7 @@ async def main(args):
         context = load_server_context(args.tls_cert, args.tls_key)
         admission = AdmissionController(CredentialStore(args.credentials))
     from .assets import verify_assets
+    from .custom_maps import load_custom_maps
     verify_assets(args.assets)
     template = GameTemplate.load(args.template or args.assets / "map-1v1.pb.gz",
                                  catalog_path=args.assets / "unit-catalog.json",
@@ -1046,7 +1056,8 @@ async def main(args):
     args.data.mkdir(parents=True, exist_ok=True)
     audit = Audit(args.data)
     profiles = ProfileStore(args.data / "profiles", template)
-    server = DedicatedServer(template, profiles, audit=audit, data_dir=args.data, audit_state=args.audit_state,
+    server = DedicatedServer(template, profiles, audit=audit, data_dir=args.data,
+                             custom_maps=load_custom_maps(args.assets, template), audit_state=args.audit_state,
                              max_rooms=args.max_rooms, tls_context=context, admission=admission,
                              input_window=args.input_window,
                              sim_factory=lambda data: SimulationWorker.create(data, args.dll or args.assets / "Simulation.dll"))

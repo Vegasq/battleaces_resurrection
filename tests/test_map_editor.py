@@ -1,5 +1,7 @@
 """Offline editor integration checks using only synthetic map templates."""
+import io
 import json
+import zipfile
 from pathlib import Path
 import struct
 import tempfile
@@ -12,6 +14,26 @@ from server.protobuf_wire import field_bytes, field_uint, get_bytes, replace_fie
 from tests.test_map_template import sample
 from tools import map_editor
 from tools.map_template import MapTemplate
+
+
+class LauncherEditorTests(unittest.TestCase):
+    def test_embedded_page_and_untrusted_layout(self):
+        with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
+            page = map_editor.launcher_editor(archive)
+            self.assertIn('"key":"blank"', page)
+            self.assertNotIn('/*LAYOUTS*/', page)
+            archive.writestr("battleaces-server-win64/program/app/server/temple.layout", b"not a layout")
+            with self.assertRaisesRegex(ValueError, "Unsupported custom map"):
+                map_editor.launcher_editor(archive)
+
+    def test_assembly_keeps_local_rules(self):
+        from server.custom_maps import assemble
+        cells = struct.pack('<IIII', 4, 4, 0, 0) + bytes(16)
+        rules = field_uint(9, 12)
+        base = field_bytes(1, field_bytes(3, rules)) + field_bytes(2, b'stock')
+        edited = assemble(cells, [], base)
+        self.assertEqual(get_bytes(get_bytes(edited, 1), 3), rules)
+        self.assertEqual(MapTemplate(canonical_gzip(edited)).cells, bytes(16))
 
 
 def template_bytes(*, width=2, height=2, mode=1, name=None, body=None):

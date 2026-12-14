@@ -170,6 +170,10 @@ static void complete(Obj front,std::unique_ptr<Operation> op,bool success,const 
         op->kind,op->epoch,success?1:0,ba::get<Obj>(op->manager.get(),"_pendingLobbyUpdateRequest"));
 }
 static bool acknowledge(Obj front,const wire::Ack& ack) {
+    if(ack.kind==wire::SetMap) {
+        if(!ack.success)ba::log("Custom map selection rejected: %s",ack.reason.c_str());
+        return true;
+    }
     if(ack.request==returnRequest && returnRequest) {
         wire::require(ack.kind==wire::Return && ack.success,"community match return rejected");
         returnRequest=0;returnAccepted=true;return true;
@@ -294,7 +298,7 @@ static void dispatch(Obj front) {
         }
         // Finish earlier native deck edits first. Poll's ordered ACK events are
         // drained before this dispatch, so authority now includes their revision.
-        bool pendingDeck=false;for(const auto& item:ba_community::pending)pendingDeck|=item.second.kind==wire::SetDeck || item.second.kind==wire::SetLoadout;
+        bool pendingDeck=false;for(const auto& item:ba_community::pending)pendingDeck|=item.second.kind==wire::SetMap || item.second.kind==wire::SetDeck || item.second.kind==wire::SetLoadout;
         if(pendingDeck)return;
         const auto* local=member();wire::require(local!=nullptr,"community local member missing");
         const bool canReady=op.selectionValid && ba_dedicated_deck::canReady(front);
@@ -352,17 +356,20 @@ static void begin(Obj front) {
         "community frozen seat mismatch");
     for(size_t i=0;i<8;++i)wire::require(ba_lan::u32(ba_lan::dedicatedDeck,4*i)==lobby.members[slot].deck[i],"community frozen deck mismatch");
     wire::require(acceptedDeck && acceptedSelection==memberLoadout(lobby.members[slot]),"custom full intent differs from authoritative selection");
-    if(acceptedSelection.full) {
+    if(lobby.mapId || acceptedSelection.full) {
         Root encoded(ba_lan::byteString(ba_lan::bootstrap)),data(ba_lan_bootstrap::decodeGameDataLan(encoded.get()));
-        Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");
-        wire::require(ba_local::count(armies)==2,"custom cosmetic bootstrap army count");
-        Obj army=ba_lan_bootstrap::at(armies,slot),deck=ba::get<Obj>(army,"deck_");
-        Obj units=ba::get<Obj>(deck,"units_");wire::require(ba_local::count(units)==8,"custom cosmetic bootstrap units missing");
-        for(int i=0;i<8;++i)wire::require(ba_lan_bootstrap::uintAt(units,i)==acceptedSelection.deck[i],"custom cosmetic bootstrap units differ");
-        ba_cosmetics::validateHumanDeck(deck,acceptedAppearance);
-        wire::require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
-            ba::get<uint32_t>(army,"portraitId_")==acceptedAppearance.portrait &&
-            ba::get<uint32_t>(army,"bannerId_")==acceptedAppearance.banner,"custom cosmetic bootstrap roles differ");
+        if(lobby.mapId)ba_custom_maps::prepare(data.get(),lobby.mapId);
+        if(acceptedSelection.full) {
+            Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");
+            wire::require(ba_local::count(armies)==2,"custom cosmetic bootstrap army count");
+            Obj army=ba_lan_bootstrap::at(armies,slot),deck=ba::get<Obj>(army,"deck_");
+            Obj units=ba::get<Obj>(deck,"units_");wire::require(ba_local::count(units)==8,"custom cosmetic bootstrap units missing");
+            for(int i=0;i<8;++i)wire::require(ba_lan_bootstrap::uintAt(units,i)==acceptedSelection.deck[i],"custom cosmetic bootstrap units differ");
+            ba_cosmetics::validateHumanDeck(deck,acceptedAppearance);
+            wire::require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
+                ba::get<uint32_t>(army,"portraitId_")==acceptedAppearance.portrait &&
+                ba::get<uint32_t>(army,"bannerId_")==acceptedAppearance.banner,"custom cosmetic bootstrap roles differ");
+        }
     }
     Root message(ba::make("FrontPb","CustomGameCreatedNotification")),connection(ba::make("CommonPb","GameConnectionInfo")),handle(ba::make("CommonPb","GameHandle"));
     ba::set<Obj>(handle.get(),"gameName_",ba::str(lobby.match.c_str()));
@@ -646,6 +653,7 @@ static void smoke(Obj front) {
         ba_community_invites::verifyParty(front,2,host);
         if(host) {
             Root main(ba_community_roster::mainScreen());if(!main.get())return;
+            if(ba::flag(L"-custom-map-smoke") && !ba_custom_maps::smoke(probeMatches))return;
             if(probeMatches==1 && ba::flag(L"-community-cosmetics-smoke") && !ba_custom_transition::enabled())ba_cosmetics::practiceRematchSmoke(front);
             probeStage=4;ba::native<void(*)(Obj,Obj)>(0x3cb1080)(main.get(),nullptr);
             wire::require(ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest") && !operations.empty(),"native Start did not retain pending request");

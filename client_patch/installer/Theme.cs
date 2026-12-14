@@ -126,15 +126,21 @@ internal sealed partial class Installer {
     }
     void ShowProduct() {
         HidePracticeOptions();
-        foreach (var field in clientFields) field.Visible = !Server;
+        foreach (var field in clientFields) field.Visible = !Server && !Editor;
+        foreach (var field in gameFields) field.Visible = !Editor;
+        foreach (var field in editorFields) field.Visible = Editor;
+        status.Visible = install.Visible = !Editor;
+        if (Editor) reinstall.Visible = false;
+        editorTab.SelectedTab = Editor;
+        editorTab.AccessibleName = Editor ? "Map Editor, selected" : "Map Editor";
         foreach (var field in hostFields) field.Visible = Server;
-        if (changes != null) changes.Visible = !Server;
-        panelTitle.Text = Server ? "LAN SETTINGS" : "CHANGELOG";
-        reset.Visible = uninstall.Visible = !Server;
+        if (changes != null) changes.Visible = !Server && !Editor;
+        panelTitle.Text = Editor ? "EDITOR TIPS" : Server ? "LAN SETTINGS" : "CHANGELOG";
+        reset.Visible = uninstall.Visible = !Server && !Editor;
         practiceChevron.Visible = false;
         install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
-        clientTab.SelectedTab = !Server; serverTab.SelectedTab = Server;
-        clientTab.AccessibleName = Server ? "Client" : "Client, selected";
+        clientTab.SelectedTab = !Server && !Editor; serverTab.SelectedTab = Server;
+        clientTab.AccessibleName = (Server || Editor) ? "Client" : "Client, selected";
         serverTab.AccessibleName = Server ? "Server, selected" : "Server";
     }
     void LayoutWindow() {
@@ -151,17 +157,19 @@ internal sealed partial class Installer {
         minimize.Click += delegate { WindowState = FormWindowState.Minimized; };
         close.Click += delegate { Close(); };
         if (Combined) {
-            Place(clientTab,"CLIENT",34,188,104,40);
-            Place(serverTab,"SERVER",145,188,104,40);
+            Place(clientTab,"CLIENT",34,188,84,40);
+            Place(serverTab,"SERVER",124,188,90,40);
             clientTab.AccessibleRole = serverTab.AccessibleRole = AccessibleRole.PageTab;
             clientTab.TabIndex = 0; serverTab.TabIndex = 1;
             clientTab.Font = serverTab.Font = Face(16,true);
             clientTab.Click += delegate { SwitchTab(false); };
             serverTab.Click += delegate { SwitchTab(true); };
         } else Caption(Server ? "SERVER SETUP" : "CLIENT SETUP", 32,190,184,34,White,23,true);
-        version = Caption(PackageBuildLabel(Server),254,192,304,32,Cyan,14,false,true);
+        version = Caption(PackageBuildLabel(Server),Combined?347:254,192,Combined?211:304,32,Cyan,14,false,true);
         version.AutoEllipsis = true;
+        int firstGame = Controls.Count;
         Entry(game,"GAME FOLDER",243,396); Place(browse,"BROWSE",442,267,114,40);
+        for (int i=firstGame; i<Controls.Count; i++) gameFields.Add(Controls[i]);
         int start = Controls.Count;
         if (!ServerOnly) {
             Entry(playerName,"PLAYER NAME",326,522);
@@ -214,9 +222,10 @@ internal sealed partial class Installer {
         install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL / UPDATE",695,565,267,60);
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
         SetupPracticeMenu();
-        game.TabIndex = 2; browse.TabIndex = 3;
-        playerName.TabIndex = serverFolder.TabIndex = 4;
-        address.TabIndex = destination.TabIndex = 5; check.TabIndex = 6;
+        if (Combined) LayoutEditor();
+        game.TabIndex = 3; browse.TabIndex = 4;
+        playerName.TabIndex = serverFolder.TabIndex = 5;
+        address.TabIndex = destination.TabIndex = 6; check.TabIndex = 7;
         ShowProduct();
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
         scale = Math.Min(1f,Math.Min((area.Width-12f)/W,(area.Height-12f)/H));
@@ -261,6 +270,7 @@ internal sealed partial class Installer {
             if (!Combined) g.FillRectangle(b,34,227,56,2);
             g.FillRectangle(b,614,227,56,2);
         }
+        if (Editor) return;
         DrawEntry(g,game,267,396);
         DrawEntry(g,Server ? serverFolder : address,Server ? 350 : 433,396);
         if (Server) {

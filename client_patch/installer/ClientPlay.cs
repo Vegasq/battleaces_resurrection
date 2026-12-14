@@ -121,7 +121,7 @@ internal sealed partial class Installer {
     }
 
     void UpdateAction() {
-        if (Server || changingTab || launching || worker.IsBusy || !install.Enabled) { HidePracticeOptions(); return; }
+        if (Editor || Server || changingTab || launching || worker.IsBusy || !install.Enabled) { HidePracticeOptions(); return; }
         bool ready = ReadyToPlay();
         install.Text = ready ? "PLAY" : "INSTALL / UPDATE";
         install.SetBounds(695,565,ready?218:267,60);
@@ -144,7 +144,7 @@ internal sealed partial class Installer {
         installed = null;
         reinstall.Visible = false;
         HidePracticeOptions();
-        if (Server) return;
+        if (Editor || Server) return;
         string folder = game.Text;
         if (!HasGame() || !File.Exists(Path.Combine(folder, "Start Battle Aces.cmd"))) {
             install.Enabled = true;
@@ -162,7 +162,7 @@ internal sealed partial class Installer {
     }
 
     void FinishInspection(int current, InstalledClient match, bool play, bool deckReset, bool offline) {
-        if (IsDisposed || Disposing || current != inspection || Server || worker.IsBusy) return;
+        if (IsDisposed || Disposing || current != inspection || Editor || Server || worker.IsBusy) return;
         installed = match;
         install.Enabled = true;
         UpdateAction();
@@ -180,7 +180,7 @@ internal sealed partial class Installer {
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         install.Text = "STARTING...";
         game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
-        clientTab.Enabled = serverTab.Enabled = false;
+        editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = false;
         var start = new ProcessStartInfo(match.Start.FileName) {
             WorkingDirectory=match.Start.WorkingDirectory, UseShellExecute=match.Start.UseShellExecute,
             CreateNoWindow=match.Start.CreateNoWindow,
@@ -204,7 +204,7 @@ internal sealed partial class Installer {
                 if (IsDisposed || Disposing) return;
                 launching = false;
                 game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = true;
-                clientTab.Enabled = serverTab.Enabled = true;
+                editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = true;
                 install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = true;
                 if (success) {
                     playerNameEdited = serverAddressEdited = false;
@@ -288,7 +288,7 @@ internal sealed partial class Installer {
     void HidePracticeMenu() {
         practiceMenuOpen=false;
         practiceMenu.Visible=false;
-        if (!Server && changes!=null) { changes.Visible=true; panelTitle.Text="CHANGELOG"; }
+        if (!Editor && !Server && changes!=null) { changes.Visible=true; panelTitle.Text="CHANGELOG"; }
     }
     void HidePracticeOptions() { HidePracticeMenu(); practiceChevron.Visible=false; practiceChevron.Enabled=false; if(install!=null)install.SetBounds(695,565,267,60); }
 }

@@ -87,9 +87,13 @@ function choose(key) {
     if(m.island){
         const {pair,paired}=m.island;
         $('guides').checked=true;
-        $('variant').hidden=isTemple;
+        const has=(role,even)=>layouts.some(item=>item.key===islandKey(role,even));
+        $('swap').hidden=!has(reversePair(pair),paired);
+        $('otherPair').hidden=!has(oppositePair(pair),paired);
+        $('swap').parentElement.hidden=$('swap').hidden&&$('otherPair').hidden;
+        $('variant').hidden=isTemple||!has(pair,!paired);
         $('variant').textContent=paired?'Use reference positions':'Try paired positions';
-        $('placement').textContent='You · '+pair[0]+'       AI · '+pair[1]+'\n'+
+        $('placement').textContent='Player 1 · '+pair[0]+'       Player 2 · '+pair[1]+'\n'+
             (isTemple?'One expansion per side. Five shrines block ground movement.':
                 paired?'Half-turn starts and expansions, wider east and west lanes.':'Positions measured from the reference image.')+
             (sourceImage?'':'\nSource image unavailable. Landmark guides are included.');
@@ -466,11 +470,15 @@ for(const [id,text] of Object.entries(layerNames)){
     box.onchange=()=>{texture();draw();};label.append(box,text);$('layers').append(label);
 }
 $('layout').onchange=e=>{if(discard())choose(e.target.value);else e.target.value=m.key;};
+function reversePair(pair){return [...pair].reverse().join('');}
+function oppositePair(pair){return ({AC:'BD',CA:'DB',BD:'AC',DB:'CA'})[pair];}
+function islandKey(pair,paired){return m.island.family+(paired?'-even-':'-')+pair.toLowerCase();}
 function switchIsland(pair,paired){
-    if(discard())choose(m.island.family+(paired?'-even-':'-')+pair.toLowerCase());
+    const key=islandKey(pair,paired);
+    if(layouts.some(item=>item.key===key)&&discard())choose(key);
 }
-$('swap').onclick=()=>switchIsland([...m.island.pair].reverse().join(''),m.island.paired);
-$('otherPair').onclick=()=>switchIsland(({AC:'BD',CA:'DB',BD:'AC',DB:'CA'})[m.island.pair],m.island.paired);
+$('swap').onclick=()=>switchIsland(reversePair(m.island.pair),m.island.paired);
+$('otherPair').onclick=()=>switchIsland(oppositePair(m.island.pair),m.island.paired);
 $('variant').onclick=()=>switchIsland(m.island.pair,!m.island.paired);
 $('symmetry').onchange=()=>{if(edits.size)return;order=+$('symmetry').value;history=[];future=[];update();};
 $('redo').onclick=()=>step(future,history,2);

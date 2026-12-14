@@ -1,3 +1,10 @@
+2026-12-14 CUSTOM MAPS AND EDITOR
+The 0.5.1 worktree adds a host map dropdown to Custom 1v1 and a Map Editor
+tab to combined setup. Native two-seat TLS runs passed a TempleMap match
+and paired Turtle Rock rematch with fresh scenery on both seats. The
+offline editor saved and reopened a browser project. See map-engineering.md
+section 7 for build inputs, evidence and remaining limits.
+
 BATTLE ACES - CURRENT STATUS
 2026-12-14 CUSTOM MAP WORKER BORDERS
 Private TempleMap BD and paired Turtle Rock AC runs now use the installed

@@ -241,7 +241,33 @@ Private evidence under `local/cartography/` includes the combined editor in `tem
 
 Two muted practice runs used a disposable client, scripted orders and a scripted concession. The AC capture in `ingame/templeAC01/` used helper SHA-256 prefix `ce2082c9ed69c557`. Its foliage stopped short at the north and south edges. Matching the two foliage spacing values fixed those strips for BD in `ingame/templeBD01/` with helper prefix `ecc424eb0645ef82`. See `ingame/alignment-23744.json` and `ingame/alignment-26828.json`. Both checks covered all 96 worker points in 16 groups. Maximum group-center offset from the corresponding platform was 0.181 world units rounded. The wide camera and hidden interface were for capture. Physical controls, same-process stock restoration and normal Try Deck selection remain unverified.
 
-## 7. Reproduce and extend the evidence
+## 7. Custom 1v1 over the network, 2026-12-14
+
+The Custom Game host can select Platform 17 (default), TempleMap AC or Turtle Rock paired AC. Both sides see the confirmed map. It persists through results and can be changed before the next Start. New lobbies start on Platform 17. Public queues and Try Deck retain their existing maps.
+
+The helper advertises client revision 3 only with both embedded resources. The version-2 community greeting stays compatible with earlier hosts. A map-enabled server appends bytes 0x4d and the map ID to each ordinary or full-loadout lobby snapshot only when everyone has the pack. IDs 0, 1, 2 mean Platform 17, TempleMap and Turtle Rock. An older guest joining the open lobby resets an earlier choice to 0. Command 80 contains the request ID, lobby key, revision and one-byte map ID. Validate the host, open state, revision, roster and ID before publishing. Match creation takes the template from that lobby without changing public templates. The client checks the scene GUID, four starts, terrain CRC32 and exact cell bytes in the received bootstrap. It leaves the server simulation data intact.
+
+### Building the paired map pack
+
+Use a fresh ignored staging directory. The private render inputs and authoring exports stay outside Git. From the release worktree run the following with absolute paths for the three inputs.
+
+```powershell
+python -m tools.prepare_custom_maps --previews $previews --assets $exports --output $pack
+./client_patch/build.ps1 -CustomMaps $pack -OutputDirectory $helper
+python -m tools.verify_custom_match --unified --rc-open --custom-maps $pack --game $ownedGame --assets $exports --output local/custom-map-proof
+```
+
+Use the verified helper in the owned copy for the third command. Pass the same pack directory as --custom-maps to tools.build_windows_packages with the usual release inputs. The combined installer takes both ZIPs as usual. It builds its offline editor from the two approved layout fragments and a blank drawing surface. The editor uses the same fingerprints as the matching full layouts. Save and Open project operate on JSON. Saving does not replace server layouts.
+
+The preview input tree contains temple/terrain.bin and dec14/even.bin. Within temple/AC and dec14/AC2 use revision.pb.gz, tr-pose.bin, tr-chart.bin and mounted-scenery.bin. Pins in the staging tool and build script bind those inputs to the map IDs. The server package contains the authored collision grid and four relocated starts per layout. It reconstructs full GameData from its own imported 1v1 template. Never distribute the private exported templates. The helper carries the terrain, poses, minimap and scenery as two Windows resources. Only scenery vertex coordinates use 1/64 m quantization before delta coding and LZMS compression. Gameplay, markers and minimap stay lossless.
+
+### Rematch behavior and evidence
+
+A successful match result alone misses a scene bug. On the first pair in local/cartography/nettest02 both matches completed, but the second load bypassed Map.Init. Build 37822 kept the Test Grid scene alive for the next layout. Restore the original markers, visible renderers, metadata, fog sizes and dimensions at teardown. Destroy the generated objects, textures, meshes and materials. Reapply the layout if the same scene is still loaded, then verify worker surrounds once it becomes active.
+
+In local/cartography/nettest06 and nettest07 the helper from netbuild07 ran two muted native clients on one PC with a private TLS server. Both retained the lobby and connection across TempleMap (c6c8bb1a), Continue, Turtle Rock (a2d6db05) and Continue. Both clients reported scene setup for each layout. The second run used RC-open admission. The hidden first run produced black captures, so use the second run's rendered checks. Its host and guest PIDs were 33832 and 26816. See ingame/game/investigation/runtime/custom-map-*.png under local/cartography. The scripted pointer test exercises the TMP raycaster and option toggles. The matches end by scripted concession. This covers neither manual play over a WAN nor arbitrary editor project loading.
+
+## 8. Reproduce and extend the evidence
 
 From the repository root, run the synthetic map tests with no game assets.
 

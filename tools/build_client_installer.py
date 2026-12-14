@@ -13,7 +13,9 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
-           'client_patch/installer/AiProfile.cs',
+           'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
+           'tools/map_editor.py', 'tools/map_template.py', 'tools/map_turtle.py', 'tools/map_temple.py',
+           'tools/map_ui/index.html', 'tools/map_ui/editor.css', 'tools/map_ui/editor.js', 'server/custom_maps.py',
            'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
            'client_patch/installer/HostSession.py', 'tools/build_client_installer.py')
 ART = {
@@ -161,6 +163,10 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
         if paired_version(payload,'client') != paired_version(server_payload,'server'):
             raise ValueError('Installer packages must use the same version and source')
         arguments.append('/resource:'+str(server_payload)+',BattleAces.Server.zip')
+        from tools.map_editor import launcher_editor
+        with zipfile.ZipFile(server_payload) as bundle:
+            page = launcher_editor(bundle).encode('utf-8')
+        arguments.append('/resource:'+str(output/'editor.html')+',BattleAces.MapEditor')
     arguments.extend(str(ROOT/name) for name in SOURCES if name.endswith('.cs'))
     icon = output/'setup.ico'
     if game_exe is not None:
@@ -170,10 +176,12 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
         icon.write_bytes(original)
         arguments[1:1] = ['/win32icon:'+str(icon), '/define:GAME_ICON']
     try:
+        if server_payload is not None: (output/'editor.html').write_bytes(page)
         note_file.write_text(changes, encoding='utf-8', newline='\n')
         result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
     finally:
         note_file.unlink(missing_ok=True)
+        if server_payload is not None: (output/'editor.html').unlink(missing_ok=True)
         if game_exe is not None:
             icon.unlink(missing_ok=True)
     if result.returncode: raise ValueError('Installer compilation failed: '+result.stdout+result.stderr)
@@ -185,6 +193,8 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
                    product='combined' if server_payload else 'server' if server else 'client',
                    source_sha256=source_hashes, artwork_sha256=artwork, powershell_required=False,
                    payload_sha256=payloads.get(payload), server_payload_sha256=payloads.get(server_payload))
+    if server_payload is not None:
+        receipt['editor_sha256'] = hashlib.sha256(page).hexdigest()
     if game_exe is not None:
         # The .NET Framework C# compiler uses IDI_APPLICATION for /win32icon.
         if icon_group(target, 32512) != original:

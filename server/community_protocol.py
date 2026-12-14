@@ -15,7 +15,10 @@ DIRECTORY_PORTRAITS = 69
 HELLO, WELCOME, DIRECTORY, CREATE, LOBBY = range(40, 45)
 INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, ACK, INVITATION, REFRESH, ABORTED = range(45, 57)
 PRACTICE = 57
-COMMANDS = {CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
+SET_MAP = 80
+MAP_REVISION = 3
+MAP_TAG = 0x4d
+COMMANDS = {SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
 MAX_COMMAND = 256
 MAX_PLAYERS = 136  # Preserve the community v1 directory bound, including team queues.
 NONE, OPEN, STARTING, LOADING, RUNNING, RESULTS = range(6)
@@ -107,10 +110,12 @@ def decode_command(kind, payload):
         result['invite'] = r.key()
         if kind == REPLY:
             result['accept'] = r.flag()
-    elif kind in (START, READY, LEAVE):
+    elif kind in (START, READY, LEAVE, SET_MAP):
         result['lobby'] = r.key()
-        if kind == START:
+        if kind in (START, SET_MAP):
             result['revision'] = r.number('Q')
+            if kind == SET_MAP:
+                result['map_id'] = r.number('B')
         elif kind == READY:
             result['epoch'], result['ready'] = r.number('I'), r.flag()
     elif kind == SET_DECK:

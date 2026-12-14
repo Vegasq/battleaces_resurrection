@@ -43,6 +43,7 @@ class Lobby:
     members: list[str]
     phase: int = c.OPEN
     revision: int = 1
+    map_id: int = 0
     epoch: int = 0
     ready: set[str] = field(default_factory=set)
     returned: set[str] = field(default_factory=set)
@@ -165,14 +166,29 @@ class Community:
             session.saving = False
             self.publish_presence()
 
+    def maps_available(self, lobby):
+        return bool(getattr(self.server, 'custom_maps', None)) and all(
+            getattr(self.sessions[profile].peer, 'client_revision', 0) >= c.MAP_REVISION
+            for profile in lobby.members)
+
     def publish_lobby(self, lobby, reason=''):
+        # Keep legacy snapshots byte-for-byte compatible, including when an
+        # older guest accepts an invitation after the host picked a map.
+        maps = self.maps_available(lobby)
+        if not maps and lobby.map_id:
+            require(lobby.phase == c.OPEN, 'map support changed during match')
+            lobby.map_id = 0
+            reason = 'Switched to Platform 17. Both players need the custom maps.'
         lobby.revision += 1
         packets = {}
         for profile in lobby.members:
             session = self.sessions[profile]
             if session.full_loadout not in packets:
                 packets[session.full_loadout] = c.lobby_state(lobby, self.sessions, reason, complete=session.full_loadout)
-            self.send(session.peer, loadout.LOBBY_LOADOUT if session.full_loadout else c.LOBBY, packets[session.full_loadout])
+            payload = packets[session.full_loadout]
+            if maps:
+                payload += bytes((c.MAP_TAG, lobby.map_id))
+            self.send(session.peer, loadout.LOBBY_LOADOUT if session.full_loadout else c.LOBBY, payload)
         self.publish_presence()
 
     def resolve_invite(self, invite, status):
@@ -413,7 +429,19 @@ class Community:
             self.remove_member(profile, lobby)
             self.publish_presence()
             return
+        if kind == c.SET_MAP:
+            require(lobby.host == profile, 'only the host can select a map')
+            require(lobby.phase == c.OPEN and self.maps_available(lobby), 'map selection unavailable')
+            require(command['revision'] == lobby.revision, 'custom lobby changed; select the map again')
+            choice = command['map_id']
+            require(choice == 0 or choice in self.server.custom_maps, 'unknown custom map')
+            if lobby.map_id != choice:
+                lobby.map_id, lobby.activity = choice, now
+                self.publish_lobby(lobby)
+                self.server.audit('custom_map_selected', lobby=lobby.id, map_id=choice)
+            return lobby.id
         if kind == c.START:
+            require(not lobby.map_id or self.maps_available(lobby), 'missing custom map')
             require(lobby.host == profile, 'only the host can start')
             require(lobby.phase == c.OPEN and len(lobby.members) == 2, 'custom lobby needs two players')
             require(not any(self.sessions[member].saving for member in lobby.members), 'wait for profile selections to finish saving')

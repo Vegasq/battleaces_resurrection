@@ -95,7 +95,7 @@ internal sealed partial class Installer : Form {
             }
         };
         EventHandler begin = delegate(object sender, EventArgs e) {
-            if (worker.IsBusy || launching) return;
+            if (Editor || worker.IsBusy || launching) return;
             if (Server && HandleHostAction()) return;
             if (sender == install && ReadyToPlay()) { RefreshClient(true); return; }
             if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
@@ -116,7 +116,7 @@ internal sealed partial class Installer : Form {
             if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = false;
-            clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = check.Enabled = false;
+            editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = check.Enabled = false;
             probeDelay.Stop(); CancelProbe();
             progress.Visible = true; started = DateTime.UtcNow; timer.Start();
             status.Text = "Preparing installation..."; worker.RunWorkerAsync();
@@ -127,7 +127,7 @@ internal sealed partial class Installer : Form {
         worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs e) {
             timer.Stop(); Text = "Battle Aces Resurrection - Install"; progress.Visible = false;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = true;
-            clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
+            editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
             ScheduleProbe(500);
             if (e.Error != null) {
                 status.Text = e.Error.Message;
@@ -165,7 +165,7 @@ internal sealed partial class Installer : Form {
                     shown = Visible && Created && IsHandleCreated, editable_fields = fields,
                     art_loaded = hero != null && logo != null, notes = noteCount, check_visible = check.Visible,
                     game_field_visible = game.Visible, server_field_visible = (Server ? serverFolder : address).Visible, combined = Combined,
-                    client_tab = clientTab.Visible, server_tab = serverTab.Visible,
+                    client_tab = clientTab.Visible, server_tab = serverTab.Visible, editor_tab = editorTab.Visible,
                     player_name_field_visible = playerName.Visible, player_name_nonempty = !String.IsNullOrWhiteSpace(playerName.Text),
                     account_default_used = !Server && !playerNameEdited && playerName.Text == PlayerName.Default(),
                     install_button_visible = install.Visible, reset_button_visible = reset.Visible,
@@ -179,7 +179,15 @@ internal sealed partial class Installer : Form {
     }
 
     void SwitchTab(bool server) {
-        if (!Combined || server == Server || worker.IsBusy || launching) return;
+        if (!Combined || worker.IsBusy || launching) return;
+        if (Editor) {
+            Editor = false;
+            if (!server) {
+                ShowProduct(); RefreshClient(); ScheduleProbe(250); Invalidate(true);
+                return;
+            }
+        }
+        if (server == Server) return;
         probeDelay.Stop(); CancelProbe();
         SuspendLayout();
         changingTab = true;
@@ -217,8 +225,9 @@ internal sealed partial class Installer : Form {
         }
         if (Combined && !worker.IsBusy && (keyData == (Keys.Control|Keys.Tab) ||
             keyData == (Keys.Control|Keys.Shift|Keys.Tab))) {
-            SwitchTab(!Server);
-            (Server ? serverTab : clientTab).Focus();
+            int tab = ((Editor ? 2 : Server ? 1 : 0) + ((keyData & Keys.Shift) == 0 ? 1 : 2)) % 3;
+            if (tab == 2) SwitchEditor(); else SwitchTab(tab == 1);
+            (Editor ? editorTab : Server ? serverTab : clientTab).Focus();
             return true;
         }
         return base.ProcessCmdKey(ref msg,keyData);
@@ -268,7 +277,7 @@ internal sealed partial class Installer : Form {
         Invalidate();
     }
     void ScheduleProbe(int milliseconds) {
-        if (Server || !probesEnabled) return;
+        if (Editor || Server || !probesEnabled) return;
         probeDelay.Stop(); CancelProbe();
         check.Enabled = false;
         if (String.IsNullOrWhiteSpace(address.Text)) { ShowResult(new ServerCheck("Offline play")); return; }
@@ -280,7 +289,7 @@ internal sealed partial class Installer : Form {
     async void RunProbe() {
         probeDelay.Stop();
         string host; int port;
-        if (Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
+        if (Editor || Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
         host = ServerCheck.Normalize(host);
         using (var request = new System.Threading.CancellationTokenSource()) {
             activeProbe = request;
@@ -519,11 +528,12 @@ internal sealed partial class Installer : Form {
             }
             string smoke = args.Length == 2 && args[0] == "--ui-smoke" ? args[1] : null;
             using (var form = new Installer(smoke, args.Length == 0)) {
-                if (args.Length == 2 && (args[0] == "--render-preview" || args[0] == "--render-server-preview")) {
+                if (args.Length == 2 && (args[0] == "--render-preview" || args[0] == "--render-server-preview" || args[0] == "--render-editor-preview")) {
                     if (args[0] == "--render-server-preview") form.SwitchTab(true);
                     form.game.Text = @"D:\Battle Aces"; form.serverFolder.Text = @"D:\Battle Aces Server"; form.address.Text = "";
                     if (!form.Server) form.playerName.Text = "Commander";
                     if (!form.Server) { form.check.Enabled = false; form.ShowResult(new ServerCheck("Offline play")); }
+                    if (args[0] == "--render-editor-preview") form.SwitchEditor();
                     form.Show(); form.Refresh();
                     using (var bitmap = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bitmap, new Rectangle(0,0,form.Width,form.Height)); bitmap.Save(args[1]); }
                     form.Close();

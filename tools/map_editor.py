@@ -121,6 +121,28 @@ def load_tracks(templates, path):
                     for side in (0, 1)] for route in ("stock_travel", "patch_travel", "stock_control")}
 
 
+def launcher_editor(bundle):
+    """Only the two authored layout fragments can supply data to the offline page."""
+    import struct
+    from server.custom_maps import MAPS, assemble, unpack
+    from server.game_data import canonical_gzip
+
+    templates = []
+    prefix = 'battleaces-server-win64/program/app/server/'
+    titles = {1: ('temple-ac', 'TempleMap'), 2: ('turtle-even-ac', 'Turtle Rock')}
+    if any(prefix + name in bundle.namelist() for name, _ in MAPS.values()):
+        for map_id, (name, _) in MAPS.items():
+            with bundle.open(prefix + name) as stream:
+                cells, actions = unpack(map_id, stream.read(16385))
+            src = MapTemplate(canonical_gzip(assemble(cells, actions)))
+            templates.append((*titles[map_id], src))
+    # A clean drawing surface also works in a build without the two layouts.
+    cells = struct.pack('<IIII', 448, 448, 0x80000000, 0) + bytes(448 * 448)
+    blank = MapTemplate(canonical_gzip(assemble(cells, [])))
+    templates.append(('blank', 'Blank grid', blank))
+    return make_editor(templates, [])
+
+
 def make_editor(templates, missing, reference=None, tracks=None, temple_reference=None):
     layouts = []
     for key, label, src in templates:

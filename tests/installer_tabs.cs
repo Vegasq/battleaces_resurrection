@@ -23,6 +23,7 @@ class TestTabs {
       };
       form.Opacity=0;form.ShowInTaskbar=false;form.Show();Application.DoEvents();
       verify(false);
+      if(!field("editorTab").Visible || field("openEditor").Visible)throw new Exception("Editor tab default");
       field("game").Text=client;
       field("address").Text="example.test";field("playerName").Text="Play tester";
       click("serverTab");verify(true);
@@ -35,6 +36,12 @@ class TestTabs {
       if(field("game").Text!=client)throw new Exception("Missing initial game path");
       field("game").Text=host; field("serverFolder").Text=destination;
       for(int i=0;i<3;i++){
+       click("editorTab");
+       if(!field("openEditor").Visible || !field("openEditor").Enabled || field("install").Visible ||
+          field("game").Visible || field("playerName").Visible || field("network").Visible ||
+          field("changes").Visible || field("status").Visible) throw new Exception("Editor controls");
+       click("serverTab");verify(true);
+       click("editorTab");
        click("clientTab");verify(false);
        if(field("network").Visible || !field("changes").Visible || !field("game").Enabled)
            throw new Exception("Host settings leaked into Client");

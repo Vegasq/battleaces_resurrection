@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = '', [string]$CompilerRoot = '', [string]$SdkVersion = '')
+param([string]$OutputDirectory = '', [string]$CompilerRoot = '', [string]$SdkVersion = '', [string]$CustomMaps = '')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $buildScriptPath = $PSCommandPath
@@ -31,6 +31,7 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $receiptPath = Join-Path $OutputDirectory 'helper-build.json'
 if (Test-Path -LiteralPath $receiptPath) { Remove-Item -LiteralPath $receiptPath }
+if ($CustomMaps) { $CustomMaps = (Resolve-Path -LiteralPath $CustomMaps).Path }
 Push-Location $OutputDirectory
 try {
     $env:INCLUDE = "$CompilerRoot/include;$sdk/Include/$SdkVersion/ucrt;$sdk/Include/$SdkVersion/shared;$sdk/Include/$SdkVersion/um"
@@ -125,8 +126,27 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WebView diagnostic policy tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/secure_bridge_probe.cpp') "/Fe:$OutputDirectory/secure_bridge_probe.exe" /link ws2_32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Native secure transport probe build failed.' }
-    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
+    $mapResources = @()
+    if ($CustomMaps) {
+        # Embed only approved authored terrain, minimaps and marker transforms.
+        $hashes = @('08a2314dfdb8350471809add4099f31562fa83fe5868ce9eca7a04039cb35bde',
+                    'ef0c5f40d1ce30624c9693dfc928f8ef0b9c815285d5d3fe865b2f7979926dbb')
+        $entries = foreach ($id in 1,2) {
+            $leaf = "map-$id.bin"
+            Copy-Item -LiteralPath (Join-Path $CustomMaps $leaf) -Destination $leaf -Force
+            if ((Get-FileHash -LiteralPath $leaf).Hash -ne $hashes[$id-1]) { throw "Wrong $leaf revision" }
+            '{0} RCDATA "map-{1}.lzms"' -f (200+$id),$id
+        }
+        & python (Join-Path $repo 'tools/compress_custom_maps.py') map-1.bin map-2.bin
+        if ($LASTEXITCODE -ne 0) { throw 'Custom map compression failed.' }
+        Set-Content -LiteralPath custom-maps.rc -Encoding ascii -Value $entries
+        & (Join-Path $sdk "bin/$SdkVersion/x64/rc.exe") /nologo custom-maps.rc
+        if ($LASTEXITCODE -ne 0) { throw 'Custom map resource build failed.' }
+        $mapResources = @('custom-maps.res','/DBA_CUSTOM_MAPS')
+    }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') @mapResources /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Client helper build failed.' }
+    if ((Get-Item "$OutputDirectory/BattleAcesOffline.dll").Length -gt 8MB) { throw 'Helper exceeds the launcher size limit.' }
 } finally {
     $env:INCLUDE = $savedInclude
     $env:LIB = $savedLib
