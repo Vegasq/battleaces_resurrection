@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
-using System.Security.Cryptography;
 using System.Windows.Forms;
 
 internal sealed partial class Installer {
@@ -22,7 +20,7 @@ internal sealed partial class Installer {
         Caption("Edit a map",32,277,510,47,White,32,true);
         Caption("Paint the terrain. In Bases & workers, drag a group to move it or press R to rotate it.",
                 34,329,491,92,White,18);
-        Caption("Choose Save for Try Deck and save the .bamap file in Documents / Battle Aces / Maps.",
+        Caption("Save for Try Deck writes directly to Documents / Battle Aces / Maps. Save As keeps an editable project.",
                 34,400,491,70,Muted,17);
         Caption("SYMMETRY",614,252,344,22,Cyan,14,true);
         Caption("Choose Copy half to rotate a side by 180 degrees. Preview it before applying.",
@@ -49,8 +47,9 @@ internal sealed partial class Installer {
         openEditor.Click += delegate {
             try {
                 MapsFolder();
-                string file = EditorFile();
-                Process.Start(new ProcessStartInfo(file) {UseShellExecute=true});
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--map-editor") {
+                    UseShellExecute=false, WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory
+                });
             } catch (Exception error) {
                 MessageBox.Show(this,"Could not open the map editor. " + error.Message,
                                 "Map Editor",MessageBoxButtons.OK,MessageBoxIcon.Error);
@@ -64,30 +63,6 @@ internal sealed partial class Installer {
                                    "Battle Aces","Maps");
         Directory.CreateDirectory(path);
         return path;
-    }
-
-    // The executable contains a self-contained HTML page, with no local game
-    // paths or executable attachments. Never open a project as an HTML file.
-    static string EditorFile() {
-        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BattleAces.MapEditor"))
-        using (var sha = SHA256.Create()) {
-            if (stream == null) throw new InvalidOperationException("Use the combined installer.");
-            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                         "BattleAcesResurrection","Map Editor");
-            Directory.CreateDirectory(folder);
-            string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
-            string path = Path.Combine(folder,"editor-"+hash.Substring(0,16)+".html");
-            if (File.Exists(path)) {
-                using (var existing=File.OpenRead(path))
-                    if (existing.Length == stream.Length && BitConverter.ToString(sha.ComputeHash(existing)).Replace("-","")==hash)
-                        return path;
-                path = Path.Combine(folder,"editor-"+Guid.NewGuid().ToString("N")+".html");
-            }
-            stream.Position = 0;
-            using (var output = new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                stream.CopyTo(output);
-            return path;
-        }
     }
 
     void SwitchEditor() {

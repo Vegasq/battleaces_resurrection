@@ -104,6 +104,7 @@ function magnify(ratio,x=canvas.clientWidth/2,y=canvas.clientHeight/2) {
     draw();
 }
 function choose(key) {
+    if(desktop)selectFile(null);
     m=layouts.find(item=>item.key===key); W=m.width; H=m.height;
     isTemple=m.island?.family==='temple';
     sourceImage=isTemple?templeImage:turtleImage;
@@ -154,7 +155,7 @@ function choose(key) {
         (missing.length?' · Missing '+missing.join(', '):'');
     if(key==='blank')$('placement').textContent='The blank grid uses the same base and worker positions as TempleMap.';
     $('playCopy').hidden=!m.practice;
-    $('practiceHelp').hidden=!m.practice;
+    $('practiceHelp').hidden=$('baseHelp').hidden=!m.practice;
     $('resume').hidden=true;
     resetSites();
     selectTool('Brush');selectMaterial(material);
@@ -214,6 +215,7 @@ function checkIsland(){
     $('test').disabled=Boolean(issue);
     $('testHint').textContent=conflict?'Use Bases & workers to move or rotate the highlighted field.':issue?
         problem<0?'Simplify the layout to save for Try Deck.':(m.key==='blank'&&count2===0?'First fill the grid with grass, then add terrain.':'Reconnect bases and workers or undo your last stroke to save a playable map.'):
+        desktop?'Saves directly to Maps. Choose it in Edit Deck above Try Deck.':
         'Save the .bamap file in Documents / Battle Aces / Maps. Find it above Try Deck in Edit Deck.';
     result.classList.toggle('invalid',Boolean(issue));
     result.textContent=issue||'Bases and workers connected';
@@ -587,13 +589,19 @@ function save(){
         remember();status();notify('Project downloaded. Open the JSON file here to edit it again.');
     }catch(error){notify(error.message);}
 }
+function practiceBytes(){
+    const placed=sitesChanged();
+    const magic=new TextEncoder().encode(placed?'BAMAP002':'BAMAP001');
+    const extra=placed?encodeSites():new Uint8Array();
+    const raw=new Uint8Array(10+surface.length+extra.length);
+    raw.set(magic);raw.set([m.practice,order],8);raw.set(surface,10);raw.set(extra,10+surface.length);
+    return raw;
+}
 async function saveForPractice(){
     if(!m.practice||$('test').disabled||drag)return;
     try{
         const name=projectName(), file=filename(name)+'.bamap', snapshot=snapshotEdit(), symmetry=order;
-        const placed=sitesChanged();
-        const data=new Blob([placed?'BAMAP002':'BAMAP001',Uint8Array.of(m.practice,order),
-            snapshot.grid,placed?encodeSites():''],{type:'application/octet-stream'});
+        const data=new Blob([practiceBytes()],{type:'application/octet-stream'});
         let message='Move '+file+' from Downloads to Documents / Battle Aces / Maps.';
         if(window.showSaveFilePicker){
             const opts={id:'battle-aces-maps',startIn:'documents',suggestedName:file,
@@ -623,7 +631,7 @@ function openPractice(raw,file){
     for(let i=0;i<surface.length;i++){
         if(i<W||i>=surface.length-W||i%W===0||i%W===W-1)surface[i]=original[i];
     }
-    remember();update();notify('Practice map opened');
+    remember();update();notify('Practice map opened');return true;
 }
 async function open(file) {
     if(!file)return;
@@ -673,7 +681,7 @@ async function open(file) {
             paint(!modern&&target.key==='blank'?k%W:x,y,modern?v:v?10:9);
         }
         order=modern?p.brushOrder:p.order;$('symmetry').value=order;
-        remember();update();notify('Project opened');
+        remember();update();notify('Project opened');return true;
     }catch(error){notify(error.message);}
 }
 for(const layout of layouts){
@@ -768,12 +776,17 @@ $('turtle').onclick=()=>{
     $('bases').checked=$('workers').checked=false;fit();
     $('selection').textContent='Turtle Rock (Battle Aces)\nA pairs with C, B with D. Rotate the start guides to see the projected positions as white rings. The reference leaves terrain unchanged.';
 };
-window.addEventListener('beforeunload',e=>{if(!clean()){e.preventDefault();e.returnValue='';}});
+if(!desktop)window.addEventListener('beforeunload',e=>{if(!clean()){e.preventDefault();e.returnValue='';}});
 window.addEventListener('keydown',e=>{
     if($('halfDialog').open)return;
     if(editingSites&&e.key==='Escape'&&!$('guide').open&&!e.repeat){cancelSite();return;}
     if($('guide').open||drag)return;
-    if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();return;}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){
+        e.preventDefault();
+        if(desktop)nativeSave(e.shiftKey?'as':'save');else save();
+        return;
+    }
+    if(desktop&&e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();nativeOpen();return;}
     if($('name')===e.target)return;
     if(editingSites&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='r')$('rightTurn').click();
     if(!editingSites&&(e.key==='['||e.key===']')){
@@ -787,6 +800,6 @@ window.addEventListener('keydown',e=>{
     else if(e.ctrlKey&&e.key==='y'){e.preventDefault();$('redo').click();}
     else if(e.key==='f'&&!e.ctrlKey)fit();
 });
-bindSites();bindRotation();
+bindSites();bindRotation();bindDesktop();
 choose(layouts.find(o=>o.key==='temple-ac')?.key||layouts.find(o=>o.key==='turtle-ac')?.key||layouts[0].key);
 new ResizeObserver(fit).observe($('viewport'));

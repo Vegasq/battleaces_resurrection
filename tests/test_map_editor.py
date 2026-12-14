@@ -30,6 +30,8 @@ class LauncherEditorTests(unittest.TestCase):
             self.assertNotIn('/*LAYOUTS*/', page)
             self.assertNotIn('/*TERRAIN*/', page)
             self.assertIn('function artwork(', page)
+            self.assertNotIn('/*DESKTOP*/', page)
+            self.assertIn('function bindDesktop(', page)
             self.assertNotIn('/*PLACEMENT*/', page)
             self.assertNotIn('/*ROTATION*/', page)
             self.assertIn('function halfCopy(', page)

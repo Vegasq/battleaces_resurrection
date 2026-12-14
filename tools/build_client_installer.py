@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
+           'client_patch/installer/EditorWindow.cs', 'tools/map_ui/desktop.js',
            'tools/map_editor.py', 'tools/map_template.py', 'tools/map_turtle.py', 'tools/map_temple.py',
            'tools/map_project.py', 'tools/map_ui/terrain.js', 'tools/map_ui/placement.js', 'tools/map_ui/rotation.js',
            'tools/map_ui/index.html', 'tools/map_ui/editor.css', 'tools/map_ui/editor.js', 'server/custom_maps.py',
@@ -114,6 +116,40 @@ def paired_version(archive, product):
         return data['versions'], data['source']
 
 
+# The editor hosts its existing offline page in the Windows WebView2 runtime.
+# Only the three x64/.NET bindings and their notices ship in combined builds.
+WEBVIEW_VERSION = '1.0.3537.50'
+WEBVIEW_SHA256 = '5ea526bbd728adda0da4d31219267e96460494a427e4894c4e09d9f320f4b9aa'
+
+
+def editor_bindings(output, arguments):
+    import io
+    import urllib.request
+
+    cache = ROOT / 'local' / 'webview2' / ('microsoft.web.webview2.' + WEBVIEW_VERSION + '.nupkg')
+    if cache.exists():
+        package = cache.read_bytes()
+    else:
+        url = f'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/{WEBVIEW_VERSION}/{cache.name}'
+        with urllib.request.urlopen(url, timeout=45) as response:
+            package = response.read(32 * 1024 * 1024)
+    if hashlib.sha256(package).hexdigest() != WEBVIEW_SHA256:
+        raise ValueError('Expected the pinned Microsoft WebView2 SDK archive at ' + str(cache))
+    if not cache.exists():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(package)
+    arguments.append('/define:EDITOR_DESKTOP')
+    with zipfile.ZipFile(io.BytesIO(package)) as archive:
+        for member in ('lib/net462/Microsoft.Web.WebView2.Core.dll',
+                       'lib/net462/Microsoft.Web.WebView2.WinForms.dll',
+                       'runtimes/win-x64/native/WebView2Loader.dll', 'LICENSE.txt', 'NOTICE.txt'):
+            dst = output / Path(member).name
+            dst.write_bytes(archive.read(member))
+            if member.startswith('lib/'):
+                arguments.append('/reference:' + str(dst))
+            arguments.append('/resource:' + str(dst) + ',BattleAces.WebView.' + dst.name)
+
+
 def build(output, payload=None, *, server=False, art_dir=None, server_payload=None, game_exe=None):
     if __package__:
         from server.client_compatibility import PACKAGE_VERSION
@@ -179,7 +215,10 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
     try:
         if server_payload is not None: (output/'editor.html').write_bytes(page)
         note_file.write_text(changes, encoding='utf-8', newline='\n')
-        result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
+        with tempfile.TemporaryDirectory(dir=output) as temporary:
+            if server_payload is not None:
+                editor_bindings(Path(temporary), arguments)
+            result = subprocess.run(arguments, capture_output=True, text=True, timeout=60)
     finally:
         note_file.unlink(missing_ok=True)
         if server_payload is not None: (output/'editor.html').unlink(missing_ok=True)
@@ -196,6 +235,7 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
                    payload_sha256=payloads.get(payload), server_payload_sha256=payloads.get(server_payload))
     if server_payload is not None:
         receipt['editor_sha256'] = hashlib.sha256(page).hexdigest()
+        receipt['editor_sdk_sha256'] = WEBVIEW_SHA256
     if game_exe is not None:
         # The .NET Framework C# compiler uses IDI_APPLICATION for /win32icon.
         if icon_group(target, 32512) != original:

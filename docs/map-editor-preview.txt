@@ -2,6 +2,11 @@ OFFLINE MAP EDITOR PREVIEW
 Build 37822, 2026-12-14
 
 In the combined 0.5.1 launcher, select Map Editor > Open Map Editor.
+The editor runs in its own Windows window and stays open independently
+of the launcher. Ctrl+O opens a saved .bamap or JSON file. Ctrl+S saves
+the current file. Ctrl+Shift+S creates a JSON project with Save As.
+The current filename appears in the Project panel. A new map has no
+save target until its first save.
 Pick Trees, Grass, Dunes, Water, Rocks, Path, Paving, Walls or Shrine.
 Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
 an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
@@ -24,12 +29,13 @@ affects future strokes.
 
 Use Movement before Save for Try Deck. If a base or worker is blocked,
 Show problem zooms to it. Blank grid uses TempleMap starts. Fill it with
-grass to begin. Save .bamap under Documents / Battle Aces / Maps and look
+grass to begin. Save for Try Deck writes to Documents / Battle Aces / Maps. Look
 for Local / filename in Edit Deck above Try Deck. Open Maps Folder in the
 launcher points to the same directory. The list refreshes when closed.
 A new file affects the next match. Current matches keep their original data.
-Open project accepts .bamap and JSON. Save project downloads editable JSON
-even while a layout is unfinished. Local sketches use simplified scenery
+If you open JSON, Save for Try Deck exports a separate playable map.
+Save the JSON project too if you want to keep your changes in both files.
+Save As works even when paths are blocked. Local sketches use simplified scenery
 and up to four expansions per side. Custom lobbies only support the paired, bundled maps.
 
 Standalone developer preview

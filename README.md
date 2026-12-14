@@ -47,12 +47,12 @@ You can keep the community address saved for solo play. By default, matches with
 
 ### Make a practice map in 0.5.1
 
-1. In the installer, select **Map Editor**, then **Open Map Editor**. Choose TempleMap, Turtle Rock or **Blank grid**. On a blank grid, click **Fill blank grid with grass**.
+1. In the installer, select **Map Editor**, then **Open Map Editor**. This opens a separate Windows window. Open a saved map with **Ctrl+O** or start with TempleMap, Turtle Rock or **Blank grid**. On a blank grid, click **Fill blank grid with grass**.
 2. Click a terrain tile and drag. Trees block ground units. Grass and dunes are walkable. Choose **Off** under **Symmetry** to paint only one spot. Hold Shift while painting to restore the original terrain.
 3. Choose **Bases & workers**. Drag a numbered base or any worker to move the whole group. Press **R** to rotate it. To add an expansion, select **+ Player 1** or **+ Player 2** and click the map.
 4. To duplicate an existing half, choose **Copy half**, select the side to keep and review the preview. Check **Include bases and workers** to rotate them too. **Apply rotation** replaces the other side. **Undo** restores it.
-5. Use **Movement** to check paths. If a base or worker gets cut off, **Show problem** takes you there. **Save project** keeps an editable JSON file even if paths are blocked.
-6. Choose **Save for Try Deck**. Put the `.bamap` file in **Documents / Battle Aces / Maps**. If the browser downloads it automatically, use **Open Maps Folder** in the launcher and move it there.
+5. Use **Movement** to check paths. If a base or worker gets cut off, **Show problem** takes you there. **Save** updates the open file. **Save As** keeps a new JSON project even if paths are blocked.
+6. Choose **Save for Try Deck**. The editor writes a playable `.bamap` directly to **Documents / Battle Aces / Maps**. **Open Maps folder** shows the saved files.
 7. Open **Edit Deck** and use the dropdown above **Try Deck**. Choose **Local /** followed by your filename. The list refreshes between matches while the dropdown is closed. Reopen either file in the editor to continue editing.
 
 Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.

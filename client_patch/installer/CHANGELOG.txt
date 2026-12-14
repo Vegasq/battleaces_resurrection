@@ -3,7 +3,8 @@
 ### Since 0.5.0
 
 - **Custom maps** Pick TempleMap or Turtle Rock in a Custom 1v1 lobby. The host can change maps between matches when both players and the server have the map pack.
-- **Map Editor** Paint trees, grass, dunes and six other terrain types. Move starting bases, rotate worker fields and add expansions. Use Copy half to preview and apply a 180-degree rotation.
+- **Map Editor** Open a dedicated desktop window. Save changes in place, keep a new JSON project with Save As or save a playable map directly to your Maps folder.
+- **Map tools** Paint nine terrain types. Move starting bases, rotate worker fields and add expansions. Use Copy half to preview and apply a 180-degree rotation.
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps.
 - **Play Offline** Use the arrow next to Play to skip matchmaking and play local AI immediately. Your usual server stays saved.

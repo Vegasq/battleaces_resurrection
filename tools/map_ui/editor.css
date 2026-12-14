@@ -172,3 +172,9 @@ li strong{color:white}
 #halfSummary{color:var(--sub);min-height:2.8em}
 #halfSummary.invalid{color:#ffaf8a}
 #copyHalf{color:var(--cyan)}
+#documentFile{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cyan);font-size:13px;margin-top:8px}
+.desktop #mapsFolder{color:var(--sub);margin-top:2px}
+.desktop #dirty{margin-top:2px}
+.desktop #save{order:2}
+.desktop #saveAs{order:1}
+@media(max-width:1020px){.desktop .flag,.desktop .brand{display:none}}

@@ -12,6 +12,7 @@
  <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>Open project</button>
  <input type="file" hidden id="file" accept=".json,.bamap">
  <button class="action" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save project</button>
+ <button id="saveAs" title="Save a JSON project as a new file (Ctrl+Shift+S)" hidden>Save As…</button>
 </header>
 <main>
  <aside id="paint">
@@ -80,7 +81,9 @@
   <h2>Project</h2>
   <label for="layout">Starting map</label><select id="layout"></select>
   <label for="name">Project name</label><input id="name" type="text" maxlength="64" spellcheck="false">
+  <div id="documentFile" hidden></div>
   <div id="dirty"></div>
+  <button id="mapsFolder" class="wide" hidden>Open Maps folder</button>
   <button id="copyHalf" class="wide">↻ Copy half · 180°</button>
   <button id="meadow" class="wide" hidden>Fill blank grid with grass</button>
   <div id="playCopy">
@@ -146,8 +149,9 @@
   <li><strong>Copy half · 180°</strong> rotates an existing half across the center. Choose the side to keep, review the preview and apply. Undo restores both terrain and bases.</li>
   <li><strong>Watch the outlines.</strong> Two sides repeats each stroke opposite you. Choose Off to paint just one spot. The outermost cell stays locked.</li>
   <li><strong>Check Movement.</strong> Keep the bases and workers connected. If a route breaks, use Show problem or undo the last stroke.</li>
-  <li><strong>Save project</strong> downloads a JSON file. Use Open project to resume.</li>
-  <li id="practiceHelp">Use <strong>Save for Try Deck</strong> for a playable copy. Save it under Documents / Battle Aces / Maps and select it above Try Deck. Open either file to edit again. Choose <strong>Bases &amp; workers</strong> to drag a spawn or expansion. Press R to turn its workers. Use + Player 1 or + Player 2 to add a field. Press Esc to cancel.</li>
+  <li id="saveHelp"><strong>Save project</strong> downloads a JSON file. Use Open project to resume.</li>
+  <li id="practiceHelp">Use <strong>Save for Try Deck</strong> for a playable copy. Save it under Documents / Battle Aces / Maps and select it above Try Deck. Open either file to edit again.</li>
+  <li id="baseHelp">Choose <strong>Bases &amp; workers</strong> to drag a spawn or expansion. Press R to turn its workers. Use + Player 1 or + Player 2 to add a field. Press Esc to cancel.</li>
  </ol>
  <div class="shortcuts"><span>1–9</span>Choose terrain<span>[ ]</span>Resize brush<span>Alt + click</span>Pick terrain<span>Shift + drag</span>Restore original<span>Ctrl + Z / Y</span>Undo / redo<span>F</span>Fit map</div>
  <button class="action wide">Back to the map</button></form>
@@ -156,4 +160,5 @@
 <script>/*TERRAIN*/</script>
 <script>/*PLACEMENT*/</script>
 <script>/*ROTATION*/</script>
+<script>/*DESKTOP*/</script>
 <script>/*APP*/</script></body></html>

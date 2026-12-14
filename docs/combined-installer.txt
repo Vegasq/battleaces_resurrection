@@ -7,6 +7,20 @@ precedence over saved values. A fresh client defaults to be.sendsignal.cc.
 Blank addresses mean offline play. An existing custom port is shown after
 the hostname. An address without a port uses 47623.
 
+MAP EDITOR WINDOW
+Open Map Editor starts the same combined executable with --map-editor.
+It serves the embedded page in a separate WinForms window using the
+Microsoft Edge WebView2 Runtime. No browser tab, HTTP listener, game
+session or server is needed. The offline editor blocks external navigation.
+Native file dialogs start in Documents / Battle Aces / Maps.
+
+On the first combined build the builder obtains the pinned Microsoft
+WebView2 SDK from NuGet. For offline builds, put the verified archive at
+local/webview2/microsoft.web.webview2.1.0.3537.50.nupkg before building.
+The package hash is checked before use. The launcher embeds both managed
+bindings, the x64 loader, LICENSE.txt and NOTICE.txt. Support files live
+under LocalAppData / BattleAcesResurrection / Map Editor.
+
 PLAY OPTIONS ON THE 0.5.1 BRANCH
 Once the matching client is installed, click the arrow beside Play.
 Play Offline starts one local session without changing the saved server.

@@ -103,6 +103,7 @@ class CombinedSetupTests(unittest.TestCase):
         output = self.folder/'combined'
         receipt = builder.build(output, self.client, server_payload=self.server)
         self.assertEqual(receipt['product'], 'combined')
+        self.assertEqual(receipt['editor_sdk_sha256'], builder.WEBVIEW_SHA256)
         self.assertNotEqual(receipt['payload_sha256'], receipt['server_payload_sha256'])
         program = self.folder/'tabs.exe'
         csc = Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'

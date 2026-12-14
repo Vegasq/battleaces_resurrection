@@ -460,6 +460,9 @@ internal sealed partial class Installer : Form {
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         try {
+#if EDITOR_DESKTOP
+            if (args.Length == 1 && args[0] == "--map-editor") { RunEditor(); return; }
+#endif
             if (args.Length == 3 && args[0] == "--name-smoke") {
                 var serializer = new JavaScriptSerializer();
                 string[] inputs = serializer.Deserialize<string[]>(File.ReadAllText(args[1]));
