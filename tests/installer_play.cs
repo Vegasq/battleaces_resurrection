@@ -162,8 +162,10 @@ class PlayChecks {
             if(File.ReadAllText(passFile)!="5520 0 "+match+"\n")throw new Exception("MMR reset changed Battle Pass");
             var resetClient = inspect.Invoke(null, new object[]{game});
             if ((int)invokeProfile("ReadAiRating", new object[]{resetClient}) != 0 ||
-                (int)invokeProfile("ReadAiTarget", new object[]{resetClient}) != -1)
-                throw new Exception("Reset AI profile did not restore zero rating and Auto target");
+                (int)invokeProfile("ReadAiTarget", new object[]{resetClient}) != -1 ||
+                ((int[])invokeProfile("ReadAiProfile",new object[]{resetClient}))[2]!=0 ||
+                File.ReadAllText(ladderFile)!="0 -1 0\n")
+                throw new Exception("Rating reset must restart Proving Grounds with zero wins and Auto");
 
             Action<string,bool> launchPractice = (key,offline) => {
                 string started = Path.Combine(game,"started.txt"), ended = Path.Combine(game,"end.txt");

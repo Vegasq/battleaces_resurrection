@@ -302,8 +302,8 @@ internal sealed partial class Installer {
             catch(Exception e) { status.Text="Could not save the local AI target: "+e.Message; }
         };
         practiceReset.Click += delegate {
-            if(installed==null || MessageBox.Show(this,"Reset your shared AI and multiplayer MMR to 0, clear Proving Grounds progress and return to Auto?","Reset rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Rating reset to 0. AI target set to Auto."; }
+            if(installed==null || MessageBox.Show(this,"Reset your shared AI and multiplayer MMR to 0, restart Proving Grounds at 0/5 wins and return to Auto?","Reset rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Rating reset to 0. Proving Grounds restarted at 0/5 wins."; }
             catch(Exception e) { status.Text="Could not reset the local AI rating: "+e.Message; }
         };
     }

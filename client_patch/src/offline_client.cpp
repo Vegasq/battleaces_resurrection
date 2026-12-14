@@ -409,6 +409,7 @@ static void update();
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
 #include "battle_pass_ui.cpp"
+#include "proving_grounds_ui.cpp"
 #include "custom_maps.cpp"
 #include "practice_map_markers.cpp"
 #include "settings_status_ui.cpp"

@@ -29,8 +29,9 @@ arrow. Auto adjusts local solo opponents after completed wins and losses.
 Clear Auto, enter a fixed target and Save for unranked AI practice.
 Proving Grounds starts or resumes a five-win solo 1v1 series on Auto.
 All-human matches on updated hosts use the same MMR even in fixed AI mode.
-Reset Rating asks for confirmation, clears the series and sets the shared
-score to zero with Auto enabled. See offline-ai-ladder.txt.
+Reset Rating asks for confirmation, restarts the series at 0/5 and sets
+the shared score to zero with Auto enabled. To keep your rating, use
+Start Series on the in-game Proving Grounds screen. See offline-ai-ladder.txt.
 
 Battle Pass shows your earned level and XP toward the next cosmetic.
 Unlock All immediately makes all season cosmetics available for the next

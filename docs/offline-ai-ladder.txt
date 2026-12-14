@@ -14,7 +14,8 @@ Using the launcher
   Auto starts at 1000 MMR. To practice, clear Auto, enter a target from
   0 to 2000 and select Save. It remains fixed until you change it. To
   resume the ladder, check Auto and Save. Reset Rating asks for confirmation,
-  sets your score to zero and restores Auto. Close the game before saving
+  sets your score to zero, restarts the series at 0/5 and restores Auto.
+  Close the game before saving
   these settings. The native profile lock protects an active game.
 
 How the ladder works
@@ -89,6 +90,13 @@ Network matches
 
 Proving Grounds
 
+  The main menu shows Proving Grounds below the portrait, above Warpath.
+  Select a tile for a unit preview or the fifth-win milestone. Back returns
+  to the menu. Choose 1v1 in an offline session to play. Use Start Series
+  on an inactive profile. Fixed AI players can choose Start on Auto or
+  Resume on Auto. These actions keep MMR and preserve any unfinished wins.
+  Just opening or closing the screen never changes the saved profile.
+
   A new rating record starts in Proving Grounds. With Auto enabled, select
   Play Offline and 1v1. Solo 1v1 after a search uses the same path. One win
   advances one stage. Losses update MMR and repeat the opponent. Fixed AI,
@@ -125,12 +133,31 @@ Storage
   .battleaces-resurrection/profiles/<profile>/ai-ladder.txt
   One ASCII line with player MMR and target MMR separated by a space.
   Append a space and wins 0..4 for an active series, then LF. Target -1
-  means Auto. Two fields preserve earlier scores as graduated profiles.
+  means Auto. Two fields preserve earlier scores as inactive profiles.
+  Previous versions used this form for graduation, opting out and rating
+  reset. It cannot prove that the profile won five games. The menu shows
+  the completed track after win five in that session, then previews a
+  fresh series on later launches. Rating reset now writes 0 -1 0 and LF.
   The launcher and native client use the same exclusive writer
   lock and replace a complete file. A new profile requires no migration.
   Reset Rating and Reset Selected Deck affect separate state.
 
 Checks for the 0.5.1 Proving Grounds update
+
+  Build 37822 stores the button under LeftMenus/LeftButtons in the
+  FTUEButtonContainer. Its ProvingGroundsButtonVM and the menu's
+  FTUERewardsScreen use the local series model. The first four rewards
+  resolve their UnitVM and UnitPreviewVM through UnitTable. The fifth
+  uses the original feature milestone. The sixth definition is retained
+  only for the postgame flow. Do not use the menu model as the account
+  or matchmaking service. A public match does not advance this series.
+
+  Muted pgmenu02 showed the native progress button with empty tiles.
+  pgmenu03 verified four unit icons and Bulwark at 2/5. pgmenu05 verified
+  that a two-field reset record offered Start Series, persisted 0 -1 0
+  after the scripted pointer click and reopened on Guardian Shield.
+  These isolated menu captures stop the test job after returning. The
+  launcher fixture also checks the three-field reset and retained pass XP.
 
   Muted game clients with disposable profiles. Logs and screenshots under
   local/cartography/ingame are private. The solo tests used scripted

@@ -41,6 +41,7 @@ static void alignCoopRating(Obj main,Obj button) {
     }
     aligned=id;
 }
+static void seriesMenu(Obj main);
 static void menu() {
     Root controller(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField"));
     if(!controller.get() || !load())return;
@@ -64,6 +65,7 @@ static void menu() {
         previous=profile.player;
         ba::log("Native ladder menu: buttons=%d rating=%d league=%d wins=%d",buttons,profile.player,league(profile.player),profile.wins);
     }
+    seriesMenu(main.get());
     static ULONGLONG due=0;
     if(proof() && buttons && !due)due=GetTickCount64()+2450;
     if(due && GetTickCount64()>=due){due=UINT64_MAX;capture(L"menu");}
@@ -121,17 +123,12 @@ static void restore() {
         ba::set<Obj>(service,"_provingGrounds",rewardView->original.get());
     rewardView.reset();
 }
-static bool openReward(Obj controller,Obj info) {
-    const int wins=result.provingWins;
-    if(wins<1 || wins>graduation || !result.localAI || result.id!=ba_practice::state.match ||
-       ba_practice::state.mode!=1 || rewardView || !rewards.get())return false;
-    Root service(ba::get<Obj>(controller,"_serviceManager"));
-    Root old(ba::get<Obj>(service.get(),"_provingGrounds"));
+static Obj seriesModel(Obj original,int wins,bool postgame) {
     Root local(ba::make("Uncapped","ProvingGroundsRuntime"));
-    // Release(clearBotGameSetting) needs the live bot controller even if
-    // Continue is clicked before the next UI refresh restores the service.
+    const int previous=postgame?wins-1:wins;
+    // Release still needs the live bot controller even on early Continue.
     const char* bot="<BotMatchController>k__BackingField";
-    ba::set<Obj>(local.get(),bot,ba::get<Obj>(old.get(),bot));
+    ba::set<Obj>(local.get(),bot,ba::get<Obj>(original,bot));
     Root stats(ba::make("Uncapped","StatSourceCollection"));
     Root dict(ba::get<Obj>(stats.get(),"_statSources"));
     int key=0;uint64_t total=wins;
@@ -139,15 +136,17 @@ static bool openReward(Obj controller,Obj info) {
     ba::set<Obj>(local.get(),"_statSourceCollection",stats.get());
     ba::set<uint64_t>(local.get(),"<MaxLevelProgress>k__BackingField",graduation);
     ba::set<uint32_t>(local.get(),"<CurrentLevel>k__BackingField",wins);
-    ba::set<uint32_t>(local.get(),"<PreviousLevel>k__BackingField",wins-1);
+    ba::set<uint32_t>(local.get(),"<PreviousLevel>k__BackingField",previous);
     ba::set<uint64_t>(local.get(),"<CurrentTotalProgress>k__BackingField",wins);
-    ba::set<uint64_t>(local.get(),"<PreviousTotalProgress>k__BackingField",wins-1);
-    ba::set<uint64_t>(local.get(),"<TotalProgressToNextLevel>k__BackingField",1);
-    ba::set<uint64_t>(local.get(),"<PreviousTotalProgressToNextLevel>k__BackingField",1);
+    ba::set<uint64_t>(local.get(),"<PreviousTotalProgress>k__BackingField",previous);
+    ba::set<uint64_t>(local.get(),"<CurrentProgressToNextLevel>k__BackingField",postgame?0:wins);
+    ba::set<uint64_t>(local.get(),"<TotalProgressToNextLevel>k__BackingField",postgame?1:graduation);
+    ba::set<uint64_t>(local.get(),"<PreviousProgressToNextLevel>k__BackingField",postgame?0:wins);
+    ba::set<uint64_t>(local.get(),"<PreviousTotalProgressToNextLevel>k__BackingField",postgame?1:graduation);
     Root items(ba::get<Obj>(local.get(),"_rewardItems"));
     Root definitions(ba::get<Obj>(rewards.get(),"_items"));
     ba_tables::require(items.get() && definitions.get() && ba_catalog::length(definitions.get())==6,"unexpected reward definitions");
-    for(int i=1;i<=6;++i) {
+    for(int i=1;i<=(postgame?6:graduation);++i) {
         Root def(ba::read<Obj>(definitions.get(),0x20+(i-1)*sizeof(Obj)));
         Root item(ba::make("Uncapped.UI","ProgressionRewardItemRuntime"));
         ba::set<uint32_t>(item.get(),"_id",ba::get<uint32_t>(def.get(),"_id"));
@@ -156,24 +155,33 @@ static bool openReward(Obj controller,Obj info) {
         ba::set<Obj>(item.get(),"_reward",ba::get<Obj>(def.get(),"_reward"));
         ba::set<Obj>(item.get(),"_criteria",ba::get<Obj>(def.get(),"_criteria"));
         ba::set<int>(item.get(),"_state",i<=wins?2:0);
-        ba::set<bool>(item.get(),"_justAcquired",i==wins);
+        ba::set<bool>(item.get(),"_justAcquired",postgame && i==wins);
+        if(!postgame)ba::set<bool>(item.get(),"<ClaimAnimationFinished>k__BackingField",true);
         void* add[]={item.get()};ba::call(items.get(),"Add",1,add);
     }
+    return local.get();
+}
+static bool openReward(Obj controller,Obj info) {
+    const int wins=result.provingWins;
+    if(wins<1 || wins>graduation || !result.localAI || result.id!=ba_practice::state.match ||
+       ba_practice::state.mode!=1 || rewardView || !rewards.get())return false;
+    Root service(ba::get<Obj>(controller,"_serviceManager"));
+    Root old(ba::get<Obj>(service.get(),"_provingGrounds"));
+    Root local(seriesModel(old.get(),wins,true));
     rewardView=std::make_unique<RewardView>(service.get(),old.get(),local.get());
     ba::set<int>(info,"ProvingGroundsRewardScreen",2);
     ba::set<Obj>(service.get(),"_provingGrounds",local.get());
     ba::log("Proving Grounds native reward requested: wins=%d previous=%d",wins,wins-1);
     return true;
 }
-static void preview(Obj vm) {
-    // The original presenter looks the blueprint up in SteamInventory.
-    // The installed UnitTable carries the same entitlement -> unit link.
-    Root item(ba::get<Obj>(vm,"_rewardItem"));
-    if(!item.get())return;
-    Root reward(ba::get<Obj>(item.get(),"_reward"));
-    if(!reward.get() || ba::get<int>(reward.get(),"_rewardType")!=0)return;
+// The original presenter looks up blueprints via inventory. The installed
+// UnitTable carries the same entitlement -> unit link for both views.
+static uint32_t blueprint(Obj item) {
+    if(!item)return 0;
+    Root reward(ba::get<Obj>(item,"_reward"));
+    if(!reward.get() || ba::get<int>(reward.get(),"_rewardType")!=0)return 0;
     Root entries(ba::get<Obj>(reward.get(),"_items"));
-    if(!entries.get() || !ba_catalog::length(entries.get()))return;
+    if(!entries.get() || !ba_catalog::length(entries.get()))return 0;
     const auto key=ba::get<uint32_t>(ba_catalog::arrayAt(entries.get(),0),"_id");
     Root units(ba_catalog::table("UnitTable"));
     Root rows(ba::call(units.get(),"get_Elements"));
@@ -181,14 +189,17 @@ static void preview(Obj vm) {
         Obj row=ba_catalog::arrayAt(rows.get(),i);
         Obj def=row?ba::get<Obj>(row,"_unitDefinition"):nullptr;
         if(!def || !key || ba::get<uint32_t>(def,"EntitlementKey")!=key)continue;
-        Root id(ba::call(row,"get_ID"));
-        auto unit=ba_catalog::unbox<uint32_t>(id.get());
-        show(vm,"_rewardItemEntitlementType","set_RewardItemEntitlementType",2);
-        Root viewer(ba::get<Obj>(vm,"_unitPreviewVM"));
-        void* args[]={&unit};ba::call(viewer.get(),"PreviewUnit",1,args);
-        ba::log("Proving Grounds blueprint: entitlement=%u unit=%u",key,unit);
-        return;
+        return ba_catalog::unbox<uint32_t>(ba::call(row,"get_ID"));
     }
+    return 0;
+}
+static void preview(Obj vm) {
+    auto unit=blueprint(ba::get<Obj>(vm,"_rewardItem"));
+    if(!unit)return;
+    show(vm,"_rewardItemEntitlementType","set_RewardItemEntitlementType",2);
+    Root viewer(ba::get<Obj>(vm,"_unitPreviewVM"));
+    void* args[]={&unit};ba::call(viewer.get(),"PreviewUnit",1,args);
+    ba::log("Proving Grounds blueprint: unit=%u",unit);
 }
 static void seriesProgress(Obj vm,int wins) {
     // The original view counts one win per individual reward. Show progress
@@ -208,7 +219,7 @@ static void seriesProgress(Obj vm,int wins) {
 }
 // Keep translations and unrelated views intact. Replace only the obsolete
 // English closed-beta promises within this instance of the reward screen.
-static void rewardLabels(Obj screen) {
+static void rewardLabels(Obj screen,bool menu=false) {
     Root go(ba::native<Obj(*)(Obj,Obj)>(0x6ec1a0)(screen,nullptr));
     if(!go.get())return;
     Root type(ba_tables::reflectedType("TextMeshProUGUI","TMPro"));
@@ -223,12 +234,20 @@ static void rewardLabels(Obj screen) {
         std::string value=ba_catalog::utf8(text.get());
         const char* replacement=nullptr;
         if(value=="CLOSED BETA" || value=="Closed Beta")replacement="LOCAL LADDER";
-        else if(value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos)
-            replacement="Each solo 1v1 win advances the series. All units are already available.";
+        else if((value.find("During this ")==0 && value.find("Closed Beta")!=std::string::npos) ||
+                (menu && (value.find("Start a new series")==0 || value.find("Switch to Auto")==0 ||
+                          value.find("Play offline 1v1.")==0)))
+            replacement=!menu?"Each solo 1v1 win advances the series. All units are already available.":
+                profile.fixed?"Switch to Auto to play solo 1v1. Your rating stays the same.":
+                profile.wins==graduation?"Start a new series at 0/5 wins. Keep your current MMR.":
+                "Play offline 1v1. Each win advances the series. All units are available.";
+        else if(menu && value=="1 Wins")replacement="1 Win";
+        else if(menu && (value=="Next Reward" || value=="NEXT REWARD"))replacement="SERIES";
         else if(value=="New unit blueprint unlocked!")replacement="Unit spotlight";
-        else if(value=="FEATURES:" || value=="Features:")replacement="SERIES COMPLETE";
+        else if(value=="FEATURES:" || value=="Features:")replacement=menu?"FIFTH WIN":"SERIES COMPLETE";
         else if(value.find("Contracts")!=std::string::npos && value.find("XP")!=std::string::npos)
-            replacement="Five wins! Your next solo opponent will be chosen by MMR.";
+            replacement=menu?"Finish the series. Your next solo opponent will be chosen by MMR.":
+                "Five wins! Your next solo opponent will be chosen by MMR.";
         if(replacement) {
             Root label(ba::str(replacement));void* args[]={label.get()};
             ba::call(field,"set_text",1,args);++updated;
@@ -286,6 +305,7 @@ static void updateUI(Obj front) {
             if(!ba_practice::active() && ba_dedicated_session::worldIdle(ba::read<Obj>(front,0xd8)))menu();
             return;
         }
+        seriesMenu(nullptr);
         if(result.id.empty() || (result.localAI?(!ba_practice::state.result || result.id!=ba_practice::state.match):
            (!ba_dedicated_results::delivered || result.id!=ba_dedicated_results::matchId)))return;
         Obj controller=ba::get<Obj>(ba::owner,"<UIPostGameController>k__BackingField");

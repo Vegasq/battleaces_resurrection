@@ -68,14 +68,14 @@ internal sealed partial class Installer {
                 Encoding.ASCII.GetBytes(reset?"0 0 -\n":data[0]+(all?" 1 ":" 0 ")+data[2]+"\n"));
         }
     }
-    static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true); }
+    static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true, true); }
     static void SetAiTarget(InstalledClient client, int target, bool proving) { WriteAiProfile(client, target, false, proving); }
 
-    static void WriteAiProfile(InstalledClient client, int target, bool reset, bool proving=false) {
+    static void WriteAiProfile(InstalledClient client, int target, bool reset, bool proving) {
         if (target < -1 || target > 2000) throw new ArgumentOutOfRangeException("target");
         string folder = AiDirectory(client, true);
         using(var lease=LockProfile(folder)) {
-            var current = reset ? new [] {0, -1, 5} : ReadAiProfile(client);
+            var current = reset ? new [] {0, -1, 0} : ReadAiProfile(client);
             int wins = proving ? (current[2]==5 ? 0 : current[2]) : 5;
             byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
                 current[0], target, wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
