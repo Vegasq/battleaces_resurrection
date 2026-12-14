@@ -386,6 +386,7 @@ static void update();
 #include "local_menu.cpp"
 #include "native_settings_deck_smoke.cpp"
 #include "native_tables.cpp"
+#include "ace_progress.cpp"
 #include "battle_pass.cpp"
 #include "bot_characters.cpp"
 #include "public_bots.cpp"
@@ -408,6 +409,7 @@ static void update();
 #include "custom_transition_smoke.cpp"
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
+namespace ba_ace {static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);}
 #include "battle_pass_ui.cpp"
 #include "public_results.cpp"
 #include "proving_grounds_ui.cpp"
@@ -423,6 +425,7 @@ static void update();
 #include "player_cosmetics.cpp"
 #include "cosmetics_unlock.cpp"
 #include "cosmetics_persistence.cpp"
+#include "ace_ui.cpp"
 #include "cosmetics_loadout.cpp"
 #include "cosmetics_ui_smoke.cpp"
 #include "cosmetics_equip_smoke.cpp"

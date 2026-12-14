@@ -216,11 +216,11 @@ static Map selected() {
 
 struct Rect { float x,y,width,height; };
 struct Vec3 { float x,y,z; };
-static Vec2 screenPoint(Obj control,float x,float y) {
+static Vec2 screenPoint(Obj control,float x,float y,Obj face=nullptr) {
     const auto unbox=ba::api<void*(*)(Obj)>("il2cpp_object_unbox");
     // Warpath tiles leave targetGraphic unset and raycast the image on
     // the button itself. Never try calling a managed method on null.
-    Obj target=ba::call(control,"get_targetGraphic");
+    Obj target=face?face:ba::call(control,"get_targetGraphic");
     Root graphic(target?target:ba_practice_settings_ui::component(control,"UnityEngine.UI","Graphic"));
     ba_match_loading::require(graphic.get(),"button graphic missing");
     Root transform(ba::call(graphic.get(),"get_rectTransform"));
@@ -329,9 +329,9 @@ static void update() {
     }
 }
 
-static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr) {
+static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,Obj face=nullptr) {
     using ba_match_loading::require;
-    const auto point=screenPoint(control,.5f,.5f);
+    const auto point=screenPoint(control,.5f,.5f,face);
 
     constexpr auto ns="UnityEngine.EventSystems";
     const auto eventClass=ba::find_class(ns,"EventSystem");
@@ -362,7 +362,7 @@ static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr) 
         ba_practice_settings_ui::objectName(target.get()).c_str());
     if(clickTrigger && target.get()!=expected.get()) {
         namespace ui=ba_practice_settings_ui;
-        require(ui::objectName(target.get())=="TooltipHitBox","unexpected Warpath hit");
+        require(face || ui::objectName(target.get())=="TooltipHitBox","unexpected Warpath hit");
         Root graphic(ba::call(target.get(),"get_transform"));
         Root tile(ba::call(expected.get(),"get_transform"));
         void* parent[]={tile.get()};

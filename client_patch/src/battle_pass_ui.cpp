@@ -60,8 +60,7 @@ static Obj model(Obj account,int earned=0) {
 }
 // Warpath resolves its thumbnail and large preview via remote inventory.
 // Bind the installed cosmetic instead, within this screen's own pooled views.
-static void icon(Obj box,uint32_t level) {
-    Obj reward=ba::get<Obj>(box,"_rewardItemVM");
+static void cosmeticIcon(Obj reward,uint32_t id) {
     Obj view=ba::get<Obj>(reward,"_previewUIObject");
     auto type=ba::find_class("Uncapped","CosmeticItemVM");
     if(!view || ba::klass(view)!=type) {
@@ -70,12 +69,14 @@ static void icon(Obj box,uint32_t level) {
         view=ba::get<Obj>(reward,"_previewUIObject");
         require(view && ba::klass(view)==type,"missing cosmetic reward view");
     }
-    auto id=rewards.at(level-1).item;
     Obj old=ba::call(view,"get_Model");
     if(old && ba::get<uint32_t>(old,"Item")==id)return;
     Root data(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(ba::find_class("Uncapped","CosmeticItemModel")));
     ba::set<uint32_t>(data.get(),"Item",id);
     setObject(view,"set_Model",data.get());
+}
+static void icon(Obj box,uint32_t level) {
+    cosmeticIcon(ba::get<Obj>(box,"_rewardItemVM"),rewards.at(level-1).item);
 }
 static void preview(Obj vm,uint32_t level) {
     Obj viewer=ba::get<Obj>(vm,"_cosmeticItemPreviewVM");
@@ -260,6 +261,7 @@ static void menu(Obj front,Obj main,ULONGLONG now) {
     if(vm)menuView->display(vm);
     else menuView->shown=menuView->first=0;
     ba_contracts::menu(root.get(),menuView->contractDay);
+    ba_ace::menu(front,main,root.get(),now);
     exercise(main,vm,now);
 }
 // The post-game controller reads its own ServiceManager when entering

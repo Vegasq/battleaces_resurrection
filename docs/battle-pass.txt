@@ -36,6 +36,38 @@ Playing
   saved cosmetic choices and other profiles stay intact. Cancel or close
   Play options to leave the pass unchanged.
 
+Player profiles, Aces and daily rewards
+
+  Select the portrait on the main menu. The profile uses the current
+  player name, equipped portrait and banner, selected deck, earned season
+  levels and the same local MMR for each queue. The original global rank
+  and example seasons are omitted. Games and wins begin with this build.
+  The five most recent results show duration, UTC finish time and each
+  side's decks. They use seat labels instead of storing player names.
+  The qualifying modes and outcomes are the same as the pass, including
+  completed matches after reaching the XP cap.
+
+  Select an Ace to preview the installed character's appearance and deck.
+  Equip Ace applies the portrait, banner and army paint in Cosmetics.
+  If a pass item is required the button shows the last level needed.
+  Use Deck saves the signature deck separately through the deck selector.
+  It needs eight playable slots. Neither action changes your name,
+  rating, Core model or other cosmetic slots. Select the same name to
+  return to your current deck and appearance.
+
+  Daily Rewards follows the installed seven-day track. Starting the
+  client on a later UTC date grants the next item automatically. No
+  consecutive streak is required. The order is avatar, resource base,
+  army paint, spray, worker, emote and Core. The profile button reopens
+  the original dialog. Unlock All previews all seven as usable without
+  marking missing days complete. Use Earned restores the earned locks.
+  Reset Pass leaves daily rewards, history and contract points intact.
+
+  The active local profile stores the counters and recent games in
+  player-profile.txt and login dates in daily-login-1.txt. The same
+  writer lock protects both files. They stay local and travel with
+  neither matchmaking requests nor replays.
+
 Daily and Seasonal Contracts
 
   Open Contracts on the right of the main menu. Play or win matches,

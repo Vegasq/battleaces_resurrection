@@ -44,12 +44,13 @@ inline std::wstring path(const ba_native_settings::Session& session) {
     const auto& settings=session.path();
     return settings.substr(0,settings.find_last_of(L'\\')+1)+L"battle-pass-1.txt";
 }
+template<size_t capacity=128>
 inline std::optional<std::string> readProgress(const std::wstring& file) {
     ba_native_settings::Handle input(CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,
         nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr));
     if(input.value==INVALID_HANDLE_VALUE && GetLastError()==ERROR_FILE_NOT_FOUND)return {};
     ba_native_settings::ordinary(input.value);
-    char data[128];DWORD count=0;
+    char data[capacity];DWORD count=0;
     if(!ReadFile(input.value,data,sizeof(data),&count,nullptr) || count>=sizeof(data))
         throw std::runtime_error("season progress unavailable");
     return std::string(data,count);

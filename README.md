@@ -59,6 +59,14 @@ You can keep the community address saved for solo play. By default, matches with
 
 Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.
 
+### Player profile, Aces and daily rewards in 0.5.1
+
+Select your portrait in the upper left of the main menu. **Summary** shows your selected deck, shared rating, wins, completed matches and Warpath levels. **Match History** shows the five most recent results with both teams’ decks. Counts and history start with this update and stay on this PC.
+
+Select any of the seven Aces to preview their portrait, banner and signature deck. **Equip Ace** applies the portrait, banner and army paint together. **Use Deck** separately replaces your selected deck. A required pass level or **Deck Locked** means you still need cosmetics or units. Select the same Ace again to return to your own loadout.
+
+On each of your first seven login days you earn one cosmetic automatically. The day changes at midnight UTC. Missed days don’t break the track. Select **Daily Rewards** on your profile to review the items, then equip them in **Cosmetics**.
+
 ### Season One Battle Pass in 0.5.1
 
 Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. Select **Continue** on Match Results to see the XP you earned and your progress toward the next reward. Check **Contracts** on the right of the main menu for today’s goals.

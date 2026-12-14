@@ -32,6 +32,7 @@ static void complete(const std::string& id,int mode,int frame,unsigned winner,Ob
     if(!loaded || frame<=0 || id==shownMatch || id==progress.last || !validId(id) || winner>1 || (mode!=1 && mode!=2 && mode!=5))return;
     try {
         auto next=award(progress,id,mode,frame,winner);
+        ba_ace::complete(id,sim,winner,frame,mode);
         ba_contracts::complete(id,sim,winner);
         matchXP=next.xp-progress.xp;
         if(ba_contracts::bonus) {
@@ -73,7 +74,7 @@ static bool prepare(Obj cosmetics) {
     if(!loaded)return true;
     try {
         const bool a=standard.ready(),b=extra.ready();
-        if(!a || !b)return false;
+        if(!a || !b || !ba_ace::prepare(cosmetics))return false;
         track(standard.get(),9);track(extra.get(),11);
         Root elements(ba::call(cosmetics,"get_Elements"));
         for(size_t i=0;i<ba_catalog::length(elements.get());++i) {
@@ -94,7 +95,9 @@ static bool prepare(Obj cosmetics) {
     return true;
 }
 static bool available(uint32_t id,bool key=false) {
-    if(catalog && !progress.all && id)for(int i=0;i<tiers;++i)
+    if(!catalog || progress.all || !id)return true;
+    if(!ba_ace::available(id,key))return false;
+    for(int i=0;i<tiers;++i)
         if((key?rewards[i].key:rewards[i].item)==id)return progress.available(i+1);
     return true;
 }

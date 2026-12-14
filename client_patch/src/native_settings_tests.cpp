@@ -2,6 +2,7 @@
 #include "native_storage.hpp"
 #include "ai_ladder_profile.hpp"
 #include "contracts.hpp"
+#include "ace_progress.hpp"
 #include "native_backup_store.hpp"
 #include <iostream>
 #include <functional>
@@ -54,6 +55,36 @@ static void arguments() {
         settings::Session alpha(root.path,"alpha"),beta(root.path,"beta");
         namespace pass=ba_pass;
         const std::string first(32,'a'),second(32,'b');
+        namespace aces=ba_ace;
+        aces::Logins login;
+        check(!login.count() && login.visit(20801) && !login.visit(20801) &&
+              !login.visit(20800) && login.visit(20804),"daily login monotonic and nonconsecutive");
+        login=aces::parseLogins(aces::record(login));
+        for(int i=1;i<=5;++i)check(login.visit(20804+i),"login progression");
+        check(login.count()==7 && !login.visit(20810) && aces::parseLogins(aces::record(login)).dates==login.dates,
+              "login reward cap and reload");
+        for(auto invalid:{"1 1 0 0 0 0 0\n","1 0 2 0 0 0 0\n","0 0 0 0 0 0 0","-1 0 0 0 0 0 0\n"})
+            rejects([&]{aces::parseLogins(invalid);});
+        aces::Profile stats;
+        check(!stats.finish("invalid",true) && stats.finish(first,true) &&
+              !stats.finish(first,true) && stats.finish(second,false),"profile completed matches");
+        stats=aces::parseProfile(aces::record(stats));
+        check(stats.wins==1 && stats.games==2 && !stats.finish(second,true),"persistent win count");
+        rejects([&]{aces::parseProfile("1 2 "+second+" 0\n");});
+        rejects([&]{aces::parseProfile("0 0 "+first+" 0\n");});
+        aces::Game game{1796499999,12942,4,5,false};
+        for(auto& seat:game.seats)seat={98,111,{1,6,17,11,37,29,41,30}};
+        for(int i=0;i<6;++i) {
+            ++game.end;
+            check(stats.finish(i%2?second:first,false,&game),"history update");
+        }
+        stats=aces::parseProfile(aces::record(stats));
+        check(stats.recent.size()==5 && stats.recent.front().end==game.end &&
+              stats.recent.back().end==game.end-4 && stats.recent.front().seats[3].units[7]==30 &&
+              stats.games==8 && stats.wins==1,"recent games bounded independently of totals");
+        rejects([&]{aces::parseProfile(aces::record(stats)+"garbage");});
+        stats.recent.front().seats[0].units[0]=9999;
+        rejects([&]{aces::record(stats);});
         namespace contracts=ba_contracts;
         constexpr int monday=20458;
         check(contracts::seasonStart(monday-1)==monday-28 &&

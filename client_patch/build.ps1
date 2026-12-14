@@ -151,7 +151,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Custom map resource build failed.' }
         $mapResources = @('custom-maps.res','/DBA_CUSTOM_MAPS')
     }
-    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') @mapResources /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
+    # Prefer compact code for the client DLL with embedded maps (8 MiB launcher limit).
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /Os /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') @mapResources /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Client helper build failed.' }
     if ((Get-Item "$OutputDirectory/BattleAcesOffline.dll").Length -gt 8MB) { throw 'Helper exceeds the launcher size limit.' }
 } finally {
