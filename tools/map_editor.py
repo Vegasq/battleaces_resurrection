@@ -10,7 +10,7 @@ from pathlib import Path
 
 from tools.map_template import read_map, MapTemplate
 from tools.map_project import apply_project
-from tools import map_turtle
+from tools import map_temple, map_turtle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = Path(__file__).with_name("map_ui")
@@ -21,6 +21,7 @@ LAYOUTS = (
     ("1v1-test-grid", "Test Grid", 1),
     ("2v2-desert", "Desert", 2),
 )
+ISLAND_KEYS = map_turtle.KEYS + map_temple.KEYS
 REFERENCE_SHA = "6b430a350988f3319a722ab42918bd11ffd570d3ca4253cdc136df4221801e84"
 # Points on the user-supplied image, in source pixels. See docs/map-editor-plan.txt.
 LANDMARKS = [["A red",153,64],
@@ -42,7 +43,7 @@ LANDMARKS = [["A red",153,64],
              ["House SW",124,344]]
 
 
-def source_maps(assets, turtle_rock=None):
+def source_maps(assets, turtle_rock=None, *, temple_map=False):
     templates, missing = [], []
     for key, label, mode in LAYOUTS:
         path = assets / ("map-" + key + ".pb.gz")
@@ -57,30 +58,41 @@ def source_maps(assets, turtle_rock=None):
         if src.with_cells(src.cells) != src.compressed:
             raise ValueError("Pass-through changed " + path.name)
         templates.append((key, label, src))
-    if turtle_rock is not None:
+    if turtle_rock is not None or temple_map:
         grid = next((src for key, _, src in templates if key == "1v1-test-grid"), None)
         if grid is None:
-            raise ValueError("Turtle Rock needs map-1v1-test-grid.pb.gz")
-        templates.extend(map_turtle.load_layouts(grid, turtle_rock, LANDMARKS))
+            raise ValueError("Custom maps need map-1v1-test-grid.pb.gz")
+        if turtle_rock is not None:
+            templates.extend(map_turtle.load_layouts(grid, turtle_rock, LANDMARKS))
+        if temple_map:
+            templates.extend(map_temple.load_layouts(grid))
     return templates, missing
 
 
-def reference_data(path):
+def reference_data(path, *, temple=False):
     if path is None:
         return None
-    if path.stat().st_size != 46121:
-        raise ValueError("Expected the original 447 × 447 demo reference")
+    if temple:
+        size, side, digest, points = 92812, 512, map_temple.REFERENCE_SHA, map_temple.LANDMARKS
+    else:
+        size, side, digest, points = 46121, 447, REFERENCE_SHA, LANDMARKS
+    if path.stat().st_size != size:
+        raise ValueError(f"Expected the original {side} × {side} demo reference")
     raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != REFERENCE_SHA:
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Reference fingerprint differs from the measured image")
-    return dict(sha=REFERENCE_SHA, points=LANDMARKS, image=base64.b64encode(raw).decode("ascii"))
+    return dict(sha=digest, points=points, image=base64.b64encode(raw).decode("ascii"))
 
 
 def inspect(key, label, src):
     info = src.metadata()
-    if key in map_turtle.KEYS:
-        info["turtle"] = dict(pair=key[-2:].upper(), paired=key.startswith("turtle-even-"), points=LANDMARKS,
-                              pivot=map_turtle.PIVOT, pixelsToCells=map_turtle.SCALE * 2)
+    if key in ISLAND_KEYS:
+        temple = key in map_temple.KEYS
+        layout = map_temple if temple else map_turtle
+        info["island"] = dict(family="temple" if temple else "turtle", pair=key[-2:].upper(),
+                              paired=key.startswith("turtle-even-"), pivot=layout.PIVOT,
+                              points=map_temple.LANDMARKS if temple else LANDMARKS,
+                              pixelsToCells=layout.SCALE * 2)
     info.update(key=key, label=label, source=hashlib.sha256(src.compressed).hexdigest(),
                 counts=dict(Counter(o["kind"] for o in info["objects"])),
                 owners=dict(Counter(o["owner"] for o in info["objects"])))
@@ -109,13 +121,16 @@ def load_tracks(templates, path):
                     for side in (0, 1)] for route in ("stock_travel", "patch_travel", "stock_control")}
 
 
-def make_editor(templates, missing, reference=None, tracks=None):
+def make_editor(templates, missing, reference=None, tracks=None, temple_reference=None):
     layouts = []
     for key, label, src in templates:
         info = inspect(key, label, src)
         info["body"] = base64.b64encode(src.cells).decode("ascii")
         layouts.append(info)
     data = dict(layouts=layouts, missing=missing, reference=reference, tracks=tracks)
+    if any(info["key"] in map_temple.KEYS for info in layouts):
+        data["temple"] = dict(reference=temple_reference, colors=map_temple.COLORS,
+                              materials=base64.b64encode(map_temple.materials()).decode("ascii"))
     # No filename, name or label from the exports can terminate the script element.
     payload = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB/"index.html").read_text(encoding="utf-8")
@@ -124,9 +139,9 @@ def make_editor(templates, missing, reference=None, tracks=None):
     return page.replace("/*LAYOUTS*/", payload)
 
 
-def compile_project(src, document, *, turtle=False):
+def compile_project(src, document, *, island=False):
     cells = apply_project(src, document)
-    if turtle:
+    if island:
         map_turtle.validate_paths(cells, src.objects)
     data = src.with_cells(cells)
     checked = MapTemplate(data)
@@ -141,14 +156,17 @@ def main():
     parser.add_argument("--output", type=Path, help="new private output directory under local/")
     parser.add_argument("--reference", type=Path, help="optional original Turtle Reef JPEG overlay")
     parser.add_argument("--turtle-rock", type=Path, help="private terrain file from tools.map_turtle_terrain")
+    parser.add_argument("--temple-map", action="store_true", help="include all four TempleMap starting orders")
+    parser.add_argument("--temple-reference", type=Path, help="optional original TempleMap JPEG overlay")
     parser.add_argument("--pathing-report", type=Path, help="overlay measured paths from verify_map_pathing")
     parser.add_argument("--project", type=Path, help="validate a saved editor project against its original layout")
-    parser.add_argument("--template", choices=[item[0] for item in LAYOUTS] + list(map_turtle.KEYS),
+    parser.add_argument("--template", choices=[item[0] for item in LAYOUTS] + list(ISLAND_KEYS),
                         help="source for --project")
     args = parser.parse_args()
     if bool(args.project) != bool(args.template):
         parser.error("--template and --project must be used together")
-    templates, missing = source_maps(args.assets.resolve(), args.turtle_rock)
+    temple = args.temple_map or args.temple_reference is not None or args.template in map_temple.KEYS
+    templates, missing = source_maps(args.assets.resolve(), args.turtle_rock, temple_map=temple)
     report = [inspect(*entry) for entry in templates]
     for info in report:
         print(f"{info['label']:<24} {info['width']} × {info['height']}  CRC {info['checksum']:08x}  "
@@ -160,14 +178,15 @@ def main():
         template = next((src for key, _, src in templates if key == args.template), None)
         if not template or args.project.stat().st_size > 2 * 1024 * 1024:
             parser.error("Template unavailable or project over 2 MiB")
-        edited = compile_project(template, args.project.read_bytes(), turtle=args.template in map_turtle.KEYS)
+        edited = compile_project(template, args.project.read_bytes(), island=args.template in ISLAND_KEYS)
         print("Validated local revision", hashlib.sha256(edited).hexdigest())
     if not args.output:
         return
     dest = args.output.resolve()
     if not dest.is_relative_to((ROOT/"local").resolve()) or dest.is_relative_to(args.assets.resolve()):
         parser.error("Choose a fresh directory under local/ outside the template directory")
-    page = make_editor(templates, missing, reference_data(args.reference), load_tracks(templates, args.pathing_report))
+    page = make_editor(templates, missing, reference_data(args.reference), load_tracks(templates, args.pathing_report),
+                       reference_data(args.temple_reference, temple=True))
     dest.mkdir(parents=True, exist_ok=False)
     (dest/"maps.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (dest/"index.html").write_text(page, encoding="utf-8")

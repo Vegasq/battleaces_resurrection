@@ -151,12 +151,12 @@ class TurtleRockTests(unittest.TestCase):
             def encode():
                 return json.dumps(doc).encode()
 
-            self.assertEqual(compile_project(template, encode(), turtle=True), template.compressed)
+            self.assertEqual(compile_project(template, encode(), island=True), template.compressed)
             with self.assertRaisesRegex(ValueError, "fingerprint"):
-                compile_project(layouts[0][2], encode(), turtle=True)
+                compile_project(layouts[0][2], encode(), island=True)
             doc["runs"] = [[rock.SIZE * (rock.SIZE // 2 + 32) + 1, rock.SIZE - 2, 0]]
             with self.assertRaisesRegex(ValueError, "disconnects"):
-                compile_project(template, encode(), turtle=True)
+                compile_project(template, encode(), island=True)
 
     def test_connected_check_detects_wrapping_and_worker_footprints(self):
         row = rock.SIZE // 2

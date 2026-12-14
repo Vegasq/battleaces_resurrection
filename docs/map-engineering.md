@@ -1,6 +1,6 @@
 # Battle Aces map engineering notes
 
-Updated 2026-12-14 for game build **37822**. These notes cover five exports, the native Test Grid path test and Turtle Rock on `release/0.5.1`. Section 5 covers the current reference and paired layouts. Recheck these observations before applying them to another game build.
+Updated 2026-12-14 for game build **37822**. These notes cover five exports, the native Test Grid path test, Turtle Rock and TempleMap on `release/0.5.1`. Section 5 covers the Turtle Rock variants and section 6 covers TempleMap. Recheck these observations before applying them to another game build.
 
 **Start with the symptom.** A map has several representations. An edit can be correct in one and missing in another.
 
@@ -13,7 +13,7 @@ Updated 2026-12-14 for game build **37822**. These notes cover five exports, the
 | Icons extend past the minimap | World extents, cell size and pathfinding texture dimensions | Compare an off-center HQ, its expansion and a moving unit |
 | A preview looks right but clicks miss | Camera projection and screen-to-world conversion | A physical click, its resolved world point and the unit's destination |
 
-For [normal Try Deck selection](try-deck-maps.txt), the client uses installed scenes. The [standalone editor](map-editor-preview.txt) works with private exports and optional Turtle Rock templates. In-game verification used a disposable client with custom scene data. Turtle Rock remains outside the normal map picker.
+For [normal Try Deck selection](try-deck-maps.txt), the client uses installed scenes. The [standalone editor](map-editor-preview.txt) works with private exports and optional Turtle Rock and TempleMap templates. In-game verification used a disposable client with custom scene data. Both maps remain outside the normal map picker.
 
 ## 1. Identify the layout before editing
 
@@ -186,12 +186,46 @@ The enlarged map had a vertical fog band across B and D. Scaling the fog object'
 
 The reference and paired CRCs are `3004bfa4` and `a2d6db05`. Private evidence is under `local/cartography/ingame/`. The `dec14/` directory holds the reference terrain, survey, placement tables and `verified-routes/` reports. `islandBD01` and `islandDB01` show the original band. The four `island*02` folders archive the paired helper (SHA-256 prefix `6512d1c4bf2adae2`), runtime logs and screenshots. See `alignment-34096.json`, `alignment-25788.json`, `alignment-30484.json` and `alignment-22556.json` for BD, DB, CA and AC respectively. The short matches used scripted movement and concession. Human clicks, expanded armies, real victories and restoring stock terrain in the same process still need checks.
 
-## 6. Reproduce and extend the evidence
+## 6. TempleMap, 2026-12-14
+
+The [generator](../tools/map_temple.py) traces the supplied 512 x 512 plan with a four-way stone crossing, five shrines, four inlets and paths around the center. The 21 guides include four starts, twelve gold sites and five buildings. The colored crosses set the cores. Each active player gets one expansion at the next gold site along the perimeter. The four corner sites and the marks beside the cores are guides only. The five shrines have blocked footprints. Keep paths clear around them.
+
+| Start | Source pixel | World X, Z | Expansion pixel | Core and expansion turns from army 0 |
+| --- | --- | --- | --- | --- |
+| A cyan | 235, 46 | 6.97, -71.23 | 399, 26 | 90°, -90° |
+| B purple | 478, 190 | -75.65, -22.27 | 482, 343 | 180°, 0° |
+| C red | 294, 470 | -13.09, 72.93 | 133, 489 | -90°, 90° |
+| D blue | 35, 337 | 74.97, 27.71 | 32, 178 | 0°, 180° |
+
+Use `X = (255.5 - u) * 0.34` and `Z = (v - 255.5) * 0.34`. An image pixel spans 0.68 cells. The JPEG overlay is optional and verified by size and SHA-256. Every assignment shares one terrain grid. Swapping armies changes the create actions and the project fingerprint. Reserve the expansion's worker sector one clockwise quarter-turn beyond its core's sector. Reusing the core sector blocked workers in the first draft.
+
+### Check world creation separately from connectivity
+
+The initial fine contours passed the worker and connectivity checks but build 37822 failed in `SimCreateWorld`. Reducing the scale from 0.36 to 0.34 kept open ground outside the 20-cell border and still failed. In the smaller layout, sampling two-cell squares failed and three-cell squares succeeded. The exact native constraint is unknown. The final terrain samples the center of each 3 x 3 block with two cells of padding on every side. It preserves the 448 x 448 grid. All 73,089 open cells are connected. Terrain CRC32 is `c6c8bb1a`. Recheck native creation after changing the terrain, even if the editor shows connected bases.
+
+### Native travel and scene checks
+
+The same single-unit method as section 5 tested AC, CA, BD and DB. Each center target stops beside the shrine on its home side. Targets in A, B, C, D order are (0, -8), (-6, 0), (0, 5) and (8, 0). Each row gives elapsed simulation frames from the order to arrival. Swapping slots reproduced every value.
+
+| Start | Expansion | Center | Opposing HQ approach | Northeast | Southwest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 102 | 116 | 266 | 260 | 354 |
+| B | 88 | 138 | 346 | 210 | 398 |
+| C | 98 | 128 | 266 | 350 | 286 |
+| D | 94 | 152 | 314 | 422 | 182 |
+
+All 40 trips arrived. The B to D approach took 32 frames longer than D to B. This first layout preserves the offset starts. The measurements do not establish competitive balance.
+
+Private evidence under `local/cartography/` includes the combined editor in `temple01/` and the compiled BD edit in `temple-compiled01/`. Under `ingame/temple/`, see `probe01.txt`, `probe02.txt`, `probe-two.txt`, `probe-three.txt`, `probe05.txt` and `routes02/`. The private scenery scripts and terrain inputs stay there. Editor projects change collision only. They do not regenerate the 3D scenery.
+
+Two muted practice runs used a disposable client, scripted orders and a scripted concession. The AC capture in `ingame/templeAC01/` used helper SHA-256 prefix `ce2082c9ed69c557`. Its foliage stopped short at the north and south edges. Matching the two foliage spacing values fixed those strips for BD in `ingame/templeBD01/` with helper prefix `ecc424eb0645ef82`. See `ingame/alignment-23744.json` and `ingame/alignment-26828.json`. Both checks covered all 96 worker points in 16 groups. Maximum group-center offset from the corresponding platform was 0.181 world units rounded. The wide camera and hidden interface were for capture. Physical controls, same-process stock restoration and normal Try Deck selection remain unverified.
+
+## 7. Reproduce and extend the evidence
 
 From the repository root, run the synthetic map tests with no game assets.
 
 ```powershell
-python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing tests.test_map_turtle
+python -m unittest tests.test_map_template tests.test_map_project tests.test_map_symmetry tests.test_map_editor tests.test_map_pathing tests.test_map_turtle tests.test_map_temple
 ```
 
 With private build-matched exports, inspect the inventory first. The second command also needs the supported Windows simulation library, descriptors, unit catalog and Test Grid export. Use a fresh output directory for each run.

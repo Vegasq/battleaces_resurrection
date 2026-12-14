@@ -27,8 +27,8 @@
   <select id="symmetry"><option value="1">None</option><option value="2" selected>Half turn · 180°</option><option value="4">Quarter turn · 90°</option></select>
   <div class="row"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button></div>
   <h2>Layers</h2><div id="layers"></div>
-  <div id="refControls" hidden><label><input id="photo" type="checkbox">Turtle Rock reference</label>
-   <label><input type="checkbox" id="guides">17 landmarks</label>
+  <div id="refControls" hidden><label><input id="photo" type="checkbox"><span id="referenceLabel"></span></label>
+   <label><input type="checkbox" id="guides"><span id="guideLabel"></span></label>
    <label><input type="checkbox" id="rotated">Rotate starts 180°</label>
    <label for="opacity">Image opacity</label><input type="range" min="0" max="100" value="58" id="opacity">
   </div>

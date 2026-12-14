@@ -71,16 +71,21 @@ def clear_approaches(cells, adjusted):
 
 
 def placements(pair, landmarks):
+    return place_starts(pair, landmarks, world, TURNS)
+
+
+def place_starts(pair, landmarks, project, turns):
+    """Place the two cores first, then their expansions, in Test Grid action order."""
     if pair not in PAIRS:
-        raise ValueError("Select opposite Turtle Rock starts")
+        raise ValueError("Select opposite starts")
     result = []
     for expansion in (0, 1):
         for army, letter in enumerate(pair):
             index = "ABCD".index(letter) + expansion * 10
             _, u, v = landmarks[index]
             # Test Grid's second army already faces the opposite way.
-            turn = TURNS[letter][expansion] - 180 * army
-            result.append(Placement(letter, *world(u, v), (turn + 180) % 360 - 180))
+            turn = turns[letter][expansion] - 180 * army
+            result.append(Placement(letter, *project(u, v), (turn + 180) % 360 - 180))
     return result
 
 
@@ -128,10 +133,14 @@ def relocate(action, target, army):
 
 
 def actions_for(grid, pair, landmarks):
+    return placed_actions(grid, placements(pair, landmarks))
+
+
+def placed_actions(grid, targets):
     if grid.metadata()["fingerprint"] != GRID_FINGERPRINT or len(grid.initial_actions) != 4:
-        raise ValueError("Turtle Rock needs the verified build 37822 Test Grid layout")
+        raise ValueError("Custom maps need the verified build 37822 Test Grid layout")
     return [relocate(action, target, index % 2)
-            for index, (action, target) in enumerate(zip(grid.initial_actions, placements(pair, landmarks)))]
+            for index, (action, target) in enumerate(zip(grid.initial_actions, targets, strict=True))]
 
 
 def starting_objects(actions):
@@ -141,7 +150,7 @@ def starting_objects(actions):
 def validate_paths(cells, objects):
     """Reject blocked starts, worker points and disconnected economies on the grid."""
     if len(cells) != SIZE * SIZE or set(cells) - {0, 2}:
-        raise ValueError("Invalid Turtle Rock terrain")
+        raise ValueError("Invalid custom terrain")
     required = set()
     for obj in objects:
         for x, z in [(obj["x"], obj["z"]), *obj["workers"]]:
@@ -165,7 +174,10 @@ def validate_paths(cells, objects):
 
 
 def build_layout(grid, pair, landmarks, cells):
-    actions = actions_for(grid, pair, landmarks)
+    return compile_layout(grid, actions_for(grid, pair, landmarks), cells)
+
+
+def compile_layout(grid, actions, cells):
     validate_paths(cells, starting_objects(actions))
     data = struct.pack("<II", SIZE, SIZE) + grid.header[8:] + cells
     terrain = replace_fields(grid.map_config, {3: [field_uint(3, zlib.crc32(data))],

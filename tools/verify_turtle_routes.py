@@ -1,4 +1,4 @@
-"""Measure independent ground travel on the two Turtle Rock layouts, offline."""
+"""Measure independent ground travel on Turtle Rock or TempleMap, offline."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ from pathlib import Path
 from server.game_data import GameTemplate, encode_frame, encode_player_input
 from server.native_simulation import NativeSimulation, SUPPORTED_DLL_SHA256
 from server.protobuf_wire import field_bytes
+from tools import map_temple
 from tools.map_editor import LANDMARKS, ROOT
 from tools.map_turtle import SIZE, load_layouts, paired_landmarks, placements, world
 from tools.verify_map_pathing import _join, execute, move, prepare_template, require
@@ -20,7 +21,7 @@ ORDER_FRAME = 200
 ROUTES = ("expansion", "center", "opponent", "near", "far")
 
 
-def target_for(sites, slot, route):
+def target_for(sites, slot, route, *, temple=False):
     home, other, expansion = sites[slot], sites[1-slot], sites[slot+2]
 
     def towards_home(site, distance):
@@ -33,10 +34,15 @@ def target_for(sites, slot, route):
     if route == "opponent":
         return towards_home(other, 11.5)
     if route == "center":
+        if temple:
+            # Approach the central shrine from the home gate.
+            return {"A": (0, -8), "B": (-6, 0), "C": (0, 5), "D": (8, 0)}[home.letter]
         return 0.0, -5.0 if home.z < 0 else 5.0
     if route not in ("near", "far"):
         raise ValueError("Unknown route")
     northeast = (home.letter in "AB") == (route == "near")
+    if temple:
+        return map_temple.world(*map_temple.LANDMARKS[8 if northeast else 9][1:])
     return world(*LANDMARKS[8 if northeast else 9][1:])
 
 
@@ -88,22 +94,30 @@ def run(assets, source, output):
     require(any(assets.is_relative_to(p) for p in owned), "Use the private local asset folder")
     require(output.is_relative_to(ROOT / "local") and not output.is_relative_to(assets),
             "Choose a new output folder under local/ outside the assets")
-    require(source.stat().st_size == SIZE * SIZE + 20 and
-            hashlib.sha256(source.read_bytes()).hexdigest() == TERRAIN_SHA256,
-            "Only the measured reference terrain is supported")
+    temple = source is None
+    if not temple:
+        require(source.stat().st_size == SIZE * SIZE + 20 and
+                hashlib.sha256(source.read_bytes()).hexdigest() == TERRAIN_SHA256,
+                "Only the measured reference terrain is supported")
     require(hashlib.sha256((assets / "Simulation.dll").read_bytes()).hexdigest() == SUPPORTED_DLL_SHA256,
             "Unexpected simulation library")
-    layouts = load_layouts(prepare_template(assets), source, LANDMARKS)
+    grid = prepare_template(assets)
+    layouts = map_temple.load_layouts(grid) if temple else load_layouts(grid, source, LANDMARKS)
     output.mkdir(parents=True, exist_ok=False)
     results = {}
     for key, _, template in layouts:
         pair = key[-2:].upper()
         paired = key.startswith("turtle-even-")
-        sites = placements(pair, paired_landmarks(LANDMARKS) if paired else LANDMARKS)
-        require(template.checksum == (0xa2d6db05 if paired else 0x3004bfa4), "Terrain differs")
+        if temple:
+            sites = map_temple.placements(pair)
+            expected = 0xc6c8bb1a
+        else:
+            sites = placements(pair, paired_landmarks(LANDMARKS) if paired else LANDMARKS)
+            expected = 0xa2d6db05 if paired else 0x3004bfa4
+        require(template.checksum == expected, "Terrain differs")
         rows = {}
         for route in ROUTES:
-            rows[route] = [trace(assets, template, slot, target_for(sites, slot, route))
+            rows[route] = [trace(assets, template, slot, target_for(sites, slot, route, temple=temple))
                            for slot in (0, 1)]
         results[key] = dict(fingerprint=template.metadata()["fingerprint"], routes=rows)
         (output / f"{key}.json").write_text(json.dumps(results[key], indent=2), encoding="utf8")
@@ -115,10 +129,13 @@ def run(assets, source, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("assets", "turtle-rock", "output"):
+    for name in ("assets", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--turtle-rock", type=Path)
+    source.add_argument("--temple-map", action="store_true")
     args = parser.parse_args()
-    run(args.assets.resolve(), args.turtle_rock.resolve(), args.output.resolve())
+    run(args.assets.resolve(), None if args.temple_map else args.turtle_rock.resolve(), args.output.resolve())
 
 
 if __name__ == "__main__":

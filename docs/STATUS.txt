@@ -1,4 +1,11 @@
 BATTLE ACES - CURRENT STATUS
+2026-12-14 TEMPLEMAP
+The private editor supports TempleMap with north against south or east
+against west and either side controlled. All 40 solo travel checks passed.
+Two muted practice runs verified worker alignment. East and west have
+different approach times. See map-engineering.md section 6. The normal
+Try Deck picker, installer and host are unchanged.
+
 2026-12-14 TURTLE ROCK LAYOUTS
 The offline editor handles AC, CA, BD and DB in reference and paired
 layouts. All 80 single-unit trips reached their target. The paired lanes

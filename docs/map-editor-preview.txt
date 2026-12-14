@@ -100,6 +100,40 @@ Turtle Rock templates
 
     python -m tools.verify_turtle_routes --assets local/exports --turtle-rock local/island.bin --output local/island-paths
 
+TempleMap templates
+
+  Use the verified build 37822 Test Grid export with the two required
+  standard exports. The terrain generator uses Python's standard library.
+  The reference JPEG is optional. Keep it and the editor output private.
+
+    python -m tools.map_editor --assets local/exports --temple-map --output local/temple01
+
+  To put both custom maps in one editor, add --temple-map to the Turtle
+  Rock command above. Add --temple-reference local/temple.jpg to overlay
+  the original 512 x 512 image. The editor checks its size and SHA-256.
+  The separate --reference option still selects the Turtle Rock image.
+
+  A is north, B east, C south and D west. Other pair switches the axis
+  and Swap sides changes the player. TempleMap starts at A versus C.
+  The editor shows all 21 guides even without an image. Light clearings,
+  roads and paving are passable. Forest, walls, water and shrines block
+  ground movement. Each active core has one expansion. The other gold
+  markers are guides. Editing changes collision cells only.
+
+  Template keys are temple-ac, temple-ca, temple-bd and temple-db. Use
+  the original key when compiling. The project fingerprint binds the
+  starting order and grid. A renamed project still opens on its own map.
+
+    python -m tools.map_editor --assets local/exports --template temple-bd --project local/study.json --output local/temple-revision01
+
+  With the private Windows simulation assets, repeat the 40 solo trips.
+  See map-engineering.md section 6 for measurements and limitations.
+
+    python -m tools.verify_turtle_routes --assets local/exports --temple-map --output local/temple-paths
+
+  The editor cannot start a game. TempleMap uses the same private scene
+  preview workflow as Turtle Rock. It is outside the normal Try Deck menu.
+
 Project and export format
 
   Projects record version 1, name, layout fingerprint, width, height, order

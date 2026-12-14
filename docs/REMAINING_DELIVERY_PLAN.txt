@@ -12,6 +12,8 @@ LOCAL AI AND CUSTOM MAPS
     and a corrected minimap display. Keep findings in map-engineering.md.
 [x] Four Turtle Rock assignments, reference and paired editor templates,
     solo ground travel checks and private paired scene previews.
+[x] TempleMap editor templates for both opposite pairs, 40 solo travel
+    checks and two private scene previews. See map-engineering.md.
 [ ] Verify scene outlines, minimap, targeting and camera alignment in a
     disposable Test Grid match with normal controls, then reload stock
     terrain and verify restoration before enabling custom Try Deck revisions.
