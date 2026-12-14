@@ -49,10 +49,14 @@ static void arguments() {
         namespace ladder=ba_ai_ladder;
         Folder root;
         settings::Session alpha(root.path,"alpha"),beta(root.path,"beta");
-        check(ladder::read(alpha).player==1000,"initial MMR");
+        check(ladder::read(alpha).player==1000 && ladder::read(alpha).wins==0,"initial MMR and onboarding");
+        for(auto invalid:{"5 2 5\n","1000 0 01\n","1 2 -1\n","1 -1 3 4\n"})
+            rejects([&]{ladder::parse(invalid);});
         write(ladder::path(alpha),"2000 1777\n");
         const auto fixed=ladder::read(alpha);
-        check(fixed.fixed && fixed.player==2000 && fixed.opponent==1777,"practice record");
+        check(fixed.fixed && fixed.player==2000 && fixed.opponent==1777 && fixed.wins==5,"legacy practice record");
+        ladder::write(alpha,ladder::Match{2000,1999,true,4});
+        check(ladder::read(alpha).wins==4 && read(ladder::path(alpha))=="2000 1999 4\n","placement persistence");
         ladder::write(alpha,0);
         check(read(ladder::path(alpha))=="0 -1\n","rating reset format");
         ladder::write(alpha,968);

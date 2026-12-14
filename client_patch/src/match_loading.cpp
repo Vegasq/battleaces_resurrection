@@ -40,6 +40,8 @@ static const char* stageText(Stage stage) {
 static std::string ratingText() {
     std::string text="You  "+std::to_string(model.playerRating)+" MMR     vs     AI  "+std::to_string(model.opponentRating)+" MMR\n";
     if(model.ratingsFixed)text+="Practice (fixed) | ";
+    else if(ba_ai_ladder::provingProfile(ba_practice::state.ladder,ba_practice::state.mode))
+        text+="Proving Grounds  "+std::to_string(ba_practice::state.ladder.wins)+"/5 wins  |  ";
     text+=stageText(model.stage);
     if(model.pending)text+=std::string(1+(GetTickCount64()/400)%3,'.');
     return text;

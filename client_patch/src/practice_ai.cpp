@@ -331,7 +331,9 @@ static void build() {
         const auto humanName=ba_catalog::utf8(ba::get<Obj>(ba::get<Obj>(state.human->get(),"playerHandleWithName_"),"playerName_"));
         std::vector<std::string> names{humanName};
         for(auto& bot:state.bots) {
-            auto selected=ba_public_bots::choose(state.mode,names,bot.army%2==0);
+            const auto pg=ba_ai_ladder::provingProfile(state.ladder,state.mode);
+            if(pg)ba_rating::prepareRewards();
+            auto selected=ba_public_bots::choose(state.mode,names,bot.army%2==0,pg);
             bot.profile=selected.profile;bot.portrait=selected.portrait;bot.banner=selected.banner;
             bot.name=std::move(selected.name);bot.deck=std::move(selected.deck);names.push_back(bot.name);
             ba::log("Local AI roster frozen: army=%u alliance=%u profile=%u difficulty=%u name=%s",bot.army,bot.army%2,bot.profile,bot.difficulty,bot.name.c_str());
@@ -757,6 +759,33 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 if(state.mode!=4 && ba::flag(L"-public-ai-smoke") && !state.inGameIdentity)state.inGameIdentity=publicIdentity(false);
                 if(ba::flag(L"-human-cosmetics-smoke") && !state.humanInGameIdentity)state.humanInGameIdentity=publicIdentity(false,true);
             }
+            if(ba_rating::proof() && state.mode==1 && !state.conceded && ba::read<int>(sim,0xa8)>=350) {
+                // Both services share the same simulation. In an isolated proof
+                // only, enqueue the original concession on the selected service.
+                const bool bot=ba::flag(L"-ladder-proof-victory");
+                Obj queue=ba::read<Obj>(gameServer,0x180);
+                if(!ba_local::count(queue)) {
+                    state.conceded=true;ba::call(sim,"ConcedeGame");
+                    if(bot) {
+                        require(ba_local::count(queue)==1,"proof concession missing");
+                        Root command(ba_local::dequeue(queue));
+                        Root action(ba_local::toProto(command.get()));
+                        Root execute(ba::call(action.get(),"get_ExecuteCommand"));
+                        Root groups(ba::get<Obj>(execute.get(),"entityTypeData_"));
+                        require(ba_local::count(groups.get())==1,"unexpected concession groups");
+                        Root ids(ba::get<Obj>(ba_bootstrap::item(groups.get(),0),"entityIds_"));
+                        Root game(ba::get<Obj>(ba::owner,"<PlayerGameInstance>k__BackingField"));
+                        Root frame(ba::call(game.get(),"get_SimFrame"));
+                        auto hq=ba::native<uint32_t(*)(Obj,uint32_t,Obj)>(0x3c6f290);
+                        uint32_t target=hq(frame.get(),1,nullptr);
+                        require(target!=UINT32_MAX && ba_local::count(ids.get())==1 &&
+                            ba_lan_bootstrap::uintAt(ids.get(),0)==hq(frame.get(),0,nullptr),"proof HQ mismatch");
+                        int index=0;void* set[]={&index,&target};ba::call(ids.get(),"set_Item",2,set);
+                        ba_local::enqueue(ba::read<Obj>(state.bots.front().ai->get(),0x188),action.get());
+                    }
+                    ba::log("LADDER PROOF automated concession: bot=%d",bot);
+                }
+            }
             if(ba::flag(L"-practice-ai-smoke") && !ba::flag(L"-practice-ai-smoke-natural") && !state.conceded && ba::read<int>(sim,0xa8)>=smokeFrames()) {
                 state.conceded=true;ba::call(sim,"ConcedeGame");ba::log("PRACTICE SMOKE native ConcedeGame (automated)");
             }
@@ -777,10 +806,14 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 // After validated completion and the one-way transition to Result.
                 // Local army 0 is always on alliance 0 (checked in mapReady).
                 if(state.mode!=4 && !state.ladder.fixed && winner<=1)try {
-                    const int next=ba_ai_ladder::ratingAfter(state.ladder,winner==0);
-                    ba_ai_ladder::write(ba_native_settings::prepareSession(),next);
+                    const auto next=ba_ai_ladder::afterSolo(state.ladder,state.mode,winner==0);
+                    ba_ai_ladder::Roster scores;
+                    scores.count=static_cast<int>(participants());
+                    scores.ratings.fill(state.ladder.opponent);scores.ratings[0]=next.player;
+                    ba_rating::save(next,{state.match,state.ladder.player,next.player,scores,true,
+                        next.wins>state.ladder.wins?next.wins:-1});
                     ba::log("AI ladder result: before=%d opponent=%d won=%d after=%d match=%s",
-                        state.ladder.player,state.ladder.opponent,winner==0,next,state.match.c_str());
+                        state.ladder.player,state.ladder.opponent,winner==0,next.player,state.match.c_str());
                 } catch(const std::exception& e) {ba::log("AI ladder save failed: %s",e.what());}
             }
         }
@@ -891,6 +924,12 @@ static bool frontUpdate(Obj front) {
                             if(!state.identityWait)state.identityWait=GetTickCount64();
                             require(GetTickCount64()-state.identityWait<10000,"public result identity binding deadline");
                             state.resultIdentity=publicIdentity(true);if(!state.resultIdentity)return true;
+                        }
+                        if(ba_rating::proof()) {
+                            static ULONGLONG due=0;
+                            if(!due)due=GetTickCount64()+2800;
+                            if(GetTickCount64()<due)return true;
+                            due=0;
                         }
                         state.continued=true;ba::call(vm,"OnContinue");ba::log("PRACTICE SMOKE native Continue (automated)");
                     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <array>
 #include <cstdint>
 #include <stdexcept>
 
@@ -9,12 +10,25 @@ namespace ba_ai_ladder {
 constexpr int upper = 2000;
 constexpr int initial = 1000;
 constexpr int auto_rating = -1;
+constexpr int graduation = 5;
+
+// CommonPb.MatchmakingLeague in build 37822. The bands are local policy.
+inline int league(int rating) {
+    if(rating<0 || rating>upper)throw std::invalid_argument("invalid league rating");
+    return rating==upper ? 8 : 1+rating/250;
+}
 
 struct Match {
     int player;
     int opponent;
     bool fixed;
+    int wins = graduation; // Old two-field records are already past onboarding.
 };
+
+inline unsigned provingProfile(const Match& game,int mode) {
+    constexpr unsigned profiles[]={7,10,11,57,61};
+    return mode==1 && !game.fixed && game.wins>=0 && game.wins<graduation ? profiles[game.wins] : 0;
+}
 
 inline void validateRating(int rating) {
     if (rating < 0 || rating > upper) {
@@ -48,6 +62,35 @@ inline int ratingAfter(const Match& game, bool won) {
     if (updated > static_cast<double>(upper)) updated = static_cast<double>(upper);
     return static_cast<int>(std::floor(updated + 0.5));
 }
+
+inline Match afterSolo(const Match& game,int mode,bool won) {
+    if(game.fixed || (mode!=1 && mode!=2 && mode!=5))return game;
+    auto next=match(ratingAfter(game,won));
+    next.wins=game.wins+(won && provingProfile(game,mode)!=0);
+    return next;
+}
+
+// Human alliances alternate by army ID. Both teammates earn the same Elo
+// adjustment, subject to their own rating bounds. Round the team means once.
+struct Roster {
+    int count=0;
+    std::array<int,4> ratings{};
+
+    int after(int seat,int winner) const {
+        if((count!=2 && count!=4) || seat<0 || seat>=count || (winner!=0 && winner!=1))
+            throw std::invalid_argument("invalid network ladder result");
+        int sum[2]={};
+        for(int i=0;i<count;++i) {
+            validateRating(ratings[i]);
+            sum[i%2]+=ratings[i];
+        }
+        const int size=count/2;
+        const int team=seat%2;
+        Match teams{(sum[team]+size/2)/size,(sum[1-team]+size/2)/size,false};
+        const int next=ratings[seat]+ratingAfter(teams,seat%2==winner)-teams.player;
+        return next<0?0:next>upper?upper:next;
+    }
+};
 
 constexpr std::int64_t q32 = INT64_C(4294967296);
 constexpr std::int64_t max_strength = INT64_C(4) * q32;

@@ -77,11 +77,27 @@ class PlayChecks {
                 throw new Exception("Closing Play options did not restore the changelog");
             click("practiceChevron");
             ((CheckBox)field("practiceAuto")).Checked=false;
+            var grounds=(CheckBox)field("practiceGrounds");
+            if (!grounds.Checked || grounds.Enabled || !grounds.Text.Contains("0 / 5") ||
+                !field("practiceRating").Text.Contains("Platinum"))
+                throw new Exception("New player placement options or starting league are incorrect");
             ((NumericUpDown)field("practiceFixed")).Value=1375;
             click("practiceSave");
             var reloadedClient = inspect.Invoke(null, new object[]{game});
             if ((int)invokeProfile("ReadAiTarget", new object[]{reloadedClient}) != 1375)
                 throw new Exception("Fixed AI target did not persist across client inspection");
+            if (((int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient}))[2]!=0)
+                throw new Exception("Fixed practice discarded placement progress");
+            ((CheckBox)field("practiceAuto")).Checked=true;
+            grounds.Checked=false;
+            click("practiceSave");
+            if (((int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient}))[2]!=5)
+                throw new Exception("Placement opt-out did not persist");
+            grounds.Checked=true;
+            click("practiceSave");
+            int[] replay=(int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient});
+            if (replay[0]!=1000 || replay[1]!=-1 || replay[2]!=0)
+                throw new Exception("Replaying Proving Grounds must retain the rating");
             invokeProfile("ResetAiRating", new object[]{reloadedClient});
             var resetClient = inspect.Invoke(null, new object[]{game});
             if ((int)invokeProfile("ReadAiRating", new object[]{resetClient}) != 0 ||

@@ -74,6 +74,7 @@ class Peer:
         self.profile_id = None
         self.name = None
         self.client_revision = 0
+        self.reported_rating = None
         self.community = False
         self.community_version = community_wire.VERSION
         self.next_input = 0
@@ -445,6 +446,12 @@ class Room:
                           public_wire.assignment(self.queue_tickets[slot], self.match_id, self.mode,
                           slot, human_mask, self.input_windows[slot], self.decks[slot],
                           cosmetics=self.cosmetics[slot] if complete else None))
+        # Relay one snapshot after assignment. A mixed version or bot room
+        # remains playable without any ladder traffic.
+        if self.mode in (1, 2) and not self.bots and (self.public_match or self.community_lobby):
+            ratings = community_wire.ladder_roster(self.match_id, self.peers, len(self.slots))
+            if ratings is not None:
+                self.broadcast(community_wire.LADDER_ROSTER, ratings)
         self.broadcast(p.BOOTSTRAP, self.match.gzip_game_data)
         self.event("match_created", seed=self.match.seed, decks=self.decks,
                    bootstrap_bytes=len(self.match.gzip_game_data),
@@ -960,12 +967,17 @@ class DedicatedServer:
                 p.require(room.community_lobby is None and room.public_match is None,
                           'managed rooms require an accepted invitation or public ticket')
                 await room.join(peer, slot, profile_id, name)
+            ladder = peer.community and revision >= community_wire.LADDER_REVISION
+            if ladder and not peer.closed:
+                peer.send(community_wire.LADDER_OFFER)
             if peer.authenticated_tls and revision >= p.LATENCY_CLIENT_REVISION and not peer.closed and not peer.outgoing.full():
                 peer.send(p.LATENCY_AVAILABLE)
                 peer.latency_available = True
             while not peer.closed:
                 kind, payload = await p.receive(reader)
-                if kind == p.LATENCY_PING:
+                if kind == community_wire.LADDER_REPORT and ladder:
+                    peer.reported_rating = community_wire.decode_rating(payload)
+                elif kind == p.LATENCY_PING:
                     peer.reply_to_latency_probe(payload)
                 elif peer.community:
                     await self.community.handle(peer, kind, payload)

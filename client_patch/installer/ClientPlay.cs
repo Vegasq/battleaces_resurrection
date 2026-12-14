@@ -26,7 +26,8 @@ internal sealed partial class Installer {
     readonly ActionButton practiceChevron = new ActionButton(), offlinePlay = new ActionButton(), onlinePlay = new ActionButton(), practiceSave = new ActionButton(), practiceReset = new ActionButton();
     readonly Panel practiceMenu = new Panel();
     readonly Label practiceRating = new Label(), practiceTargetLabel = new Label(), practiceHelp = new Label();
-    readonly CheckBox practiceAuto = new CheckBox();
+    readonly CheckBox practiceAuto = new CheckBox(), practiceGrounds = new CheckBox();
+    int provingWins;
     readonly NumericUpDown practiceFixed = new NumericUpDown();
     bool practiceMenuOpen;
 
@@ -231,7 +232,7 @@ internal sealed partial class Installer {
             if (control != practiceChevron && control != practiceMenu)
                 control.MouseDown += delegate { HidePracticeMenu(); };
         }
-        practiceRating.SetBounds(0,69,349,30); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(18,true);
+        practiceRating.SetBounds(0,57,349,30); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(18,true);
         practiceRating.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceRating);
         onlinePlay.Text="PLAY ONLINE"; offlinePlay.Text="PLAY OFFLINE";
         onlinePlay.SetBounds(0,6,167,44); offlinePlay.SetBounds(181,6,167,44);
@@ -248,7 +249,11 @@ internal sealed partial class Installer {
         practiceFixed.BorderStyle=BorderStyle.FixedSingle; practiceFixed.TextAlign=HorizontalAlignment.Center;
         practiceFixed.AccessibleName="Fixed AI rating"; practiceMenu.Controls.Add(practiceFixed);
         practiceAuto.CheckedChanged += delegate { UpdatePracticeTarget(); };
-        practiceHelp.SetBounds(0,147,349,65);
+        practiceGrounds.SetBounds(0,141,349,28); practiceGrounds.ForeColor=White;
+        practiceGrounds.BackColor=Side; practiceGrounds.Font=Face(14,true);
+        practiceGrounds.CheckedChanged += delegate { UpdatePracticeTarget(); };
+        practiceMenu.Controls.Add(practiceGrounds);
+        practiceHelp.SetBounds(0,168,349,58);
         practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(14); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
         practiceSave.Text="SAVE"; practiceSave.AccessibleName="Save AI target";
         practiceSave.SetBounds(0,230,167,42); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
@@ -256,31 +261,38 @@ internal sealed partial class Installer {
         practiceReset.SetBounds(181,230,167,42); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
         practiceSave.Click += delegate {
             if(installed==null)return;
-            try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value); RefreshPracticeProfile(); status.Text="Local AI target saved."; }
+            try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value,practiceGrounds.Checked); RefreshPracticeProfile(); status.Text="Play options saved."; }
             catch(Exception e) { status.Text="Could not save the local AI target: "+e.Message; }
         };
         practiceReset.Click += delegate {
-            if(installed==null || MessageBox.Show(this,"Reset your local AI rating to 0 and return the target to Auto?","Reset local AI rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Local AI rating reset to 0; target set to Auto."; }
+            if(installed==null || MessageBox.Show(this,"Reset your shared AI and multiplayer MMR to 0, clear Proving Grounds progress and return to Auto?","Reset rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Rating reset to 0. AI target set to Auto."; }
             catch(Exception e) { status.Text="Could not reset the local AI rating: "+e.Message; }
         };
     }
     void UpdatePracticeTarget() {
         practiceFixed.Enabled=!practiceAuto.Checked;
+        practiceGrounds.Enabled=practiceAuto.Checked;
+        practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
         practiceHelp.Text=practiceAuto.Checked
-            ? "Auto adjusts the next opponent after each solo win or loss. Clear Auto to practice at a fixed rating."
-            : "Choose an AI rating from 0 to 2,000 and save. Fixed practice leaves your own rating unchanged.";
+            ? (practiceGrounds.Checked ? "Save, then Play Offline and choose 1v1. Win five battles to complete the series."
+                : (provingWins>0 && provingWins<5 ? "Saving with Proving Grounds off will end this series. Your MMR stays the same."
+                    : "Auto adjusts AI strength. Solo matches and human matches on updated hosts share your rating."))
+            : "Fixed AI pauses Proving Grounds and solo rating changes. Human matches still count.";
     }
     void RefreshPracticeProfile() {
         if(installed==null)return;
-        int rating=ReadAiRating(installed),target=ReadAiTarget(installed);
-        practiceRating.Text="Local AI rating: "+rating+" MMR";
+        int[] data=ReadAiProfile(installed);
+        int rating=data[0],target=data[1]; provingWins=data[2];
+        string[] leagues={"Iron","Bronze","Silver","Gold","Platinum","Emerald","Diamond","Legend"};
+        practiceRating.Text=leagues[Math.Min(7,rating/250)]+"    "+rating+" MMR";
+        practiceGrounds.Checked=provingWins<5;
         practiceAuto.Checked=target<0; practiceFixed.Value=target<0?rating:target; UpdatePracticeTarget();
     }
     void ShowPracticeMenu() {
         if(Server || !ReadyToPlay() || launching || worker.IsBusy || !install.Enabled) { HidePracticeMenu(); return; }
         try { RefreshPracticeProfile(); }
-        catch(Exception e) { practiceRating.Text="Local AI rating unavailable"; status.Text="Could not read local AI profile: "+e.Message; }
+        catch(Exception e) { practiceRating.Text="Rating unavailable"; status.Text="Could not read local profile. "+e.Message; }
         changes.Visible=false;
         panelTitle.Text="PLAY OPTIONS";
         practiceMenu.BringToFront(); practiceMenu.Visible=true;

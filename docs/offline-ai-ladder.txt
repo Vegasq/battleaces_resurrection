@@ -1,5 +1,5 @@
-PLAY OFFLINE AND LOCAL AI RATINGS
-Build 37822, Resurrection 0.5.1 branch, 2026-12-13
+LEAGUES, PROVING GROUNDS AND PROFILE RATINGS
+Build 37822, Resurrection 0.5.1 branch, 2026-12-14
 
 Using the launcher
 
@@ -22,8 +22,8 @@ How the ladder works
   Local solo matches across the three modes share the profile rating.
   They include local matches after a normal online search. In 2v2 and
   2vAI all bot armies use the same strength, including the AI teammate.
-  Try Deck still honors General > AI difficulty. Server-hosted matches,
-  games with other humans, replays and Try Deck are outside the ladder.
+  Try Deck still honors General > AI difficulty. Server-hosted bot matches,
+  replays and Try Deck are outside the ladder. Human matches are covered below.
 
   Auto selects the nearest 50-point target from 0 through 2000. An exact
   tie goes to the lower target. Each completed match with a valid winner
@@ -34,7 +34,7 @@ How the ladder works
 
   A win counts as 1 and a loss as 0. A completed surrender counts as a
   loss. Aborted sessions, missing winners and fixed practice do not score.
-  There is no rating exchange with a public player or host.
+  Fixed practice pauses solo changes only. It has no effect on human scoring.
 
   The three original authored profiles 17, 18 and 19 anchor 0, 1000 and
   2000. Between them, interpolate the game's fixed-point resource, damage
@@ -48,13 +48,105 @@ How the ladder works
   Fixed practice is labeled. An unreadable record falls back to unranked
   Normal practice and preserves the record until an explicit reset.
 
+Native ranks
+
+  MatchmakingButtonVM, MatchResultVM and MatchPlayerProfileVM display the
+  profile MMR as external rating. The signed difference is split into an
+  absolute value and the native increase, unchanged or decrease status.
+  Map the integer to CommonPb.MatchmakingLeague using these local floors.
+
+    Iron 0          Bronze 250     Silver 500      Gold 750
+    Platinum 1000   Emerald 1250   Diamond 1500    Legend 1750
+
+  These are community thresholds. No historical season cutoffs, leaderboard
+  positions, XP, account inventory or subscription state are inferred.
+
+Network matches
+
+  The updated packaged client advertises community revision 4, including
+  revision 3 map support. The host offers the ladder with packet 81. Only
+  after this offer does a client send packet 82 with its current unsigned
+  little-endian 16-bit rating, bounded to 0..2000. An unreadable profile
+  opts out. Reports live on that connection and are refreshed after changes.
+  No account database or authoritative rating service is involved.
+
+  For fully human public 1v1 and 2v2 and Custom 1v1, send packet 83 after
+  assignment and before bootstrap if every participant reported a score.
+  Its 32 ASCII match ID bytes are followed by one uint16 per army in order.
+  Missing support on either end leaves the game unranked. There is no
+  extra gameplay round trip. Queue selection and simulation are unchanged.
+
+  Each client checks its seat, connection and match against that snapshot.
+  Only after the completed server result agrees with the presented winner
+  and the native end response succeeds does it consume the pairing once.
+  The same Elo rule uses team means rounded to the nearest integer, halves
+  up. Seats 0 and 2 face 1 and 3. Each teammate receives the team's point
+  change, capped individually. Each client writes its own rating, preserving
+  any fixed AI target and placement progress. No valid winner means no score.
+  This trusts participants. Local edits, resets, a lost result or a failed
+  disk write can produce different records. There is no reconciliation.
+
+Proving Grounds
+
+  A new rating record starts in Proving Grounds. With Auto enabled, select
+  Play Offline and 1v1. Solo 1v1 after a search uses the same path. One win
+  advances one stage. Losses update MMR and repeat the opponent. Fixed AI,
+  team games and network wins leave the series alone. On an existing profile
+  enable Proving Grounds and Save in Play options to start at zero wins
+  without losing MMR. Clearing the check and saving ends the series.
+
+  The installed mode 1 definitions select profiles 7, 10, 11, 57, 61 for
+  zero through four wins. Use their inline decks, including empty slots,
+  and the existing rating-based strength policy. The default progression
+  asset tests five ranked wins, a second cohort seven. Counting only local
+  Auto 1v1 wins is a Resurrection choice. See practice-ai.txt and the private
+  p2-practice-ai-difficulty.txt record for the original profile rules.
+
+  On a saved qualifying win, feed the original ProvingGroundsState a
+  presentation-only runtime populated from the installed definition and the
+  saved count. Retain the native bot controller for Release. Restore the
+  service owner once the result view retains its own runtime. Resolve unit
+  entitlements through the installed UnitTable for the native preview, and
+  use the existing progress bar to show the full five-win series.
+  Reward previews celebrate a win. All units remain available throughout.
+  No inventory or login requests, deck changes or feature locks are added.
+
+  Original binary identity, saved REA evidence
+  ev_eb210938bcdd35b32cf963f3bf190c95cb96c5e8562d853cc1bcb097c6f22ac6
+  SHA256 e59d08c01479b27404778048d7e13546dbf3771f6b3912744c7c2bdf80c4e758
+  Live provider unavailable. Separate local metadata, asset and disassembly
+  checks in local/ladder/native-rank covered MatchResultVM.UpdateDisplay
+  RVA 3d60420, ProvingGroundsState.TransitionIn 3b7b7f0, reward controller
+  initialization 3c70ac0, reward selection 3c71850 and Release 3b79e40.
+
 Storage
 
   .battleaces-resurrection/profiles/<profile>/ai-ladder.txt
-  One ASCII line with player MMR, a space, target MMR and LF. Target -1
-  means Auto. The launcher and native client use the same exclusive writer
+  One ASCII line with player MMR and target MMR separated by a space.
+  Append a space and wins 0..4 for an active series, then LF. Target -1
+  means Auto. Two fields preserve earlier scores as graduated profiles.
+  The launcher and native client use the same exclusive writer
   lock and replace a complete file. A new profile requires no migration.
   Reset Rating and Reset Selected Deck affect separate state.
+
+Checks for the 0.5.1 Proving Grounds update
+
+  Muted game clients with disposable profiles. Logs and screenshots under
+  local/cartography/ingame are private. The solo tests used scripted
+  concessions in isolated matches with selected starting win counts.
+
+  During development pg02 recorded a loss with no win credit. pg05 exposed
+  a missing preview and a null bot controller on exit. After the fixes,
+  pg06 showed Guardian Shield and pg09 showed Bulwark with 3/5 wins.
+  The final helper in local/cartography/netbuild32 has SHA256
+  7778827c0a64cd646dc1de00fa4424d3ae63513525d5aef17c26fe26bb50bcff.
+  pg11 showed three aligned menu badges, profile 61, a 1000 to 1032 win,
+  the 5/5 success screen and native Continue back to the updated menu.
+
+  pair03 passed with the final helper and two clients on a private host.
+  After 1220 frames, 1000 and 1200 became 985 and 1215. The first kept
+  two wins and the second kept its fixed AI target of 1375. The four-seat
+  case was checked with protocol clients and native scoring tests only.
 
 Checks against the 0.5.1 build 370d7b1 helper
 

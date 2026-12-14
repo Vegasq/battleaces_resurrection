@@ -26,9 +26,11 @@ Once the matching client is installed, click the arrow beside Play.
 Play Offline starts one local session without changing the saved server.
 Play Online follows the usual Play path. Close the panel with Escape or the
 arrow. Auto adjusts local solo opponents after completed wins and losses.
-Clear Auto, enter a fixed target and Save to practice without rating changes.
-Reset Rating asks for confirmation and sets the local score to zero with
-Auto enabled. Reset Selected Deck is separate. See offline-ai-ladder.txt.
+Clear Auto, enter a fixed target and Save for unranked AI practice.
+Proving Grounds starts or resumes a five-win solo 1v1 series on Auto.
+All-human matches on updated hosts use the same MMR even in fixed AI mode.
+Reset Rating asks for confirmation, clears the series and sets the shared
+score to zero with Auto enabled. See offline-ai-ladder.txt.
 
 Click either tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.

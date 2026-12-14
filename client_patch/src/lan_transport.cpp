@@ -223,7 +223,8 @@ static void sendHello() {
         std::string values[]={profile,ba::argument(L"-player-name=",requestedSlot==1?"Player2":"Player1"),ba::community()?"community":ba::argument(L"-room=","local")};
         for(const auto& value:values){if(value.size()>128)throw std::runtime_error("dedicated hello value too long");hello.push_back(static_cast<unsigned char>(value.size()));hello.push_back(0);hello.insert(hello.end(),value.begin(),value.end());}
     }
-    if(ba::dedicated())append32(hello,ba::community() && ba_custom_maps::available()?ba_community_wire::mapRevision:
+    if(ba::dedicated())append32(hello,ba::community() && ba_custom_maps::available()?
+        (ba::unified()?ba_rating::revision:ba_community_wire::mapRevision):
         secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
 #ifdef BA_CUSTOM_MAPS
     if(ba::community() && ba_custom_maps::available())ba::log("BA_RESURRECTION_CUSTOM_MAP_PACK_V1");
@@ -295,6 +296,7 @@ static void localFramePresented(int frame,uint64_t now) {
 }
 static void poll() {
     if(stopped || peerClosed)return;
+    if(ba::unified())ba_rating::publish();
     if(socketValue==INVALID_SOCKET && (!secureMode() || !secureChannel().active()))connect();
     if(!(ba::community()?ba_community::online:welcomed) && GetTickCount64()-connectStarted>(secureMode()?30000u:15000u))throw std::runtime_error("match server welcome timed out");
     if(connecting) {
@@ -334,6 +336,9 @@ static void poll() {
             }
             originalDeferredBytes=0;
             ba::log("Original command scheduling negotiated: version=1 capability=2 custom1v1=1 publicModes=1,2,5 BA_RESURRECTION_ORIGINAL_COMMAND_SCHEDULING_V1 BA_RESURRECTION_SERVER_AI_COMMAND_SCHEDULING_V1");
+        }
+        else if(ba::unified() && (type==ba_rating::offer || type==ba_rating::roster)) {
+            ba_rating::receive(type,payload,dedicatedMatchId);
         }
         else if(type==ba_client_status::latencyAvailable) {
             if(!secureMode() || latency.available || !payload.empty())throw std::runtime_error("invalid latency offer");

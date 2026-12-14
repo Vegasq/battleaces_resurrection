@@ -20,7 +20,7 @@ Focused evidence files were not renamed because tools and retained reports
 depend on their paths. Top-level reference documents are indexed below.
 
 OFFLINE PLAY AND CUSTOM MAPS
-  offline-ai-ladder.txt - local pairing, practice controls and observed results
+  offline-ai-ladder.txt - leagues, Proving Grounds, solo and network MMR
   try-deck-maps.txt - how installed practice maps are selected and verified
   map-engineering.md - map format, coordinates, workers, minimap and experiments
   map-editor-preview.txt - paint terrain, save local Try Deck maps and build the editor

@@ -17,6 +17,39 @@ def roster(payload):
 
 
 class CommunityTests(DedicatedFixture):
+    async def test_ladder_snapshot_is_ordered_by_army_and_frozen_before_bootstrap(self):
+        await self.start()
+        peers = [await self.online(name, revision=c.LADDER_REVISION) for name in ('first', 'second')]
+        for peer, rating in zip(peers, (0, 2000)):
+            self.assertEqual(await peer.receive(c.LADDER_OFFER), b'')
+            await peer.send(c.LADDER_REPORT, struct.pack('<H', rating))
+        lobby = await self.invite_pair(*peers)
+        room = await self.start_pair(lobby, peers)
+        expected = room.match_id.encode('ascii') + struct.pack('<HH', *(0 if peer is peers[0] else 2000
+            for peer in sorted(peers, key=lambda p: p.slot)))
+        for peer in peers:
+            self.assertEqual([data for kind, data in peer.observed if kind == c.LADDER_ROSTER], [expected])
+            kinds = [kind for kind, _ in peer.observed]
+            self.assertLess(kinds.index(p.MATCH_INFO), kinds.index(c.LADDER_ROSTER))
+            self.assertLess(kinds.index(c.LADDER_ROSTER), kinds.index(p.BOOTSTRAP))
+
+    async def test_legacy_opponent_keeps_both_clients_unrated(self):
+        await self.start()
+        first = await self.online('new', revision=c.LADDER_REVISION)
+        await first.receive(c.LADDER_OFFER)
+        await first.send(c.LADDER_REPORT, struct.pack('<H', 1100))
+        second = await self.online('legacy', revision=c.MAP_REVISION)
+        lobby = await self.invite_pair(first, second)
+        await self.start_pair(lobby, [first, second])
+        self.assertFalse(any(k == c.LADDER_OFFER for k, data in second.observed))
+        self.assertFalse(any(k == c.LADDER_ROSTER for peer in (first, second) for k, data in peer.observed))
+
+    def test_ladder_packet_bounds(self):
+        for payload in (b'', b'1', b'123', struct.pack('<H', 2001)):
+            with self.assertRaises(p.ProtocolError):
+                c.decode_rating(payload)
+        self.assertIsNone(c.ladder_roster('a'*32, {0: object(), 2: object()}, 4))
+
     async def test_practice_reserves_presence_and_cancels_pending_invites(self):
         await self.start()
         host, player = await self.online('practice_host'), await self.online('practice_player')

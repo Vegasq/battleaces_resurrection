@@ -54,7 +54,7 @@ def ladder_record_path(game, profile):
     return game/'.battleaces-resurrection'/'profiles'/profile/'ai-ladder.txt'
 
 
-def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, cancelled_attempts=0):
+def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, cancelled_attempts=0, graduated=False):
     """Bind completed public-AI matches to their private rating record and UI event."""
     starts = list(re.finditer(r'Practice requested: match=([0-9a-f]{32}) mode=([1245]) ', log))
     require(len(starts) == len(modes) + cancelled_attempts, 'ladder match start count differs')
@@ -67,6 +67,7 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
     require(len(pairings) == len(ladder_modes) + cancelled_attempts, 'AI ladder pairing count differs')
     expected_fixed = fixed_rating is not None
     expected_player = 1000
+    wins = 5 if graduated else 0
     results, ratings = [], []
     completed_pairings = pairings[-len(ladder_modes):]
     for index, mode in enumerate(modes):
@@ -109,6 +110,8 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
             results.append(dict(before=before, opponent=result_opponent, won=bool(won), after=after,
                                 match=result[4]))
             expected_player = after
+            if mode == 1 and won:
+                wins = min(wins + 1, 5)
 
     path = ladder_record_path(game, profile)
     require(path.is_file(), 'private AI rating record was not persisted')
@@ -117,7 +120,8 @@ def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, canc
         expected_record = f'1000 {fixed_rating}\n'.encode('ascii')
         require(record == expected_record, 'fixed practice rating record changed')
     else:
-        expected_record = f'{expected_player} -1\n'.encode('ascii')
+        progress = '' if wins == 5 else f' {wins}'
+        expected_record = f'{expected_player} -1{progress}\n'.encode('ascii')
         require(record == expected_record, 'persisted auto rating differs from final native result')
     return dict(pairings=ratings, results=results, record_path=str(path), record=record.decode('ascii'),
                 fixed=expected_fixed)
@@ -194,6 +198,10 @@ def run(args):
     if args.fixed_rating is not None:
         with rating_path.open('xb') as stream:
             stream.write(f'1000 {args.fixed_rating}\n'.encode('ascii'))
+    elif args.profile:
+        # A forced public bot belongs to the pool after Proving Grounds.
+        with rating_path.open('xb') as stream:
+            stream.write(b'1000 -1\n')
     else:
         require(not rating_path.exists(), 'generated AI profile already contains a rating record')
     path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
@@ -297,7 +305,7 @@ def run(args):
             starts = starts[2:]
         require([int(start[2]) for start in starts]==modes,'native mode order differs from requested sequence')
         report['ai_ladder'] = verify_ladder_evidence(log, game, settings['local_profile'], modes,
-            fixed_rating=args.fixed_rating, cancelled_attempts=2 if args.search_smoke else 0)
+            fixed_rating=args.fixed_rating, cancelled_attempts=2 if args.search_smoke else 0, graduated=bool(args.profile))
         from tools.match_loading_evidence import check as check_loading
         report['loading'] = check_loading(log, game, output, process.pid, source='practice', ready=matches)
         require(log.count('Practice AI JoinedGame delivered:') == sum(1 if mode in (1,4) else 3 for mode in modes), 'not every bot joined exactly once')
@@ -305,6 +313,7 @@ def run(args):
                        'PRACTICE SMOKE native Continue (automated)'):
             require(log.count(marker) == matches, 'native lifecycle count mismatch: ' + marker)
         report['matches'] = evidence = []; practice_settings=[]
+        proving_wins = 5 if args.profile or args.fixed_rating is not None else 0
         for index, start in enumerate(starts):
             mode=modes[index];bots_per_match=1 if mode in (1,4) else 3
             segment = log[start.start():starts[index+1].start() if index+1 < len(starts) else len(log)]
@@ -332,6 +341,11 @@ def run(args):
                 bot_name = bot['players'][0]['playerHandleWithName']['playerName']
                 profile = bot['players'][0]['aiProfileId']
                 expected_profiles = (int(difficulty[3]),) if mode==4 else (58,62,63,64) if mode==1 else (59,) if mode==2 or seat==2 else (60,)
+                if mode == 1 and proving_wins < 5:
+                    expected_profiles = ((7, 10, 11, 57, 61)[proving_wins],)
+                    outcome = RESULT.search(segment)
+                    if outcome and int(outcome[3]):
+                        proving_wins += 1
                 require((bot_name=='Practice AI') == (mode==4) and bot_name not in names and profile in expected_profiles, 'local roster identity/pool mismatch')
                 names.add(bot_name)
                 if args.profile and mode==1: require(profile == args.profile, 'forced qualification profile not used')

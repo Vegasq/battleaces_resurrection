@@ -57,13 +57,17 @@ You can keep the community address saved for solo play. By default, matches with
 
 Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.
 
-### Local AI ladder in 0.5.1
+### Leagues, MMR and Proving Grounds in 0.5.1
 
-Open the arrow next to **Play** to see your AI rating. Each local profile starts at **1,000 MMR**. With **Auto** checked, local solo wins and losses adjust the rating shared by 1v1, 2v2 and 2vAI. Loading shows your rating and the AI's. Bot decks and tactics vary. The game adjusts bot resources, damage and health between its Easy, Normal and Hard presets.
+Open the arrow next to **Play** to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
+
+Choose **Play Offline → 1v1** with **Auto** enabled for Proving Grounds. Each win advances to the next opponent. Five wins complete the series. To start the series on an existing profile, check **Proving Grounds** and select **Save**. You keep your rating, decks, units and access to all modes.
+
+Solo 1v1, 2v2 and 2vAI on Auto share your rating with all-human 1v1, Custom 1v1 and 2v2. Online scoring requires an updated host and all players on updated clients. Each PC saves its own rating and reports it on the honor system. The host relays these scores. Matchmaking still uses the existing queue.
 
 - For unranked practice, clear **Auto**, enter **0–2,000** and select **Save**. To return to the ladder, check **Auto** and save again.
-- **Reset Rating** sets your local score to zero and turns Auto back on. It keeps your decks and settings.
-- **Try Deck** keeps its own difficulty in **Settings → General**. Try Deck, replays and server-hosted matches have no effect on the local ladder.
+- **Reset Rating** sets the shared rating to zero, ends the current series and turns Auto back on. Fixed AI practice leaves human matchmaking rated.
+- **Try Deck** keeps its own difficulty in **Settings → General**. Try Deck, replays, server-hosted bots and aborted games never change your rating.
 
 **Check** in the launcher shows reachability, version and ping on supported servers. In the game, open **Settings** to see your installed build and current connection. **Local AI** means the match is running on your PC.
 

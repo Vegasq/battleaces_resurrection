@@ -10,7 +10,9 @@
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Play Offline** Use the arrow next to Play to skip matchmaking and play local AI immediately. Your usual server stays saved.
-- **AI ladder** Local solo 1v1, 2v2 and 2vAI start at 1,000 MMR. Wins and losses adjust the next opponent. See both ratings while loading.
+- **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.
+- **Play for points online** All-human 1v1, Custom 1v1 and 2v2 use that same rating when everyone and the host have the update. Each PC keeps its own score. The host passes along the numbers players report.
+- **Proving Grounds** New profiles face five original opponents in solo 1v1. Each win advances the series. Open the arrow beside Play to start the series on an existing profile.
 - **Practice at your pace** Choose a fixed AI rating from 0 to 2,000 without changing your score, or reset your ladder to zero. Try Deck keeps its own difficulty.
 - **Host a LAN game** Open Server in the launcher to install a new host or select an existing 0.5.0 server folder. Choose Start Server when you're ready to play.
 - **Choose your network** Select the Ethernet or Wi-Fi address shared with the other PCs. Choose This PC only for a solo test.

@@ -13,7 +13,7 @@ class PublicAILadderEvidenceTests(unittest.TestCase):
             game = Path(temp)
             record = ladder_record_path(game, profile)
             record.parent.mkdir(parents=True)
-            record.write_bytes(b'1032 -1\n')
+            record.write_bytes(b'1032 -1 1\n')
             log = (
                 '[1] AI ladder pairing: player=1000 opponent=1000 fixed=0 mode=1\n'
                 f'[2] Practice requested: match={match_id} mode=1 selectedDeckSnapshot=1 standalone=1\n'
@@ -22,7 +22,10 @@ class PublicAILadderEvidenceTests(unittest.TestCase):
                 f'[4] AI ladder result: before=1000 opponent=1000 won=1 after=1032 match={match_id}\n'
             )
             result = verify_ladder_evidence(log, game, profile, [1])
-            self.assertEqual(result['record'], '1032 -1\n')
+            self.assertEqual(result['record'], '1032 -1 1\n')
+            record.write_bytes(b'1032 -1 0\n')
+            with self.assertRaises(AssertionError):
+                verify_ladder_evidence(log, game, profile, [1])
             self.assertEqual(result['results'], [dict(before=1000, opponent=1000, won=True, after=1032,
                                                      match=match_id)])
 

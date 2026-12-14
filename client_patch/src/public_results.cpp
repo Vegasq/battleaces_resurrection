@@ -1,7 +1,7 @@
 #pragma once
 // The exact MatchResultVM.OnContinue caller retains its original navigation gate
-// and signal router. Community/local public matches issue no progression rewards;
-// send the original End signal instead of entering the retired reward pipeline.
+// and signal router. Only a saved local Proving Grounds win gets the original
+// reward state. Other matches keep the reward-free End signal.
 // Shipped build37822: call3d61142 ->11f3a50; PostGameScreens2=rewards,7=End.
 // See docs/public-results.txt for metadata, disassembly and native failure proof.
 extern "C" __declspec(dllexport) void OfflineMatchResultContinue(ba::Obj router,int screen,ba::Obj methodInfo) {
@@ -22,7 +22,8 @@ extern "C" __declspec(dllexport) void OfflineMatchResultContinue(ba::Obj router,
             const int mode=ba::get<int>(info,"GameMode");
             if(mode==1 || mode==2 || mode==5) {
                 screen=7;
-                ba::log("Public result Continue routed: mode=%d source=%s next=End rewards=0 progressionUnchanged=1 publicModePreserved=1",
+                if(local && ba_rating::openReward(controller,info))screen=2;
+                if(screen==7)ba::log("Public result Continue routed: mode=%d source=%s next=End rewards=0 progressionUnchanged=1 publicModePreserved=1",
                     mode,remote?"remote":"local");
             }
         }

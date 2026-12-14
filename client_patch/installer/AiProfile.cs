@@ -25,26 +25,26 @@ internal sealed partial class Installer {
         string file = Path.Combine(AiDirectory(client, false), "ai-ladder.txt");
         try {
             var info = new FileInfo(file);
-            if (info.Length > 10 || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+            if (info.Length > 12 || (info.Attributes & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException();
             string content;
             using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
             using (var reader = new StreamReader(stream, Encoding.ASCII, false)) content = reader.ReadToEnd();
-            Match match = Regex.Match(content, @"\A(0|[1-9][0-9]{0,3}) (-1|0|[1-9][0-9]{0,3})\n\z");
+            Match match = Regex.Match(content, @"\A(0|[1-9][0-9]{0,3}) (-1|0|[1-9][0-9]{0,3})(?: ([0-4]))?\n\z");
             if (!match.Success) throw new InvalidDataException();
             int rating = Int32.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             int target = Int32.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
             if (rating > 2000 || target > 2000) throw new InvalidDataException();
-            return new [] { rating, target };
-        } catch (FileNotFoundException) { return new [] { 1000, -1 }; }
-          catch (DirectoryNotFoundException) { return new [] { 1000, -1 }; }
+            return new [] { rating, target, match.Groups[3].Success ? match.Groups[3].Value[0]-'0' : 5 };
+        } catch (FileNotFoundException) { return new [] { 1000, -1, 0 }; }
+          catch (DirectoryNotFoundException) { return new [] { 1000, -1, 0 }; }
     }
     static int ReadAiRating(InstalledClient client) { return ReadAiProfile(client)[0]; }
     static int ReadAiTarget(InstalledClient client) { return ReadAiProfile(client)[1]; }
     static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true); }
-    static void SetAiTarget(InstalledClient client, int target) { WriteAiProfile(client, target, false); }
+    static void SetAiTarget(InstalledClient client, int target, bool proving) { WriteAiProfile(client, target, false, proving); }
 
-    static void WriteAiProfile(InstalledClient client, int target, bool reset) {
+    static void WriteAiProfile(InstalledClient client, int target, bool reset, bool proving=false) {
         if (target < -1 || target > 2000) throw new ArgumentOutOfRangeException("target");
         string folder = AiDirectory(client, true);
         string guard = Path.Combine(folder, "native-settings.lock");
@@ -53,10 +53,12 @@ internal sealed partial class Installer {
         // A running game holds this lock through shutdown. Never let a stale
         // launcher snapshot replace a completed game's new rating.
         using (var lease = new FileStream(guard, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read)) {
-            int rating = reset ? 0 : ReadAiRating(client);
+            var current = reset ? new [] {0, -1, 5} : ReadAiProfile(client);
+            int wins = proving ? (current[2]==5 ? 0 : current[2]) : 5;
             string file = Path.Combine(folder, "ai-ladder.txt");
             string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}\n", rating, target));
+            byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
+                current[0], target, wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
             try {
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                     stream.Write(data, 0, data.Length);

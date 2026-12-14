@@ -23,6 +23,28 @@ static void badStrengthOrder() { (void)strength(500, 3, 2, 4); }
 
 int main() {
     static_assert(upper == 2000 && initial == 1000);
+    assert(league(0)==1 && league(upper)==8);
+    for(int i=1;i<8;++i)assert(league(250*i-1)==i && league(250*i)==i+1);
+    Match learner{initial,initial,false,0};
+    for(unsigned profile:{7u,10u,11u,57u,61u}) {
+        assert(provingProfile(learner,1)==profile);
+        assert(!provingProfile(learner,2) && !provingProfile(learner,5));
+        assert(afterSolo(learner,1,false).wins==learner.wins);
+        assert(afterSolo(learner,2,true).wins==learner.wins);
+        assert(afterSolo(learner,4,true).player==learner.player);
+        Match practice=learner;practice.fixed=true;
+        assert(!provingProfile(practice,1) && afterSolo(practice,1,true).wins==learner.wins);
+        learner=afterSolo(learner,1,true);
+    }
+    assert(!provingProfile(learner,1) && afterSolo(learner,1,true).wins==graduation);
+    Roster duel{2,{1000,1200}};
+    assert(duel.after(0,0)==1049 && duel.after(1,0)==1151 && duel.after(0,1)==985);
+    Roster teams{4,{950,800,1050,1200}};
+    assert(teams.after(0,0)==982 && teams.after(2,0)==1082);
+    assert(teams.after(1,0)==768 && teams.after(3,0)==1168);
+    rejects([]{Roster{2,{1000,2001}}.after(0,0);});
+    rejects([]{Roster{4}.after(4,0);});
+    rejects([]{Roster{2}.after(1,31);});
 
     const Match opening = match(initial);
     assert(opening.player == 1000 && opening.opponent == 1000 && !opening.fixed);

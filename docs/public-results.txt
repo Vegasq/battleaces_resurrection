@@ -1,4 +1,11 @@
 PUBLIC MATCH RESULTS AND REWARD-FREE CONTINUE
+0.5.1 amendment, 2026-12-14
+Only a successfully saved solo Proving Grounds win now enters the original
+reward state with a temporary progress model. The view holds it during
+display and the service regains its original runtime before cleanup.
+Network wins and other local results keep the End route described below.
+See offline-ai-ladder.txt for ownership, rating policy and tests.
+
 Updated:2026-10-18. Experimental build37822 client integration.
 
 Failure exposed by four graphical clients

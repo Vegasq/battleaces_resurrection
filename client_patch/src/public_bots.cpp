@@ -75,16 +75,19 @@ struct Snapshot {
     std::string name;
     std::unique_ptr<Root> deck;
 };
-static Snapshot choose(int mode,const std::vector<std::string>& excludedNames,bool teammate=false) {
-    require(ready(mode),"public bot assets not ready");Snapshot result;result.profile=profile(mode,teammate);
+static Snapshot choose(int mode,const std::vector<std::string>& excludedNames,bool teammate=false,uint32_t proving=0) {
+    require(ready(mode),"public bot assets not ready");Snapshot result;result.profile=proving?proving:profile(mode,teammate);
     Root entry(profiles.at(result.profile));Obj definition=ba::get<Obj>(entry.get(),"AIConfigDefinition");
+    if(proving)require(mode==1 && !teammate && ba::get<bool>(entry.get(),"Enable") &&
+        ba::get<int>(entry.get(),"GameMode")==1,"invalid Proving Grounds profile");
     require(definition!=nullptr,"public bot profile definition missing");
     auto excluded=[&](const std::string& name){return std::find(excludedNames.begin(),excludedNames.end(),name)!=excludedNames.end();};
     Obj decks=ba::get<Obj>(definition,"_decks");const auto deckCount=length(decks,128);
     std::vector<Obj> eligible;
     for(uint32_t i=0;i<deckCount;++i) {
         Obj candidate=item(decks,i);const int kind=ba::get<int>(candidate,"Type");
-        require(kind==1 || kind==2,"public bot deck kind unsupported");
+        // The five Proving Grounds opponents use inline decks with empty slots.
+        require(proving ? kind==0 : kind==1 || kind==2,"public bot deck kind unsupported");
         if(kind==1 && excluded(ba_bot_characters::name(ba::read<uint32_t>(candidate,0x20))))continue;
         eligible.push_back(candidate);
     }

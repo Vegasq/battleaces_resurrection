@@ -76,6 +76,7 @@ static bool retryFromPlay(void* front,int mode);
 }
 namespace ba_community_native { static void update(void* front);static void reset(); }
 namespace ba_community_roster { static void reset();static void changed();static void update();static void smoke(void* front); }
+namespace ba_rating { static void updateUI(void* front); }
 namespace ba_community_wire {struct Ack;struct Invitation;struct Aborted;}
 namespace ba_practice {
 static bool active();static void start(void*,void*);static void startPublic(void*,void*,int);static void consume(void*,void*,void*);
@@ -322,6 +323,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
         if(unified())ba_client::update(front);
         else if(offlinePractice())ba_practice::offlineUpdate(front);
         else if(lan())lanFrontUpdate(front);
+        if(unified())ba_rating::updateUI(front);
         ba_replay_menu::update(front);
         ba_cosmetics::update(front);
         ba_match_search::update(front);
@@ -355,6 +357,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "native_settings_deck_guard.cpp"
 #include "lan_smoke.cpp"
 #include "community_transport.cpp"
+#include "ladder_runtime.cpp"
 namespace ba_custom_maps {
 static bool available();
 static std::vector<uint32_t> points(unsigned id);
@@ -384,6 +387,7 @@ static void update();
 #include "public_bots.cpp"
 #include "match_search.cpp"
 #include "practice_ai.cpp"
+#include "ladder_ui.cpp"
 #include "practice_settings_ui.cpp"
 #include "client_lifecycle.cpp"
 #include "native_replay_reader.cpp"

@@ -17,6 +17,8 @@ INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, ACK, INVITATION, R
 PRACTICE = 57
 SET_MAP = 80
 MAP_REVISION = 3
+LADDER_REVISION = 4
+LADDER_OFFER, LADDER_REPORT, LADDER_ROSTER = 81, 82, 83
 MAP_TAG = 0x4d
 COMMANDS = {SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
 MAX_COMMAND = 256
@@ -24,6 +26,23 @@ MAX_PLAYERS = 136  # Preserve the community v1 directory bound, including team q
 NONE, OPEN, STARTING, LOADING, RUNNING, RESULTS = range(6)
 AVAILABLE, IN_LOBBY, IN_MATCH, UNAVAILABLE = range(4)
 PENDING, ACCEPTED, DECLINED, CANCELLED, EXPIRED, BUSY = range(6)
+
+
+def decode_rating(payload):
+    p.require(len(payload) == 2, 'invalid rating length')
+    rating = int.from_bytes(payload, 'little')
+    p.require(rating <= 2000, 'invalid rating')
+    return rating
+
+
+def ladder_roster(match, peers, count):
+    if count not in (2, 4) or set(peers) != set(range(count)):
+        return None
+    ratings = [getattr(peers[i], 'reported_rating', None) for i in range(count)]
+    if any(value is None for value in ratings):
+        return None
+    p.require(len(match) == 32 and p.KEY.fullmatch(match), 'invalid ladder match')
+    return match.encode('ascii') + struct.pack('<' + 'H'*count, *ratings)
 
 
 class Reader:
