@@ -1,0 +1,44 @@
+"use strict";
+
+const copy = document.getElementById("copy-server");
+const address = document.getElementById("address");
+const feedback = copy.querySelector("span");
+let timer;
+copy.hidden = false;
+copy.addEventListener("click", async () => {
+  clearTimeout(timer);
+  try {
+    await navigator.clipboard.writeText(address.textContent);
+    feedback.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(address);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    feedback.textContent = "Selected";
+  }
+  timer = setTimeout(() => { feedback.textContent = "Copy"; }, 2500);
+});
+
+// The HTML already has a verified download for browsers without JS or API access.
+// Refresh only for a stable release with the expected combined Windows installer.
+async function refreshRelease() {
+  const repo = "Vegasq/battleaces_resurrection";
+  const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest");
+  if (!res.ok) return;
+  const release = await res.json();
+  const tag = release.tag_name;
+  if (release.draft !== false || release.prerelease !== false ||
+      typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
+  const name = "BattleAces-Installer-" + tag.slice(1) + ".exe";
+  const base = "https://github.com/" + repo + "/releases/download/" + tag + "/";
+  const asset = release.assets.find(item => item.name === name &&
+    item.state === "uploaded" && item.browser_download_url === base + name);
+  if (!asset || !Number.isSafeInteger(asset.size) || asset.size < 1) return;
+  document.querySelectorAll("[data-download]").forEach(link => link.href = base + name);
+  document.querySelector("[data-release]").textContent = tag;
+  document.querySelector("[data-size]").textContent = (asset.size / 1e6).toFixed(1) + " MB";
+}
+
+refreshRelease().catch(() => { /* Keep the static release links. */ });

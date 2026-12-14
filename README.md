@@ -2,7 +2,7 @@
 
 Play Battle Aces against AI, find a match on the community server, or host games with friends. This unofficial project provides a reversible Windows patch and a game server in one launcher.
 
-**[Download the latest Windows release](https://github.com/Vegasq/battleaces_resurrection/releases/latest)** · [Release history](https://github.com/Vegasq/battleaces_resurrection/releases) · [Host a game](#host-a-game)
+**[Download and install](https://battleaces.c0ffee.dev/)** · [Latest Windows release](https://github.com/Vegasq/battleaces_resurrection/releases/latest) · [Host a game](#host-a-game)
 
 <a href="https://discord.gg/WXCjxf4TXa"><img src="docs/media/discord-server.webp" alt="Discord" width="28" height="28"></a> [Join the Battle Aces Resurrection Discord](https://discord.gg/WXCjxf4TXa) to find players, arrange matches and get help.
 

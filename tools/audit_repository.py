@@ -22,6 +22,10 @@ DOC_MEDIA = {
     "docs/media/discord-server.webp": (14522, "20a8cc9fad8aa716d0f85c1782b0aab35ec22c95b53468a91779f9833e87ea83"),
 }
 DEPLOY_SOURCES = {
+    "deploy/pages/index.html",
+    "deploy/pages/mark.svg",
+    "deploy/pages/site.css",
+    "deploy/pages/site.js",
     "deploy/linux/README.md",
     "deploy/linux/ba-server-supervise",
     "deploy/linux/battle-aces-server.service",
