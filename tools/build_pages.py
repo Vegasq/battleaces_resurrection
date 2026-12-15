@@ -79,8 +79,8 @@ def render(release, *, preview=False):
                 'players on Discord. Requires your copy of Battle Aces build 37822.', preview=preview)
 
 
-def updates_for(tag, preview, published_at=None):
-    """Never include a draft or a future release in the public Pages artifact."""
+def updates_for(tag, preview, published_at=None, *, include_unlisted=False):
+    """Return the listed stories, optionally including direct-link previews."""
     def version(value):
         if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
             raise ValueError('Invalid update version')
@@ -92,11 +92,15 @@ def updates_for(tag, preview, published_at=None):
         key = post['version']
         number = version(key)
         # An undated article is staged. Only an exact public stable tag
-        # supplies its publication date. Skipping a version never reveals it.
+        # supplies its publication date and adds it to public navigation.
         if 'date' not in post and tag == 'v'+key and published_at:
             post = dict(post, date=date.fromisoformat(published_at[:10]).isoformat())
-        if not preview and ('date' not in post or number > current):
-            continue
+        if not preview:
+            if 'date' not in post:
+                if not (include_unlisted and post.get('unlisted') is True):
+                    continue
+            elif number > current:
+                continue
         if key in notes or not post['features']:
             raise ValueError('Each release needs one article with at least one feature')
         seen = set()
@@ -195,8 +199,9 @@ def update_article(post):
 
 
 def update_files(tag, preview, published_at=None):
-    posts = updates_for(tag, preview, published_at)
-    files = {'updates/index.html': update_index(posts, preview).encode('utf-8')}
+    posts = updates_for(tag, preview, published_at, include_unlisted=True)
+    listed = [post for post in posts if preview or 'date' in post]
+    files = {'updates/index.html': update_index(listed, preview).encode('utf-8')}
     for post in posts:
         files[f'updates/{post["version"]}/index.html'] = update_article(post).encode('utf-8')
         for feature in post['features']:

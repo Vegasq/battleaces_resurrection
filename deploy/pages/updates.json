@@ -1,5 +1,65 @@
 [
   {
+    "version": "0.6.0",
+    "unlisted": true,
+    "features": [
+      {
+        "image": "progression",
+        "title": "Player progression returns",
+        "description": "Your league and MMR are back on the play screen. Earn Warpath cosmetics, collect daily login bonuses and unlock team modes in Proving Grounds.",
+        "alt": "League badges showing 1,000 MMR above the three play modes, with Warpath and Proving Grounds on the left and Contracts on the right."
+      },
+      {
+        "image": "ratings",
+        "title": "Leagues and MMR",
+        "description": "New players start at 1,000 MMR. Check your gains and losses on Match Results. Once the host and all players update, all-human matches count toward the same local rating as solo games on Auto.",
+        "alt": "A 1v1 victory screen shows both decks and a gain of 32 rating points."
+      },
+      {
+        "image": "warpath",
+        "title": "Season One Warpath",
+        "description": "Win or lose, select Continue after a match to see how much XP you earned toward your next Battle Pass reward. Open Warpath below your portrait to preview all 20 cosmetics.",
+        "alt": "The Warpath reward track with the Ol’ Bucket resource base skin selected."
+      },
+      {
+        "image": "daily-rewards",
+        "title": "Seven daily login bonuses",
+        "description": "Your first login each day earns a cosmetic, from an avatar on day one to a Core skin on day seven. A new day starts at midnight UTC. Skip a day and pick up where you left off.",
+        "alt": "The seven Daily Rewards slots with the first avatar claimed and a Core skin waiting on day seven."
+      },
+      {
+        "image": "proving-grounds",
+        "title": "Proving Grounds",
+        "description": "Choose 1v1 to face the AI. Your first four wins unlock Guardian Shield, Airship, Bulwark and Recall. Win a fifth time to open 2v2 and 2vAI. Returning graduates keep their roster.",
+        "alt": "Proving Grounds shows two wins and a preview of the Bulwark reward."
+      },
+      {
+        "image": "contracts",
+        "title": "Daily and seasonal contracts",
+        "description": "Complete two daily contracts for 500 XP each. A new seasonal goal arrives every Monday. Contract XP advances Warpath and unlocks units permanently, starting with Wasp at 500 XP.",
+        "alt": "Two daily contracts track matches won and units built, with XP rewards for each."
+      },
+      {
+        "image": "replays-060",
+        "title": "Watch your matches",
+        "description": "Open Replays in the game or launcher. Find a match by opponent, date or duration, then select Watch to replay it offline.",
+        "alt": "The launcher’s Replays tab lists saved games and shows the selected match beside the Watch button."
+      },
+      {
+        "image": "map-editor",
+        "title": "Build a practice map",
+        "description": "Start with grass or trace a reference image. Paint terrain, place bases and mirror one half of the map. Select Save for Try Deck to test it against AI.",
+        "alt": "A practice map in the editor with four islands linked by crossings, worker fields and a central shrine."
+      },
+      {
+        "image": "hosting-060",
+        "title": "Host a LAN game",
+        "description": "In the launcher’s Server tab, choose the network you share with your friends. Start the server and copy its address so everyone can join.",
+        "alt": "Server setup in the launcher with controls for the network adapter, game port and room limit."
+      }
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-14",
     "features": [

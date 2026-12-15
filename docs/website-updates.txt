@@ -1,0 +1,57 @@
+PLAYER WEBSITE UPDATES
+
+Each release gets one article at /updates/<version>/ and an entry on
+/updates/. The home page links directly to the newest article. Keep
+the full list of changes in client_patch/installer/CHANGELOG.txt.
+
+Preparing the next article
+
+1. Edit deploy/pages/updates.json. Use a three-part version without a v
+   prefix and omit the date for a draft. The first feature sets the headline,
+   archive image and link preview. Give each feature a short title, a short
+   description for players and alt text describing the screenshot.
+2. Capture the actual UI with a test profile and sample player names.
+   Review the full image for names, addresses, IDs, paths and notifications.
+   Export an optimized WebP without metadata under docs/media/updates/.
+   Keep raw captures, private settings and game assets out of the checkout.
+   Use a distinct filename for new images so historical articles stay intact.
+3. Set image to the filename without .webp. Use lowercase letters, digits
+   and single hyphens. After visual review record the exact filename, byte
+   length and SHA-256 in DOC_MEDIA in tools/audit_repository.py. The page
+   builder only copies reviewed images referenced by included articles.
+
+Local checks
+
+Use the public stable release metadata and installer from the Player
+website workflow. With the files staged in an ignored local folder, run
+
+python -m tools.build_pages --release local/stable.json --installer local/stable.exe --output local/site-preview --preview
+python -m unittest tests.test_build_pages tests.test_repository_audit
+
+Choose an empty output folder. The optional --art-dir takes the Steam
+Store Art directory from the press kit. Open the generated index.html
+directly and follow What’s new. Check the screenshots, descriptions,
+keyboard navigation and mobile layout. The gallery links also work with
+JavaScript disabled. Build again without --preview to check public output.
+
+Publishing
+
+The public workflow never passes --preview. By default an undated
+article and its pictures are omitted. To share a preview, add
+"unlisted": true to its entry. The build publishes /updates/<version>/
+and the screenshots, marks the article Preview and requests no indexing.
+There is no link from the archive or home page. Anyone can share the URL.
+The source repository is public, so only commit reviewed material.
+
+A matching stable tag and publication timestamp turn the preview into
+a listed article in that build. After publication, remove the unlisted
+flag and save the GitHub UTC publication date as YYYY-MM-DD to keep the
+entry in the archive. Push the catalog to release/0.5.1 and confirm the
+Player website workflow and live links. A release event alone is
+insufficient while the default branch lacks that workflow.
+
+The 0.4.0 installer and dashboard pictures come from docs/screenshots.
+The 0.5.0 setup pictures use the published Windows installer. Gameplay
+pictures illustrate the modes on a private test installation. The preview
+uses sample replay names, a sample LAN adapter and an editor demonstration
+drawn for the article. The demonstration is not distributed as a playable map.

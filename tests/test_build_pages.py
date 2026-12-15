@@ -98,12 +98,31 @@ class PagesTests(unittest.TestCase):
         public = site.update_files('v0.5.0', False)
         self.assertIn('updates/0.5.0/index.html', public)
         self.assertIn(b'/releases/tag/v0.5.0', public['updates/0.5.0/index.html'])
-        self.assertEqual({name for name in public if name.endswith('/index.html')},
-                         {'updates/index.html', 'updates/0.4.0/index.html', 'updates/0.5.0/index.html'})
+        self.assertEqual(set(re.findall(rb'href="(\d+\.\d+\.\d+)/index\.html"', public['updates/index.html'])),
+                         {b'0.4.0', b'0.5.0'})
         earlier = site.update_files('v0.4.0', False)
         self.assertIn('updates/0.4.0/index.html', earlier)
         self.assertNotIn('updates/0.5.0/index.html', earlier)
         self.assertNotIn('updates/media/desert.webp', earlier)
+
+    def test_unlisted_preview_is_direct_only_until_stable(self):
+        first, second = site.updates_for('v0.5.0', False)
+        staged = dict(first, version='1.2.3', unlisted=True)
+        del staged['date']
+        path = 'updates/1.2.3/index.html'
+        stamp = '2027-01-08T04:30:00Z'
+        with patch.object(site.json, 'loads', return_value=[second, staged]):
+            pages = site.update_files('v0.5.0', False, stamp)
+            self.assertIn(b'Version 1.2.3</span> Preview', pages[path])
+            self.assertIn(b'noindex', pages[path])
+            self.assertIn('updates/media/setup.webp', pages)
+            self.assertNotIn(b'1.2.3/', pages['updates/index.html'])
+            self.assertNotIn(path, site.render(current()))
+            self.assertIn(path, site.render(current(), preview=True))
+            released = site.update_files('v1.2.3', False, stamp)
+            self.assertNotIn(b'noindex', released[path])
+            self.assertIn(b'1.2.3/index.html', released['updates/index.html'])
+            self.assertIn(path, site.render(dict(current(), published_at=stamp)))
 
     def test_staged_article_requires_exact_stable_tag_and_publication_time(self):
         first, second = site.updates_for('v0.5.0', False)
