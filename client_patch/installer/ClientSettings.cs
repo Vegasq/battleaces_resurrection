@@ -1,12 +1,13 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using CheckBoxState = System.Windows.Forms.VisualStyles.CheckBoxState;
 
 internal sealed partial class Installer {
     enum ClientSection { Settings, Progression, Install }
     ClientSection section;
     bool dashboard, showingNotes, readingOptions;
-    readonly CheckBox developerMenu=new CheckBox();
+    readonly CheckBox developerMenu=new OptionCheckBox();
     bool aiAvailable, savedGrounds;
     int savedTarget;
 
@@ -14,13 +15,37 @@ internal sealed partial class Installer {
     readonly ActionButton toggleNotes=new ActionButton(), offlinePlay=new ActionButton();
     readonly ActionButton practiceSave=new ActionButton(), practiceReset=new ActionButton(), discardAi=new ActionButton();
     readonly ActionButton seasonUnlock=new ActionButton(), seasonReset=new ActionButton();
-    readonly CheckBox profileView=new CheckBox(), practiceAuto=new CheckBox(), practiceGrounds=new CheckBox();
+    readonly CheckBox profileView=new OptionCheckBox(), practiceAuto=new OptionCheckBox(), practiceGrounds=new OptionCheckBox();
     readonly NumericUpDown practiceFixed=new RatingInput();
     readonly Panel practiceMenu=new Panel(), progressMenu=new Panel();
-    readonly Label practiceRating=new Label(), practiceHelp=new Label(), groundsHelp=new Label(), seasonLevel=new Label();
+    readonly Label practiceRating=new OptionLabel(), practiceHelp=new OptionLabel(), groundsHelp=new OptionLabel(), seasonLevel=new OptionLabel();
     Label gameTitle, nameTitle, nameHint, addressTitle, addressHint, identityHelp, endpointHelp, deckHelp, repairHelp, uninstallHelp;
     bool seasonAll, confirmingSeasonReset;
     int provingWins;
+
+    // Disabling the panel locks every input during play. The stock disabled
+    // text is nearly black on our dark background, so retain each caption's ink.
+    sealed class OptionLabel : Label {
+        protected override void OnPaint(PaintEventArgs e) {
+            if(Enabled) { base.OnPaint(e); return; }
+            var flags=TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak;
+            if(TextAlign==ContentAlignment.MiddleLeft || TextAlign==ContentAlignment.MiddleRight)
+                flags=TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+            if(TextAlign==ContentAlignment.MiddleRight)flags|=TextFormatFlags.Right;
+            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,ForeColor,flags);
+        }
+    }
+    sealed class OptionCheckBox : CheckBox {
+        protected override void OnPaint(PaintEventArgs e) {
+            if(Enabled) { base.OnPaint(e); return; }
+            var state=Checked?CheckBoxState.CheckedDisabled:CheckBoxState.UncheckedDisabled;
+            var glyph=CheckBoxRenderer.GetGlyphSize(e.Graphics,state);
+            CheckBoxRenderer.DrawCheckBox(e.Graphics,new Point(0,(Height-glyph.Height)/2),state);
+            int left=glyph.Width+4;
+            TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(left,0,Width-left,Height),ForeColor,
+                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+    }
 
     // Scrolling a long list must not silently change the fixed rating.
     sealed class RatingInput : NumericUpDown {
@@ -35,7 +60,7 @@ internal sealed partial class Installer {
         if(box!=null){box.ForeColor=White;box.BackColor=Base;box.Cursor=Cursors.Hand;}
     }
     Label Hint(Panel panel,string text,int y,int height,Label line=null) {
-        if(line==null)line=new Label();
+        if(line==null)line=new OptionLabel();
         line.Font=Face(14); line.ForeColor=Muted; line.UseMnemonic=false;
         line.Text=text; line.SetBounds(0,y,495,height); panel.Controls.Add(line);
         return line;
@@ -77,7 +102,7 @@ internal sealed partial class Installer {
         practiceMenu.AccessibleName="Client settings";
         progressMenu.AccessibleName="Progression";
         Option(practiceMenu,profileView,"Enable player profile",0,0,280,27,0);
-        var experimental=new Label{Text="EXPERIMENTAL",Font=Face(13,true),ForeColor=Gold,
+        var experimental=new OptionLabel{Text="EXPERIMENTAL",Font=Face(13,true),ForeColor=Gold,
             TextAlign=ContentAlignment.MiddleRight};
         experimental.SetBounds(325,0,170,27); practiceMenu.Controls.Add(experimental);
         profileView.AccessibleDescription=Hint(practiceMenu,
@@ -90,7 +115,7 @@ internal sealed partial class Installer {
         practiceRating.TextAlign=ContentAlignment.MiddleRight;practiceRating.ForeColor=Cyan;
         practiceMenu.Controls.Add(practiceRating);
         Hint(practiceMenu,"",122,44,practiceHelp);
-        var fixedTitle=new Label{Text="Fixed AI rating   (0 to 2,000)",ForeColor=White,Font=Face(14,true),
+        var fixedTitle=new OptionLabel{Text="Fixed AI rating   (0 to 2,000)",ForeColor=White,Font=Face(14,true),
             TextAlign=ContentAlignment.MiddleLeft};
         fixedTitle.SetBounds(0,168,296,30);practiceMenu.Controls.Add(fixedTitle);
         practiceFixed.Minimum=0;practiceFixed.Maximum=2000;practiceFixed.TabIndex=2;
@@ -122,7 +147,7 @@ internal sealed partial class Installer {
         Option(progressMenu,seasonReset,"RESET PASS",204,79,175,38,1);
         Hint(progressMenu,"Reset Pass clears season XP and locks all 20 rewards again. Your rating and Proving Grounds wins stay intact.",128,47);
         Divider(progressMenu,181);
-        var rating=new Label{Text="SHARED RATING",ForeColor=Cyan,Font=Face(16,true)};
+        var rating=new OptionLabel{Text="SHARED RATING",ForeColor=Cyan,Font=Face(16,true)};
         rating.SetBounds(0,196,490,25);progressMenu.Controls.Add(rating);
         Hint(progressMenu,"Reset solo and multiplayer MMR to zero, switch to automatic AI and restart Proving Grounds at 0 of 5 wins.",225,45);
         Option(progressMenu,practiceReset,"RESET RATING",0,276,192,38,2);

@@ -2,17 +2,67 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
 class PlayChecks {
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr window,int message,IntPtr wParam,IntPtr lParam);
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll")]
     static extern int GetWindowLong(IntPtr window,int index);
+    [DllImport("user32.dll")]
+    static extern IntPtr GetWindowDC(IntPtr window);
+    [DllImport("user32.dll")]
+    static extern int ReleaseDC(IntPtr window,IntPtr dc);
+    [DllImport("gdi32.dll")]
+    static extern int GetPixel(IntPtr dc,int x,int y);
+
+    static void CheckEdge(Form form) {
+        // The stock frame can cover the artwork without changing ClientRectangle.
+        // Sample the actual window surface, including non-client painting.
+        var dc=GetWindowDC(form.Handle);
+        try {
+            int color=GetPixel(dc,3,form.Height-30);
+            if((color&0xff)>100)throw new Exception("Native frame over launcher footer: "+color.ToString("X"));
+        } finally { ReleaseDC(form.Handle,dc); }
+    }
     static void WheelDown(Control control) {
         SendMessage(control.Handle,0x020A,(IntPtr)(-120 << 16),IntPtr.Zero);
         Application.DoEvents();
+    }
+
+    static void CheckPlaying(Form form, Func<string,Control> field, bool progression) {
+        var bounds=form.Bounds;
+        // The game takes focus while the custom frame is still visible.
+        if(SendMessage(form.Handle,0x86,IntPtr.Zero,IntPtr.Zero)==IntPtr.Zero)
+            throw new Exception("Launcher prevented deactivation");
+        SendMessage(form.Handle,0x85,(IntPtr)1,IntPtr.Zero);
+        CheckEdge(form);
+        if(form.RectangleToScreen(form.ClientRectangle)!=bounds || form.Bounds!=bounds)
+            throw new Exception("Losing focus added a native frame");
+        SendMessage(form.Handle,0x86,(IntPtr)1,IntPtr.Zero);
+        CheckEdge(form);
+        foreach(string name in new[]{"profileView","practiceAuto","practiceFixed","practiceGrounds",
+                                     "developerMenu","seasonUnlock","seasonReset","practiceReset","browse"})
+            if(field(name).Enabled)throw new Exception(name+" still editable while playing");
+        var names=progression?new[]{"seasonLevel"}:new[]{"profileView","practiceAuto","practiceRating","practiceHelp"};
+        foreach(string name in names) {
+            var control=field(name);
+            if(!control.Visible)throw new Exception("Hidden setting: "+name);
+            using(var pixels=new System.Drawing.Bitmap(control.Width,control.Height)) {
+                control.DrawToBitmap(pixels,control.ClientRectangle);
+                int light=0;
+                // Skip the checkbox glyph. ForeColor alone misses disabled Windows text.
+                for(int y=0;y<pixels.Height;y++)
+                    for(int x=control is CheckBox?32:0;x<pixels.Width;x++)
+                        if(pixels.GetPixel(x,y).G>120)light++;
+                if(light<20)throw new Exception("Unreadable text while playing: "+name);
+            }
+        }
+        foreach(string name in new[]{"playerName","address","game"})
+            if(!field(name).Enabled || !((TextBox)field(name)).ReadOnly)
+                throw new Exception(name+" must stay readable and read-only during play");
     }
 
     static void CheckFrame(Form form, Func<string,Control> field, Action<string> click) {
@@ -331,7 +381,7 @@ class PlayChecks {
                 File.ReadAllText(ladderFile)!="0 -1 0\n")
                 throw new Exception("Rating reset must restart Proving Grounds with zero wins and Auto");
 
-            Action<string,bool> launchPractice = (key,offline) => {
+            Action<string,bool,bool> launchPractice = (key,offline,progression) => {
                 string started = Path.Combine(game,"started.txt"), ended = Path.Combine(game,"end.txt");
                 string settings = Path.Combine(game,".battleaces-resurrection","client-config.json");
                 byte[] savedSettings = File.ReadAllBytes(settings);
@@ -340,16 +390,24 @@ class PlayChecks {
                 if (!field("offlinePlay").Visible || !field("install").Visible ||
                     field("install").Bounds.IntersectsWith(field("offlinePlay").Bounds))
                     throw new Exception("Both launch actions should be accessible without a menu");
+                click(progression?"progressionTab":"settingsTab");
                 click(key);
                 Wait(() => primary.Text=="IN GAME" && File.Exists(started));
-                var launched = File.ReadAllLines(started);
-                bool hasOffline = Array.IndexOf(launched,"--offline") >= 0;
-                if (hasOffline != offline || Array.IndexOf(launched,"--config") < 0)
-                    throw new Exception("Wrong package client arguments for "+key+": "+String.Join(" ",launched));
-                if (Convert.ToBase64String(savedSettings)!=Convert.ToBase64String(File.ReadAllBytes(settings)))
-                    throw new Exception("Play action changed saved client settings");
-                File.WriteAllText(ended,"quit");
-                expect("PLAY");
+                try {
+                    CheckPlaying(form,field,progression);
+                    var launched = File.ReadAllLines(started);
+                    bool hasOffline = Array.IndexOf(launched,"--offline") >= 0;
+                    if (hasOffline != offline || Array.IndexOf(launched,"--config") < 0)
+                        throw new Exception("Wrong package client arguments for "+key+": "+String.Join(" ",launched));
+                    if (Convert.ToBase64String(savedSettings)!=Convert.ToBase64String(File.ReadAllBytes(settings)))
+                        throw new Exception("Play action changed saved client settings");
+                } finally {
+                    File.WriteAllText(ended,"quit");
+                    expect("PLAY");
+                }
+                if(!field("practiceAuto").Enabled || !field("profileView").Enabled || !field("browse").Enabled ||
+                    ((TextBox)field("playerName")).ReadOnly || ((TextBox)field("address")).ReadOnly ||
+                    ((TextBox)field("game")).ReadOnly)throw new Exception("Settings stayed locked after exit");
             };
             click("replayTab");
             Wait(()=>field("refreshReplay").Enabled);
@@ -384,8 +442,8 @@ class PlayChecks {
             File.Move(replayPath+".moved",replayPath);
             click("refreshReplay");Wait(()=>field("watchReplay").Enabled || list.Items.Count==3);
             click("clientTab");expect("PLAY");
-            launchPractice("offlinePlay",true);
-            launchPractice("install",false);
+            launchPractice("offlinePlay",true,true);
+            launchPractice("install",false,false);
             File.Delete(Path.Combine(game,"end.txt"));
             if (File.Exists(Path.Combine(game,"started.txt"))) File.Delete(Path.Combine(game,"started.txt"));
             foreach (string file in new [] {"BattleAcesOffline.dll","GameAssembly.dll","Start Battle Aces.cmd"}) {

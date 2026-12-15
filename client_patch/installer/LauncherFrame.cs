@@ -47,7 +47,8 @@ internal sealed partial class Installer {
     // Retain the Windows move, snap and sizing behaviours while giving the
     // artwork the entire window rectangle. There is no title bar to measure.
     const int WS_THICKFRAME=0x40000, WS_SYSMENU=0x80000, WS_MINIMIZEBOX=0x20000, WS_MAXIMIZEBOX=0x10000;
-    const int WM_GETMINMAXINFO=0x24, WM_NCCALCSIZE=0x83, WM_NCHITTEST=0x84, WM_NCLBUTTONDBLCLK=0xA3;
+    const int WM_GETMINMAXINFO=0x24, WM_NCCALCSIZE=0x83, WM_NCHITTEST=0x84,
+              WM_NCPAINT=0x85, WM_NCACTIVATE=0x86, WM_NCLBUTTONDBLCLK=0xA3;
     const int HTCLIENT=1, HTCAPTION=2, HTLEFT=10, HTRIGHT=11, HTTOP=12, HTTOPLEFT=13, HTTOPRIGHT=14,
               HTBOTTOM=15, HTBOTTOMLEFT=16, HTBOTTOMRIGHT=17;
 
@@ -92,8 +93,14 @@ internal sealed partial class Installer {
     protected override void WndProc(ref Message m) {
         switch(m.Msg) {
             case WM_NCCALCSIZE:
+            case WM_NCPAINT:
                 m.Result=IntPtr.Zero;
                 return;
+            case WM_NCACTIVATE:
+                // Keep normal activation, but don't let DefWindowProc paint
+                // WS_THICKFRAME over the artwork when focus moves to the game.
+                m.LParam=new IntPtr(-1);
+                break;
             case WM_NCHITTEST:
                 m.Result=(IntPtr)HitTest(PointToClient(new Point(unchecked((int)m.LParam.ToInt64()))));
                 return;

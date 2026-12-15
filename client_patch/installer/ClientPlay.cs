@@ -188,7 +188,8 @@ internal sealed partial class Installer {
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         LayoutClient();
         install.Text = "STARTING...";
-        game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
+        game.ReadOnly = address.ReadOnly = playerName.ReadOnly = true;
+        browse.Enabled = false;
         replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = false;
         var start = new ProcessStartInfo(match.Start.FileName) {
             WorkingDirectory=match.Start.WorkingDirectory, UseShellExecute=match.Start.UseShellExecute,
@@ -216,7 +217,8 @@ internal sealed partial class Installer {
             OnForm(() => {
                 if (IsDisposed || Disposing) return;
                 launching = false;
-                game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = true;
+                game.ReadOnly = address.ReadOnly = playerName.ReadOnly = false;
+                browse.Enabled = true;
                 replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = true;
                 install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = true;
                 if (Replays) {
