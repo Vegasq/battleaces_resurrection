@@ -55,5 +55,5 @@ still public, so use only publication-ready images.
 The 0.4.0 installer and dashboard pictures come from docs/screenshots.
 The 0.5.0 setup pictures use the published Windows installer. Gameplay
 pictures illustrate the modes on a private test installation. The preview
-uses sample replay names and an editor demonstration drawn for the article.
-The demonstration is not distributed as a playable map.
+uses sample replay names, a sample LAN adapter and an editor demonstration
+drawn for the article. The demonstration is not distributed as a playable map.
