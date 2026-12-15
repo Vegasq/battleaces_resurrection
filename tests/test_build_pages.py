@@ -50,9 +50,19 @@ class PagesTests(unittest.TestCase):
             self.assertIn(ref, files)
 
     def test_prerelease_links_and_feature_bookmarks_survive_publication(self):
-        post = 'updates/0.6.0/index.html'
-        preview = site.update_files('v0.5.0', False)[post].decode()
-        public = site.update_files('v0.6.0', False, '2026-12-15T17:00:00Z')[post].decode()
+        # Exercise the same transitions after the real catalog has been dated.
+        catalog = json.loads((site.SOURCE / 'updates.json').read_text(encoding='utf-8'))
+        story = next(p for p in catalog if p['version'] == '0.6.0')
+        staged = dict(story, unlisted=True, prerelease=True)
+        staged.pop('date', None)
+        path = 'updates/0.6.0/index.html'
+        with patch.object(site.json, 'loads', return_value=[staged]):
+            preview = site.update_files('v0.5.0', False)[path].decode()
+            public = site.update_files('v0.6.0', False, '2026-12-15T17:00:00Z')[path].decode()
+        archived = dict(version='0.6.0', features=story['features'], date='2026-12-15')
+        with patch.object(site.json, 'loads', return_value=[archived]):
+            self.assertNotIn(path, site.update_files('v0.5.0', False))
+            self.assertEqual(site.update_files('v0.6.1', False)[path].decode(), public)
         self.assertIn('View 0.6.0 prerelease', preview)
         self.assertNotIn('prerelease', public)
         self.assertIn('Get the stable patch', public)
