@@ -32,6 +32,22 @@ class PlayChecks {
         Application.DoEvents();
     }
 
+    static void CheckOptionBackground(Control box) {
+        // Windows can reuse a buffer containing a different control's last
+        // frame. Start with visible ink across the entire checkbox row.
+        using(var bitmap=new System.Drawing.Bitmap(box.Width,box.Height)) {
+            using(var g=System.Drawing.Graphics.FromImage(bitmap)) {
+                g.Clear(System.Drawing.Color.Magenta);
+                var dc=g.GetHdc();
+                try { SendMessage(box.Handle,0x0318,dc,(IntPtr)0x0c); } // WM_PRINTCLIENT, client + erase
+                finally { g.ReleaseHdc(dc); }
+            }
+            for(int y=0;y<bitmap.Height;y++)
+                for(int x=0;x<bitmap.Width;x++)
+                    if(bitmap.GetPixel(x,y).ToArgb()==System.Drawing.Color.Magenta.ToArgb())
+                        throw new Exception("Stale pixels behind "+box.Text);
+        }
+    }
     static void CheckPlaying(Form form, Func<string,Control> field, bool progression) {
         var bounds=form.Bounds;
         // The game takes focus while the custom frame is still visible.
@@ -46,6 +62,8 @@ class PlayChecks {
         foreach(string name in new[]{"profileView","practiceAuto","practiceFixed","practiceGrounds",
                                      "developerMenu","seasonUnlock","seasonReset","practiceReset","browse"})
             if(field(name).Enabled)throw new Exception(name+" still editable while playing");
+        if(!progression)foreach(string key in new[]{"profileView","practiceAuto","practiceGrounds","developerMenu"})
+            CheckOptionBackground(field(key));
         var names=progression?new[]{"seasonLevel"}:new[]{"profileView","practiceAuto","practiceRating","practiceHelp"};
         foreach(string name in names) {
             var control=field(name);
@@ -312,6 +330,7 @@ class PlayChecks {
             if (!grounds.Checked || grounds.Enabled || !grounds.Text.Contains("0 / 5") ||
                 !field("practiceRating").Text.Contains("Platinum"))
                 throw new Exception("New player placement options or starting league are incorrect");
+            CheckOptionBackground(grounds);
             var number=(NumericUpDown)field("practiceFixed");
             number.Value=1375;
             ((Panel)field("practiceMenu")).AutoScrollPosition=System.Drawing.Point.Empty;
@@ -443,6 +462,7 @@ class PlayChecks {
             click("refreshReplay");Wait(()=>field("watchReplay").Enabled || list.Items.Count==3);
             click("clientTab");expect("PLAY");
             launchPractice("offlinePlay",true,true);
+            launchPractice("offlinePlay",true,false);
             launchPractice("install",false,false);
             File.Delete(Path.Combine(game,"end.txt"));
             if (File.Exists(Path.Combine(game,"started.txt"))) File.Delete(Path.Combine(game,"started.txt"));

@@ -38,6 +38,10 @@ internal sealed partial class Installer {
     sealed class OptionCheckBox : CheckBox {
         protected override void OnPaint(PaintEventArgs e) {
             if(Enabled) { base.OnPaint(e); return; }
+            // CheckBox paints its own background. Skipping base.OnPaint
+            // otherwise leaves the previous contents of the shared buffer.
+            using(var background=new SolidBrush(BackColor))
+                e.Graphics.FillRectangle(background,ClientRectangle);
             var state=Checked?CheckBoxState.CheckedDisabled:CheckBoxState.UncheckedDisabled;
             var glyph=CheckBoxRenderer.GetGlyphSize(e.Graphics,state);
             CheckBoxRenderer.DrawCheckBox(e.Graphics,new Point(0,(Height-glyph.Height)/2),state);
