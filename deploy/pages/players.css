@@ -1,0 +1,38 @@
+.report-hero {
+  padding-block: clamp(32px,4vw,64px);
+  background: linear-gradient(90deg,#071421 5%,#071421e6 40%,#07142135),url("arena.jpg") center / cover;
+  border-bottom: 1px solid var(--rule);
+}
+.report h1 {
+  margin: 20px 0 16px; width: auto; max-width: 14ch;
+  font: italic 800 clamp(50px,6.5vw,90px)/.95 var(--display); text-transform: uppercase;
+}
+.report-hero p { max-width: 48ch; font-size: clamp(18px,2vw,22px); text-shadow: 0 1px 4px #000 }
+.report article { max-width: 960px; padding-block: clamp(30px,4vw,56px) 76px }
+.report figure { margin: 0; background: #102639; padding: clamp(16px,3vw,38px); clip-path: var(--cut) }
+.report figcaption, .report h2 { font: italic 800 clamp(29px,3.5vw,44px)/1.05 var(--display); text-transform: uppercase }
+.report table { width: 100%; border-collapse: collapse; margin: 20px 0; font: 700 21px var(--display) }
+.report th, .report td { text-align: left; border-bottom: 1px solid #385368; padding-block: 13px }
+.report thead { text-transform: uppercase; font-size: 17px; color: var(--text); letter-spacing: .05em }
+.report th:first-child { width: 23% }
+.report tr > :nth-child(2) { color: var(--gold) }
+.report tr > :nth-child(3) { color: var(--blue) }
+.report td { width: 38.5%; padding-right: 3% }
+.report td div { display: grid; grid-template-columns: 1fr 3ch; align-items: center; text-align: right; gap: 10px }
+.report td i { background: currentColor; height: 12px }
+.report small { display: block; color: var(--text); font: 500 15px Barlow,Arial,sans-serif }
+.report figure p, .reading aside { font-size: 16px; color: var(--text); margin-top: 8px }
+.reading { max-width: 68ch; margin-inline: auto; font-size: clamp(18px,1.65vw,21px); line-height: 1.6; color: #d2dfec }
+.reading h2 { margin: 46px 0 18px; color: white; text-wrap: balance }
+.reading p + p { margin-top: 1em }
+.reading strong { color: var(--gold) }
+.reading aside { border-left: 3px solid var(--gold); margin-block: 32px; padding-left: 20px }
+@media (max-width: 650px) {
+  .report-hero { background-image: linear-gradient(#07142199,#071421ef),url("arena.jpg") }
+  .report table { font-size: 17px }
+  .report thead, .report small { font-size: 14px }
+  .report td div { display: flex; flex-direction: column-reverse; align-items: start; gap: 4px }
+  .report td i { height: 7px }
+  .report th:first-child { width: 32% }
+  .report td { width: 34% }
+}

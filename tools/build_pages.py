@@ -66,6 +66,8 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
     root = '../' * route.count('/')
     if route:
         extras = f'  <link rel="stylesheet" href="{root}updates.css">'
+        if route == 'timeline/players/':
+            extras += f'\n  <link rel="stylesheet" href="{root}players.css">'
         if route in ('archive/', 'timeline/'):
             section = route.rstrip('/')
             extras += f'\n  <link rel="stylesheet" href="{root}{section}.css">'
@@ -83,7 +85,7 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
                   TOP=root+'index.html' if route else '#top',
                   EXTRAS=extras, ACTIVE=' aria-current="page"' if route.startswith('updates/') else '',
                   ARCHIVE=' aria-current="page"' if route == 'archive/' else '',
-                  TIMELINE=' aria-current="page"' if route == 'timeline/' else '',
+                  TIMELINE=' aria-current="page"' if route.startswith('timeline/') else '',
                   CONTENT=content.rstrip())
     return re.sub(r'@@([A-Z]+)@@', lambda m: fields[m[1]], layout)
 
@@ -304,8 +306,32 @@ def archive_page():
                 route='archive/')
 
 
+def player_report(events):
+    months = [(index, month) for index, event in enumerate(
+        (e for e in events if 'steam_months' in e), 1) for month in event['steam_months']]
+    maximum = max(month['peak'] for _, month in months)
+    rows = []
+    for beta, month in months:
+        when = date.fromisoformat(month['month'] + '-01')
+        average, peak = month['average'], month['peak']
+        if type(average) is not int or type(peak) is not int or not 0 <= average <= peak or peak < 1:
+            raise ValueError('Invalid Steam concurrency')
+        cells = ''.join(f'<td><div><i aria-hidden="true" style="width:{100*n/maximum:.2f}%"></i>'
+                        f'{n:,}</div></td>' for n in (average, peak))
+        rows.append(f'            <tr><th scope="row">{when:%b %Y}<small>Beta {beta}</small></th>{cells}</tr>')
+    template = (SOURCE / 'players.html').read_text(encoding='utf-8')
+    return page(template.replace('@@ROWS@@', '\n'.join(rows)),
+                'Why did Battle Aces end? | Battle Aces Resurrection',
+                'Compare average and peak Steam activity across the three betas with feedback and the studio’s decision.',
+                route='timeline/players/', image='arena.jpg')
+
+
+def timeline_events():
+    return json.loads((SOURCE / 'timeline.json').read_text(encoding='utf-8'))
+
+
 def timeline_page():
-    events = json.loads((SOURCE / 'timeline.json').read_text(encoding='utf-8'))
+    events = timeline_events()
     scenes, stops = [], []
     previous = date.min
     for index, event in enumerate(events):
@@ -319,8 +345,8 @@ def timeline_page():
         stops.append(f'<button aria-label="{label} — {title}" title="{label} — {title}"></button>')
         loading = 'fetchpriority="high"' if index == 0 else 'loading="lazy"'
         stat = ''
-        if 'steam_peak' in event:
-            peak = event['steam_peak']
+        if 'steam_months' in event:
+            peak = max(month['peak'] for month in event['steam_months'])
             if type(peak) is not int or peak < 1:
                 raise ValueError('Expected a positive Steam player count')
             stat = ('<a class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'
@@ -338,6 +364,7 @@ def timeline_page():
     <div class="stage wrap">
       <div class="chapter">
         <h1 class="edition"><span>Battle Aces</span> Timeline</h1>
+        <a class="analysis-link" href="players/index.html">Beta analysis →</a>
         <button hidden id="mode">List view</button>
       </div>
       <div class="moments">
@@ -390,6 +417,7 @@ def build(release, output, installer, folder=None, *, preview=False):
         raise ValueError('Choose an empty output directory')
     images = {'battle-aces.ico': game_icon(installer, release)}
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
+    images['timeline/players/index.html'] = player_report(timeline_events()).encode('utf-8')
     images['timeline/index.html'] = timeline_page().encode('utf-8')
     images['archive/index.html'] = archive_page().encode('utf-8')
     images.update(update_files(release['tag_name'], preview, release.get('published_at')))
@@ -397,7 +425,7 @@ def build(release, output, installer, folder=None, *, preview=False):
         (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
     for name in ('site.css', 'site.js', 'updates.css', 'gallery.js', 'archive.css', 'archive.js',
-                 'timeline.css', 'timeline.js'):
+                 'timeline.css', 'timeline.js', 'players.css'):
         shutil.copyfile(SOURCE / name, output / name)
     (output / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 

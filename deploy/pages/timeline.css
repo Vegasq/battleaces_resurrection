@@ -123,3 +123,10 @@ body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
 @media (prefers-reduced-motion: reduce) {
   .controls span:not(.finished)::after { animation: none }
 }
+.analysis-link { margin-left: auto; font: 700 17px var(--display); text-transform: uppercase; text-decoration: none }
+.analysis-link:hover { text-decoration: underline }
+@media (max-width: 760px) {
+  .chapter { gap: 10px }
+  .chapter h1 span { display: none }
+  .analysis-link { font-size: 14px }
+}
