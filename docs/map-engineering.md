@@ -241,13 +241,34 @@ Private evidence under `local/cartography/` includes the combined editor in `tem
 
 Two muted practice runs used a disposable client, scripted orders and a scripted concession. The AC capture in `ingame/templeAC01/` used helper SHA-256 prefix `ce2082c9ed69c557`. Its foliage stopped short at the north and south edges. Matching the two foliage spacing values fixed those strips for BD in `ingame/templeBD01/` with helper prefix `ecc424eb0645ef82`. See `ingame/alignment-23744.json` and `ingame/alignment-26828.json`. Both checks covered all 96 worker points in 16 groups. Maximum group-center offset from the corresponding platform was 0.181 world units rounded. The wide camera and hidden interface were for capture. Physical controls, same-process stock restoration and normal Try Deck selection remain unverified.
 
-## 7. Custom 1v1 over the network, 2026-12-14
+## 7. Retiring the two bundled maps, 2026-12-14
+
+Custom 1v1 uses Platform 17. The server package omits both layout files
+and the host ignores any left behind by older installations. Try Deck
+starts with Platform 17, Test Grid and Desert. All later playable rows
+are local files. The community rating handshake stays at revision 4
+independently of local map support.
+
+For a full editor build, pass the same verified private input directory
+to `client_patch/build.ps1 -CustomMaps` and to the combined
+`tools.build_client_installer --legacy-projects` step. The game helper
+keeps only the grid headers, poses, starting actions, worker points and
+site models for previously saved files. The selected .bamap provides
+the terrain. The helper generates the minimap and scenery from that file.
+Earlier JSON projects contain edits relative to the old grids, so the
+editor resolves those imports by fingerprint, separately from the blank
+starting canvas. Keep the numeric placement IDs 1, 2 and 3 stable.
+
+The earlier pack workflow and test results below document the retired
+implementation. Use the build steps above for the current launcher.
+
+### Historical Custom 1v1 network experiment
 
 The Custom Game host can select Platform 17 (default), TempleMap AC or Turtle Rock paired AC. Both sides see the confirmed map. It persists through results and can be changed before the next Start. New lobbies start on Platform 17. Public queues and Try Deck retain their existing maps.
 
 The helper advertises client revision 3 only with both embedded resources. The version-2 community greeting stays compatible with earlier hosts. A map-enabled server appends bytes 0x4d and the map ID to each ordinary or full-loadout lobby snapshot only when everyone has the pack. IDs 0, 1, 2 mean Platform 17, TempleMap and Turtle Rock. An older guest joining the open lobby resets an earlier choice to 0. Command 80 contains the request ID, lobby key, revision and one-byte map ID. Validate the host, open state, revision, roster and ID before publishing. Match creation takes the template from that lobby without changing public templates. The client checks the scene GUID, four starts, terrain CRC32 and exact cell bytes in the received bootstrap. It leaves the server simulation data intact.
 
-### Building the paired map pack
+### Historical paired map pack build
 
 Use a fresh ignored staging directory. The private render inputs and authoring exports stay outside Git. From the release worktree run the following with absolute paths for the three inputs.
 

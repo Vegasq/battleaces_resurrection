@@ -9,7 +9,9 @@ using ba_match_loading::Vec2;
 using ba_match_loading::setObject;
 using ba_match_loading::setValue;
 
-static constexpr const char* mapNames[]={"Platform 17","Test Grid","Desert","TempleMap","Turtle Rock"};
+static constexpr const char* mapNames[]={"Platform 17","Test Grid","Desert"};
+static constexpr int firstLocal=static_cast<int>(Map::Local);
+static_assert(firstLocal==sizeof(mapNames)/sizeof(*mapNames),"stock map rows must match the menu");
 // A native TMP popup has a fixed height. Page local projects instead of
 // putting unreachable rows beyond the top of the window.
 static auto& options=*new std::vector<std::string>();
@@ -27,16 +29,15 @@ static const ba_terrain::Map& localMap() {
     throw std::runtime_error("local map unavailable");
 }
 static void entries() {
-    const bool packed=ba_custom_maps::available();
-    options.assign(mapNames,mapNames+(packed?5:3));
+    options.assign(mapNames,mapNames+firstLocal);
     slots.clear();
-    if(!packed)return;
+    if(!ba_custom_maps::available())return;
     std::vector<size_t> valid;
     for(size_t i=0;i<ba_library::maps.size();++i)
         if(ba_library::maps[i].map.layout)valid.push_back(i);
     const size_t pages=(valid.size()+2)/3;
     if(page>=pages)page=0;
-    if(row>=5)row=0;
+    if(row>=firstLocal)row=0;
     for(size_t i=3*page;i<valid.size() && slots.size()<3;++i) {
         const auto& item=ba_library::maps[valid[i]];
         if(item.file==selectedFile)row=static_cast<int>(options.size());
@@ -94,7 +95,7 @@ static Obj label(Obj object,Obj parent,Obj font,int alignment,Vec2 size,Vec2 pos
     return text.get();
 }
 
-static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,int initial=-1) {
+static std::unique_ptr<View> create(Obj button) {
     using ba_match_loading::add;
     using ba_match_loading::makeObject;
     using ba_match_loading::require;
@@ -102,22 +103,13 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
     require(alive(font.get()),"map dropdown font unavailable");
     std::vector<std::unique_ptr<Root>> objects;
     try {
-        const bool custom=initial>=0;
-        Root object(makeObject(custom?"BattleAcesCustomMap":"BattleAcesResurrectionPracticeMap",objects));
+        Root object(makeObject("BattleAcesResurrectionPracticeMap",objects));
         setValue(object.get(),"SetActive",false);
         Root parent(ba::call(button,"get_transform"));
-        Root rect(custom?
-            rectangle(object.get(),parent.get(),{.5f,1},{.5f,1},{.5f,1},{40,-204},{300,48}):
+        Root rect(
             rectangle(object.get(),parent.get(),{0,1},{1,1},{.5f,0},{0,8},{0,fieldHeight}));
-        if(custom) {
-            Root titleObject(makeObject("CustomMapLabel",objects));
-            Root title(label(titleObject.get(),rect.get(),font.get(),516,{-215,0},{-207,0}));
-            Root captionText(ba::str("MAP"));
-            setObject(title.get(),"set_text",captionText.get());
-            setValue(title.get(),"set_fontSizeMax",20.f);
-        }
         Root background(add(object.get(),"UnityEngine.UI","Image"));
-        setValue(background.get(),"set_color",custom?Color{.17f,.25f,.33f,1}:Color{.09f,.18f,.24f,1});
+        setValue(background.get(),"set_color",Color{.09f,.18f,.24f,1});
         Root dropdown(add(object.get(),"TMPro","TMP_Dropdown"));
         setObject(dropdown.get(),"set_targetGraphic",background.get());
 
@@ -135,10 +127,9 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
 
         Root templateObject(makeObject("MapOptions",objects));
         setValue(templateObject.get(),"SetActive",false);
-        const size_t count=custom?3u:options.size();
+        const size_t count=options.size();
         const float listHeight=optionHeight*static_cast<float>(count);
-        Root list(custom?
-            rectangle(templateObject.get(),rect.get(),{0,0},{1,0},{.5f,1},{0,-3},{0,listHeight}):
+        Root list(
             rectangle(templateObject.get(),rect.get(),{0,1},{1,1},{.5f,0},{0,popupGap},{0,listHeight}));
         // TMP animates a copy of this template on a nested canvas. Register
         // its graphics with their own raycaster for the duration of the popup.
@@ -168,16 +159,16 @@ static std::unique_ptr<View> create(Obj button,const char* const *names=nullptr,
         }
         require(nested,"native map dropdown option class missing");
         for(size_t i=0;i<count;++i) {
-            const char* name=custom?names[i]:options[i].c_str();
+            const char* name=options[i].c_str();
             Root option(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(nested)),text(ba::str(name));
             ba::invoke(nested,option.get(),".ctor",0);
             setObject(option.get(),"set_text",text.get());
             setObject(items.get(),"Add",option.get());
         }
-        setValue(dropdown.get(),"SetValueWithoutNotify",custom?initial:row);
+        setValue(dropdown.get(),"SetValueWithoutNotify",row);
         ba::call(dropdown.get(),"RefreshShownValue");
         setValue(object.get(),"SetActive",true);
-        ba::log("%s map dropdown installed",custom?"Custom":"Try Deck");
+        ba::log("Try Deck map dropdown installed: rows=%zu", options.size());
         return std::make_unique<View>(button,object.get(),dropdown.get());
     } catch(...) {
         for(auto it=objects.rbegin();it!=objects.rend();++it)destroy((*it)->get());
@@ -195,17 +186,17 @@ static int readRow() {
     return ba_practice_settings_ui::integer(boxed.get());
 }
 static bool nextPage(int value) {
-    return value>=5 && static_cast<size_t>(value-5)>=slots.size();
+    return value>=firstLocal && static_cast<size_t>(value-firstLocal)>=slots.size();
 }
 static Map readChoice() {
     const int value=readRow();
     if(value<0 || nextPage(value))return Map::Standard;
     row=value;
-    if(value<5) {
+    if(value<firstLocal) {
         selectedFile.clear();
         return static_cast<Map>(value);
     }
-    selectedFile=ba_library::maps[slots[value-5]].file;
+    selectedFile=ba_library::maps[slots[value-firstLocal]].file;
     return Map::Local;
 }
 static Map selected() {
@@ -315,7 +306,7 @@ static void update() {
         if(button.get() && ba_custom_maps::available() && (!liveView() || now>=scanAt)) {
             scanAt=now+1500;
             if(ba_library::refresh()) {
-                if(row>=5)row=0;
+                if(row>=firstLocal)row=0;
                 page=0;redraw=true;
             }
         }

@@ -69,6 +69,11 @@ function drawDraft(){
     if(image&&visible)drawReference(ctx,image,x*scale,y*scale,w*scale,h*scale,stretch,alpha);
     ctx.lineWidth=1.5;ctx.strokeStyle='#97dcec';ctx.strokeRect(x*scale,y*scale,w*scale,h*scale);
 }
+function emptyDraft(width,height,image=null,stretch=false){
+    const b=bounds(width,height),reserve=new Uint8Array(448*448).fill(6);
+    for(let y=b.y;y<b.bottom;y++)reserve.fill(0,y*448+b.x,y*448+b.right);
+    return {...b,reserve,image,visible:true,alpha:50,stretch};
+}
 function setupDraft(value,name,loaded){
     choose('blank',value);
     $('name').value=name;
@@ -220,9 +225,7 @@ function bindDraft(){
             $('newName').setCustomValidity('Enter a map name.');$('newName').reportValidity();return;
         }
         if(!validSide(+w.value)||!validSide(+h.value)||!discard())return;
-        const b=bounds(+w.value,+h.value),reserve=new Uint8Array(448*448).fill(6);
-        for(let y=b.y;y<b.bottom;y++)reserve.fill(0,y*448+b.x,y*448+b.right);
-        setupDraft({...b,reserve,image:img,visible:true,alpha:50,stretch:active('newStretch')},name);
+        setupDraft(emptyDraft(+w.value,+h.value,img,active('newStretch')),name);
         dialog.close();
     };
     for(const id of ['alpha','showTrace','stretch'])$(id).oninput=()=>{syncImage();status();draw();};

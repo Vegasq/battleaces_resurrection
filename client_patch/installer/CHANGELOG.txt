@@ -2,13 +2,12 @@
 
 ### Since 0.5.0
 
-- **Custom maps** Pick TempleMap or Turtle Rock in a Custom 1v1 lobby. The host can change maps between matches when both players and the server have the map pack.
 - **Map Editor** Open a dedicated desktop window. Save changes in place, keep a new JSON project with Save As or save a playable map directly to your Maps folder.
 - **New map** Choose a playable size and trace a PNG, JPEG or WebP at adjustable opacity. Switch between Terrain and Spawns whenever you like. Save the JSON project to keep your reference.
-- **Terrain brushes** Paint with nine classic brushes and twelve TempleMap brushes, including stepped temples, palms, ruins and crystals. Water and trees block ground units. Paint grass or a path to open a route.
+- **Terrain brushes** Choose from nine classic brushes and twelve more under Ruins & palms, including stepped temples, palms, ruins and crystals. Water and trees block ground units. Paint grass or a path to open a route.
 - **Map tools** Mirror bases across the center when you move a spawn, rotate workers or add an expansion. Use Copy half to preview and apply a 180-degree rotation.
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
-- **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
+- **Try Deck** Choose Platform 17, Test Grid, Desert or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
 - **Windows launcher** The banner now has its own window controls. Drag it to move the launcher or double-click to maximize and restore. Opening the launcher again brings back your existing window.
 - **Replays** Browse saved matches by date, players, mode and duration from the main menu or launcher. Choose Watch for the original playback controls. Leave Replay returns to the game menu so you can watch another match.

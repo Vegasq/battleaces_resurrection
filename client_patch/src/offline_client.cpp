@@ -48,7 +48,7 @@ static bool smokePracticeReady();
 }
 namespace ba_practice_settings_ui { static void update(void* front);static bool smokeComplete(); }
 namespace ba_practice_maps {
-enum class Map { Standard, TestGrid, Desert, Temple, Turtle, Local };
+enum class Map { Standard, TestGrid, Desert, Local };
 static void update();
 static Map selected();
 static bool smokeSelect(Map map);
@@ -366,8 +366,6 @@ namespace ba_custom_maps {
 static bool available();
 static std::vector<uint32_t> points(unsigned id);
 static std::vector<unsigned char> siteModels(unsigned id);
-static bool smoke(unsigned round);
-static void prepare(ba::Obj data,unsigned id);
 static void practiceUpdate(bool retiring=false);
 static void update();
 }

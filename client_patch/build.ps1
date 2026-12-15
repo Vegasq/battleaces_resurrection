@@ -132,26 +132,25 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Practice terrain tests failed.' }
     $mapResources = @()
     if ($CustomMaps) {
-        # Embed the approved terrain, scenery and four Try Deck start actions.
+        # Keep only the grid header, poses and worker models for local Try Deck files.
         $hashes = @('08a2314dfdb8350471809add4099f31562fa83fe5868ce9eca7a04039cb35bde',
                     'ef0c5f40d1ce30624c9693dfc928f8ef0b9c815285d5d3fe865b2f7979926dbb')
         $entries = foreach ($id in 1,2) {
             $leaf = "map-$id.bin"
             Copy-Item -LiteralPath (Join-Path $CustomMaps $leaf) -Destination $leaf -Force
             if ((Get-FileHash -LiteralPath $leaf).Hash -ne $hashes[$id-1]) { throw "Wrong $leaf revision" }
-            '{0} RCDATA "map-{1}.lzms"' -f (200+$id),$id
+            '{0} RCDATA "map-{1}.header"' -f (200+$id),$id
             '{0} RCDATA "map-{1}.sites"' -f (230+$id),$id
             '{0} RCDATA "map-{1}.points"' -f (220+$id),$id
             '{0} RCDATA "map-{1}.starts"' -f (210+$id),$id
         }
         & python (Join-Path $repo 'tools/compress_custom_maps.py') $CustomMaps
-        if ($LASTEXITCODE -ne 0) { throw 'Custom map compression failed.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Practice placement export failed.' }
         Set-Content -LiteralPath custom-maps.rc -Encoding ascii -Value $entries
         & (Join-Path $sdk "bin/$SdkVersion/x64/rc.exe") /nologo custom-maps.rc
         if ($LASTEXITCODE -ne 0) { throw 'Custom map resource build failed.' }
-        $mapResources = @('custom-maps.res','/DBA_CUSTOM_MAPS')
+        $mapResources = @('custom-maps.res','/DBA_PRACTICE_SITES')
     }
-    # Prefer compact code for the client DLL with embedded maps (8 MiB launcher limit).
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /Os /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') @mapResources /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Client helper build failed.' }
     if ((Get-Item "$OutputDirectory/BattleAcesOffline.dll").Length -gt 8MB) { throw 'Helper exceeds the launcher size limit.' }

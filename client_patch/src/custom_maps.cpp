@@ -1,11 +1,9 @@
 #pragma once
 #include "worker_borders.hpp"
 #include "practice_scenery.hpp"
-#include <compressapi.h>
-#pragma comment(lib, "cabinet.lib")
 
-// The server owns network simulation data. Only the local Try Deck builder
-// installs the bundled starts and cells. Never modify a network bootstrap.
+// User maps are local Try Deck projects. The helper carries only the
+// placement models and grid headers needed to interpret saved files.
 namespace ba_practice_map_markers {
 static void repair(ba::Obj, ba::Obj);
 }
@@ -18,8 +16,6 @@ using ba::Obj;
 using ba_local::Root;
 using ba_match_loading::require;
 namespace ui = ba_practice_maps;
-namespace wire = ba_community_wire;
-namespace native = ba_community_native;
 struct V {
     float x, y, z;
 };
@@ -56,9 +52,12 @@ static std::vector<unsigned char> siteModels(unsigned id) {
     return {model.data,model.data+model.size};
 }
 static bool available() {
-#ifdef BA_CUSTOM_MAPS
-    return resource(1).data && resource(2).data && resource(1, 210).data && resource(2, 210).data &&
-           resource(1, 220).data && resource(2, 220).data;
+#ifdef BA_PRACTICE_SITES
+    for (unsigned id : {1u, 2u}) {
+        if (resource(id).size != 16 + 4 * 12 || !resource(id, 210).data ||
+            !resource(id, 220).data || !resource(id, 230).data) return false;
+    }
+    return true;
 #else
     return false;
 #endif
@@ -78,7 +77,7 @@ struct Scene {
     std::string match;
     ba_lan::Bytes pack;
     int handle = 0;
-    bool practice = false, built = false, done = false, captured = false;
+    bool built = false, done = false, captured = false;
     std::vector<Pose> markers;
     std::vector<ba_sites::Site> sites;
     std::vector<std::unique_ptr<Root>> disabled;
@@ -130,65 +129,53 @@ static void clear() {
         }
     scene = Scene{};
 }
-static ba_lan::Bytes unpack(unsigned id) {
-    const Packed compressed = resource(id);
-    require(compressed.data, "custom map resources missing");
-    ba_lan::Bytes pack(id == 1 ? 12223656u : 7021444u);
-    DECOMPRESSOR_HANDLE handle = nullptr;
-    require(CreateDecompressor(COMPRESS_ALGORITHM_LZMS, nullptr, &handle), "custom map decoder unavailable");
-    SIZE_T size = 0;
-    const auto ok = Decompress(handle, const_cast<unsigned char *>(compressed.data), compressed.size, pack.data(),
-                               pack.size(), &size);
-    CloseDecompressor(handle);
-    require(ok && size == pack.size(), "custom scenery archive invalid");
-    return pack;
-}
-static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &match, bool practice, const ba_terrain::Map *local=nullptr) {
+static void mount(Obj data, unsigned id, ba_lan::Bytes pack, const std::string &match, const ba_terrain::Map &local) {
     require(!match.empty(), "missing custom match ID");
     Obj map = get<Obj>(get<Obj>(data, "gameConfig_"), "map_");
     uint32_t crc = 0;
     memcpy(&crc, pack.data(), 4);
-    const int count=local && !local->placement.sites.empty()?static_cast<int>(local->placement.sites.size()):4;
+    const int count=!local.placement.sites.empty()?static_cast<int>(local.placement.sites.size()):4;
     require(map && ba_catalog::utf8(get<Obj>(map, "assetRuntimeKey_")) == "1cdc39bf0e977474c91d5f7389bd1fbf" &&
                 get<uint32_t>(map, "checkSum_") == crc && ba_local::count(get<Obj>(data, "initialActions_")) == count,
             "custom map identity mismatch");
     Root bytes(call(get<Obj>(map, "cellData_"), "ToByteArray"));
     const auto cells = ba_lan::arrayBytes(bytes.get());
     require(cells.size() == gridSize && !memcmp(cells.data(), pack.data() + 4, gridSize),
-            "custom terrain differs from server");
+            "practice terrain mismatch");
     clear();
     scene.id = id;
     scene.pack = std::move(pack);
     scene.match = match;
-    scene.practice = practice;
-    if (local)scene.sites=local->placement.sites;
+    scene.sites=local.placement.sites;
     ba::log("Custom map verified: id=%u match=%s crc=%08x", id, scene.match.c_str(), crc);
 }
-static void prepare(Obj data, unsigned id) {
-    mount(data, id, unpack(id), ba_lan::dedicatedMatchId, false);
-}
-static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local = nullptr) {
+static void preparePractice(Obj data, const ba_terrain::Map &local) {
+    const auto id = local.layout;
     auto &state = ba_practice::state;
     require(available() && state.mode == 4 && state.phase == ba_practice::Phase::Building &&
             get<int>(get<Obj>(data, "gameConfig_"), "gameMode_") == 4, "expected a local Try Deck build");
     const auto raw = resource(id, 210);
     require(raw.data && raw.size <= 32768, "missing practice starts");
-    const bool placed=local && !local->placement.sites.empty();
-    Root actions(ba_lan::parse("GameData", placed ? local->placement.actions :
+    const bool placed=!local.placement.sites.empty();
+    Root actions(ba_lan::parse("GameData", placed ? local.placement.actions :
                                ba_lan::Bytes(raw.data, raw.data + raw.size)));
-    auto pack = unpack(id);
-    if (local) {
+    const auto header = resource(id);
+    require(header.data && header.size == 16 + 4 * 12, "missing practice grid metadata");
+    ba_lan::Bytes pack(geometry);
+    memcpy(pack.data() + 4, header.data, 16);
+    memcpy(pack.data() + poses, header.data + 16, 4 * 12);
+    {
         auto grid = pack.data() + 4;
-        memcpy(grid + 16, local->cells.data(), ba_terrain::area);
+        memcpy(grid + 16, local.cells.data(), ba_terrain::area);
         const auto checksum = ba_terrain::checksum(grid, gridSize);
         memcpy(pack.data(), &checksum, 4);
         for (size_t i=0;i<ba_terrain::area;++i) {
-            const auto rgb = ba_terrain::colors[local->materials[i]];
+            const auto rgb = ba_terrain::colors[local.materials[i]];
             for (int j=0;j<3;++j)
                 pack[chart+4*i+j] = static_cast<unsigned char>(rgb >> (16-j*8));
             pack[chart+4*i+3] = 255;
         }
-        ba_terrain::geometry(pack, geometry, local->materials, local->placement.required);
+        ba_terrain::geometry(pack, geometry, local.materials, local.placement.required);
         ba::log("Try Deck local terrain loaded: layout=%u crc=%08x", id, checksum);
     }
     // Clone the stock map so the next Test Grid match retains its own data.
@@ -201,10 +188,10 @@ static void preparePractice(Obj data, unsigned id, const ba_terrain::Map *local 
     ba::set<uint32_t>(map.get(), "checkSum_", crc);
     ba::set<Obj>(config, "map_", map.get());
     ba::set<Obj>(data, "initialActions_", get<Obj>(actions.get(), "initialActions_"));
-    mount(data, id, std::move(pack), state.match, true,local);
+    mount(data, id, std::move(pack), state.match, local);
 }
 static bool currentMatch() {
-    return scene.match == (scene.practice ? ba_practice::state.match : ba_community_match::activeMatch);
+    return scene.match == ba_practice::state.match;
 }
 static bool belongs(Obj component) {
     Root go(call(component, "get_gameObject")), location(call(go.get(), "get_scene"));
@@ -494,60 +481,6 @@ static void scenery() {
     }
 }
 
-static auto &picker = *new std::unique_ptr<ui::View>();
-static std::string lobbyId;
-static int displayed = -1;
-static bool waiting = false;
-static void dismiss() {
-    if (picker)
-        ui::destroy(picker->object.get());
-    picker.reset();
-    lobbyId.clear();
-    displayed = -1;
-    waiting = false;
-}
-static void menu() {
-    const auto &lobby = native::authority;
-    if (!ba_community::online || !lobby.maps || lobby.phase != wire::Open || native::installedLobby != lobby.id ||
-        ba_dedicated_session::joined || !ba_dedicated_session::inMenu()) {
-        if (picker)
-            dismiss();
-        return;
-    }
-    Root screen(ba_community_roster::mainScreen());
-    if (picker && (!ui::alive(picker->object.get()) || screen.get() != picker->button.get() || lobby.id != lobbyId))
-        dismiss();
-    if (!screen.get() || !ba_practice_settings_ui::active(screen.get()))
-        return;
-    const bool host = lobby.host == ba_community::welcome.profile;
-    if (!picker) {
-        static constexpr const char *names[] = {"Platform 17", "TempleMap", "Turtle Rock"};
-        picker = ui::create(screen.get(), names, lobby.mapId);
-        lobbyId = lobby.id;
-    }
-    const auto dropdown = picker->dropdown.get();
-    const bool pending = std::any_of(ba_community::pending.begin(), ba_community::pending.end(),
-                                     [](const auto &item) { return item.second.kind == wire::SetMap; });
-    if (pending)
-        return;
-    if (waiting || displayed != lobby.mapId) {
-        displayed = lobby.mapId;
-        waiting = false;
-        ui::setValue(dropdown, "SetValueWithoutNotify", displayed);
-        ba::log("Custom lobby map: id=%d host=%d revision=%llu", displayed, host, lobby.revision);
-    }
-    const bool editable = host && ba_community_match::operations.empty() && native::requests.empty();
-    ui::setValue(dropdown, "set_interactable", editable);
-    if (!editable)
-        return;
-    const int choice = ba_practice_settings_ui::integer(call(dropdown, "get_value"));
-    if (choice != displayed) {
-        require(choice >= 0 && choice < 3, "invalid map selection");
-        ba_community::send(wire::setMap(ba_community::nextRequest(), lobby, static_cast<unsigned char>(choice)));
-        waiting = true;
-        ui::setValue(dropdown, "set_interactable", false);
-    }
-}
 static void diagnostic(const wchar_t *kind, unsigned id) {
     const auto path = ba_export::moduleDirectory() + L"investigation\\runtime\\custom-map-" +
                       std::to_wstring(GetCurrentProcessId()) + L"-" + kind + L"-" + std::to_wstring(id) + L".png";
@@ -605,9 +538,8 @@ static void update() {
                 scene.hoverRetry = GetTickCount64() + 500;
                 bindHoverChart();
             }
-            if (scene.done && !scene.captured &&
-                ((scene.practice && ba::flag(L"-practice-ai-smoke") && ba_local::lastSubmittedFrame >= 140) ||
-                 (!scene.practice && ba_lan::running && ba_lan::nextFrame >= 140 && ba::flag(L"-custom-map-smoke")))) {
+            if (scene.done && !scene.captured && ba::flag(L"-practice-ai-smoke") &&
+                ba_local::lastSubmittedFrame >= 140) {
                 scene.captured = true;
                 if (scene.hoverImage && ba::flag(L"-custom-map-hover-smoke")) {
                     Root go(call(scene.hoverImage->get(),"get_gameObject"));
@@ -620,8 +552,6 @@ static void update() {
                 diagnostic(L"play", scene.id);
             }
         }
-        if (!ba_practice::active())
-            menu();
     } catch (const std::exception &error) {
         scene.done = true;
         ba::log("Custom map presentation failed: %s", error.what());
@@ -629,37 +559,11 @@ static void update() {
 }
 
 static void practiceUpdate(bool retiring) {
-    if (!scene.practice)
+    if (!scene.id)
         return;
     if (retiring)
         clear();
     else
         update();
-}
-// Opt-in two-seat diagnostic. Exercise the actual TMP raycast and wait for
-// authoritative readback before invoking the native Start handler.
-static bool smoke(unsigned round) {
-    if (!picker || waiting || round > 1)
-        return false;
-    const int target = static_cast<int>(round) + 1;
-    if (displayed == target && native::authority.mapId == target)
-        return true;
-    Obj dropdown = picker->dropdown.get();
-    if (!ba::get<Obj>(dropdown, "m_AlphaTweenRunner"))
-        return false;
-    static ULONGLONG next = 0;
-    if (GetTickCount64() < next)
-        return false;
-    next = GetTickCount64() + 500;
-    if (!ba_match_loading::boolean(call(dropdown, "get_IsExpanded"))) {
-        ui::smokeClick(dropdown);
-    } else {
-        diagnostic(L"picker", target);
-        Root items(get<Obj>(dropdown, "m_Items"));
-        require(ba_local::count(items.get()) == 3, "custom map option count");
-        Root item(ba_bootstrap::item(items.get(), target));
-        ui::smokeClick(get<Obj>(item.get(), "m_Toggle"));
-    }
-    return false;
 }
 } // namespace ba_custom_maps

@@ -1,3 +1,10 @@
+2026-12-14 RETIRED EXAMPLE MAPS
+The launcher editor opens on a blank grid and keeps the old import bases
+for saved files. Custom 1v1 uses Platform 17. The muted private run under
+local/cartography/ingame/try110 checked every row on two popup openings,
+selected the first local map after the three stock choices, ran against
+AI and quit normally. The earlier map pack checks below are historical.
+
 2026-12-14 LOCAL MAP EDITING AND TRY DECK
 The 0.5.1 launcher editor supports nine terrain brushes and practice files
 in Documents / Battle Aces / Maps. Scripted Try Deck runs loaded both

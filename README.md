@@ -42,7 +42,7 @@ Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search
 
 | Mode | What to expect |
 | --- | --- |
-| **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid, Desert, TempleMap, Turtle Rock or a local practice map with the 0.5.1 map pack. |
+| **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid, Desert or a local practice map. |
 | **1v1 or 2v2** | Search for players for up to 30 seconds. AI fills remaining seats. |
 | **2vAI** | A second player can join as your teammate during the same search window. |
 | **Custom** | Invite other people connected to the same server. These rooms are human-only. |
@@ -51,7 +51,7 @@ You can keep the community address saved for solo play. By default, matches with
 
 ### Make a practice map in 0.5.1
 
-1. In the installer, select **Map Editor**, then **Open Map Editor**. This opens a separate Windows window. Open a saved map with **Ctrl+O** or start with TempleMap, Turtle Rock or **Blank grid**. On a blank grid, click **Fill blank grid with grass**.
+1. In the launcher, select **Map Editor**, then **Open Map Editor**. Paint on the empty grass field, choose **New map** to set a size, or open a saved map with **Ctrl+O**.
 2. Click a terrain tile and drag. Trees block ground units. Grass and dunes are walkable. Choose **Off** under **Symmetry** to paint only one spot. Hold Shift while painting to restore the original terrain.
 3. Choose **Bases & workers**. Drag a numbered base or any worker to move the whole group. Press **R** to rotate it. To add an expansion, select **+ Player 1** or **+ Player 2** and click the map.
 4. To duplicate an existing half, choose **Copy half**, select the side to keep and review the preview. Check **Include bases and workers** to rotate them too. **Apply rotation** replaces the other side. **Undo** restores it.
@@ -59,7 +59,7 @@ You can keep the community address saved for solo play. By default, matches with
 6. Choose **Save for Try Deck**. The editor writes a playable `.bamap` directly to **Documents / Battle Aces / Maps**. **Open Maps folder** shows the saved files.
 7. Open **Edit Deck** and use the dropdown above **Try Deck**. Choose **Local /** followed by your filename. The list refreshes between matches while the dropdown is closed. Reopen either file in the editor to continue editing.
 
-Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** only offers the two bundled maps alongside Platform 17 when the server and both clients support them. Play Offline works for Try Deck. It does not enable a network lobby.
+Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** uses Platform 17. Your saved maps stay local to Try Deck, which also works offline.
 
 ### Player profile, Aces and daily rewards in 0.5.1
 

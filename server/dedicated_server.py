@@ -1059,7 +1059,6 @@ async def main(args):
         context = load_server_context(args.tls_cert, args.tls_key)
         admission = AdmissionController(CredentialStore(args.credentials))
     from .assets import verify_assets
-    from .custom_maps import load_custom_maps
     verify_assets(args.assets)
     template = GameTemplate.load(args.template or args.assets / "map-1v1.pb.gz",
                                  catalog_path=args.assets / "unit-catalog.json",
@@ -1069,7 +1068,7 @@ async def main(args):
     audit = Audit(args.data)
     profiles = ProfileStore(args.data / "profiles", template)
     server = DedicatedServer(template, profiles, audit=audit, data_dir=args.data,
-                             custom_maps=load_custom_maps(args.assets, template), audit_state=args.audit_state,
+                             audit_state=args.audit_state,
                              max_rooms=args.max_rooms, tls_context=context, admission=admission,
                              input_window=args.input_window,
                              sim_factory=lambda data: SimulationWorker.create(data, args.dll or args.assets / "Simulation.dll"))

@@ -356,20 +356,18 @@ static void begin(Obj front) {
         "community frozen seat mismatch");
     for(size_t i=0;i<8;++i)wire::require(ba_lan::u32(ba_lan::dedicatedDeck,4*i)==lobby.members[slot].deck[i],"community frozen deck mismatch");
     wire::require(acceptedDeck && acceptedSelection==memberLoadout(lobby.members[slot]),"custom full intent differs from authoritative selection");
-    if(lobby.mapId || acceptedSelection.full) {
+    wire::require(!lobby.mapId,"This server selected a retired custom map. Switch to Platform 17.");
+    if(acceptedSelection.full) {
         Root encoded(ba_lan::byteString(ba_lan::bootstrap)),data(ba_lan_bootstrap::decodeGameDataLan(encoded.get()));
-        if(lobby.mapId)ba_custom_maps::prepare(data.get(),lobby.mapId);
-        if(acceptedSelection.full) {
-            Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");
-            wire::require(ba_local::count(armies)==2,"custom cosmetic bootstrap army count");
-            Obj army=ba_lan_bootstrap::at(armies,slot),deck=ba::get<Obj>(army,"deck_");
-            Obj units=ba::get<Obj>(deck,"units_");wire::require(ba_local::count(units)==8,"custom cosmetic bootstrap units missing");
-            for(int i=0;i<8;++i)wire::require(ba_lan_bootstrap::uintAt(units,i)==acceptedSelection.deck[i],"custom cosmetic bootstrap units differ");
-            ba_cosmetics::validateHumanDeck(deck,acceptedAppearance);
-            wire::require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
-                ba::get<uint32_t>(army,"portraitId_")==acceptedAppearance.portrait &&
-                ba::get<uint32_t>(army,"bannerId_")==acceptedAppearance.banner,"custom cosmetic bootstrap roles differ");
-        }
+        Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");
+        wire::require(ba_local::count(armies)==2,"custom cosmetic bootstrap army count");
+        Obj army=ba_lan_bootstrap::at(armies,slot),deck=ba::get<Obj>(army,"deck_");
+        Obj units=ba::get<Obj>(deck,"units_");wire::require(ba_local::count(units)==8,"custom cosmetic bootstrap units missing");
+        for(int i=0;i<8;++i)wire::require(ba_lan_bootstrap::uintAt(units,i)==acceptedSelection.deck[i],"custom cosmetic bootstrap units differ");
+        ba_cosmetics::validateHumanDeck(deck,acceptedAppearance);
+        wire::require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
+            ba::get<uint32_t>(army,"portraitId_")==acceptedAppearance.portrait &&
+            ba::get<uint32_t>(army,"bannerId_")==acceptedAppearance.banner,"custom cosmetic bootstrap roles differ");
     }
     Root message(ba::make("FrontPb","CustomGameCreatedNotification")),connection(ba::make("CommonPb","GameConnectionInfo")),handle(ba::make("CommonPb","GameHandle"));
     ba::set<Obj>(handle.get(),"gameName_",ba::str(lobby.match.c_str()));
@@ -653,7 +651,6 @@ static void smoke(Obj front) {
         ba_community_invites::verifyParty(front,2,host);
         if(host) {
             Root main(ba_community_roster::mainScreen());if(!main.get())return;
-            if(ba::flag(L"-custom-map-smoke") && !ba_custom_maps::smoke(probeMatches))return;
             if(probeMatches==1 && ba::flag(L"-community-cosmetics-smoke") && !ba_custom_transition::enabled())ba_cosmetics::practiceRematchSmoke(front);
             probeStage=4;ba::native<void(*)(Obj,Obj)>(0x3cb1080)(main.get(),nullptr);
             wire::require(ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest") && !operations.empty(),"native Start did not retain pending request");

@@ -223,12 +223,9 @@ static void sendHello() {
         std::string values[]={profile,ba::argument(L"-player-name=",requestedSlot==1?"Player2":"Player1"),ba::community()?"community":ba::argument(L"-room=","local")};
         for(const auto& value:values){if(value.size()>128)throw std::runtime_error("dedicated hello value too long");hello.push_back(static_cast<unsigned char>(value.size()));hello.push_back(0);hello.insert(hello.end(),value.begin(),value.end());}
     }
-    if(ba::dedicated())append32(hello,ba::community() && ba_custom_maps::available()?
-        (ba::unified()?ba_rating::revision:ba_community_wire::mapRevision):
+    // Online rating negotiation is independent of local practice map resources.
+    if(ba::dedicated())append32(hello,ba::community() && ba::unified()?ba_rating::revision:
         secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
-#ifdef BA_CUSTOM_MAPS
-    if(ba::community() && ba_custom_maps::available())ba::log("BA_RESURRECTION_CUSTOM_MAP_PACK_V1");
-#endif
     if(ba::community())hello.insert(hello.begin(),{2,0});
     send(ba::community()?40:ba::dedicated()?21:1,hello);helloSent=true;
     ba::log("LAN connecting to %s requested slot %d protocol=%d transport=%s",ba::argument(L"-dedicated-server=","127.0.0.1:47622").c_str(),requestedSlot,ba::dedicated()?ba_wire::protocol:1,secureMode()?"private-TLS-bridge":"development-TCP");

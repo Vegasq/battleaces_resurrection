@@ -152,7 +152,7 @@ def editor_bindings(output, arguments):
             arguments.append('/resource:' + str(dst) + ',BattleAces.WebView.' + dst.name)
 
 
-def build(output, payload=None, *, server=False, art_dir=None, server_payload=None, game_exe=None):
+def build(output, payload=None, *, server=False, art_dir=None, server_payload=None, game_exe=None, legacy_projects=None):
     if __package__:
         from server.client_compatibility import PACKAGE_VERSION
     else:
@@ -203,8 +203,7 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
             raise ValueError('Installer packages must use the same version and source')
         arguments.append('/resource:'+str(server_payload)+',BattleAces.Server.zip')
         from tools.map_editor import launcher_editor
-        with zipfile.ZipFile(server_payload) as bundle:
-            page = launcher_editor(bundle).encode('utf-8')
+        page = launcher_editor(legacy_projects).encode('utf-8')
         arguments.append('/resource:'+str(output/'editor.html')+',BattleAces.MapEditor')
     arguments.extend(str(ROOT/name) for name in SOURCES if name.endswith('.cs'))
     icon = output/'setup.ico'
@@ -254,7 +253,8 @@ if __name__ == '__main__':
     parser.add_argument('--server-payload', type=Path, help='Embed the matching server ZIP on a separate Server tab')
     parser.add_argument('--server', action='store_true')
     parser.add_argument('--art-dir', type=Path, help='Local press kit Steam Store Art folder')
+    parser.add_argument('--legacy-projects', type=Path, help='Pinned import bases for local editor files')
     parser.add_argument('--game-exe', type=Path, help='Read the original icon from Battle Aces.exe (build 37822)')
     args = parser.parse_args()
     print(json.dumps(build(args.output, args.payload, server=args.server, art_dir=args.art_dir,
-                           server_payload=args.server_payload, game_exe=args.game_exe), indent=2))
+                           server_payload=args.server_payload, game_exe=args.game_exe, legacy_projects=args.legacy_projects), indent=2))

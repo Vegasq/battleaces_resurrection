@@ -1108,8 +1108,6 @@ static void smoke(Obj front) {
         using Map=ba_practice_maps::Map;
         if(mapOption=="test-grid")map=Map::TestGrid;
         else if(mapOption=="desert")map=Map::Desert;
-        else if(mapOption=="temple" && ba_custom_maps::available())map=Map::Temple;
-        else if(mapOption=="turtle" && ba_custom_maps::available())map=Map::Turtle;
         else if(mapOption=="local" && ba_custom_maps::available())map=Map::Local;
         else require(false,"unknown or unavailable practice map diagnostic choice");
         if(!ba_practice_maps::smokeSelect(map))return;

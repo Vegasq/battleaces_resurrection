@@ -19,11 +19,9 @@ LOCAL AI AND CUSTOM MAPS
     checks and two private scene previews. See map-engineering.md.
 [x] Stock worker borders and alignment checks in private TempleMap BD
     and paired Turtle Rock AC previews. See map-engineering.md section 3.
-[x] Host-selected TempleMap and paired Turtle Rock in native Custom 1v1.
-    Both clients completed a map switch in the same lobby. See
-    map-engineering.md section 7 for packaging and the cached scene.
-[x] Combined setup opens the offline map editor with the two network
-    layouts and a blank grid. JSON projects remain local.
+[x] Retired both map examples from Custom 1v1, Try Deck and the launcher
+    editor. Custom 1v1 uses Platform 17. The editor starts blank and
+    continues to open existing local projects. See map-engineering.md section 7.
 [x] Visual terrain palette, versioned JSON, Save for Try Deck and local
     .bamap discovery. Scripted AI matches returned to stock Test Grid.
 [ ] Check physical targeting, camera limits, scene outlines and minimap

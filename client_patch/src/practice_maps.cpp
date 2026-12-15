@@ -93,11 +93,7 @@ static void repairStarts(Obj data,Obj config,Map map) {
 
     if(map==Map::Local) {
         const auto &local=localMap();
-        ba_custom_maps::preparePractice(data,local.layout,&local);
-        return;
-    }
-    if(map==Map::Temple || map==Map::Turtle) {
-        ba_custom_maps::preparePractice(data,map==Map::Temple?1u:2u);
+        ba_custom_maps::preparePractice(data,local);
         return;
     }
     std::array<int,4> orders{};

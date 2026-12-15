@@ -1,7 +1,5 @@
 """Offline editor integration checks using only synthetic map templates."""
-import io
 import json
-import zipfile
 from pathlib import Path
 import shutil
 import struct
@@ -19,13 +17,25 @@ from tools.map_template import MapTemplate
 
 
 class LauncherEditorTests(unittest.TestCase):
+    def test_import_bases_do_not_become_starting_maps(self):
+        cells = struct.pack('<IIII', 448, 448, 0x80000000, 0) + bytes(448 * 448)
+        with tempfile.TemporaryDirectory() as folder:
+            from server.custom_maps import MAPS
+            for name, _ in MAPS.values():
+                (Path(folder) / name).touch()
+            with mock.patch('server.custom_maps.unpack', return_value=(cells, [])):
+                page = map_editor.launcher_editor(folder)
+        dataset = json.loads(page.split('id="dataset">', 1)[1].split('</script>', 1)[0])
+        self.assertEqual([(item['key'], item['practice']) for item in dataset['layouts']], [('blank', 3)])
+        self.assertEqual([item['practice'] for item in dataset['imports']], [1, 2])
+
     @unittest.skipUnless(shutil.which("node"), "Node.js needed for editor logic")
     def test_placement_roundtrip_and_half_rotation(self):
         subprocess.run(["node", str(Path(__file__).with_name("map_editor_sites.cjs"))], check=True)
 
     def test_embedded_page_and_untrusted_layout(self):
-        with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
-            page = map_editor.launcher_editor(archive)
+        with tempfile.TemporaryDirectory() as folder:
+            page = map_editor.launcher_editor()
             self.assertIn('"key":"blank"', page)
             self.assertNotIn('/*LAYOUTS*/', page)
             self.assertNotIn('/*TERRAIN*/', page)
@@ -43,9 +53,9 @@ class LauncherEditorTests(unittest.TestCase):
             self.assertIn('id="baseMode"', page)
             self.assertIn('function validateSites(', page)
             self.assertNotIn('"practice":3', page)
-            archive.writestr("battleaces-server-win64/program/app/server/temple.layout", b"not a layout")
+            (Path(folder) / 'temple.layout').write_bytes(b'not a layout')
             with self.assertRaisesRegex(ValueError, "Unsupported custom map"):
-                map_editor.launcher_editor(archive)
+                map_editor.launcher_editor(folder)
 
     def test_palette_corresponds_to_authored_movement(self):
         from tools.map_project import TERRAIN

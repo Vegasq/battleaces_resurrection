@@ -121,22 +121,21 @@ def load_tracks(templates, path):
                     for side in (0, 1)] for route in ("stock_travel", "patch_travel", "stock_control")}
 
 
-def launcher_editor(bundle):
-    """Only the two authored layout fragments can supply data to the offline page."""
+def launcher_editor(legacy_projects=None):
+    """Start on a blank canvas. Old JSON projects store edits relative to a source grid."""
     import struct
     from server.custom_maps import MAPS, assemble, unpack
     from server.game_data import canonical_gzip
 
     templates = []
-    prefix = 'battleaces-server-win64/program/app/server/'
-    titles = {1: ('temple-ac', 'TempleMap'), 2: ('turtle-even-ac', 'Turtle Rock')}
-    if any(prefix + name in bundle.namelist() for name, _ in MAPS.values()):
+    if legacy_projects is not None:
+        keys = {1: 'temple-ac', 2: 'turtle-even-ac'}
         for map_id, (name, _) in MAPS.items():
-            with bundle.open(prefix + name) as stream:
+            with (Path(legacy_projects) / name).open('rb') as stream:
                 cells, actions = unpack(map_id, stream.read(16385))
             src = MapTemplate(canonical_gzip(assemble(cells, actions)))
-            templates.append((*titles[map_id], src))
-    # A clean drawing surface also works in a build without the two layouts.
+            templates.append((keys[map_id], 'Imported project', src))
+    # Keep the original blank fingerprint and the site records used by .bamap files.
     cells = struct.pack('<IIII', 448, 448, 0x80000000, 0) + bytes(448 * 448)
     blank = MapTemplate(canonical_gzip(assemble(cells, [])))
     templates.append(('blank', 'Blank grid', blank))
@@ -159,6 +158,13 @@ def make_editor(templates, missing, reference=None, tracks=None, temple_referenc
     if any(info["key"] in map_temple.KEYS for info in layouts):
         data["temple"] = dict(reference=temple_reference,
                               materials=base64.b64encode(map_temple.materials()).decode("ascii"))
+    if launcher and len(layouts) == 3:
+        # A file import can resolve the old fingerprint or placement ID.
+        # Only the blank canvas belongs in the list of starting maps.
+        data['imports'] = layouts[:2]
+        data['layouts'] = layouts[2:]
+        for item in data['imports']:
+            item['island']['points'] = []
     # No filename, name or label from the exports can terminate the script element.
     payload = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB/"index.html").read_text(encoding="utf-8")

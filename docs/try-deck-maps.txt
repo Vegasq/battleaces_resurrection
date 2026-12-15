@@ -6,6 +6,10 @@ AI opponents. The selection is kept for the current client session and
 snapshotted with the player's deck and the practice difficulty at launch.
 Public matchmaking uses the standard maps for each mode.
 
+Local .bamap files in Documents / Battle Aces / Maps follow the three
+stock choices. Each page shows up to three local maps, newest first.
+The bundled example maps are retired. Custom 1v1 uses Platform 17.
+
 The client uses the original Try Deck builder and local simulation. For the
 developer scenes, it creates a private practice configuration that points to
 the matching installed scene. It checks the scene identity and the original
@@ -31,7 +35,6 @@ Keep the closed field on the Try Deck button. While the native TMP list is
 open, project the field's corners through the menu camera and display just
 the list on a screen-space overlay. Its width follows the field and its row
 height is capped by the available space. Release the overlay on dismissal.
-The Custom lobby uses its existing canvas.
 
 For visual checks, add -practice-map-popup-proof to a muted owned Try Deck
 smoke run with -practice-ai-smoke-map=local and at least one valid .bamap.

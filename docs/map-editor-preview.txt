@@ -6,7 +6,8 @@ The editor runs in its own Windows window and stays open independently
 of the launcher. Ctrl+O opens a saved .bamap or JSON file. Ctrl+S saves
 the current file. Ctrl+Shift+S creates a JSON project with Save As.
 The current filename appears in the Project panel. A new map has no
-save target until its first save.
+save target until its first save. The editor opens on a 408 × 408 grass field.
+Older projects keep their original terrain, spawns and worker positions.
 
 New map
 
@@ -24,7 +25,7 @@ Switch between Terrain and Spawns whenever you like.
    trees or walls to block movement. Paint grass or a path to reopen a
    lane. Fill changes a connected area of the same material. Movement
    previews which areas ground units can cross. Symmetry starts off.
-   Choose TempleMap for Temple, Pillars, Ruins, Palms, Jungle, Ferns,
+   Choose Ruins & palms for Temple, Pillars, Ruins, Palms, Jungle, Ferns,
    Basalt, Moss, Crystals, Flagstone, Reef and Coral. Ferns and Flagstone
    are walkable. Leave separate patches for each temple, shrine or pillar.
    Keep at least 16 cells between temple centers. The editor shows tile
@@ -68,15 +69,15 @@ half needs one spawn and one to four expansions. Changing symmetry
 only affects future edits.
 
 Use Movement before Save for Try Deck. If a base or worker is blocked,
-Show problem zooms to it. Blank grid uses TempleMap starts. Fill it with
-grass to begin. Save for Try Deck writes to Documents / Battle Aces / Maps. Look
+Show problem zooms to it. Each new map starts with two opposing bases.
+Save for Try Deck writes to Documents / Battle Aces / Maps. Look
 for Local / filename in Edit Deck above Try Deck. Open Maps Folder in the
 launcher points to the same directory. The list refreshes when closed.
 A new file affects the next match. Current matches keep their original data.
 If you open JSON, Save for Try Deck exports a separate playable map.
 Save the JSON project too if you want to keep your changes in both files.
 Save As works even when paths are blocked. Local sketches use simplified scenery
-and up to four expansions per side. Custom lobbies only support the paired, bundled maps.
+and up to four expansions per side. Custom 1v1 lobbies use Platform 17.
 
 Standalone developer preview
 

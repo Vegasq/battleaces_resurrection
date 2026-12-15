@@ -31,7 +31,7 @@ COMMON = (
 )
 SERVER = COMMON + (
     'server/ai_rules.py', 'server/native_ai.py', 'server/worker_ai.py', 'server/bot_catalog.py',
-    'server/assets.py', 'server/custom_maps.py', 'server/community.py', 'server/community_protocol.py',
+    'server/assets.py', 'server/community.py', 'server/community_protocol.py',
     'server/cosmetics.py', 'server/loadout_protocol.py', 'server/public_protocol.py', 'server/public_matchmaking.py',
     'server/configuration.py', 'server/dedicated_server.py', 'server/latency_policy.py', 'server/command_scheduling.py', 'server/game_data.py',
     'server/host.py', 'server/host_audit.py', 'server/diagnostics.py', 'server/native_simulation.py',
@@ -255,8 +255,7 @@ def write_zip(path, files, prefix):
 
 
 def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=None, client_installer=None,
-          certificate_tool=None, helper_source_revision=None, snapshot_decoder=None, snapshot_decoder_receipt=None,
-          custom_maps=None):
+          certificate_tool=None, helper_source_revision=None, snapshot_decoder=None, snapshot_decoder_receipt=None):
     output = Path(output).absolute()
     # Developer outputs stay in ignored roots; never write archives into source
     # or over an existing package. Failed builds remain for inspection.
@@ -294,14 +293,6 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
         files['CHANGELOG.txt'] = source_file('client_patch/installer/CHANGELOG.txt')
         for name in sources: files['program/app/' + name] = source_file(name)
         files['BattleAces-' + product.title() + '.cmd'] = wrapper(product)
-        if product == 'server' and custom_maps:
-            from server.custom_maps import MAPS, unpack
-            if b'BA_RESURRECTION_CUSTOM_MAP_PACK_V1' not in helper_data:
-                raise PackageError('The client helper lacks custom map support')
-            for map_id, (name, _) in MAPS.items():
-                data = (Path(custom_maps)/name).read_bytes()
-                unpack(map_id, data)
-                files['program/app/server/' + name] = data
         if product == 'client':
             files['Battle Aces Launcher.exe'] = installer_data
             files['program/installer/installer-build.json'] = installer_receipt
@@ -375,13 +366,12 @@ def main(argv=None):
     parser.add_argument('--server-launcher', type=Path, help='our compiled Start Server.exe and adjacent source-bound launcher-build.json')
     parser.add_argument('--snapshot-decoder', type=Path, help='our compiled Rust snapshot decoder DLL for the server')
     parser.add_argument('--snapshot-decoder-receipt', type=Path, help='source-bound build receipt for the snapshot decoder')
-    parser.add_argument('--custom-maps', type=Path, help='Pinned layout folder from tools.prepare_custom_maps')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--allow-dirty', action='store_true', help='local development preview with exact source hashes recorded')
     args = parser.parse_args(argv)
     try:
         print(json.dumps(build(
-            args.python_zip, args.helper, args.output, allow_dirty=args.allow_dirty, custom_maps=args.custom_maps,
+            args.python_zip, args.helper, args.output, allow_dirty=args.allow_dirty,
             server_launcher=args.server_launcher, client_installer=args.client_installer,
             certificate_tool=args.certificate_tool, helper_source_revision=args.helper_source_revision,
             snapshot_decoder=args.snapshot_decoder, snapshot_decoder_receipt=args.snapshot_decoder_receipt), indent=2))

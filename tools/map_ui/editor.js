@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const {layouts, reference, temple, missing, tracks, terrain} = JSON.parse($('dataset').textContent);
+const {layouts, imports=[], reference, temple, missing, tracks, terrain} = JSON.parse($('dataset').textContent);
 const canvas = $('map'), ctx = canvas.getContext('2d');
 const layerNames = {bases:'Cores & expansions', workers:'Worker locations', ground:'Ground blockers',
     air:'Air blockers', diff:'Half-turn differences', grid:'Cell grid at 600%+'};
@@ -12,6 +12,7 @@ function loadImage(source) {
     img.src='data:image/jpeg;base64,'+source.image;
     return img;
 }
+const projectSources=[...layouts,...imports];
 const turtleImage=loadImage(reference), templeImage=loadImage(temple?.reference);
 const materials=temple&&Uint8Array.from(atob(temple.materials),c=>c.charCodeAt(0));
 let sourceImage, isTemple;
@@ -117,7 +118,7 @@ function choose(key,value=null) {
     resetTracing(value);
     const blank=$('layout').querySelector('[value=blank]');
     if(blank)blank.textContent='Blank grid';
-    m=layouts.find(item=>item.key===key); W=m.width; H=m.height;
+    m=projectSources.find(item=>item.key===key); W=m.width; H=m.height;
     isTemple=m.island?.family==='temple';
     sourceImage=isTemple?templeImage:turtleImage;
     base=Uint8Array.from(atob(m.body),c=>c.charCodeAt(0)); cells=base.slice();
@@ -165,11 +166,15 @@ function choose(key,value=null) {
     }
     $('info').textContent=m.name+'\nScene '+m.scene+'\nOriginal CRC32 '+m.checksum.toString(16).padStart(8,'0')+
         '\nLayout SHA-256\n'+m.fingerprint+'\nSource SHA-256\n'+m.source;
-    $('notice').textContent=key==='blank'?'Blank grid uses the TempleMap starting positions.':(isTemple?'TempleMap · North up · Paths, clearings and paving are open · Water, forest, walls and shrines block movement':
+    $('notice').textContent=key==='blank'?'Fill the blank grid with grass or choose New map to set a size.':(isTemple?'TempleMap · North up · Paths, clearings and paving are open · Water, forest, walls and shrines block movement':
         m.island?'Turtle Rock · North up · Green is open ground · Dark blue blocks ground movement':
         key==='1v1-test-grid'&&tracks?'Test Grid · Native movement tested on selected routes':'Preview · World overlay uses an estimated projection')+
         (missing.length?' · Missing '+missing.join(', '):'');
-    if(key==='blank')$('placement').textContent='The blank grid uses the same base and worker positions as TempleMap.';
+    if(key==='blank'||imports.includes(m)){
+        $('placement').textContent='Use Spawns to move the starting bases and worker fields.';
+        $('refControls').hidden=true;
+        if(key!=='blank')$('notice').textContent='Imported project · Your terrain and starting positions are preserved.';
+    }
     $('playCopy').hidden=!m.practice;
     $('practiceHelp').hidden=$('baseHelp').hidden=!m.practice;
     $('resume').hidden=true;
@@ -182,7 +187,8 @@ function clean(){return !!saved&&order===saved.order&&saved.name===$('name').val
     imageSettings().every((v,i)=>v===saved.reference[i])&&unchanged(saved);}
 function status(){
     const dirty=!clean();
-    $('dirty').textContent=dirty?'Unsaved changes':sitesChanged()||surface.some((v,i)=>v!==original[i])?'Project saved':'Original layout';
+    $('dirty').textContent=dirty?'Unsaved changes':draft&&!documentFile?'Ready to edit':
+        sitesChanged()||surface.some((v,i)=>v!==original[i])?'Project saved':'Original layout';
     $('dirty').classList.toggle('unsaved',dirty);
 }
 function discard() {return clean()||confirm('Discard the unsaved changes in this project?');}
@@ -646,7 +652,7 @@ async function saveForPractice(){
     }catch(error){if(error.name!=='AbortError')notify(error.message);}
 }
 function openPractice(raw,file){
-    const target=layouts.find(o=>o.practice===raw[8]);
+    const target=projectSources.find(o=>o.practice===raw[8]);
     const end=10+448*448, placed=raw[7]===50;
     const positions=placed?decodeSites(raw.subarray(end)):initialSites();
     if(!target||(!placed&&raw.length!==end)||![1,2,4].includes(raw[9])||raw.subarray(10,end).some(v=>v>=terrain.length))
@@ -676,7 +682,7 @@ async function open(file) {
         const fields=(modern?'brushOrder,':'')+'fingerprint,height,name,order,runs,'+(placed?'sites,':'')+'version,width';
         if((structure.match(/""\s*:/g)||[]).length!==(placed?9:modern?8:7) || /[.eE]/.test(structure))
             throw Error('Expected unique project fields and integer coordinates.');
-        const target=layouts.find(o=>o.fingerprint===p.fingerprint);
+        const target=projectSources.find(o=>o.fingerprint===p.fingerprint);
         if(!target)throw Error('No matching template. Check the source build.');
         if(Object.keys(p).sort().join(',')!==fields||(!modern&&p.version!==1)||
             (modern&&(![1,2,4].includes(p.brushOrder)||(p.brushOrder===4&&p.width!==p.height)||![1,p.brushOrder].includes(p.order)))||
@@ -711,6 +717,10 @@ async function open(file) {
         order=modern?p.brushOrder:p.order;$('symmetry').value=order;
         remember();update();notify('Project opened');return true;
     }catch(error){notify(error.message);}
+}
+if(layouts.length===1){
+    $('layout').hidden=true;
+    document.querySelector('label[for=layout]').hidden=true;
 }
 for(const layout of layouts){
     const island=layout.island;
@@ -836,5 +846,9 @@ window.addEventListener('keydown',e=>{
     else if(e.key==='f'&&!e.ctrlKey)fit();
 });
 bindSites();bindRotation();bindDesktop();bindDraft();
-choose(layouts.find(o=>o.key==='temple-ac')?.key||layouts.find(o=>o.key==='turtle-ac')?.key||layouts[0].key);
+if(layouts.length===1&&layouts[0].practice===3){
+    // Give the launcher a playable canvas with the usual New map defaults.
+    setupDraft(emptyDraft(408,408),'My map');
+    remember();status();
+}else choose(layouts.find(o=>o.key==='temple-ac')?.key||layouts.find(o=>o.key==='turtle-ac')?.key||layouts[0].key);
 new ResizeObserver(fit).observe($('viewport'));
