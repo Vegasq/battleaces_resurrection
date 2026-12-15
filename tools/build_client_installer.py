@@ -15,6 +15,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs', 'client_patch/installer/ClientSettings.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
+           'client_patch/installer/ClientHome.cs', 'client_patch/installer/LeagueIcon.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
            'client_patch/installer/ReplayInfo.cs', 'client_patch/installer/Replays.cs',
            'client_patch/installer/EditorWindow.cs', 'tools/map_ui/desktop.js',

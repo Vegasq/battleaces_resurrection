@@ -169,27 +169,27 @@ class PlayChecks {
                 Wait(() => primary.Enabled);
                 if (primary.Text != text)
                     throw new Exception("Step "+step+" expected "+text+", got "+primary.Text+" and "+field("status").Text);
-                if (field("offlinePlay").Visible != (text == "PLAY"))
+                if (field("offlinePlay").Visible != (text == "PLAY" || text == "SAVE CHANGES"))
                     throw new Exception("Offline launch visibility mismatch at step " + step);
             };
-            expect("INSTALL / UPDATE");
+            expect("INSTALL");
             if(field("settingsTab").Visible || !field("game").Visible || !field("changes").Visible)
                 throw new Exception("First run must show setup and release notes");
             field("game").Text = game;
             expect("PLAY");
-            if (!field("practiceMenu").Visible || !field("settingsTab").Visible || field("game").Visible ||
+            if (field("practiceMenu").Visible || !field("playTab").Visible || field("game").Visible ||
+                !field("serverList").Visible || !field("leagueName").Visible || !field("passTier").Visible ||
                 field("uninstall").Visible || field("reinstall").Visible || field("reset").Visible ||
                 field("changes").Visible || !field("address").Visible || !field("connection").Visible)
-                throw new Exception("Installed clients must open Settings with the connection controls");
+                throw new Exception("Installed clients must open Play with the connection controls");
             click("installationTab");
             if (!field("game").Visible || !field("uninstall").Visible || !field("reinstall").Visible ||
-                !field("reset").Visible || field("practiceMenu").Visible || !field("address").Visible)
+                !field("reset").Visible || field("practiceMenu").Visible || field("address").Visible)
                 throw new Exception("Installation and recovery controls not reachable");
-            click("settingsTab");
-            click("toggleNotes");
+            click("changelogTab");
             if(!field("changes").Visible || field("address").Visible || field("playerName").Visible)
                 throw new Exception("Changelog overlaps connection settings");
-            click("toggleNotes");
+            click("settingsTab");
             CheckFrame(form,field,click);
             var originalSize=form.ClientSize;
             var originalBounds=field("practiceMenu").Bounds;
@@ -210,10 +210,11 @@ class PlayChecks {
             Application.DoEvents();
             if(field("practiceMenu").Bounds!=originalBounds || primary.Bounds!=originalPlay)
                 throw new Exception("Bounds drifted after resize and tab switching");
+            click("playTab");
             string host = field("address").Text, name = field("playerName").Text;
-            field("address").Text = "edited.invalid"; expect("INSTALL / UPDATE");
+            field("address").Text = "edited.invalid"; expect("SAVE CHANGES");
             field("address").Text = host; expect("PLAY");
-            field("playerName").Text = name+"a"; expect("INSTALL / UPDATE");
+            field("playerName").Text = name+"a"; expect("SAVE CHANGES");
             field("playerName").Text = name; expect("PLAY");
             click("serverTab"); expect("INSTALL SERVER");
             click("clientTab"); expect("PLAY");
@@ -224,12 +225,43 @@ class PlayChecks {
             }
             // Only the private fixture can exercise mutation and the launch path.
             if (args.Length != 2 || !File.Exists(Path.Combine(game,"play-test.fixture"))) return 2;
+            if (field("leagueName").Text!="PLATINUM" || field("leagueRating").Text!="1000 MMR" ||
+                field("passTier").Text!="Tier 0 / 20")
+                throw new Exception("Missing default league, MMR or earned Warpath tier");
+            var menu=(ContextMenuStrip)field("serverMenu");
+            click("serverList");
+            if(!menu.Visible || !menu.Items[0].Text.Contains("be.sendsignal.cc") || menu.Items[1].Text!=host)
+                throw new Exception("Community and last server missing");
+            menu.Items[0].PerformClick();menu.Close();
+            expect("SAVE CHANGES");
+            var config=Path.Combine(game,".battleaces-resurrection","client-config.json");
+            string prior=File.ReadAllText(config);
+            field("playerName").Text="Second Player";
+            using(var lease=new FileStream(Path.Combine(game,".battleaces-resurrection","profiles","offline_test","native-settings.lock"),
+                                          FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
+                click("install");expect("SAVE CHANGES");
+                if(File.ReadAllText(config)!=prior)throw new Exception("Save Changes ignored the profile lock");
+            }
+            click("install");expect("PLAY");
+            if(!File.ReadAllText(config).Contains("community") || !File.ReadAllText(config).Contains("Second Player") || !File.ReadAllText(config).Contains("be.sendsignal.cc"))
+                throw new Exception("Save Changes did not update the installed config");
+            click("serverList");
+            if(menu.Items.Count!=3 || menu.Items[1].Text!=host)throw new Exception("Lost previous address");
+            menu.Items[1].PerformClick();menu.Close();
+            field("playerName").Text=name;
+            click("install");expect("PLAY");
+            if(field("address").Text!=host)throw new Exception("Did not restore the saved port");
             // Supply probe results directly. The fixture never contacts a server.
             var probeType=type.Assembly.GetType("ServerCheck");
             Action<string> report=state=>{
                 var result=Activator.CreateInstance(probeType,flags,null,new object[]{state,"",-1},null);
                 type.GetMethod("ShowResult",flags).Invoke(form,new[]{result});
             };
+            var different=Activator.CreateInstance(probeType,flags,null,new object[]{"Online","0.5.0",83},null);
+            type.GetMethod("ShowResult",flags).Invoke(form,new[]{different});
+            if(!field("remoteVersion").Text.Contains("Client 1.2-test") || !field("remoteVersion").Text.Contains("Server 0.5.0") ||
+               !primary.Enabled || !field("offlinePlay").Visible || !field("offlinePlay").Enabled)
+                throw new Exception("Version mismatch must show both versions and keep Play Offline available");
             report("Unreachable");
             if(primary.Enabled || primary.Text!="PLAY" || !field("offlinePlay").Enabled ||
                !field("settingsTab").Enabled || !field("profileView").Enabled ||
@@ -241,8 +273,8 @@ class PlayChecks {
             click("installationTab");
             if(!field("reinstall").Visible || !field("reset").Enabled || !field("uninstall").Enabled)
                 throw new Exception("An offline server blocked installation controls");
-            click("settingsTab");
-            field("address").Text="play.invalid:47626";expect("INSTALL / UPDATE");
+            click("playTab");
+            field("address").Text="play.invalid:47626";expect("SAVE CHANGES");
             field("address").Text=host;
             report("Checking...");
             if(primary.Enabled)throw new Exception("Retrying a failed endpoint enabled Play too early");
@@ -266,6 +298,7 @@ class PlayChecks {
             retry.Stop();
             probes.SetValue(form,false);
             report("Online");expect("PLAY");
+            click("settingsTab");
             const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
             var inspect = type.GetMethod("InspectClient", staticFlags);
             var initialClient = inspect.Invoke(null, new object[]{game});
@@ -337,7 +370,7 @@ class PlayChecks {
                 if(!tab.PreProcessMessage(ref page) || panel.AutoScrollPosition.Y!=0)
                     throw new Exception("Page Up did not return to the top on "+key);
             };
-            scroll("practiceMenu","practiceSave");
+            click("settingsTab");scroll("practiceMenu","practiceSave");
             click("progressionTab");scroll("progressMenu","practiceReset");
             if(field("seasonUnlock").Text!="UNLOCK ALL" || !field("seasonLevel").Text.Contains("0/20"))
                 throw new Exception("Fresh Battle Pass should start in earned mode");
@@ -346,6 +379,7 @@ class PlayChecks {
             File.WriteAllText(passFile,"5520 0 "+match+"\n");
             click("seasonUnlock");
             if(File.ReadAllText(passFile)!="5520 1 "+match+"\n" || field("seasonUnlock").Text!="USE EARNED" ||
+               field("passTier").Text!="Tier 1 / 20" || field("passProgress").Text!="20 / 5,500 XP" ||
                !field("seasonLevel").Text.Contains("1/20") || !field("seasonLevel").Text.Contains("20 / 5500 XP"))
                 throw new Exception("Unlock All lost the latest progress or match ID");
             using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
@@ -356,7 +390,14 @@ class PlayChecks {
             click("seasonUnlock");
             if(File.ReadAllText(passFile)!="5520 0 "+match+"\n" || field("seasonUnlock").Text!="UNLOCK ALL")
                 throw new Exception("Earned-only selection changed the XP");
+            File.WriteAllText(passFile,"110000 1 -\n");
+            click("playTab");click("progressionTab");
+            if(field("passProgress").Text!="Complete" || field("xpFill").Width!=field("xpTrack").Width)
+                throw new Exception("Final Warpath tier does not show a full bar");
             File.WriteAllText(passFile,"110001 1 -\n");
+            click("playTab");click("progressionTab");
+            if(field("passTier").Text!="Unavailable" || field("xpFill").Width!=0)
+                throw new Exception("Invalid Warpath must clear the previous progress display");
             click("seasonUnlock");
             if(File.ReadAllText(passFile)!="110001 1 -\n")throw new Exception("Damaged season overwritten");
             File.WriteAllText(passFile,"5520 0 "+match+"\n");
@@ -445,6 +486,7 @@ class PlayChecks {
             Action<string,bool,bool> launchPractice = (key,offline,progression) => {
                 string started = Path.Combine(game,"started.txt"), ended = Path.Combine(game,"end.txt");
                 string settings = Path.Combine(game,".battleaces-resurrection","client-config.json");
+                bool pending=primary.Text=="SAVE CHANGES";
                 byte[] savedSettings = File.ReadAllBytes(settings);
                 if (File.Exists(started)) File.Delete(started);
                 if (File.Exists(ended)) File.Delete(ended);
@@ -469,7 +511,7 @@ class PlayChecks {
                         throw new Exception("Play action changed saved client settings");
                 } finally {
                     File.WriteAllText(ended,"quit");
-                    expect("PLAY");
+                    expect(pending?"SAVE CHANGES":"PLAY");
                 }
                 if(!field("practiceAuto").Enabled || !field("profileView").Enabled || !field("browse").Enabled ||
                     ((TextBox)field("playerName")).ReadOnly || ((TextBox)field("address")).ReadOnly ||
@@ -508,7 +550,11 @@ class PlayChecks {
             File.Move(replayPath+".moved",replayPath);
             click("refreshReplay");Wait(()=>field("watchReplay").Enabled || list.Items.Count==3);
             click("clientTab");expect("PLAY");
+            field("address").Text="pending.invalid";field("playerName").Text="Keep this";
             launchPractice("offlinePlay",true,true);
+            if(field("address").Text!="pending.invalid" || field("playerName").Text!="Keep this")
+                throw new Exception("Offline session discarded edits");
+            click("playTab");field("address").Text=host;field("playerName").Text=name;expect("PLAY");
             report("Unreachable");
             launchPractice("offlinePlay",true,false);
             launchPractice("install",false,false);
@@ -519,15 +565,15 @@ class PlayChecks {
                 var bytes = File.ReadAllBytes(path);
                 field("game").Text = "";
                 File.WriteAllText(path,"different");
-                field("game").Text = game; expect("INSTALL / UPDATE");
+                field("game").Text = game; expect("UPDATE");
                 File.WriteAllBytes(path,bytes);
                 field("game").Text = ""; field("game").Text = game; expect("PLAY");
             }
             field("game").Text = ""; field("game").Text = game;
-            field("game").Text = game+"-missing"; expect("INSTALL / UPDATE");
+            field("game").Text = game+"-missing"; expect("INSTALL");
             field("game").Text = game; expect("PLAY");
             File.Delete(Path.Combine(game,"BattleAcesOffline.dll"));
-            click("install"); expect("INSTALL / UPDATE");
+            click("install"); expect("UPDATE");
             if (File.Exists(Path.Combine(game,"started.txt"))) return 3;
             File.WriteAllText(Path.Combine(game,"BattleAcesOffline.dll"),"fixture");
             field("game").Text = ""; field("game").Text = game; expect("PLAY");
@@ -537,6 +583,10 @@ class PlayChecks {
             File.WriteAllText(Path.Combine(game,"end.txt"),"quit");
             expect("PLAY");
             if (!form.Visible || !field("uninstall").Enabled) return 5;
+            field("game").Text="";
+            File.WriteAllText(Path.Combine(game,".battleaces-resurrection","patch-manifest.json"),"{\"state\":\"restored\"}");
+            File.Delete(Path.Combine(game,"Start Battle Aces.cmd"));
+            field("game").Text=game;expect("INSTALL");
             form.Close();
         }
         return 0;

@@ -62,13 +62,24 @@ under LocalAppData / BattleAcesResurrection / Map Editor.
 
 PLAY OPTIONS IN 0.6.0
 Client shows setup until it verifies the installed patch and configuration.
-After verification, Settings opens by default. Scroll Settings and Progression
-with the wheel or use Page Up and Page Down while focused in a section.
-Install contains the game folder, deck reset, reinstall and uninstall.
-The right panel keeps the player name and server together. Changelog shows
-release notes. Connection or Escape returns to the name and server.
-Play Offline starts one local session without changing the saved server.
-Play uses the saved settings.
+After verification, Play opens by default with the player name, server
+address and ping. When the server reports a different version, the status
+shows both versions. A failed check disables online Play until a successful
+retry. A version difference alone does not block the connection.
+Play Offline starts one session using saved player settings. Pending edits
+remain in the launcher. Save Changes updates the installed configuration
+without reinstalling the patch. The dropdown pins be.sendsignal.cc and
+Offline only. It remembers up to eight verified addresses with their ports
+in .battleaces-resurrection/recent-servers.txt, starting with the current
+configuration. The list is local to this game folder.
+
+Play shows the shared league and MMR, plus earned Warpath tiers and XP
+toward the next reward. Unlock All does not change the progress bar.
+The launcher reads the league badge from the supported game installation.
+If the bundle is missing or differs, the league name and MMR still work.
+Scroll Settings and Progression with the wheel or use Page Up and Page
+Down while focused in a section. Install contains the game folder, deck
+reset, reinstall and uninstall. Changelog shows release notes.
 
 Settings offers Enable player profile, off by default. Check it to open
 the experimental profile and Match History from the in-game portrait.
@@ -109,8 +120,8 @@ LAN HOSTING IN THE LAUNCHER
 
   Copy Address gives the IP and, when needed, the custom port. Other
   players paste it into Server Address on Client. Use on This PC fills it
-  in for the host. Select Install / Update to save a changed address and
-  then Play. To return to the community host, enter be.sendsignal.cc and
+  in for the host. Select Save Changes and then Play. To return to the
+  community host, choose be.sendsignal.cc from the server dropdown and
   save again. Older launchers require the default port in the address UI.
 
   Keep the launcher running or minimized. Stop Server ends this session.
@@ -194,7 +205,8 @@ PLAY FROM SETUP
   and saved configuration in the background. When they match, the main
   action becomes Play. Setup checks again before starting the installed
   client with the same arguments as the desktop shortcut. Editing the player
-  name or server restores Install / Update. Reinstall stays available when
+  name or server shows Save Changes. A new game folder shows Install.
+  An older patch shows Update. Reinstall stays available when
   the patch matches. Server offers Install Server for an empty folder,
   Start Server for a verified host and Stop Server for a running LAN
   session owned by the launcher.

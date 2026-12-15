@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 internal sealed class ActionButton : Button {
-    internal enum WindowIcon { None, Minimize, Maximize, Restore, Close }
+    internal enum WindowIcon { None, Minimize, Maximize, Restore, Close, DropDown }
     internal WindowIcon Glyph;
     internal bool Primary, Danger, SelectedTab;
     bool hovering, pressed;
@@ -89,6 +89,9 @@ internal sealed class ActionButton : Button {
         int r=Math.Max(5,(int)Math.Round(Height*.17));
         using(var pen=new Pen(ink,Math.Max(2f,Height/18f))) {
             switch(Glyph) {
+                case WindowIcon.DropDown:
+                    g.DrawLines(pen,new[]{new Point(x-r,y-r/2),new Point(x,y+r/2),new Point(x+r,y-r/2)});
+                    break;
                 case WindowIcon.Minimize:
                     g.DrawLine(pen,x-r,y+r-1,x+r,y+r-1);
                     break;
@@ -156,7 +159,7 @@ internal sealed partial class Installer {
         return caption;
     }
     void ShowProduct() {
-        dashboard=showingNotes=false;
+        dashboard=false;
         foreach (var field in editorFields) field.Visible = Editor;
         status.Visible = install.Visible = !Workspace;
         foreach (var field in replayFields) field.Visible = Replays;
@@ -166,7 +169,7 @@ internal sealed partial class Installer {
         editorTab.AccessibleName = Editor ? "Map Editor, selected" : "Map Editor";
         foreach (var field in hostFields) field.Visible = Server;
         panelTitle.Text = Replays ? "MATCH DETAILS" : Editor ? "EDITOR TIPS" : Server ? "LAN SETTINGS" : "CHANGELOG";
-        install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
+        install.Text = Server ? "INSTALL SERVER" : "INSTALL";
         clientTab.SelectedTab = !Server && !Workspace; serverTab.SelectedTab = Server;
         clientTab.AccessibleName = (Server || Workspace) ? "Client" : "Client, selected";
         serverTab.AccessibleName = Server ? "Server, selected" : "Server";
@@ -242,7 +245,7 @@ internal sealed partial class Installer {
         uninstall.Danger = true;
         Place(reinstall,"REINSTALL",434,599,134,34);
         reinstall.Visible = false; reinstall.TabIndex = 23;
-        install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL / UPDATE",695,565,267,60);
+        install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL",695,565,267,60);
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
         SetupClientSections();
         if (Combined) LayoutEditor();
@@ -250,7 +253,7 @@ internal sealed partial class Installer {
         SetupWindowButtons();
         game.TabIndex = 7; browse.TabIndex = 8;
         playerName.TabIndex = serverFolder.TabIndex = 9;
-        address.TabIndex = destination.TabIndex = 10; check.TabIndex = 11;
+        address.TabIndex = destination.TabIndex = 10; serverList.TabIndex=11; check.TabIndex = 12;
         ShowProduct();
         SetupResize();
         ResumeLayout();
@@ -286,31 +289,41 @@ internal sealed partial class Installer {
         }
         g.ResetTransform();
         g.ScaleTransform(horizontal,scale);
-        using(var b=new SolidBrush(Side))g.FillRectangle(b,584,Header,W-585,542+tall-Header);
+        bool home=dashboard && !Server && !Workspace;
+        if(!home)using(var b=new SolidBrush(Side))g.FillRectangle(b,584,Header,W-585,542+tall-Header);
         using(var p=new Pen(Line)) {
             g.DrawRectangle(p,0,0,W-1,H-1+tall);
             g.DrawLine(p,315*scale/horizontal,Header-1,W-1,Header-1);
-            g.DrawLine(p,584,Header,584,542+tall); g.DrawLine(p,1,542+tall,W-1,542+tall);
-            g.DrawLine(p,34,228,556,228); g.DrawLine(p,614,228,962,228);
+            g.DrawLine(p,1,542+tall,W-1,542+tall);
+            if(home) {
+                g.DrawLine(p,34,228,962,228);
+                if(section==ClientSection.Play) {
+                    g.DrawLine(p,582,298,582,511);
+                    g.DrawLine(p,606,411,960,411);
+                }
+            } else {
+                g.DrawLine(p,584,Header,584,542+tall);
+                g.DrawLine(p,34,228,556,228); g.DrawLine(p,614,228,962,228);
+            }
         }
         using (var b=new SolidBrush(Cyan)) {
             if (!Combined) g.FillRectangle(b,34,227,56,2);
-            g.FillRectangle(b,614,227,56,2);
+            if(!home)g.FillRectangle(b,614,227,56,2);
         }
         if (Workspace) return;
-        if(dashboard && !Server) {
-            if(section==ClientSection.Install)DrawEntry(g,game,314,396);
-            if(!showingNotes) {
-                DrawEntry(g,playerName,267,350,614);
-                DrawEntry(g,address,367,245,614);
+        if(home) {
+            if(section==ClientSection.Install)DrawEntry(g,game,315,798);
+            if(section==ClientSection.Play) {
+                DrawEntry(g,playerName,322,522);
+                DrawEntry(g,address,426,380);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
-                using(var brush=new SolidBrush(connection.ForeColor))g.FillEllipse(brush,614,476,9,9);
+                using(var brush=new SolidBrush(connection.ForeColor))g.FillEllipse(brush,35,488,9,9);
             }
             base.OnPaint(e);
             return;
         }
         DrawEntry(g,game,267,396);
-        DrawEntry(g,Server ? serverFolder : address,Server ? 350 : 433,396);
+        DrawEntry(g,Server ? serverFolder : address,Server ? 350 : 433,Server ? 396 : 360);
         if (Server) {
             foreach (int x in new [] {614,802}) {
                 using (var brush=new SolidBrush(Input)) g.FillRectangle(brush,x,344,156,37);
@@ -331,6 +344,8 @@ internal sealed partial class Installer {
         if (disposing) {
             resizeReady=false;
             windowHints.Dispose();
+            serverMenu.Dispose();
+            if(leagueBadge.Image!=null)leagueBadge.Image.Dispose();
             foreach(var font in scaledFaces)font.Dispose();
             scaledFaces.Clear();
             if (hero!=null) hero.Dispose(); if (logo!=null) logo.Dispose();

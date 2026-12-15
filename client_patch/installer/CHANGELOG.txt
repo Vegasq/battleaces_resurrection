@@ -13,7 +13,9 @@
 - **Replays** Browse saved matches by date, players, mode and duration from the main menu or launcher. Choose Watch for the original playback controls. Leave Replay returns to the game menu so you can watch another match.
 - **Developer menu** Enable it in Client settings to see live menu FPS, frame time, connection status, builds and local replay count. It starts turned off.
 - **Desktop shortcut** The Battle Aces Resurrection shortcut opens the launcher installed with your game. Choose Play or Play Offline. You can move or delete the original download.
-- **Client settings** After setup, Client opens Settings with your name and server on the right. Scroll through AI options or switch to Progression for the Battle Pass and rating reset. Use Install for the game folder, deck reset, reinstall and uninstall.
+- **Client → Play** See your league badge, MMR and earned Warpath progress when the launcher opens. Check the server and ping beside its address. If versions differ, you’ll see both versions.
+- **Switch servers** Pick the community server or a recent address from the dropdown. Select Save Changes to use a different server or player name without reinstalling the patch.
+- **Client tabs** Scroll through Settings for AI options. Open Progression for the Battle Pass and rating reset, Install for patch and deck recovery, or Changelog for release notes.
 - **Play Offline** Select Play Offline beside Play to skip matchmaking for one session. Your usual server stays saved.
 - **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. The original map loading screen is clear of rating overlays. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.
 - **Play for points online** All-human 1v1, Custom 1v1 and 2v2 use that same rating when everyone and the host have the update. Each PC keeps its own score. The host passes along the numbers players report.
@@ -29,7 +31,7 @@
 - **Choose your network** Select the Ethernet or Wi-Fi address shared with the other PCs. Choose This PC only for a solo test.
 - **Configure your server** Set the port and maximum number of rooms. If the default port is busy, the launcher suggests an available one. It remembers your last working settings.
 - **Invite other players** Once the server is Online, select Copy Address. Players on your network can paste the address, including a custom port, into the Client tab.
-- **Play on the host PC** Select Use on This PC to fill in the address. Choose Install / Update to save it, then Play. The server keeps running while you switch tabs or minimize the launcher.
+- **Play on the host PC** Select Use on This PC to fill in the address. Choose Save Changes to save it, then Play. The server keeps running while you switch tabs or minimize the launcher.
 - **End the session** Select Stop Server when you're done. The launcher asks before closing a running session.
 
 ## 0.5.0

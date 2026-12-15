@@ -67,7 +67,7 @@ internal sealed partial class Installer {
         NumberInput(gamePort,"GAME PORT",612,65535,47623);
         NumberInput(rooms,"MAX ROOMS",800,64,4);
         Caption("HOW TO JOIN",612,396,340,23,Cyan,15,true);
-        var guide=Caption("Open Client on each PC. Paste the shared address into Server Address, then select Install / Update and Play. Keep the host launcher open during the match.",
+        var guide=Caption("On each PC, open Client > Play. Paste the shared address, then select Save Changes and Play. Keep the host launcher open during the match.",
             612,424,353,107,White,15);
         guide.TextAlign=ContentAlignment.TopLeft;
         Place(refreshHost,"REFRESH NETWORKS",34,599,195,34);
@@ -144,7 +144,7 @@ internal sealed partial class Installer {
             SwitchTab(LauncherTab.Client);
             if (Server) return;
             address.Text=activeEndpoint;
-            if (!ReadyToPlay()) status.Text="Select Install / Update to save this server address.";
+            if (installed!=null && !ReadyToPlay()) status.Text="Select Save Changes to use this server address.";
         };
         serverFolder.TextChanged += delegate {
             if (!Server || Hosting()) return;

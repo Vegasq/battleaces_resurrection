@@ -12,10 +12,12 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 
 1. Close the game. Under **Assets** on the [latest release](https://github.com/Vegasq/battleaces_resurrection/releases/latest), download `BattleAces-Launcher-<version>.exe`. Earlier releases call it `BattleAces-Installer-<version>.exe`.
 2. Open the launcher and keep **Client** selected. Choose a writable folder containing `Battle Aces.exe` and `GameAssembly.dll`.
-3. Enter your player name. For online play, use **`be.sendsignal.cc`** in **Server Address**. If setup loads an old IP address, replace it with this hostname. Leave the field blank for offline play.
-4. Select **Install / Update**. Verification can take a few minutes. When **Play** appears, select it to launch.
+3. Enter your player name. For online play, choose **`be.sendsignal.cc`** from the **Server Address** dropdown. Leave the field blank for offline play.
+4. Select **Install** for a new patch or **Update** for an older installation. Verification can take a few minutes. When **Play** appears, select it to launch.
 
-In **0.6.0**, Client opens **Settings** once the installed patch and configuration are verified. Scroll for AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. Your player name and server stay on the right, where **Changelog** opens the release notes.
+Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. If versions differ, both appear beside the connection status. **Play Offline** starts one session with your saved player settings even if the server is down.
+
+**Settings** has AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. **Changelog** has the release notes.
 
 Starting with **0.6.0**, the **Battle Aces Resurrection** desktop shortcut opens the resizable launcher stored with your game. You can move or delete the original download. Choose **Play** or **Play Offline**. To skip the launcher, run `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
 
@@ -122,8 +124,8 @@ Open **Server** in the same launcher. Choose your build 37822 game folder and a 
 1. In **Server**, select the Ethernet or Wi-Fi address shared with the other PCs. **This PC only** is for testing on one machine.
 2. Choose the game port and **Max Rooms**. The default is TCP `47623`. If it is busy, the launcher suggests another port.
 3. Select **Start Server**. When it shows **Online**, choose **Copy Address** and send the address to the other players.
-4. On each joining PC, paste the whole address into **Client → Server Address**. To enter a custom port here, use launcher 0.6.0 or later. On the host, **Use on This PC** fills in the address for you.
-5. Choose **Install / Update** to save the address, then **Play**. Keep the hosting launcher open or minimized. Choose **Stop Server** when finished.
+4. On each joining PC, paste the whole address into **Client → Play → Server Address**. To enter a custom port here, use launcher 0.6.0 or later. On the host, **Use on This PC** fills in the address for you.
+5. Choose **Save Changes** to save the address, then **Play**. Keep the hosting launcher open or minimized. Choose **Stop Server** when finished.
 
 LAN sessions disable UPnP and the dashboard. The launcher leaves existing firewall and router rules unchanged. To return to the community server, save `be.sendsignal.cc` on the Client tab again.
 
@@ -150,7 +152,7 @@ You can also open the launcher's **Replays** tab, select a match and choose **Wa
 
 For diagnostics, scroll down in **Client → Settings** and check **Enable developer menu** with the game closed. The next launch adds **Developer** below **Replays**. It shows client and game builds, profile, replay count, connection status, FPS and frame time. This optional panel uses the game's controls and restores local replay loading. It does not enable the original development build's full toolset.
 
-- **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Editing your name or address brings back **Install / Update**. Use **Reinstall** to apply a matching patch again.
+- **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Use **Reinstall** to apply a matching patch again.
 - **Watch a replay on 0.5.0** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. This shortcut also works in 0.6.0.
 - **Reset Selected Deck** restores the Starter deck with Crab and King Crab. Your saved decks stay intact.
 - **Uninstall Patch** restores the original game files and keeps your saves. It cannot restore the original online services.

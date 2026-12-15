@@ -87,7 +87,7 @@ internal sealed partial class Installer {
                !(Field(settings,"server_host") is string) || port<1 || port>65535)return null;
             var patch = ReadState(Path.Combine(state,"patch-manifest.json"),131072);
             string helper = Field(Field(files, "program/client-helper/BattleAcesOffline.dll") as Dictionary<string,object>, "sha256") as string;
-            if (helper == null || helper != Field(patch,"helper_sha256") as string ||
+            if (Field(patch,"state") as string=="restored" || helper == null || helper != Field(patch,"helper_sha256") as string ||
                 !MatchesFile(Path.Combine(root,"BattleAcesOffline.dll"),helper)) return null;
             var components = Field(patch,"components") as Dictionary<string,object>;
             foreach (string name in new [] { "GameAssembly.dll", "UnityPlayer.dll" }) {
@@ -118,7 +118,7 @@ internal sealed partial class Installer {
     }
 
     void StartClient(bool offline) {
-        if(!ReadyToPlay() || !ClientIdle || (!offline && ServerUnavailable) || !ResolveAiEdits())return;
+        if(installed==null || !ClientIdle || (!offline && (!ReadyToPlay() || ServerUnavailable)) || !ResolveAiEdits())return;
         RefreshClient(true,false,offline);
     }
 
@@ -129,15 +129,24 @@ internal sealed partial class Installer {
             "Ready to play. Play Offline skips the server for one session.";
     }
 
+    string SetupAction() {
+        if(!HasGame())return "INSTALL";
+        string path=Path.Combine(game.Text,".battleaces-resurrection","patch-manifest.json");
+        if(!File.Exists(path))return "INSTALL";
+        // Uninstall retains the manifest for recovery after restoring the game.
+        try { if(Field(ReadState(path,131072),"state") as string=="restored")return "INSTALL"; }
+        catch(Exception) { /* Setup will check incomplete patch metadata before writing. */ }
+        return "UPDATE";
+    }
     void UpdateAction() {
         if(Workspace || Server || changingTab || !ClientIdle)return;
         bool ready=ReadyToPlay();
         install.Enabled=!ready || !ServerUnavailable;
-        install.Text=ready?"PLAY":"INSTALL / UPDATE";
+        install.Text=ready?"PLAY":installed!=null?"SAVE CHANGES":SetupAction();
         dashboard=installed!=null;
         LayoutClient();
         if(dashboard)status.Text=ready ? PlayHint()
-            : "Install / Update saves your new player name and server address.";
+            : "Save Changes applies your name and server. Play Offline keeps these edits unsaved.";
         RetryIfOffline();
     }
 
@@ -156,7 +165,8 @@ internal sealed partial class Installer {
         if (!HasGame() || !File.Exists(Path.Combine(folder, "Start Battle Aces.cmd"))) {
             install.Enabled = true;
             UpdateAction();
-            if (play) status.Text = "The installation changed. Install the patch again to play.";
+            if(install.Text=="UPDATE")status.Text="Update this game folder to use the current patch.";
+            else if (play) status.Text = "The installation changed. Install the patch again to play.";
             return;
         }
         inspectingClient = true;
@@ -173,21 +183,20 @@ internal sealed partial class Installer {
     void FinishInspection(int current, InstalledClient match, bool play, bool deckReset, bool offline) {
         if (IsDisposed || Disposing || current != inspection || Workspace || Server || worker.IsBusy) return;
         if(match!=null && (!dashboard || !play)) {
-            section=ClientSection.Settings;
-            showingNotes=false;
+            section=ClientSection.Play;
             practiceMenu.AutoScrollPosition=progressMenu.AutoScrollPosition=Point.Empty;
         }
         inspectingClient = false;
         installed = match;
         install.Enabled = true;
         UpdateAction();
-        if (match!=null)LoadClientSettings();
+        if (match!=null) { RememberServer(match); LoadClientSettings(); }
         if (!play) {
             if (deckReset) status.Text = "Starter deck restored with Crab and King Crab.";
-            else if (match == null) status.Text = "Install / Update to use this version of the patch.";
+            else if (match == null) status.Text = install.Text=="UPDATE"?"Update this game folder to use the current patch.":"Install the patch to play.";
             return;
         }
-        if (!ReadyToPlay()) {
+        if (match==null || (!offline && !ReadyToPlay())) {
             status.Text = "The installation or settings changed. Check them before you play.";
             return;
         }
@@ -238,7 +247,6 @@ internal sealed partial class Installer {
                 if (Replays) {
                     RefreshReplays(success ? null : "Could not play this replay. Close any running game and try again.");
                 } else if (success) {
-                    playerNameEdited = serverAddressEdited = false;
                     RefreshPlayerName(); RefreshServerAddress();
                     RefreshClient();
                     ScheduleProbe(300);
@@ -304,9 +312,11 @@ internal sealed partial class Installer {
         seasonReset.Text="RESET PASS";
         seasonReset.AccessibleName="Reset Battle Pass";
         seasonReset.Danger=true;
+        DisplayWarpath(-1);
         string[] state=ReadSeason(installed);
         int xp=Int32.Parse(state[0],System.Globalization.CultureInfo.InvariantCulture);
         seasonAll=state[1]=="1";
+        DisplayWarpath(xp);
         seasonLevel.Text="BATTLE PASS    "+(xp/5500)+"/20      "+(xp==110000?"Complete":(xp%5500)+" / 5500 XP");
         seasonUnlock.Text=seasonAll?"USE EARNED":"UNLOCK ALL";
         seasonUnlock.AccessibleName=seasonAll?"Use earned Battle Pass cosmetics":"Unlock all cosmetics and keep earning XP";

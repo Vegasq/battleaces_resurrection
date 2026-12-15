@@ -4,22 +4,22 @@ using System.Windows.Forms;
 using CheckBoxState = System.Windows.Forms.VisualStyles.CheckBoxState;
 
 internal sealed partial class Installer {
-    enum ClientSection { Settings, Progression, Install }
+    enum ClientSection { Play, Settings, Progression, Install, Changelog }
     ClientSection section;
-    bool dashboard, showingNotes, readingOptions;
+    bool dashboard, readingOptions;
     readonly CheckBox developerMenu=new OptionCheckBox();
     bool aiAvailable, savedGrounds;
     int savedTarget;
 
     readonly ActionButton settingsTab=new ActionButton(), progressionTab=new ActionButton(), installationTab=new ActionButton();
-    readonly ActionButton toggleNotes=new ActionButton(), offlinePlay=new ActionButton();
+    readonly ActionButton offlinePlay=new ActionButton();
     readonly ActionButton practiceSave=new ActionButton(), practiceReset=new ActionButton(), discardAi=new ActionButton();
     readonly ActionButton seasonUnlock=new ActionButton(), seasonReset=new ActionButton();
     readonly CheckBox profileView=new OptionCheckBox(), practiceAuto=new OptionCheckBox(), practiceGrounds=new OptionCheckBox();
     readonly NumericUpDown practiceFixed=new RatingInput();
     readonly Panel practiceMenu=new Panel(), progressMenu=new Panel();
     readonly Label practiceRating=new OptionLabel(), practiceHelp=new OptionLabel(), groundsHelp=new OptionLabel(), seasonLevel=new OptionLabel();
-    Label gameTitle, nameTitle, nameHint, addressTitle, addressHint, identityHelp, endpointHelp, deckHelp, repairHelp, uninstallHelp;
+    Label gameTitle, nameTitle, nameHint, addressTitle, addressHint, identityHelp, deckHelp, repairHelp, uninstallHelp;
     bool seasonAll, confirmingSeasonReset;
     int provingWins;
 
@@ -66,40 +66,38 @@ internal sealed partial class Installer {
     Label Hint(Panel panel,string text,int y,int height,Label line=null) {
         if(line==null)line=new OptionLabel();
         line.Font=Face(14); line.ForeColor=Muted; line.UseMnemonic=false;
-        line.Text=text; line.SetBounds(0,y,495,height); panel.Controls.Add(line);
+        line.Text=text; line.SetBounds(0,y,890,height); panel.Controls.Add(line);
         return line;
     }
     void Divider(Panel panel,int y) {
-        var line=new Label{BackColor=Line,Height=1,Width=495,Top=y};
+        var line=new Label{BackColor=Line,Height=1,Width=890,Top=y};
         panel.Controls.Add(line);
     }
     void SetupClientSections() {
         if(ServerOnly)return;
-        Place(settingsTab,"SETTINGS",34,240,161,36);
-        Place(progressionTab,"PROGRESSION",202,240,186,36);
-        Place(installationTab,"INSTALL",395,240,161,36);
+        SetupPlay();
+        Place(playTab,"PLAY",34,241,158,36);
+        Place(settingsTab,"SETTINGS",201,241,174,36);
+        Place(progressionTab,"PROGRESSION",384,241,201,36);
+        Place(installationTab,"INSTALL",594,241,157,36);
+        Place(changelogTab,"CHANGELOG",760,241,202,36);
         int index=4;
-        foreach(var tab in new[]{settingsTab,progressionTab,installationTab}) {
+        foreach(var tab in new[]{playTab,settingsTab,progressionTab,installationTab,changelogTab}) {
             tab.AccessibleRole=AccessibleRole.PageTab; tab.TabIndex=index++;
+            var target=(ClientSection)(tab.TabIndex-4);
+            tab.Click+=delegate{SelectSection(target);};
         }
-        settingsTab.Click+=delegate{SelectSection(ClientSection.Settings);};
-        progressionTab.Click+=delegate{SelectSection(ClientSection.Progression);};
-        installationTab.Click+=delegate{SelectSection(ClientSection.Install);};
-        Place(toggleNotes,"CHANGELOG",838,190,126,32);
-        toggleNotes.TabIndex=15;
-        toggleNotes.Click+=delegate{showingNotes=!showingNotes;LayoutClient();};
-        identityHelp=Caption("This is the name other players see.",614,312,350,26,Muted,14);
-        endpointHelp=Caption("Use a host or IP, with an optional port. Leave blank to always play offline.",614,416,348,46,Muted,14);
-        deckHelp=Caption("Restore the starter deck in the selected slot. Other decks stay saved.",235,374,320,51,Muted,14);
-        repairHelp=Caption("Apply this patch again. Your saves and replays stay in place.",235,428,320,49,Muted,14);
-        uninstallHelp=Caption("Restore the original game files. Keep your settings, saves and backups.",235,480,320,52,Muted,14);
+        identityHelp=Caption("This is the name other players see.",34,367,520,23,Muted,14);
+        deckHelp=Caption("Restore the starter deck in the selected slot. Other decks stay saved.",270,373,680,40,Muted,15);
+        repairHelp=Caption("Apply this patch again. Your saves and replays stay in place.",270,426,680,40,Muted,15);
+        uninstallHelp=Caption("Restore the original game files. Keep your settings, saves and backups.",270,479,680,40,Muted,15);
         Place(offlinePlay,"PLAY OFFLINE",532,565,169,60);
         offlinePlay.TabIndex=19; offlinePlay.Font=Face(16,true);
         offlinePlay.AccessibleDescription="Launch local play once without changing the saved server.";
         offlinePlay.Click+=delegate{StartClient(true);};
         foreach(var panel in new[]{practiceMenu,progressMenu}) {
-            panel.SetBounds(34,289,526,239);
-            panel.TabIndex=6; panel.Visible=false; panel.BackColor=Base;
+            panel.SetBounds(34,292,928,236);
+            panel.TabIndex=9; panel.Visible=false; panel.BackColor=Base;
             panel.AutoScroll=true; panel.AutoScrollMargin=new Size(0,9);
             Controls.Add(panel);
         }
@@ -108,14 +106,14 @@ internal sealed partial class Installer {
         Option(practiceMenu,profileView,"Enable player profile",0,0,280,27,0);
         var experimental=new OptionLabel{Text="EXPERIMENTAL",Font=Face(13,true),ForeColor=Gold,
             TextAlign=ContentAlignment.MiddleRight};
-        experimental.SetBounds(325,0,170,27); practiceMenu.Controls.Add(experimental);
+        experimental.SetBounds(702,0,188,27); practiceMenu.Controls.Add(experimental);
         profileView.AccessibleDescription=Hint(practiceMenu,
             "Open your profile and Match History from your portrait. This saves immediately. Matches are recorded even when the view is off.",29,46).Text;
         ConnectMenuOption(profileView,"profile-view.txt","Profile and Match History enabled for the next launch.",
             "Profile hidden. Match history will still be recorded.");
         Divider(practiceMenu,81);
         Option(practiceMenu,practiceAuto,"Automatic AI rating",0,92,250,27,1);
-        practiceRating.SetBounds(255,92,240,27);practiceRating.Font=Face(15,true);
+        practiceRating.SetBounds(550,92,340,27);practiceRating.Font=Face(15,true);
         practiceRating.TextAlign=ContentAlignment.MiddleRight;practiceRating.ForeColor=Cyan;
         practiceMenu.Controls.Add(practiceRating);
         Hint(practiceMenu,"",122,44,practiceHelp);
@@ -123,7 +121,7 @@ internal sealed partial class Installer {
             TextAlign=ContentAlignment.MiddleLeft};
         fixedTitle.SetBounds(0,168,296,30);practiceMenu.Controls.Add(fixedTitle);
         practiceFixed.Minimum=0;practiceFixed.Maximum=2000;practiceFixed.TabIndex=2;
-        practiceFixed.SetBounds(347,169,148,29); practiceFixed.Font=Face(16,true);
+        practiceFixed.SetBounds(742,169,148,29); practiceFixed.Font=Face(16,true);
         practiceFixed.BackColor=Input;practiceFixed.ForeColor=White;
         practiceFixed.BorderStyle=BorderStyle.FixedSingle;practiceFixed.TextAlign=HorizontalAlignment.Center;
         practiceFixed.AccessibleName="Fixed AI rating";
@@ -145,7 +143,7 @@ internal sealed partial class Installer {
         practiceFixed.ValueChanged+=delegate{UpdatePracticeTarget();};
         discardAi.Click+=delegate{LoadAi();UpdateAction();};
 
-        seasonLevel.SetBounds(0,0,495,25);seasonLevel.Font=Face(16,true);progressMenu.Controls.Add(seasonLevel);
+        seasonLevel.SetBounds(0,0,880,25);seasonLevel.Font=Face(16,true);progressMenu.Controls.Add(seasonLevel);
         Hint(progressMenu,"Unlock all 20 season cosmetics or use only earned rewards. You keep earning XP either way.",30,44);
         Option(progressMenu,seasonUnlock,"UNLOCK ALL",0,79,192,38,0);
         Option(progressMenu,seasonReset,"RESET PASS",204,79,175,38,1);
@@ -170,65 +168,70 @@ internal sealed partial class Installer {
         if(next==ClientSection.Progression)progressMenu.AutoScrollPosition=Point.Empty;
     }
 
-    // A verified client and the setup form share their fields. Move the same
-    // controls rather than duplicating the saved name, endpoint or probe.
+    // The installed client uses the full content area. Setup, server,
+    // editor and replay views keep their own layouts.
     void LayoutClient() {
         bool client=!Server && !Workspace;
         bool home=dashboard && client;
         bool setup=home && section==ClientSection.Install;
-        bool notes=client && (!home || showingNotes);
-        bool identity=client && (!home || !notes);
+        bool play=home && section==ClientSection.Play;
+        bool identity=client && (!home || play);
         SuspendLayout();
         try {
             bool idle=ClientIdle;
-            foreach(var tab in new[]{settingsTab,progressionTab,installationTab}) {
+            var tabs=new[]{playTab,settingsTab,progressionTab,installationTab,changelogTab};
+            for(int i=0;i<tabs.Length;i++) {
+                var tab=tabs[i];
                 tab.Visible=home;tab.Enabled=idle;
-                tab.SelectedTab=tab==(section==ClientSection.Settings?settingsTab:
-                    section==ClientSection.Progression?progressionTab:installationTab);
+                tab.SelectedTab=i==(int)section;
                 tab.AccessibleName=tab.Text+(tab.SelectedTab?", selected":"");tab.Invalidate();
             }
             foreach(var field in gameFields)field.Visible=!Workspace && (!home || setup);
             foreach(var field in clientFields)field.Visible=identity;
+            foreach(var field in playSummary)field.Visible=play;
             practiceMenu.Visible=home && section==ClientSection.Settings;
             progressMenu.Visible=home && section==ClientSection.Progression;
             practiceMenu.Enabled=progressMenu.Enabled=idle;
             reset.Visible=uninstall.Visible=client && (!home || setup);
             if(client)reset.Enabled=uninstall.Enabled=idle && (home || HasGame());
-            reinstall.Visible=setup && ReadyToPlay();
-            offlinePlay.Visible=home && ReadyToPlay();
-            offlinePlay.Enabled=idle;
+            reinstall.Visible=setup && installed!=null;
+            offlinePlay.Visible=home;
+            offlinePlay.Enabled=idle && installed!=null;
             if(ServerOnly)return;
-            if(changes!=null)changes.Visible=notes;
-            toggleNotes.Visible=home;
-            toggleNotes.Text=notes?"CONNECTION":"CHANGELOG";
-            identityHelp.Visible=endpointHelp.Visible=home && identity;
-            deckHelp.Visible=uninstallHelp.Visible=setup;
-            repairHelp.Visible=setup && ReadyToPlay();
-            if(client)panelTitle.Text=notes?"CHANGELOG":"PLAYER & SERVER";
-            Box(panelTitle,611,190,home?222:330,34);
-            Box(gameTitle,32,setup?290:243,224,20);
-            Box(game,46,setup?324:277,372,24);
-            Box(browse,442,setup?314:267,114,40);
+            panelTitle.Visible=!home;
+            if(client)panelTitle.Text="CHANGELOG";
+            if(changes!=null) {
+                changes.Visible=client && (!home || section==ClientSection.Changelog);
+                changes.BackColor=home?Base:Side;
+                if(home)Box(changes,34,293,928,231);
+                else Box(changes,614,239,354,289);
+            }
+            serverList.Visible=identity;
+            serverList.Enabled=idle;
+            identityHelp.Visible=play;
+            deckHelp.Visible=uninstallHelp.Visible=repairHelp.Visible=setup;
             if(home) {
-                Box(nameTitle,612,242,168,20); Box(nameHint,780,242,184,20);
-                Box(playerName,626,277,324,24);
-                Box(addressTitle,612,343,225,20);addressHint.Visible=false;
-                Box(address,626,377,221,24); Box(check,870,367,94,40);
-                Box(connection,631,467,165,28);Box(latency,800,467,164,28);Box(remoteVersion,612,494,352,26);
-                Box(reset,34,379,187,40);Box(reinstall,34,432,187,40);Box(uninstall,34,485,187,40);
-                Box(status,34,554,477,79);
-                Box(install,712,565,250,60);
+                Box(version,581,187,381,40);
+                Box(gameTitle,34,291,400,20);Box(game,46,325,772,24);
+                Box(browse,846,315,116,40);
+                Box(nameTitle,34,298,265,20);Box(nameHint,310,298,248,20);
+                Box(playerName,46,332,498,24);
+                Box(addressTitle,34,402,202,20);Box(addressHint,240,402,316,20);
+                Box(address,46,436,351,24);Box(serverList,412,426,42,40);Box(check,464,426,92,40);
+                Box(connection,51,478,122,29);Box(remoteVersion,171,478,282,29);Box(latency,453,478,103,29);
+                Box(reset,34,373,210,40);Box(reinstall,34,426,210,40);Box(uninstall,34,479,210,40);
+                Box(status,34,554,477,79);Box(install,712,565,250,60);
             } else {
+                Box(version,Combined?449:254,185,Combined?111:304,42);
+                Box(gameTitle,32,243,224,20);Box(game,46,277,372,24);Box(browse,442,267,114,40);
                 Box(nameTitle,32,326,224,20);Box(nameHint,300,326,256,20);
                 Box(playerName,46,360,498,24);
                 Box(addressTitle,32,409,224,20);Box(addressHint,263,409,293,20);
-                Box(address,46,443,372,24);Box(check,442,433,114,40);
+                Box(address,46,443,334,24);Box(serverList,392,433,40,40);Box(check,442,433,114,40);
                 Box(connection,53,486,122,30);Box(remoteVersion,181,486,246,30);Box(latency,435,486,121,30);
                 Box(reset,34,599,202,34);Box(uninstall,248,599,174,34);
                 Box(status,32,551,635,46);Box(install,695,565,267,60);
             }
-            foreach(var label in new[]{nameTitle,nameHint,addressTitle,connection,remoteVersion,latency})
-                label.BackColor=home?Side:Base;
         } finally { ResumeLayout(); Invalidate(); }
     }
 
@@ -271,14 +274,13 @@ internal sealed partial class Installer {
         try {
             int[] data=ReadAiProfile(installed);
             int rating=data[0]; savedTarget=data[1]; provingWins=data[2];
-            string[] leagues={"Iron","Bronze","Silver","Gold","Platinum","Emerald","Diamond","Legend"};
-            practiceRating.Text=leagues[Math.Min(7,rating/250)]+"    "+rating+" MMR";
+            DisplayRating(rating);
             practiceGrounds.Checked=savedGrounds=provingWins<5;
             practiceAuto.Checked=savedTarget<0;
             practiceFixed.Value=savedTarget<0?rating:savedTarget;
             aiAvailable=true;
         } catch(Exception) {
-            practiceRating.Text="Rating unavailable";
+            DisplayRating(-1);
             status.Text="Could not read the AI settings. Your rating was left unchanged.";
         } finally {
             readingOptions=false;

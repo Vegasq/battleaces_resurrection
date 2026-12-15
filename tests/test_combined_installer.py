@@ -171,7 +171,8 @@ class CombinedSetupTests(unittest.TestCase):
             (runtime/key).write_bytes(value)
         (runtime/'package-manifest.json').write_bytes(manifest)
         config = state/'client-config.json'
-        config.write_text(json.dumps(dict(game_directory=str(game),display_name='Player',
+        config.write_text(json.dumps(dict(schema=4,game_directory=str(game),display_name='Player',
+                                         room='community',fullscreen=True,solo_ai_host='local',
                                          server_host='play.invalid',server_port=47625,local_profile='offline_test')))
         digest = hashlib.sha256(b'fixture').hexdigest()
         parts = {name:dict(installed_sha256=digest) for name in ('GameAssembly.dll','UnityPlayer.dll')}

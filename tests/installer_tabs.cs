@@ -14,7 +14,7 @@ class TestTabs {
       Action<string> click=key=>{((Button)field(key)).PerformClick();Application.DoEvents();};
       Action<bool> verify=server=>{
         if(!field("game").Visible || !field("serverTab").Visible || !field("clientTab").Visible ||
-           field("install").Text!=(server?"INSTALL SERVER":"INSTALL / UPDATE") ||
+           field("install").Text!=(server?"INSTALL SERVER":"INSTALL") ||
            !field("version").Text.StartsWith("Version "+args[1]+" ") ||
            field("serverFolder").Visible!=server || field("destination").Visible!=server)
            throw new Exception("Product mismatch");

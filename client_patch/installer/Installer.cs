@@ -105,7 +105,11 @@ internal sealed partial class Installer : Form {
         EventHandler begin = delegate(object sender, EventArgs e) {
             if (Workspace || worker.IsBusy || launching) return;
             if (Server && HandleHostAction()) return;
-            if (sender == install && ReadyToPlay()) { StartClient(false); return; }
+            if (!Server && sender == install && installed!=null) {
+                if (ReadyToPlay()) StartClient(false);
+                else SaveConnection();
+                return;
+            }
             if (!Server && !ResolveAiEdits())return;
             if (!HasGame()) { status.Text = "Choose the folder containing Battle Aces.exe."; return; }
             resetRequested = !Server && sender == reset;
@@ -121,7 +125,7 @@ internal sealed partial class Installer : Form {
             inspectingClient = false;
             installed = null;
             reinstall.Visible = false;
-            install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
+            install.Text = Server ? "INSTALL SERVER" : SetupAction();
             if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = false;
@@ -164,7 +168,7 @@ internal sealed partial class Installer : Form {
                 RefreshClient(false, resetRequested);
             } else {
                 dashboard=false;
-                LayoutClient();
+                UpdateAction();
             }
         };
         timer.Interval = 1000; timer.Tick += delegate { Text = WindowTitle + " - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };
@@ -227,8 +231,8 @@ internal sealed partial class Installer : Form {
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
         if(dashboard && currentTab == LauncherTab.Client) {
-            if(keyData==Keys.Escape && showingNotes) {
-                showingNotes=false;LayoutClient();toggleNotes.Focus();
+            if(keyData==Keys.Escape && section==ClientSection.Changelog) {
+                SelectSection(ClientSection.Play);playTab.Focus();
                 return true;
             }
             var panel=section==ClientSection.Settings?practiceMenu:progressMenu;
@@ -312,6 +316,10 @@ internal sealed partial class Installer : Form {
         latency.Text = result.Ping < 0 ? "" : "Ping  " + result.Ping + " ms";
         remoteVersion.Text = result.State == "Reachable" ? "Version unavailable" :
             result.Version == "" ? "" : "Server  " + result.Version;
+        bool differs = result.State=="Online" && result.Version.Length>0 && clientVersion.Length>0 &&
+            !String.Equals(result.Version,clientVersion,StringComparison.OrdinalIgnoreCase);
+        remoteVersion.ForeColor=differs?Gold:White;
+        if(differs)remoteVersion.Text="Client "+clientVersion+"    /    Server "+result.Version;
         if (result.State == "Unreachable") remoteVersion.Text = "Check address or retry";
         if (result.State == "Unavailable") remoteVersion.Text = "No game server response";
         if (result.State == "Invalid host") remoteVersion.Text = "Enter an IP or hostname";
@@ -505,7 +513,7 @@ internal sealed partial class Installer : Form {
                     try { args.Result=ClientLauncher.Publish(selectedGame,PackageDigest(false).Substring(0,20)); }
                     catch(Exception error) {
                         throw new IOException("The patch was installed but the launcher could not be saved. " +
-                            "Run Install / Update again to repair the shortcut. " + error.Message,error);
+                            "Run setup again to repair the shortcut. " + error.Message,error);
                     }
                 }
             }
