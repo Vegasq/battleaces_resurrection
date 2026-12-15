@@ -129,9 +129,10 @@ class HostReadinessTests(unittest.IsolatedAsyncioTestCase):
         server.listener.serve_forever = listener_wait.wait
         audit = mock.Mock()
         audit.aclose = mock.AsyncMock()
-        config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'))
+        config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'), wine_worker=None)
         template = mock.Mock()
-        async def check(*args):
+        async def check(*args, backend=None):
+            self.assertIsNone(backend)
             native_entered.set(); await native_release.wait(); return {'reaped': True}
         def ready(address):
             server.start.assert_awaited_once()
@@ -162,6 +163,31 @@ class HostReadinessTests(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(host, 'prepare', side_effect=ValueError('invalid assets')):
             with self.assertRaises(ValueError): await host._run_owned(config, on_ready=ready)
         ready.assert_not_called()
+
+    async def test_upnp_lifetime_uses_only_the_bound_tls_game_port(self):
+        manifest = {'game_build': 37822, 'asset_format': 1, 'files': {}}
+        for address, tls, enabled, check_only in (
+                ('0.0.0.0', True, True, False), ('0.0.0.0', True, False, False),
+                ('127.0.0.1', True, True, False), ('127.0.0.1', False, True, False),
+                ('0.0.0.0', True, True, True)):
+            server = mock.Mock(start=mock.AsyncMock(return_value=(address, 47631)), close=mock.AsyncMock())
+            server.listener.serve_forever = mock.AsyncMock()
+            audit = mock.Mock(aclose=mock.AsyncMock())
+            config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'),
+                               wine_worker=None, dashboard_port=0, upnp_port_mapping=enabled, access_mode='rc-open')
+            async def maintain(bind, port, stop, actual_audit):
+                self.assertEqual((bind, port, actual_audit), (address, 47631, audit))
+                await stop.wait()
+                audit.aclose.assert_not_awaited()
+            with (self.subTest(address=address, tls=tls, enabled=enabled, check_only=check_only),
+                  mock.patch.object(host, 'prepare', return_value=(mock.Mock(), object() if tls else None, None, manifest)),
+                  mock.patch.object(host, 'check_native', mock.AsyncMock(return_value={})),
+                  mock.patch.object(host, 'HostAudit', return_value=audit),
+                  mock.patch.object(host, 'DedicatedServer', return_value=server),
+                  mock.patch.object(host, 'ProfileStore'), mock.patch('builtins.print'),
+                  mock.patch.object(host, 'maintain_upnp', side_effect=maintain) as mapper):
+                await host._run_owned(config, check_only=check_only)
+                self.assertEqual(mapper.await_count, int(address == '0.0.0.0' and tls and enabled and not check_only))
 
 
 class ServicePackagingTests(unittest.TestCase):

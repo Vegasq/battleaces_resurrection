@@ -1,5 +1,6 @@
 """Qualification relay preserves streams and applies bounded delay on real sockets."""
 import asyncio
+import time
 import unittest
 
 from tools.stream_shaper import StreamShaper,ThreadedStreamShaper
@@ -55,10 +56,10 @@ class StreamShaperTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_measured_round_trip_includes_both_direction_delays(self):
         reader, writer = await self.connect(rtt_ms=100)
-        started = self.loop.time()
+        started = time.perf_counter()
         writer.write(b'round trip'); await writer.drain()
         self.assertEqual(await asyncio.wait_for(reader.readexactly(10), 3), b'round trip')
-        self.assertGreaterEqual(self.loop.time() - started, .095)
+        self.assertGreaterEqual(time.perf_counter() - started, .095)
         self.assertEqual(self.relay.stats['delay_samples'],2)
         self.assertGreaterEqual(self.relay.stats['minimum_delay_ms'],45)
         writer.close(); await writer.wait_closed()

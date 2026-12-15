@@ -29,7 +29,8 @@ struct Model {
         if(pending && source==kind && identity==key)return ticket;
         if(sequence==UINT64_MAX)throw std::overflow_error("loading ticket exhausted");
         ticket=++sequence;source=kind;identity=key;stage=value;
-        pending=visible=true;notice=false;expires=0;message.clear();return ticket;
+        // Public matches have their own screen. Only a failure may show a notice.
+        pending=true;visible=kind!=Source::Public;notice=false;expires=0;message.clear();return ticket;
     }
     bool owns(Ticket value) const {return pending && value && value==ticket;}
     bool advance(Ticket value,Stage next) {

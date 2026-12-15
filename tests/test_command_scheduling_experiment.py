@@ -262,7 +262,7 @@ class ArrivalNetworkTests(DedicatedFixture):
     async def test_bad_version_renegotiation_and_negotiation_after_lobby_fail_closed(self):
         await self.start_experiment()
         bad_version = await self.online()
-        await bad_version.send(70, b'\x02'); await bad_version.receive(p.ERROR)
+        await bad_version.send(70, b'\x03'); await bad_version.receive(p.ERROR)
         repeated = await self.online(negotiate=True)
         await repeated.send(70, b'\x01'); await repeated.receive(p.ERROR)
         in_lobby = await self.online()
@@ -436,6 +436,41 @@ class ArrivalNetworkTests(DedicatedFixture):
         self.assertEqual(room.state, 'running'); self.assertGreater(room.frame, 2)
         await wait_until(lambda: room.state == 'closed', timeout=1)
 
+    async def test_running_link_stall_pauses_and_resumes_the_same_match(self):
+        room, peers = await self.experimental_pair(input_timeout=.75)
+        api = importlib.import_module('server.command_scheduling')
+        with mock.patch('server.dedicated_server.COMMAND_MAX_FRAME_LEAD', 6), \
+             mock.patch('server.dedicated_server.COMMAND_RESUME_FRAME_LEAD', 4):
+            await self.send_joins(room, peers)
+            await wait_until(lambda: room.command_pause_started is not None)
+            self.assertEqual(room.frame, 6)
+            # A pause longer than the old deadline still accepts renewed traffic.
+            await asyncio.sleep(room.server.input_timeout)
+            self.assertEqual((room.state, room.frame), ('running', 6))
+            for peer in peers:
+                await peer.send(73, api.heartbeat(room.match_id, 5))
+            await wait_until(lambda: room.frame >= 7)
+        paused, = [row for row in self.events if row['event'] == 'command_delivery_paused']
+        resumed, = [row for row in self.events if row['event'] == 'command_delivery_resumed']
+        self.assertEqual((paused['next_frame'], resumed['next_frame']), (6, 6))
+        self.assertEqual(resumed['applied_frames'], {0: 5, 1: 5})
+
+    async def test_heartbeat_without_frame_progress_cannot_hold_a_pause_forever(self):
+        room, peers = await self.experimental_pair(input_timeout=.35)
+        api = importlib.import_module('server.command_scheduling')
+        with mock.patch('server.dedicated_server.COMMAND_MAX_FRAME_LEAD', 6), \
+             mock.patch('server.dedicated_server.COMMAND_RESUME_FRAME_LEAD', 4):
+            await self.send_joins(room, peers)
+            await wait_until(lambda: room.command_pause_started is not None)
+            async with asyncio.timeout(2):
+                while room.state == 'running':
+                    for peer in peers:
+                        await peer.send(73, api.heartbeat(room.match_id, -1))
+                    await asyncio.sleep(.05)
+        aborted, = [row for row in self.events if row['event'] == 'match_aborted']
+        self.assertEqual(aborted['reason'], 'command frame delivery stalled')
+        self.assertEqual(room.frame, 6)
+
     async def test_batch_received_during_real_worker_await_commits_only_in_next_frame(self):
         room, peers = await self.experimental_pair()
         api = importlib.import_module('server.command_scheduling')
@@ -462,3 +497,8 @@ class ArrivalNetworkTests(DedicatedFixture):
         committed = next(row for row in self.events if row['event'] == 'command_batch_committed' and row['sequence'] == 2)
         self.assertGreaterEqual(committed['frame'], 2)
         self.assertEqual(committed['body_sha256'], accepted['body_sha256'])
+        queued = next(row for row in self.events if row['event'] == 'frame_queued' and row['frame'] == committed['frame'])
+        self.assertGreater(committed['frame_queued_ns'], 0)
+        for key in ('input_wait_ms', 'tick_late_ms', 'worker_ms', 'snapshot_ms'):
+            self.assertEqual(committed[key], queued[key])
+        self.assertGreaterEqual(committed['frame_work_ms'], committed['worker_ms'])

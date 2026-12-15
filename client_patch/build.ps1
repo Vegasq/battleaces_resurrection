@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = '', [string]$CompilerRoot = '', [string]$SdkVersion = '')
+param([string]$OutputDirectory = '', [string]$CompilerRoot = '', [string]$SdkVersion = '', [string]$CustomMaps = '')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $buildScriptPath = $PSCommandPath
@@ -31,6 +31,7 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
 $receiptPath = Join-Path $OutputDirectory 'helper-build.json'
 if (Test-Path -LiteralPath $receiptPath) { Remove-Item -LiteralPath $receiptPath }
+if ($CustomMaps) { $CustomMaps = (Resolve-Path -LiteralPath $CustomMaps).Path }
 Push-Location $OutputDirectory
 try {
     $env:INCLUDE = "$CompilerRoot/include;$sdk/Include/$SdkVersion/ucrt;$sdk/Include/$SdkVersion/shared;$sdk/Include/$SdkVersion/um"
@@ -59,6 +60,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Solo AI policy test build failed.' }
     & (Join-Path $OutputDirectory 'solo_ai_policy_tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Solo AI policy tests failed.' }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/ai_ladder_tests.cpp') "/Fe:$OutputDirectory/ai_ladder_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'AI ladder test build failed.' }
+    & (Join-Path $OutputDirectory 'ai_ladder_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'AI ladder tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/community_transport_tests.cpp') "/Fe:$OutputDirectory/community_transport_tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Community session test build failed.' }
     & (Join-Path $OutputDirectory 'community_transport_tests.exe')
@@ -67,10 +72,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Match loading state test build failed.' }
     & (Join-Path $OutputDirectory 'match_loading_state_tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Match loading state tests failed.' }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/intro_loading_tests.cpp') "/Fe:$OutputDirectory/intro_loading_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Intro loading test build failed.' }
+    & (Join-Path $OutputDirectory 'intro_loading_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Intro loading tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/client_compatibility_tests.cpp') "/Fe:$OutputDirectory/client_compatibility_tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Client compatibility test build failed.' }
     & (Join-Path $OutputDirectory 'client_compatibility_tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'Client compatibility tests failed.' }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/client_status_tests.cpp') "/Fe:$OutputDirectory/client_status_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Client build/endpoint metadata test build failed.' }
+    & (Join-Path $OutputDirectory 'client_status_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Client build/endpoint metadata tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/online_frame_clock_tests.cpp') "/Fe:$OutputDirectory/online_frame_clock_tests.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Online frame clock test build failed.' }
     & (Join-Path $OutputDirectory 'online_frame_clock_tests.exe')
@@ -113,8 +126,34 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'WebView diagnostic policy tests failed.' }
     & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/secure_bridge_probe.cpp') "/Fe:$OutputDirectory/secure_bridge_probe.exe" /link ws2_32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Native secure transport probe build failed.' }
-    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /MT /EHsc /O2 /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/practice_terrain_tests.cpp') "/Fe:$OutputDirectory/practice_terrain_tests.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'Practice terrain test build failed.' }
+    & (Join-Path $OutputDirectory 'practice_terrain_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'Practice terrain tests failed.' }
+    $mapResources = @()
+    if ($CustomMaps) {
+        # Keep only the grid header, poses and worker models for local Try Deck files.
+        $hashes = @('08a2314dfdb8350471809add4099f31562fa83fe5868ce9eca7a04039cb35bde',
+                    'ef0c5f40d1ce30624c9693dfc928f8ef0b9c815285d5d3fe865b2f7979926dbb')
+        $entries = foreach ($id in 1,2) {
+            $leaf = "map-$id.bin"
+            Copy-Item -LiteralPath (Join-Path $CustomMaps $leaf) -Destination $leaf -Force
+            if ((Get-FileHash -LiteralPath $leaf).Hash -ne $hashes[$id-1]) { throw "Wrong $leaf revision" }
+            '{0} RCDATA "map-{1}.header"' -f (200+$id),$id
+            '{0} RCDATA "map-{1}.sites"' -f (230+$id),$id
+            '{0} RCDATA "map-{1}.points"' -f (220+$id),$id
+            '{0} RCDATA "map-{1}.starts"' -f (210+$id),$id
+        }
+        & python (Join-Path $repo 'tools/compress_custom_maps.py') $CustomMaps
+        if ($LASTEXITCODE -ne 0) { throw 'Practice placement export failed.' }
+        Set-Content -LiteralPath custom-maps.rc -Encoding ascii -Value $entries
+        & (Join-Path $sdk "bin/$SdkVersion/x64/rc.exe") /nologo custom-maps.rc
+        if ($LASTEXITCODE -ne 0) { throw 'Custom map resource build failed.' }
+        $mapResources = @('custom-maps.res','/DBA_PRACTICE_SITES')
+    }
+    & (Join-Path $CompilerRoot 'bin/Hostx64/x64/cl.exe') /nologo /LD /MT /EHsc /O2 /Os /W4 /std:c++17 (Join-Path $PSScriptRoot 'src/offline_client.cpp') @mapResources /link "/OUT:$OutputDirectory/BattleAcesOffline.dll" kernel32.lib ws2_32.lib bcrypt.lib advapi32.lib user32.lib comdlg32.lib
     if ($LASTEXITCODE -ne 0) { throw 'Client helper build failed.' }
+    if ((Get-Item "$OutputDirectory/BattleAcesOffline.dll").Length -gt 8MB) { throw 'Helper exceeds the launcher size limit.' }
 } finally {
     $env:INCLUDE = $savedInclude
     $env:LIB = $savedLib

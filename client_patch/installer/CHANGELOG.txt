@@ -1,0 +1,55 @@
+## 0.6.0
+
+### Since 0.5.0
+
+- **Map Editor** Open a dedicated desktop window. Save changes in place, keep a new JSON project with Save As or save a playable map directly to your Maps folder.
+- **New map** Choose a playable size and trace a PNG, JPEG or WebP at adjustable opacity. Switch between Terrain and Spawns whenever you like. Save the JSON project to keep your reference.
+- **Terrain brushes** Choose from nine classic brushes and twelve more under Ruins & palms, including stepped temples, palms, ruins and crystals. Water and trees block ground units. Paint grass or a path to open a route.
+- **Map tools** Mirror bases across the center when you move a spawn, rotate workers or add an expansion. Use Copy half to preview and apply a 180-degree rotation.
+- **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
+- **Try Deck** Choose Platform 17, Test Grid, Desert or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
+- **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
+- **Windows launcher** The banner now has its own window controls. Drag it to move the launcher or double-click to maximize and restore. Opening the launcher again brings back your existing window.
+- **One-click updates** Choose Update in the banner to download a signed stable release. The launcher verifies the download, updates your installed client and restarts. You can cancel during download.
+- **Replays** Browse saved matches by date, players, mode and duration from the main menu or launcher. Choose Watch for the original playback controls. Leave Replay returns to the game menu so you can watch another match.
+- **Developer menu** Enable it in Client settings to see live menu FPS, frame time, connection status, builds and local replay count. It starts turned off.
+- **Desktop shortcut** The Battle Aces Resurrection shortcut opens the launcher installed with your game. Choose Play or Play Offline. You can move or delete the original download.
+- **Client → Play** See your league badge, MMR and earned Warpath progress when the launcher opens. Check the server and ping beside its address. If versions differ, you’ll see both versions.
+- **Switch servers** Pick the community server or a recent address from the dropdown. Select Save Changes to use a different server or player name without reinstalling the patch.
+- **Client tabs** Scroll through Settings for AI options. Open Progression for the Battle Pass and rating reset, Install for patch and deck recovery, or Changelog for release notes.
+- **Play Offline** Select Play Offline beside Play to skip matchmaking for one session. Your usual server stays saved.
+- **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. The original map loading screen is clear of rating overlays. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.
+- **Play for points online** All-human 1v1, Custom 1v1 and 2v2 use that same rating when everyone and the host have the update. Each PC keeps its own score. The host passes along the numbers players report.
+- **Proving Grounds** Select 1v1 to face your next bot immediately, online or offline. The original search panel, Cancel button and team mode padlocks are back. Wins unlock Guardian Shield, Airship, Bulwark and Recall. Your fifth win opens both team modes. Players who already graduated keep their full roster. To replay without losing your rating, open Client → Settings, check Automatic AI rating and Proving Grounds, then select Save AI Settings.
+- **Player profile** The experimental profile screen is off by default. To open Match History and Ace selection from your portrait, check Enable player profile in Client → Settings before launch. Recent results and daily rewards keep updating while it’s off.
+- **Seven Aces** Preview each Ace, equip their portrait, banner and army paint together, or choose their signature deck. Existing cosmetic and unit locks apply.
+- **Daily Rewards** Earn a cosmetic on each of seven login days. Review the track from your profile. You can skip days without losing progress.
+- **Daily and Seasonal Contracts** Complete two daily tasks and a new weekly task in the original Contracts panel. Everyone gets the same UTC calendar. Contract XP advances Warpath.
+- **War Credits** Buy units in Unit Blueprints or Unit Deck. Start with 300 credits and earn more from matches and Contracts. Select a locked unit to review its price before buying. Your previous unlocks carry over.
+- **Season One Battle Pass** Open Warpath below your portrait to browse and preview all 20 cosmetics on the original game screen. After a match, select Continue to see your XP and reward progress on the original Warpath screens. In the launcher, open Client → Progression. Unlock All keeps XP counting. Use Earned keeps your progress. Reset Pass clears XP and locks all 20 rewards again.
+- **Practice at your pace** Choose a fixed AI rating from 0 to 2,000 without changing your score, or reset your ladder to zero. Try Deck keeps its own difficulty.
+- **Host a LAN game** Open Server in the launcher to install a new host or select an existing 0.5.0 server folder. Choose Start Server when you're ready to play.
+- **Choose your network** Select the Ethernet or Wi-Fi address shared with the other PCs. Choose This PC only for a solo test.
+- **Configure your server** Set the port and maximum number of rooms. If the default port is busy, the launcher suggests an available one. It remembers your last working settings.
+- **Invite other players** Once the server is Online, select Copy Address. Players on your network can paste the address, including a custom port, into the Client tab.
+- **Play on the host PC** Select Use on This PC to fill in the address. Choose Save Changes to save it, then Play. The server keeps running while you switch tabs or minimize the launcher.
+- **End the session** Select Stop Server when you're done. The launcher asks before closing a running session.
+
+## 0.5.0
+
+### Since 0.4.0
+
+- **Install and play** One Windows installer handles players and hosts. Client opens by default. After setup verifies your patch, select Play to start the game.
+- **Keep the launcher open** Play changes to In Game during a session and returns when you quit. Closing the launcher leaves your game running.
+- **Update your settings** Editing your name or server brings back Install / Update. Reinstall is available even when the patch matches.
+- **Reset the selected deck** Restore the Starter preset with Crab and King Crab. Setup backs up your settings and keeps saved decks intact.
+- **Get stable updates** When a newer stable version is public, select Download Update to open the installer download in your browser.
+- **Read the changelog** Scroll through the same changes shown on GitHub without leaving the launcher.
+- **Check your connection** Setup shows server status, ping and the version on supported hosts. In-game Settings shows your build, connection and ping.
+- **Try more maps** Test decks against AI on Platform 17, Test Grid or Desert. Matchmaking keeps the standard maps.
+- **Catch up after a delay** The game catches up after bursts of updates. Matches can pause briefly when a player falls behind.
+- **Watch the full intro** The cinematic keeps playing when loading finishes. Hold Space to skip it.
+- **Host online games** Windows hosts can request temporary UPnP port forwarding for all online modes, including ladder. The host still runs the match.
+- **Connect from home** Players on the host network can use its public hostname. If the router mapping and server certificate match, the client connects locally.
+- **Run a server** The Windows host includes the compact simulation worker and Rust snapshot decoder. Match logs separate network, simulation and display delays.
+- **Show the correct version** New hosts use the package version in client update notices. Existing custom messages are preserved.

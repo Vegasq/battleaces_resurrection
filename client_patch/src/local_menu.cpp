@@ -7,9 +7,7 @@ static auto& identityRoot=*new std::unique_ptr<Root>();
 static bool initialized=false,baseInitialized=false,failed=false;
 static void require(bool condition,const char* message) {if(!condition)throw std::runtime_error(message);}
 static bool ready(Obj front) {return initialized && !failed && frontRoot && frontRoot->get()==front;}
-static void captureHeader(unsigned sequence) {
-    require(ba::flag(L"-menu-profile-proof"),"menu header capture requires explicit diagnostic");
-    const auto path=ba_export::moduleDirectory()+L"investigation\\runtime\\menu-profile-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(sequence)+L".png";
+static void captureDiagnostic(const std::wstring& path) {
     require(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES && GetLastError()==ERROR_FILE_NOT_FOUND,"menu header capture output unavailable");
     Obj render=ba::find_class("UnityEngine","RenderTexture");Root target(ba::invoke(render,nullptr,"get_active",0));
     auto restore=[&](){void* values[]={target.get()};ba::invoke(render,nullptr,"set_active",1,values);};
@@ -27,6 +25,11 @@ static void captureHeader(unsigned sequence) {
         ba_export::atomicWrite(path,static_cast<const unsigned char*>(png.get())+0x20,bytes);
     }catch(...) {destroy();throw;}
     destroy();
+}
+static void captureHeader(unsigned sequence) {
+    require(ba::flag(L"-menu-profile-proof"),"menu header capture requires explicit diagnostic");
+    const auto path=ba_export::moduleDirectory()+L"investigation\\runtime\\menu-profile-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(sequence)+L".png";
+    captureDiagnostic(path);
 }
 static void refreshHeaderName(Obj front) {
     static ULONGLONG next=0,proofDue=0;static bool unavailable=false,proven=false;static unsigned proofSequence=0;

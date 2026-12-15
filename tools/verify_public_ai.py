@@ -1,8 +1,9 @@
 """Opt-in native local AI combat/results/rematch and mode-switch verification.
 
 Runs the real unified launcher with no server/CA/invite and explicit diagnostic
-flags. The local fallback probe removes the ordinary public-queue switch from
-its owned child command so the original public button selects the local AI path.
+flags. Offline mode uses the ordinary unified launcher with -play-offline while
+retaining the public-queue capability switch; fixed ratings are seeded only in
+the generated private profile.
 Native Play, build, surrender and Continue are automated; hidden by default.
 Forced owned teardown does not qualify native Quit, visible UI or online queues.
 Optional --search-smoke cancels before building and at the original map callback,
@@ -16,6 +17,7 @@ import ctypes
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -34,12 +36,93 @@ from tools.verify_custom_lobby import require, source_hashes as core_hashes
 from tools.verify_practice_ai import movement_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
+PAIRING = re.compile(r'AI ladder pairing: player=(\d+) opponent=(\d+) fixed=([01]) mode=(\d+)')
+JOINING = re.compile(r'Native search joining signal: ticket=(\d+) mode=(\d+) activeConnection=1 originalRouter=1')
+RESULT = re.compile(r'AI ladder result: before=(\d+) opponent=(\d+) won=([01]) after=(\d+) match=([a-f0-9]{32})')
 
 
 def source_hashes():
     paths = [Path(__file__), ROOT/'tools/verify_practice_ai.py', ROOT/'tools/run_secure_match.py']
     paths += list((ROOT/'client_patch/transport').glob('*.py'))
     return core_hashes() | {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+
+
+def ladder_record_path(game, profile):
+    if not re.fullmatch(r'publicai_[0-9a-f]{12}', profile):
+        raise ValueError("AI rating requires this verifier's generated private profile")
+    return game/'.battleaces-resurrection'/'profiles'/profile/'ai-ladder.txt'
+
+
+def verify_ladder_evidence(log, game, profile, modes, *, fixed_rating=None, cancelled_attempts=0, graduated=False):
+    """Bind completed public-AI matches to their private rating record and original loading signal."""
+    starts = list(re.finditer(r'Practice requested: match=([0-9a-f]{32}) mode=([1245]) ', log))
+    require(len(starts) == len(modes) + cancelled_attempts, 'ladder match start count differs')
+    ladder_modes = [mode for mode in modes if mode != 4]
+    if not ladder_modes:
+        require(fixed_rating is None, 'fixed rating requested without a ladder match')
+        return None
+
+    pairings = [tuple(map(int, row.groups())) for row in PAIRING.finditer(log)]
+    require(len(pairings) == len(ladder_modes) + cancelled_attempts, 'AI ladder pairing count differs')
+    expected_fixed = fixed_rating is not None
+    expected_player = 1000
+    wins = 5 if graduated else 0
+    results, ratings = [], []
+    completed_pairings = pairings[-len(ladder_modes):]
+    for index, mode in enumerate(modes):
+        start_index = cancelled_attempts + index
+        segment = log[starts[start_index].start():starts[start_index+1].start() if start_index+1 < len(starts) else len(log)]
+        if mode == 4:
+            require('AI ladder result:' not in segment and 'Match loading event=ratings ' not in segment,
+                    'Try Deck must not use ladder rating')
+            continue
+        player, opponent, fixed, pair_mode = completed_pairings.pop(0)
+        require(pair_mode == mode and fixed == int(expected_fixed), 'AI ladder pairing mode/fixed flag differs')
+        require(player == expected_player, 'AI ladder pairing player rating differs from prior result')
+        if expected_fixed:
+            require(opponent == fixed_rating, 'fixed AI rating differs from requested value')
+        else:
+            expected_opponent = ((player + 24) // 50) * 50
+            require(opponent == expected_opponent, 'automatic AI rating is not the nearest 50-point interval')
+
+        events = list(JOINING.finditer(segment))
+        require(len(events) == 1 and int(events[0][2]) == mode,
+                'native loading signal missing, duplicated or for a different mode')
+        require('Match loading event=ratings ' not in segment and
+                'Match loading event=show source=practice ' not in segment,
+                'custom rating or practice overlay covered the original loading screen')
+        ratings.append(dict(player=player, opponent=opponent, fixed=bool(fixed), ticket=int(events[0][1])))
+
+        outcomes = list(RESULT.finditer(segment))
+        if expected_fixed:
+            require(not outcomes, 'fixed practice match wrote a ranked result')
+        else:
+            require(len(outcomes) == 1, 'AI ladder result missing or duplicated')
+            result = tuple(outcomes[0].groups())
+            before, result_opponent, won, after = map(int, result[:4])
+            require(before == player and result_opponent == opponent and result[4] == starts[start_index][1],
+                    'AI ladder result does not match its frozen pairing')
+            expected = 1 / (1 + 10 ** ((opponent - player) / 400))
+            require(after == max(0, min(2000, math.floor(player + 64 * (won - expected) + 0.5))),
+                    'AI ladder result differs from the Elo update')
+            results.append(dict(before=before, opponent=result_opponent, won=bool(won), after=after,
+                                match=result[4]))
+            expected_player = after
+            if mode == 1 and won:
+                wins = min(wins + 1, 5)
+
+    path = ladder_record_path(game, profile)
+    require(path.is_file(), 'private AI rating record was not persisted')
+    record = path.read_bytes()
+    if expected_fixed:
+        expected_record = f'1000 {fixed_rating}\n'.encode('ascii')
+        require(record == expected_record, 'fixed practice rating record changed')
+    else:
+        progress = '' if wins == 5 else f' {wins}'
+        expected_record = f'{expected_player} -1{progress}\n'.encode('ascii')
+        require(record == expected_record, 'persisted auto rating differs from final native result')
+    return dict(pairings=ratings, results=results, record_path=str(path), record=record.decode('ascii'),
+                fixed=expected_fixed)
 
 
 def search_evidence(log, game, output, pid, matches):
@@ -54,7 +137,8 @@ def search_evidence(log, game, output, pid, matches):
     require(log.count('Native search original Cancel invoked: ') == 2, 'original Cancel callback count')
     require(log.count('Native search button: ') == len(tickets), 'original Searching button not observed')
     require(log.count('Native search stale ticket rejected: ') == len(tickets)-1, 'stale generation guard not exercised')
-    require('Match loading UI created:' not in log, 'public search used the replacement overlay')
+    require('Match loading UI created:' not in log and 'Match loading event=ratings ' not in log,
+            'custom loading overlay appeared during native matchmaking')
     timers = {}
     for ticket in tickets:
         seconds = [int(row[1]) for row in re.finditer(rf'Native search timer: ticket={ticket} seconds=(\d+)', log)]
@@ -89,15 +173,34 @@ def run(args):
     require(1200 <= args.frames <= 3600, 'bounded frame count required')
     require(not args.search_smoke or (not args.modes and args.mode == 1), 'cancellation probe currently covers repeated mode1')
     require(not args.profile or 1 in modes, 'profile override applies only to mode1')
+    require(args.fixed_rating is None or 0 <= args.fixed_rating <= 2000, 'fixed rating must be in 0..2000')
+    require(args.fixed_rating is None or any(mode != 4 for mode in modes),
+            'fixed rating requires at least one public AI match')
     game, output = args.game.resolve(), args.output.resolve()
     require(output.is_relative_to(ROOT/'local'), 'evidence must remain under ignored local/')
     output.mkdir(parents=True, exist_ok=False)
     path = output/'client.json'
     settings = client.defaults(game); settings['display_name'] = 'Public AI Tester'
     settings['local_profile'] = 'publicai_' + secrets.token_hex(6)
+    rating_path = ladder_record_path(game, settings['local_profile'])
+    rating_path.parent.mkdir(parents=True, exist_ok=False)
+    if args.skip_intro:
+        # This is the game's own "already watched" setting. Set it only in
+        # this verifier's freshly created, isolated profile.
+        (rating_path.parent/'gameconfig-localuser.toml').write_bytes(b'[account]\nPlayIntroCinematic = false\n')
+    if args.fixed_rating is not None:
+        with rating_path.open('xb') as stream:
+            stream.write(f'1000 {args.fixed_rating}\n'.encode('ascii'))
+    elif args.profile:
+        # A forced public bot belongs to the pool after Proving Grounds.
+        with rating_path.open('xb') as stream:
+            stream.write(b'1000 -1\n')
+    else:
+        require(not rating_path.exists(), 'generated AI profile already contains a rating record')
     path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
     report = dict(passed=False, utc=datetime.now(timezone.utc).isoformat(), scope=__doc__, requested_modes=modes,
-                  source_sha256_at_start=source_hashes())
+                  source_sha256_at_start=source_hashes(), offline=args.offline,
+                  private_profile=settings['local_profile'], fixed_rating=args.fixed_rating)
     process = job = monitor = None
     started, tick, log = time.monotonic(), None, ''
 
@@ -127,7 +230,12 @@ def run(args):
         command = launcher.game_arguments(config, None, child.fileno(), options)
         require(command.count('-public-queue-experimental') == 1,
                 'ordinary unified launcher queue switch contract differs')
-        command.remove('-public-queue-experimental')
+        require('-unified-client' in command, 'ordinary unified launcher switch missing')
+        if args.offline:
+            require('-play-offline' in command, 'ordinary offline launch did not select -play-offline')
+        else:
+            command.remove('-public-queue-experimental')
+        command.append('-noaudio')
         require(not any('smoke' in value or 'audit' in value for value in command), 'normal launcher added diagnostics')
         command[command.index('-logFile')+1] = str(output/'game.log')
         command += ['-public-ai-experimental', '-public-ai-smoke', '-practice-ai-smoke',
@@ -153,9 +261,15 @@ def run(args):
         finally: child.set_inheritable(False)
         job = _WindowsJob(process.pid)
         manifest = json.loads((game/'.battleaces-resurrection/patch-manifest.json').read_text())
+        actual_helper = hashlib.sha256((game/'BattleAcesOffline.dll').read_bytes()).hexdigest()
+        actual_assembly = hashlib.sha256((game/'GameAssembly.dll').read_bytes()).hexdigest()
+        require(actual_helper == manifest.get('helper_sha256') and actual_assembly == manifest.get('patched_sha256'),
+                'installed DLL SHA does not match the source-owned patch manifest')
         report.update(game_pid=process.pid, launch_tick=tick, client_arguments=command,
-                      helper_sha256=manifest['helper_sha256'], visible_window=args.visible,
-                      local_fallback_queue_switch_removed=True)
+                      helper_sha256=actual_helper, game_assembly_sha256=actual_assembly,
+                      visible_window=args.visible, offline_play_offline='-play-offline' in command,
+                      public_queue_switch_retained='-public-queue-experimental' in command,
+                      local_fallback_queue_switch_removed=not args.offline)
         (output/'process.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         monitor = threading.Thread(target=watch, name='public-ai-monitor')
         monitor.start()
@@ -165,7 +279,8 @@ def run(args):
         with (mock.patch.object(launcher, 'spawn_game', side_effect=spawn),
               mock.patch.object(launcher.tls, 'open_verified_connection', side_effect=AssertionError('unexpected remote connection')) as connect,
               mock.patch.object(launcher, 'read_credential_file', side_effect=AssertionError('unexpected invite read')) as invite):
-            report['launcher_return_code'] = client.main(['--config', str(path)])
+            launch_args = ['--config', str(path)] + (['--offline'] if args.offline else [])
+            report['launcher_return_code'] = client.main(launch_args)
             if monitor is not None: monitor.join(timeout=15)
             require(report.get('native_lifecycle_complete') and 'error' not in report, report.get('error', 'public AI lifecycle incomplete'))
             require(connect.call_count == invite.call_count == 0, 'offline public AI required remote connection/invite')
@@ -182,11 +297,16 @@ def run(args):
             report['native_search'] = search_evidence(log, game, output, process.pid, matches)
             starts = starts[2:]
         require([int(start[2]) for start in starts]==modes,'native mode order differs from requested sequence')
+        report['ai_ladder'] = verify_ladder_evidence(log, game, settings['local_profile'], modes,
+            fixed_rating=args.fixed_rating, cancelled_attempts=2 if args.search_smoke else 0, graduated=bool(args.profile))
+        from tools.match_loading_evidence import check as check_loading
+        report['loading'] = check_loading(log, game, output, process.pid, source='practice', ready=matches)
         require(log.count('Practice AI JoinedGame delivered:') == sum(1 if mode in (1,4) else 3 for mode in modes), 'not every bot joined exactly once')
         for marker in ('Practice native EndOfGameResponse delivered;',
                        'PRACTICE SMOKE native Continue (automated)'):
             require(log.count(marker) == matches, 'native lifecycle count mismatch: ' + marker)
         report['matches'] = evidence = []; practice_settings=[]
+        proving_wins = 5 if args.profile or args.fixed_rating is not None else 0
         for index, start in enumerate(starts):
             mode=modes[index];bots_per_match=1 if mode in (1,4) else 3
             segment = log[start.start():starts[index+1].start() if index+1 < len(starts) else len(log)]
@@ -196,7 +316,7 @@ def run(args):
                 practice_settings.append(difficulty.groups())
             else:
                 difficulty=re.search(r'Public AI difficulty snapshot: selected=(\w+) modifierProfile=(17|18|19) practiceSelectionUnchanged=1',segment)
-                require(difficulty is not None,'separate random public difficulty snapshot missing')
+                require(difficulty is not None,'local AI preset snapshot missing')
             armies = [json.loads(line.split('Practice army snapshot: ', 1)[1])
                       for line in segment.splitlines() if 'Practice army snapshot: ' in line]
             require(len(armies) == bots_per_match+1, 'local roster size mismatch')
@@ -214,6 +334,11 @@ def run(args):
                 bot_name = bot['players'][0]['playerHandleWithName']['playerName']
                 profile = bot['players'][0]['aiProfileId']
                 expected_profiles = (int(difficulty[3]),) if mode==4 else (58,62,63,64) if mode==1 else (59,) if mode==2 or seat==2 else (60,)
+                if mode == 1 and proving_wins < 5:
+                    expected_profiles = ((7, 10, 11, 57, 61)[proving_wins],)
+                    outcome = RESULT.search(segment)
+                    if outcome and int(outcome[3]):
+                        proving_wins += 1
                 require((bot_name=='Practice AI') == (mode==4) and bot_name not in names and profile in expected_profiles, 'local roster identity/pool mismatch')
                 names.add(bot_name)
                 if args.profile and mode==1: require(profile == args.profile, 'forced qualification profile not used')
@@ -269,6 +394,9 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('game', 'output'): parser.add_argument('--'+key, type=Path, required=True)
+    parser.add_argument('--offline', action='store_true', help='use the ordinary unified --offline / -play-offline launcher path')
+    parser.add_argument('--skip-intro', action='store_true', help='disable cinematic only for the disposable test profile')
+    parser.add_argument('--fixed-rating', type=int, help='seed an exact AI rating in this run\'s private profile; do not update it')
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--frames', type=int, default=3600)
     parser.add_argument('--matches', type=int, choices=(1, 2), default=2)

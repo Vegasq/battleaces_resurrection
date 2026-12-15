@@ -248,6 +248,75 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
             audit=lambda event, **data: self.events.append((event, data)))
         return (await self.coordinator.start('127.0.0.1', 0))[1]
 
+    async def test_rc_status_round_trip_ends_before_player_registration(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, package_version='0.5.0-rc4.2')
+        port = await self.start_coordinator()
+        reader, writer = await self.connect(port)
+        query = b'BAR\x01' + secrets.token_bytes(8)
+        writer.write(p.encode(78, query) + p.encode(78, query))
+        self.assertEqual(await p.receive(reader), (79, query + b'0.5.0-rc4.2'))
+        self.assertEqual(await asyncio.wait_for(reader.read(), 2), b'')
+        await self.wait_until(lambda: not self.coordinator.peers)
+        self.assertFalse(self.coordinator.community.sessions)
+        self.assertFalse(self.coordinator.rooms)
+        self.assertEqual(self.gate.pending, 0)
+        self.assertFalse(any('failed' in event or 'error' in event for event, _ in self.events))
+        reader, writer = await self.connect(port)
+        player = await a.authenticate_client(reader, writer, self.store.token, rc_open=True)
+        self.assertEqual(player, a.rc_player_id(self.store.token))
+
+    async def test_public_activity_is_aggregate_only_without_a_dashboard(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, package_version='0.6.0')
+        port = await self.start_coordinator()
+        server = self.coordinator
+
+        async def check(players, matches):
+            reader, writer = await self.connect(port)
+            query = b'BAR\x02' + secrets.token_bytes(8)
+            writer.write(p.encode(78, query))
+            expected = query + struct.pack('<II', players, matches) + b'0.6.0'
+            self.assertEqual(await p.receive(reader), (79, expected))
+            self.assertEqual(await asyncio.wait_for(reader.read(), 2), b'')
+            await self.wait_until(lambda: len(server.peers) == players)
+            self.assertEqual(self.gate.pending, 0)
+
+        await check(0, 0)
+        reader, writer = await self.connect(port)
+        player = await a.authenticate_client(reader, writer, self.store.token, rc_open=True)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player')))
+        self.assertEqual((await p.receive(reader))[0], c.WELCOME)
+        await check(1, 0)
+        states = ('lobby', 'preparing', 'loading', 'running', 'completed', 'closed')
+        rooms = {state: SimpleNamespace(state=state) for state in states}
+        with mock.patch.object(server, 'rooms', rooms):
+            await check(1, 3)
+        await tls.close_tls_stream(writer)
+        await self.wait_until(lambda: not server.community.directory_rows)
+        await check(0, 0)
+
+    async def test_status_requires_valid_tag_size_and_public_rc_mode(self):
+        port = await self.start_coordinator()
+        for tag in (b'BAR\x01', b'BAR\x02'):
+            reader, writer = await self.connect(port)
+            writer.write(p.encode(78, tag + bytes(8)))
+            self.assertEqual((await p.receive(reader))[0], p.ERROR)
+        self.assertEqual(self.store.calls, 0)
+        with self.assertRaises(ValueError):
+            a.AdmissionController(None, rc_open=True, package_version='invalid\n')
+
+    async def test_malformed_status_requests_respect_rc_rate_limit(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, burst=2, clock=lambda: 1.)
+        port = await self.start_coordinator()
+        for body in [b'BAR\x01', b'BAD\x01' + bytes(8), b'BAR\x01' + bytes(8)]:
+            reader, writer = await self.connect(port)
+            writer.write(p.encode(78, body))
+            self.assertEqual((await p.receive(reader))[0], p.ERROR)
+        self.assertIn('rate_limit', str(self.events))
+        self.assertEqual(self.gate.pending, 0)
+
     async def test_coordinator_hello_is_bound_to_authenticated_profile(self):
         reader, writer = await self.connect(await self.start_coordinator())
         player = await a.authenticate_client(reader, writer, self.store.token)
@@ -275,6 +344,36 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(self.coordinator.community.sessions), {self.store.player})
         self.assertFalse(self.coordinator.rooms)
         self.assertNotIn(self.store.token, str(self.events))
+
+    async def test_latency_offer_and_rate_limited_echo_on_authenticated_game_connection(self):
+        reader, writer = await self.connect(await self.start_coordinator())
+        player = await a.authenticate_client(reader, writer, self.store.token)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player', client_revision=p.LATENCY_CLIENT_REVISION)))
+        async with asyncio.timeout(2):
+            self.assertEqual((await p.receive(reader))[0], c.WELCOME)
+            self.assertEqual((await p.receive(reader))[0], c.DIRECTORY)
+            self.assertEqual(await p.receive(reader), (p.LATENCY_AVAILABLE, b''))
+            sequence = struct.pack('<I', 314)
+            writer.write(p.encode(p.LATENCY_PING, sequence) +
+                         p.encode(p.LATENCY_PING, struct.pack('<I', 315)) +
+                         p.encode(c.REFRESH, struct.pack('<I', 1)))
+            self.assertEqual(await p.receive(reader), (p.LATENCY_PONG, sequence))
+            kind, _ = await p.receive(reader)
+            if kind == c.DIRECTORY:
+                kind, _ = await p.receive(reader)
+            self.assertEqual(kind, c.ACK)
+
+    async def test_legacy_authenticated_peer_can_refresh_without_latency_offer(self):
+        reader, writer = await self.connect(await self.start_coordinator())
+        player = await a.authenticate_client(reader, writer, self.store.token)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player', client_revision=1)) +
+                     p.encode(c.REFRESH, struct.pack('<I', 1)))
+        async with asyncio.timeout(2):
+            kinds = []
+            while c.ACK not in kinds:
+                kinds.append((await p.receive(reader))[0])
+            self.assertEqual(kinds[0], c.WELCOME)
+            self.assertTrue(set(kinds) <= {c.WELCOME, c.DIRECTORY, c.ACK}, kinds)
 
     async def test_community_hello_cannot_impersonate_another_authenticated_player(self):
         reader, writer = await self.connect(await self.start_coordinator())

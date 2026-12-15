@@ -1,5 +1,6 @@
 """Require completed native matches on both sides of a lost final RETURN ACK."""
 import re
+from tools.public_result_flow import result_routes
 
 
 def require(value,message):
@@ -25,8 +26,8 @@ def validate(log,mode,matches,events):
         return found[0]
 
     continue_rows=list(re.finditer(r'^\[(\d+)\] Public result Continue routed: mode='+str(mode)+
-        r' source=remote next=End rewards=0 progressionUnchanged=1 publicModePreserved=1$',log,re.M))
-    require(len(continue_rows)==2 and log.count('Public result Continue routed:')==2,
+        r' source=remote next=(?:End|QuestProgress) rewards=0 progressionUnchanged=1 publicModePreserved=1$',log,re.M))
+    require(len(continue_rows)==len(result_routes(log,mode))==2 and log.count('Public result Continue routed:')==2,
             'both original native Continue actions required')
     sequence=[]
     count=2 if mode==1 else 4

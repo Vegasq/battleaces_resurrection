@@ -1,5 +1,5 @@
 BATTLE ACES - DOCUMENTATION INDEX
-Updated:2026-11-08. Paths below are relative to docs/.
+Updated:2026-12-14. Paths below are relative to docs/.
 
 START WITH THREE FILES
   REMAINING_DELIVERY_PLAN.txt - what is next and which D1-D9 gates remain
@@ -19,7 +19,33 @@ history/2026-10-24/ with exact hashes in manifest.json. See history/README.txt.
 Focused evidence files were not renamed because tools and retained reports
 depend on their paths. Top-level reference documents are indexed below.
 
+PLAYER WEBSITE
+  website-updates.txt - screenshot selection, release articles and local preview
+
+OFFLINE PLAY AND CUSTOM MAPS
+  offline-ai-ladder.txt - leagues, Proving Grounds, solo and network MMR
+  battle-pass.txt - Season One XP, cosmetic rewards and Unlock All
+  try-deck-maps.txt - how installed practice maps are selected and verified
+  map-engineering.md - map format, coordinates, workers, minimap and experiments
+  map-editor-preview.txt - paint terrain, save local Try Deck maps and build the editor
+  map-editor-plan.txt - Turtle Rock reference, two start pairs and Try Deck tests
+
 CURRENT PLANNING AND ACCEPTANCE
+  compact-state-evidence.txt - N48 native parity,actual Room/fresh AI,paired timings and remaining gates
+  worker-cpu-linux-environment.txt - N49 owned systemd/cpuset environment and runtime preflight requirements
+  compact-state-contract.txt - N48 exact projection/API negotiation,legacy compatibility and consumer audit
+  compact-state-and-cpu-plan.txt - N48/N49 tasks,models/efforts,ownership,parity and CPU-scaling gates
+  rust-worker-profile.txt - N47 current Rust worker attribution,exact controls and instrumentation overhead
+  rust-wine-worker.txt - N46 Linux guardian decoder routing,fresh AI and isolated publication comparison
+  rust-worker-integration.txt - N45 opted-in decoder library,worker parity and same-machine cost comparison
+  rust-snapshot-decoder.txt - N44 portable decoder contract,parity fixtures,native corpus and paired measurements
+  linux-native-coordinator-acceptance.txt - N43 proposed hybrid server gates,large-army profiling and comparison plan
+  linux-native-coordinator-evidence.txt - N43 measured large-army bottlenecks,Linux baselines and cross-runtime lock fix
+  public-game-access-20261117.txt - N42 public game port on Europe/America,protected admin access
+  settings-build-connection.txt - N41 Settings version/build,live connection and RC1 installer refresh
+  release-050rc1.txt - N40 normal draft installers and matching US/European deployments
+  repository-history-audit.txt - exact historical source review and strict current-index audit
+  server-ai-command-scheduling.txt - N39 default scheduling for server AI and human modes
   scheduling-test-deploy-20261109.txt - N29 deployed test server,matching client launchers,external protocol readiness and rollback
   original-command-scheduling.txt - original sender/prediction evidence and default-off local Custom1v1 scheduling experiment
   input-buffering-local-20261109.txt - N27 local-only fix,controlled native reproduction,adaptive buffer and latency tradeoff
@@ -378,6 +404,8 @@ LIFECYCLE,STORAGE,REPLAY AND STARTUP
   client-availability.txt
   client-session-lifecycle.txt
   client-startup.txt
+  intro-playback.txt - play the cinematic to completion or until skipped
+  combined-installer.txt - Windows setup tabs, press kit inputs and RC status checks
   client-storage-isolation.txt
   installed-replay163.txt
   match-loading.txt
@@ -386,6 +414,7 @@ LIFECYCLE,STORAGE,REPLAY AND STARTUP
   native-quit-gate-wait.txt
   native-quit.txt
   native-replay-validation.txt
+  replay-browser.md - 0.6.0 browser, developer tools and available original controllers
   native-settings-atomic.txt
   native-settings-notice.txt
   nvidia-shutdown.txt
@@ -483,3 +512,4 @@ SUPERSEDED PLANS
   PLAN_CLOSEOUT.txt
   SERVER_REPLACEMENT_PLAN.txt
 privacy-four-human-native394.txt - four-human native bridge socket attribution
+Current0.5.0-rc1 normal installer/draft delivery:release-050rc1.txt.

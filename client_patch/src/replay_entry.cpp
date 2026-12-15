@@ -5,6 +5,10 @@ using ba::Obj;using ba_local::Root;using ba_native_settings::require;
 namespace codec=ba_native_replay_reader;
 enum class Stage {Waiting,Playing,Done};
 static Stage stage=Stage::Waiting;
+// Keep menu requests separate from the one-shot command line. They can be
+// repeated in the same client, including after a normal Leave Replay.
+static bool fromMenu=false;
+static auto& selection=*new std::wstring();
 static uint64_t lease=0;
 static unsigned failuresBefore=0;
 static bool sawWorld=false,noticeShown=false;
@@ -19,10 +23,17 @@ static bool safe(Obj front) {
         !ba_public::active() && !ba_practice::active() && !ba_dedicated_session::joined &&
         ba_native_quit::staticInt("LoadingCount")==0 && !ba_native_quit::wantsQuit();
 }
+static bool request(Obj front,const std::wstring& path) {
+    if(!safe(front) || ba_client::worldOwner!=ba_client::Owner::None || lease || fromMenu ||
+       (requested() && stage!=Stage::Done))return false;
+    selection=path;fromMenu=true;stage=Stage::Waiting;
+    return true;
+}
 static bool choose(std::wstring& path) {
     wchar_t buffer[32768]={};
     OPENFILENAMEW dialog{};dialog.lStructSize=sizeof(dialog);
     dialog.hwndOwner=GetActiveWindow();dialog.lpstrFile=buffer;dialog.nMaxFile=32768;
+    if(ba_native_storage::replay)dialog.lpstrInitialDir=ba_native_storage::replay->directory.path().c_str();
     dialog.lpstrTitle=L"Watch Battle Aces replay";
     dialog.lpstrFilter=L"Battle Aces replays (*.rep)\0*.rep\0All files (*.*)\0*.*\0\0";
     dialog.Flags=OFN_EXPLORER|OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_DONTADDTORECENT;
@@ -65,7 +76,7 @@ static void open(Obj front,const std::wstring& selected) {
     stage=Stage::Playing;
 }
 static bool update(Obj front) {
-    if(!requested() || stage==Stage::Done)return false;
+    if((!requested() && !fromMenu && !lease) || stage==Stage::Done)return false;
     try {
         require(ba::unified() && !ba::offlinePractice() && !ba_native_replay_playback::enabled() &&
             !ba::flag(L"-native-replay-menu-smoke"),"ordinary replay entry cannot use diagnostic playback");
@@ -82,9 +93,15 @@ static bool update(Obj front) {
             }
             return true;
         }
-        if(!safe(front) || ba_client::worldOwner!=ba_client::Owner::None)return true;
+        if(!safe(front) || ba_client::worldOwner!=ba_client::Owner::None) {
+            if(fromMenu){fromMenu=false;stage=Stage::Done;selection.clear();return false;}
+            return true;
+        }
         std::wstring path;
-        if(!ba_command_line::value(ba::arguments(),L"-replay-file=",path) && !choose(path)) {
+        sawWorld=false;noticeShown=false;
+        if(fromMenu){path.swap(selection);fromMenu=false;}
+        else ba_command_line::value(ba::arguments(),L"-replay-file=",path);
+        if(path.empty() && !choose(path)) {
             stage=Stage::Done;ba::log("Replay file selection cancelled: loadCalls=0");return false;
         }
         for(;;) {
@@ -104,7 +121,7 @@ static bool update(Obj front) {
         ba::log("Replay file entry stopped: %s; retaining active native owner",error.what());
         if(safe(front)) {
             if(lease){ba_client::releaseReplay(front,lease);lease=0;}
-            stage=Stage::Done;
+            stage=Stage::Done;fromMenu=false;selection.clear();
         }
         if(!noticeShown) {
             noticeShown=true;MessageBoxW(GetActiveWindow(),

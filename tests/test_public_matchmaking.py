@@ -367,13 +367,20 @@ class PublicQueueTests(DedicatedFixture):
 
     async def test_four_humans_match_before_timeout_without_bots(self):
         await self.start_public()
-        peers = [await self.online(f'four_{i}') for i in range(4)]
+        peers = [await self.online(f'four_{i}', revision=c.LADDER_REVISION) for i in range(4)]
+        for index, peer in enumerate(peers):
+            await peer.receive(c.LADDER_OFFER)
+            await peer.send(c.LADDER_REPORT, struct.pack('<H', 800 + index * 100))
         for peer in peers: await self.queue(peer, mode=2)
         self.assertEqual(self.now, 1000)
         room = await self.accept(peers)
         self.assertEqual(set(room.peers), {0, 1, 2, 3})
         self.assertEqual(dict(room.bots), {})
         self.assertTrue(all(peer.assignment['human_mask'] == 15 for peer in peers))
+        ratings = {peer.slot: 800 + i * 100 for i, peer in enumerate(peers)}
+        snapshot = room.match_id.encode('ascii') + struct.pack('<4H', *(ratings[i] for i in range(4)))
+        for peer in peers:
+            self.assertEqual([data for kind, data in peer.observed if kind == c.LADDER_ROSTER], [snapshot])
         await self.play_frames(room, peers)
 
     async def test_2vai_uses_human_allies_zero_two_and_original_opponent_pool(self):

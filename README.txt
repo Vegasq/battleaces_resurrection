@@ -1,96 +1,107 @@
 BATTLE ACES RESURRECTION
-Windows x64 server and reversible client patch for Battle Aces build37822.
-For installation,first launch and screenshots,see README.md. This text file
-retains the source/developer reference and historical links.
+Developer reference for the Windows x64 client patch and game server.
+For installation, play, hosting and recovery, see README.md.
 
 START HERE
-  Work remaining:       docs/REMAINING_DELIVERY_PLAN.txt
-  Release gates:        docs/RELEASE_ACCEPTANCE.txt
-  Latest evidence:      docs/STATUS.txt
-  Guides and references:docs/INDEX.txt
-  Nick's requests:      DEV.txt (private/local; answers belong here)
+  Stable builds       https://github.com/Vegasq/battleaces_resurrection/releases/latest
+  Community           https://discord.gg/WXCjxf4TXa
+  Player website      https://battleaces.c0ffee.dev/
+  Work queue          docs/REMAINING_DELIVERY_PLAN.txt
+  Release gates       docs/RELEASE_ACCEPTANCE.txt
+  Evidence            docs/STATUS.txt
+  Topic index         docs/INDEX.txt
+  Private worksheet   DEV.txt in the primary checkout
 
-CURRENT POSITION - 2026-11-05
-The Windows release candidate works, including accepted physical LAN play and
-startup. Final release qualification is still open. Published prerelease557 is
-the current coherent client/server pair:version0.3.0-rc1.7,recipe47/176guards,
-including the disabled Korean login/compliance flow. Download both installers:
-https://github.com/Vegasq/battleaces_resurrection/releases/tag/v0.3.0-rc1.7
-Both public downloads are hash-verified. Exact identities and tested scope:
-docs/coherent-candidate557.txt. Prior174 and earlier166/manual copies remain frozen.
+RELEASES AND COMPATIBILITY
+  Use the published release manifest and SHA256SUMS.txt to identify a
+  distribution. A branch, local build or draft can be ahead of the public
+  release. The manifest names the exact source commit and package hashes.
+  The build 37822 game files must come from the player's own installation.
 
-Nick has confirmed N2/LAN, N5/download-install, N9/desktop pipe and N10/protected
-recovery PASS. N7's remaining visible portrait/host/save details are unreported.
-Complete analytics/report removal, the remaining mode/catalog/storage matrix,
-service/clean-PC deployment, Internet/capacity and final freeze remain open.
+  The Windows launcher bundles Client and Server. Version 0.5.1 adds LAN
+  hosting controls and custom client ports to the 0.5.0 launcher. The
+  0.5.1 client can still join the 0.5.0 community server. See
+  docs/combined-installer.txt and client_patch/installer/CHANGELOG.txt.
+  The default endpoint is be.sendsignal.cc on TCP 47623.
 
-PLAY OR HOST
-Experimental Linux/Wine hosting is available through tools/linux_server.py,
-which bypasses the Windows installer UI using its verified bundled backend.
-Linux host guide:docs/linux-server-quickstart.txt. Scoped evidence:docs/linux-host175.txt.
-For a copied Windows host,the guide covers relocate/prepare-prefix commands,
-which preserve the copied TLS identity/player data and select a persistent prefix.
-Client CLI:tools/linux_client.py installs/checks in headless Wine without opening
-the game. Run start separately. Guide:docs/linux-client-quickstart.txt.
+  Keep runtime evidence separate from release availability. RUNTIME_VALIDATED
+  remains false. The roadmap tracks open privacy, deployment, compatibility
+  and multiplayer qualification work. Historical package identities and
+  acceptance results remain in their dated evidence files.
 
-Use the native client installer,then Start Battle Aces.cmd INSIDE the selected
-game folder. Setup asks for game folder,server IP and editable Player name;
-existing profiles/names are preserved. A blank server address permits local AI.
-The installed runtime is independent of the downloaded installer folder.
-Player guide: docs/windows-client-quickstart.txt.
+PLAY AND HOSTING REFERENCES
+  docs/windows-client-quickstart.txt   Install, launch, update and recover
+  docs/try-deck-maps.txt              Local practice maps and test scope
+  docs/windows-server-quickstart.txt   Standalone hosting and configuration
+  docs/server-dashboard175.txt        Dashboard access and match history
+  docs/linux-server-quickstart.txt     Experimental Wine hosting and relocation
+  docs/linux-client-quickstart.txt     Experimental Wine client setup
+  docs/map-editor-plan.txt            Deferred editor and Turtle Rock example
 
-The native server installer imports your local game data through an independent
-working copy and creates Start Server.exe. The selected source game stays intact.
-Start Server.exe hosts;Ctrl+C stops it. Host guide: docs/windows-server-quickstart.txt.
-RC mode uses TLS encryption with certificate verification disabled and open
-admission,as requested. Optional verified CA/invite mode remains available.
-No original game assets are distributed. Internet release acceptance is pending.
-
-IMPLEMENTED CAPABILITIES
-- Server dashboard175:online players,active games and persistent match history.
-  Included in published557;docs/server-dashboard175.txt.
-- Local Try Deck and public1v1/2v2/2vAI with local fallback;online queues retain
-  available humans and fill missing public seats after30seconds. Custom is human-only.
-- Custom presence/invites,results/Continue and same-connection rematches.
-- Editable names,selected decks,107 installed cosmetics/17slots,portraits and
-  persistent Easy/Normal/Hard practice settings,with scoped native evidence.
-- Isolated native simulation workers,persistent host profiles,TLS,backup/restore,
-  native installers,selected-deck reset and reversible client uninstall.
-Implementation is not blanket acceptance. The roadmap identifies remaining gates.
+  A launcher LAN session uses the selected local address, disables UPnP
+  and the dashboard, and ends with the launcher. Start Server.exe uses
+  config/host.json independently. The open-access host allows reachable
+  players to join. See the host guide for invite-only deployment.
 
 SOURCE LAYOUT
-  server/                 Python coordinator,protocol,native workers and host
-  client_patch/src/       C++ helper
-  client_patch/patcher/   exact-build recipes and reversible installer
-  client_patch/launcher/  client configuration and launchers
-  client_patch/transport/ verified TLS/authentication parent
-  tools/                  import,packaging,diagnostics and publication audit
-  tests/                  source tests,including explicitly gated native cases
-  docs/                   current plan,guides,topic references and history/
-  local/,build/,dist/     ignored inputs,artifacts and retained evidence
+  server/                  Coordinator, protocol, simulation workers and host
+  client_patch/installer/  Windows launcher, LAN session and changelog
+  client_patch/src/        Native game integration
+  client_patch/patcher/    Build verification, patch and restore
+  client_patch/launcher/   Client configuration and launchers
+  client_patch/transport/  Connection and match transport
+  rust/snapshot-decoder/   Native server state decoder
+  tools/                   Asset import, packaging, diagnostics and audit
+  tests/                   Source tests and gated integration cases
+  deploy/pages/            Player website source
+  docs/                    Guides, plans and historical evidence
+  local/, build/, dist/    Ignored inputs, artifacts and retained evidence
 
 DEVELOPER CHECKS AND BUILDS
-Read AGENTS.md before project work. Python source checks target3.12 and3.14.8:
+Read AGENTS.md before project work. Source validation runs on Python 3.12
+and 3.14.8. Check .github/workflows/ for the full test and Rust commands.
+
   python -m unittest discover -s tests -v
   python -m tools.audit_repository --history
-The audit reads the Git index/history;it does not validate unstaged content or
-ignored evidence. Record actual skips and affected checks at each checkpoint.
 
-Visual Studio x64 C++ tools and Windows SDK are required for native builds:
+The audit checks the Git index and history. Stage the intended files before
+running it. Record skips and report native checks separately.
+
+Use Visual Studio x64 C++ tools and the Windows SDK for native builds.
+
   powershell -File client_patch/build.ps1
   powershell -File server/build_launcher.ps1
 
-Exact-build patch/restore into a CLOSED working game copy:
+See docs/combined-installer.txt for Windows packaging and release notes.
+Keep original assets, generated packages and private data outside Git.
+
+For patch development, close the game and use a disposable working copy.
+Replace <game> with that folder. Keep the untouched recovery copy separate.
+
   python -m client_patch.patcher.patch_client --game-dir "<game>" --dry-run
   python -m client_patch.patcher.patch_client --game-dir "<game>"
   python -m client_patch.patcher.patch_client --game-dir "<game>" --restore
-Do not target the untouched recovery installation or a reserved manual candidate.
-Source recipe47 covers GameAssembly.dll,UnityPlayer.dll and nested chrome_elf.dll/
-libcef.dll. RUNTIME_VALIDATED remains false. Prerelease557 binds recipe47.
-Use the guides/index for asset import,advanced verified setup and diagnostic tools.
+
+PLAYER WEBSITE
+  .github/workflows/pages.yml builds an isolated GitHub Pages artifact
+  on website changes to release/0.5.1 and main. The build verifies the
+  three images against the press kit. It reads the game icon from the
+  verified public launcher as data. Only the icon and a download link
+  go onto the website. Browser updates accept stable releases only.
+
+  For a Windows PowerShell 7 preview, use an empty output folder from the
+  repository root. Append --art-dir "<Steam Store Art folder>" to the
+  build command to use the same images from the local press kit.
+
+  New-Item -ItemType Directory -Force -Path dist
+  gh api repos/Vegasq/battleaces_resurrection/releases/latest > dist/stable.json
+  $release = Get-Content -Raw dist/stable.json | ConvertFrom-Json
+  $name = "BattleAces-Launcher-$($release.tag_name.Substring(1)).exe"
+  if ($release.assets.name -cnotcontains $name) { $name = "BattleAces-Installer-$($release.tag_name.Substring(1)).exe" }
+  gh release download $release.tag_name -p $name -O dist/setup.exe
+  python -m tools.build_pages --release dist/stable.json --installer dist/setup.exe --output dist/pages
+  python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 
 DOCUMENTATION HISTORY
-Long checkpoint logs and prior instructions are preserved byte-for-byte under
-  docs/history/2026-10-24/
-Focused evidence files keep their original paths for tools and retained reports.
-The current roadmap is the work queue;historical pending/next labels are not.
+  docs/history/2026-10-24/ preserves the original checkpoint records.
+  Use the current roadmap for open work and docs/INDEX.txt for navigation.

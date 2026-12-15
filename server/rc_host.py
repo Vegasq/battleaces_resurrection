@@ -70,6 +70,7 @@ def initialize(path, assets):
     try: asset_path = os.path.relpath(assets, path.parent).replace(os.sep, '/')
     except ValueError: asset_path = str(assets)  # Explicit assets on another Windows drive.
     value = dict(schema=2, access_mode='rc-open', listen_host='0.0.0.0', listen_port=47623,
+                 upnp_port_mapping=True,
                  assets_directory=asset_path, data_directory='../data',
                  certificate_file=cert_path.relative_to(path.parent).as_posix(),
                  private_key_file=key_path.relative_to(path.parent).as_posix(), credential_directory=None,

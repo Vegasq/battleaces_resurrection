@@ -1,0 +1,72 @@
+SERVER ACTIVITY
+
+Each positive total appears separately. The launcher checks the selected
+host on the game port. The website always shows the community host.
+Both omit missing counts, failures and zeroes. An empty server continues
+to show its version, ping and Online state in the launcher.
+
+Players are the live community directory, including people in menus,
+lobbies, queues or matches. Bots, offline users and anonymous probes do
+not enter it. Matches count each room once while preparing, loading or
+running. Open lobbies, results and closed rooms do not count. The server
+can leave the private dashboard disabled. See combined-installer.txt for
+the status packet and backward compatibility.
+
+RELAY SETUP
+
+GitHub Pages reads https://be.sendsignal.cc/activity.json. On the relay
+that already forwards 127.0.0.1:47623 to the host, run the standalone
+tools/publish_activity.py with Python 3 and one writable directory as
+its only argument. Create a nonprivileged ba-activity system user and
+make the script root-owned and readable. One probe per 30 seconds
+serves all visitors. The relay needs no credentials or player data.
+
+Example systemd service /etc/systemd/system/ba-activity.service
+
+[Unit]
+Description=Publish anonymous Battle Aces activity
+
+[Service]
+Type=oneshot
+User=ba-activity
+StateDirectory=ba-activity
+StateDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/bin/python3 -I -B /opt/ba-activity/publish_activity.py /var/lib/ba-activity
+TimeoutStartSec=12
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+
+Example timer /etc/systemd/system/ba-activity.timer
+
+[Unit]
+Description=Refresh Battle Aces activity
+
+[Timer]
+OnBootSec=10
+OnUnitInactiveSec=30
+AccuracySec=1
+
+[Install]
+WantedBy=timers.target
+
+Serve only the exact file over HTTPS with CORS for the player website
+and Cache-Control set to no-store. For example, with Caddy
+
+be.sendsignal.cc {
+    handle /activity.json {
+        header Access-Control-Allow-Origin https://battleaces.c0ffee.dev
+        header Cache-Control no-store
+        root * /var/lib/ba-activity
+        file_server
+    }
+    handle {
+        respond 404
+    }
+}
+
+The file has only players, matches and updated (Unix seconds). Failed
+queries replace it with an empty object. The page drops samples after
+90 seconds, stops polling in background tabs and refreshes on return.
+Never proxy the dashboard or publish a roster, match history or log.

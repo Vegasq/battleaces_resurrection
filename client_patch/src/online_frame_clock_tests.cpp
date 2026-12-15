@@ -111,6 +111,34 @@ static void microsecondPublicationClock() {
     assert(!clock.ready(1114999));assert(clock.ready(1115000));
     clock.pushed(1115000);assert(!clock.ready(1149999));assert(clock.ready(1150000));
 }
+static void boundedBacklogRecovery() {
+    ba_online_frame_clock::MicrosecondClock clock;
+    clock.arrived(100000);clock.arrived(150000);clock.arrived(200000);
+    assert(!clock.canRecoverBacklog(220000,150000,2));
+    clock.arrived(250000);
+    assert(clock.canRecoverBacklog(265000,200000,2));
+    assert(!clock.canRecoverBacklog(264999,200000,2)); // Short queue.
+    assert(!clock.canRecoverBacklog(325001,250000,2)); // Recent delivery stalled.
+    clock.arrived(250001); // Coalesced delivery resets the run.
+    assert(!clock.canRecoverBacklog(300000,200000,2));
+    clock.arrived(300000);clock.arrived(350000);clock.arrived(400000);
+    assert(clock.canRecoverBacklog(415000,350000,2));
+    clock.start(415000);clock.pushed(415000,true);
+    assert(!clock.ready(459999) && clock.ready(460000));
+    clock.pushed(460000);
+    assert(!clock.ready(509999) && clock.ready(510000));
+    clock.reset();
+    assert(!clock.canRecoverBacklog(420000,350000,5));
+}
+static void bunchedBacklogRecovery() {
+    ba_online_frame_clock::MicrosecondClock clock;
+    clock.arrived(100000);clock.arrived(100001);clock.arrived(200000);clock.arrived(200001);
+    assert(clock.canRecoverBacklog(225000,100000,4));
+    assert(!clock.canRecoverBacklog(225000,100000,2)); // Retain a reserve.
+    assert(!clock.canRecoverBacklog(224999,100000,4)); // No sustained backlog.
+    assert(!clock.canRecoverBacklog(300002,100000,4)); // Stop during a delivery gap.
+    assert(!clock.canRecoverBacklog(200000,100000,4)); // Guard the timestamp boundary.
+}
 static void replaceableNativeOutputSlot() {
     // Inputs are available in a burst, but the native output buffer can hold
     // only one result. Running the worker ahead would overwrite those results.
@@ -133,6 +161,8 @@ static void replaceableNativeOutputSlot() {
 }
 int main() {
     microsecondPublicationClock();
+    boundedBacklogRecovery();
+    bunchedBacklogRecovery();
     replaceableNativeOutputSlot();
     overdueBurst();longUnderrun();traceInspiredBatches();lifecycleAndBounds();
     for(unsigned refresh:{20u,25u,30u,32u,60u,64u})steady(refresh);

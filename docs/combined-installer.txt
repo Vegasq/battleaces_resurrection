@@ -1,0 +1,239 @@
+WINDOWS LAUNCHER, 0.6.0
+
+BattleAces-Launcher-0.6.0.exe includes Client, Server, Map Editor and Replays.
+Drag the banner to move the window. Double-click the banner to maximize
+or restore it. Drag any edge or corner to resize. The top-right buttons
+minimize, maximize or restore, and close the launcher.
+The Client tab first looks for its own game folder, then checks the
+existing marked desktop shortcut, including links to Start Battle Aces.cmd. Manual edits to the player name and address take
+precedence over saved values. A fresh client defaults to be.sendsignal.cc.
+Blank addresses mean offline play. An existing custom port is shown after
+the hostname. An address without a port uses 47623.
+
+LOCAL LAUNCHER
+For updates and the release signing procedure see launcher-updates.txt.
+After a successful client install or update the combined launcher writes
+a verified copy to .battleaces-resurrection/launcher/<build>/Battle Aces
+Launcher.exe in the game folder. The build directory uses the first 20
+hex digits of the executable SHA-256. Each update gets its own location.
+Reinstalling the same version reuses the matching file. The client ZIP
+uses its complete verified client-runtime/<build> directory instead.
+
+Battle Aces Resurrection.lnk targets that copy. Existing marked Map Editor
+links follow the same executable with --map-editor. Start Battle Aces.cmd
+still runs the game directly. Uninstall Patch restores the original game
+and leaves the launcher and shortcut available for reinstalling.
+The server shortcut still targets Start Server.exe.
+
+REPLAYS AND DEVELOPER MENU
+Replays checks the selected installation and reads up to 100 recent
+recordings under profiles/<local_profile>/AutoSaveReplays. Select a row
+and press Watch or Enter. Double-clicking a playable row also works.
+Refresh rescans the folder. Watch checks the active client, profile,
+filename, size and modification time again, then passes the selected
+path directly to the verified client runtime with --offline --replay.
+The original player validates the recording again before playback.
+
+From the in-game menu, open Replays to watch another match or choose
+Load Replay File to browse outside the active profile. The browser
+reads five entries per page with the native decoder. Both lists use
+local file times, army alliances and the 20 Hz simulation frame count.
+The launcher reads only metadata. It does not simulate the result.
+
+Client > Settings > Enable developer menu is saved for the next launch.
+It defaults to off and uses developer-menu.txt in the selected profile.
+The main menu Developer panel displays build and profile details, FPS,
+frame time and connection status. It also offers Load Replay File.
+These functions are wired to the existing client. The original debug
+replay controller was omitted from build 37822.
+
+MAP EDITOR WINDOW
+Open Map Editor starts the same combined executable with --map-editor.
+It serves the embedded page in a separate WinForms window using the
+Microsoft Edge WebView2 Runtime. No browser tab, HTTP listener, game
+session or server is needed. The offline editor blocks external navigation.
+Native file dialogs start in Documents / Battle Aces / Maps.
+
+On the first combined build the builder obtains the pinned Microsoft
+WebView2 SDK from NuGet. For offline builds, put the verified archive at
+local/webview2/microsoft.web.webview2.1.0.3537.50.nupkg before building.
+The package hash is checked before use. The launcher embeds both managed
+bindings, the x64 loader, LICENSE.txt and NOTICE.txt. Support files live
+under LocalAppData / BattleAcesResurrection / Map Editor.
+
+PLAY OPTIONS IN 0.6.0
+Client shows setup until it verifies the installed patch and configuration.
+After verification, Play opens by default with the player name, server
+address and ping. When the server reports a different version, the status
+shows both versions. A failed check disables online Play until a successful
+retry. A version difference alone does not block the connection.
+Play Offline starts one session using saved player settings. Pending edits
+remain in the launcher. Save Changes updates the installed configuration
+without reinstalling the patch. The dropdown pins be.sendsignal.cc and
+Offline only. It remembers up to eight verified addresses with their ports
+in .battleaces-resurrection/recent-servers.txt, starting with the current
+configuration. The list is local to this game folder.
+
+Play shows the shared league and MMR, plus earned Warpath tiers and XP
+toward the next reward. Unlock All does not change the progress bar.
+The launcher reads the league badge from the supported game installation.
+If the bundle is missing or differs, the league name and MMR still work.
+Scroll Settings and Progression with the wheel or use Page Up and Page
+Down while focused in a section. Install contains the game folder, deck
+reset, reinstall and uninstall. Changelog shows release notes.
+
+Settings offers Enable player profile, off by default. Check it to open
+the experimental profile and Match History from the in-game portrait.
+The setting saves immediately for the next launch. The game still records
+results and awards daily cosmetics when the screen is disabled.
+Automatic AI rating adjusts local solo opponents after wins and losses.
+Clear it, enter a fixed target and select Save AI Settings for practice.
+Proving Grounds starts or resumes a five-win solo 1v1 series on Auto.
+All-human matches on updated hosts use the same MMR even in fixed AI mode.
+Reset Rating asks for confirmation, restarts the series at 0/5 and sets
+the shared score to zero with Auto enabled. To keep your rating, enable
+Proving Grounds under Settings and save. See offline-ai-ladder.txt.
+
+Under Progression, Battle Pass shows your level and XP toward the next cosmetic.
+Unlock All immediately makes all season cosmetics available for the next
+launch. Use Earned switches back. Both actions preserve earned XP.
+Reset Pass followed by Confirm Reset clears Battle Pass XP and turns
+off Unlock All for this profile. MMR and Proving Grounds are unaffected.
+The pass buttons work independently of Save AI Settings. See battle-pass.txt.
+
+Select a product tab or press Ctrl+Tab. On the first switch, Server suggests
+the game folder from Client. Edits on either tab are then independent.
+For a new server, select the source game and a separate empty destination.
+It imports data in an isolated copy, without audio or a wait for the movie.
+Installation does not launch a public host. Reset and uninstall belong to
+Client only. Changing tabs during an installation is disabled.
+
+LAN HOSTING IN THE LAUNCHER
+  The Server tab suggests a local folder. Install Server imports the files
+  once. Returning hosts can browse to the installed server folder. The
+  launcher checks the package and changes the button to Start Server.
+  An incompatible or incomplete folder is left alone.
+
+  Choose the Ethernet or Wi-Fi address shared with the other PCs. This PC
+  only uses loopback. The game port defaults to 47623. When busy, the
+  launcher suggests a free alternative. Max Rooms limits simultaneous
+  matches. Select Start Server and wait for Online.
+
+  Copy Address gives the IP and, when needed, the custom port. Other
+  players paste it into Server Address on Client. Use on This PC fills it
+  in for the host. Select Save Changes and then Play. To return to the
+  community host, choose be.sendsignal.cc from the server dropdown and
+  save again. Older launchers require the default port in the address UI.
+
+  Keep the launcher running or minimized. Stop Server ends this session.
+  Closing the launcher asks before disconnecting players. This control
+  operates only the server process started by this launcher.
+
+  The first LAN start creates a local TLS identity and a host config.
+  Later launcher sessions remember the last working settings on this PC
+  and override the selected address, port and room limit in memory.
+  The launcher disables UPnP and the web dashboard for LAN sessions.
+  It leaves existing host.json files, identities, firewall and router
+  rules alone. An existing port forward can still expose that port.
+  The standalone Start Server.exe uses its own config and first-run
+  defaults. Keep using it for dedicated hosting or invite-only setups.
+
+RELEASE CHANGELOG
+  Update client_patch/installer/CHANGELOG.txt for every GitHub release.
+  Start with ## and the stable version number. Group work on the next
+  version under one heading, including while testing release candidates.
+  Use one ### Since line naming the previous public stable GitHub release.
+  Omit draft builds and release candidate history. Check GitHub Releases
+  before choosing the version to compare against.
+  Summarize what players and hosts will notice. Each bullet begins with
+  a short bold title. The window scrolls through every entry.
+  Both packages include the full file. Generate the GitHub release body
+  with python -m tools.release_notes --output local/notes.md. This command
+  only writes a file. Check the draft against the release assets.
+  Sign release-manifest.json with tools/sign_launcher_update.ps1 and
+  include release-manifest.json.sig in the stable release. See launcher-updates.txt.
+
+SERVER CHECK
+  Opening the client tab, changing the address or pressing Check starts
+  a check. Edits are debounced and supersede earlier replies.
+  Hosts supporting activity refresh once a minute while the server row
+  is visible. Only positive counts appear. Each total is independent.
+  Failed checks and changes of address clear previous totals.
+  A blank address stops checks. A failed check never blocks installation.
+  Ping times one request and reply after the TCP and TLS handshake. It
+  covers the selected endpoint, including any relay, and excludes login,
+  client input buffering, rendering, and in-game local route selection.
+  RC TLS uses the same unverified trust model as the RC client. This
+  indicator does not establish server identity or prove login will work.
+
+  On the regular game port, send a length-prefixed packet with kind 78,
+  ASCII BAR, byte 2 and an eight-byte nonce. A public RC host answers
+  once with kind 79, the same tag and nonce, two little-endian uint32
+  counts (online players, active matches) and its ASCII package version.
+  The original byte 1 request still gets its original version-only reply.
+  A fixed legacy rejection of byte 2 triggers one retry with byte 1.
+  See server-activity.txt for the website and count definitions.
+  This shares existing TLS admission limits
+  and ends before player identity, HELLO, profile access or matchmaking.
+  No new listener or firewall rule is required. Invite mode is unchanged.
+  Older RC hosts reply with a legacy rejection and can log an authentication
+  failure. Setup labels that response Reachable with no version. Other
+  unexpected replies cannot produce a green Online result.
+
+BUILD AND REVIEW
+  Build the small setup program first with tools.build_client_installer.
+  Use the output as --client-installer in tools.build_windows_packages.
+  Pass the client ZIP as --payload and the matching server ZIP as
+  --server-payload on the final tools.build_client_installer invocation.
+  The pair must have matching versions and source identifiers. Each tab
+  reads its own embedded manifest and extracts only its own package.
+  The bare client inside a package remains a single-product reconfiguration
+  tool. The single file for distribution is the final combined executable.
+
+  For the illustrated build pass --art-dir pointing to the supplied
+  BattleAces_PressKit/Steam Store Art folder on both setup builds.
+  The reviewed Steam artwork is library_hero.jpg and logo.png from
+  https://store.steampowered.com/app/2682180/Battle_Aces/ (Battle Aces,
+  Uncapped Games). The supplied press kit README.md and MANIFEST.csv
+  retain the original source and credit information. External artwork
+  is optional, hash-checked and kept outside Git. Check reuse terms
+  before public redistribution. No external assets are downloaded.
+
+  For the release icon pass --game-exe with the path to Battle Aces.exe
+  on both setup builds. The builder reads the nine original icon sizes
+  from build 37822 as data, checks the icon digest and embeds the icon
+  in the launcher. Windows Explorer and the launcher window use the same icon.
+  Keep the original executable and icon files outside Git.
+
+  Use --ui-smoke, --verify-payload, --verify-server-payload,
+  --render-preview and --render-server-preview with separate output paths
+  to inspect a combined build. tests/test_combined_installer.py exercises
+  product matching and repeated tab changes without installing software.
+
+PLAY FROM SETUP
+  On Client, setup checks the active launcher, runtime package, patch files
+  and saved configuration in the background. When they match, the main
+  action becomes Play. Setup checks again before starting the installed
+  client with the same arguments as the desktop shortcut. Editing the player
+  name or server shows Save Changes. A new game folder shows Install.
+  An older patch shows Update. Reinstall stays available when
+  the patch matches. Server offers Install Server for an empty folder,
+  Start Server for a verified host and Stop Server for a running LAN
+  session owned by the launcher.
+
+PERSISTENT LAUNCHER
+  Play starts the installed client and leaves setup open. Install actions
+  remain disabled until that client exits. Closing setup leaves the game
+  running. The launcher checks the public GitHub releases/latest endpoint
+  at startup and hourly while open. For signed updates choose Update To
+  in the banner. Unsigned releases offer a browser download. The check
+  is optional and never blocks offline play. No player
+  data, game path or server address is sent to GitHub.
+
+VERIFICATION
+  The Play test uses a silent stand-in for the installed client to check
+  launch arguments, settings changes, tab switches and missing files.
+  The tab controls preserve separate edits for each product.
+  The installer reported the live host's package version and round trip
+  time. Older hosts can still be used without version reporting.
+  The GitHub release manifest and checksums identify the distribution.

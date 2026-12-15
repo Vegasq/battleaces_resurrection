@@ -43,6 +43,7 @@ class Lobby:
     members: list[str]
     phase: int = c.OPEN
     revision: int = 1
+    map_id: int = 0
     epoch: int = 0
     ready: set[str] = field(default_factory=set)
     returned: set[str] = field(default_factory=set)
@@ -165,14 +166,29 @@ class Community:
             session.saving = False
             self.publish_presence()
 
+    def maps_available(self, lobby):
+        return bool(getattr(self.server, 'custom_maps', None)) and all(
+            getattr(self.sessions[profile].peer, 'client_revision', 0) >= c.MAP_REVISION
+            for profile in lobby.members)
+
     def publish_lobby(self, lobby, reason=''):
+        # Keep legacy snapshots byte-for-byte compatible, including when an
+        # older guest accepts an invitation after the host picked a map.
+        maps = self.maps_available(lobby)
+        if not maps and lobby.map_id:
+            require(lobby.phase == c.OPEN, 'map support changed during match')
+            lobby.map_id = 0
+            reason = 'Switched to Platform 17. Both players need the custom maps.'
         lobby.revision += 1
         packets = {}
         for profile in lobby.members:
             session = self.sessions[profile]
             if session.full_loadout not in packets:
                 packets[session.full_loadout] = c.lobby_state(lobby, self.sessions, reason, complete=session.full_loadout)
-            self.send(session.peer, loadout.LOBBY_LOADOUT if session.full_loadout else c.LOBBY, packets[session.full_loadout])
+            payload = packets[session.full_loadout]
+            if maps:
+                payload += bytes((c.MAP_TAG, lobby.map_id))
+            self.send(session.peer, loadout.LOBBY_LOADOUT if session.full_loadout else c.LOBBY, payload)
         self.publish_presence()
 
     def resolve_invite(self, invite, status):
@@ -251,13 +267,16 @@ class Community:
             session = self.sessions[peer.profile_id]
             self.require_session(session)
             p.require(self.server.experimental_command_scheduling, 'experimental command scheduling disabled')
-            p.require(payload == bytes([command_wire.VERSION]) and getattr(peer, 'authenticated_tls', False) and
+            p.require(payload in (bytes([command_wire.VERSION]), bytes([command_wire.PUBLIC_NEGOTIATION_VERSION])) and
+                      getattr(peer, 'authenticated_tls', False) and
                       not getattr(peer, 'command_scheduling', False) and session.lobby is None and peer.room is None and
                       not session.practicing and not session.saving and not self.public.busy(peer.profile_id),
                       'command experiment requires an authenticated TLS idle community peer')
-            peer.send(command_wire.ACK, bytes([command_wire.VERSION]))
+            peer.send(command_wire.ACK, payload)
             peer.command_scheduling = True
-            self.server.audit('command_scheduling_negotiated', connection=peer.connection, version=command_wire.VERSION)
+            peer.command_scheduling_public = payload == bytes([command_wire.PUBLIC_NEGOTIATION_VERSION])
+            self.server.audit('command_scheduling_negotiated', connection=peer.connection, version=payload[0],
+                              public_matches=peer.command_scheduling_public)
             return
         if kind in (command_wire.BATCH, command_wire.HEARTBEAT, command_wire.READY):
             p.require(peer.room is not None, 'command experiment message without an assigned match')
@@ -292,9 +311,9 @@ class Community:
         require(not session.saving or kind == c.REFRESH, 'profile selection is still saving')
         from . import public_protocol as public
         if kind in public.COMMANDS:
-            require(kind not in (public.ENTER, loadout.ENTER_LOADOUT) or
-                    not getattr(session.peer, 'command_scheduling', False),
-                    'arrival command experiment supports Custom 1v1 only')
+            if kind in (public.ENTER, loadout.ENTER_LOADOUT) and getattr(session.peer, 'command_scheduling', False):
+                require(getattr(session.peer, 'command_scheduling_public', False),
+                        'arrival command experiment v1 supports Custom 1v1 only')
             return await self.public.apply(session, kind, command, now)
         require(not self.public.busy(profile) or kind == c.REFRESH, 'finish or cancel public matchmaking first')
         if kind == c.PRACTICE:
@@ -410,7 +429,19 @@ class Community:
             self.remove_member(profile, lobby)
             self.publish_presence()
             return
+        if kind == c.SET_MAP:
+            require(lobby.host == profile, 'only the host can select a map')
+            require(lobby.phase == c.OPEN and self.maps_available(lobby), 'map selection unavailable')
+            require(command['revision'] == lobby.revision, 'custom lobby changed; select the map again')
+            choice = command['map_id']
+            require(choice == 0 or choice in self.server.custom_maps, 'unknown custom map')
+            if lobby.map_id != choice:
+                lobby.map_id, lobby.activity = choice, now
+                self.publish_lobby(lobby)
+                self.server.audit('custom_map_selected', lobby=lobby.id, map_id=choice)
+            return lobby.id
         if kind == c.START:
+            require(not lobby.map_id or self.maps_available(lobby), 'missing custom map')
             require(lobby.host == profile, 'only the host can start')
             require(lobby.phase == c.OPEN and len(lobby.members) == 2, 'custom lobby needs two players')
             require(not any(self.sessions[member].saving for member in lobby.members), 'wait for profile selections to finish saving')

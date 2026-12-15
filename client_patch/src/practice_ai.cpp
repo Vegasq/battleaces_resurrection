@@ -1,4 +1,5 @@
 #pragma once
+#include "ai_ladder_profile.hpp"
 // Local AI coordinator, deliberately separate from dedicated match seats.
 // Original-build evidence: docs/try-deck-ai-native.txt. Opt-in until qualified.
 namespace ba_practice {
@@ -25,6 +26,8 @@ struct State {
     std::string match;
     uint32_t request=0;
     int mode=4;
+    ba_ai_ladder::Match ladder{};
+    ba_practice_maps::Map map=ba_practice_maps::Map::Standard;
     uint64_t worldLease=0;
     bool reserved=false,buildStarted=false,aiStarted=false,loopStarted=false,result=false;
     bool cancelRequested=false,builderReturned=false;
@@ -46,7 +49,9 @@ static bool active(){return state.phase!=Phase::Idle;}
 static Obj need(Obj value,const char* message){if(!value)throw std::runtime_error(message);return value;}
 static void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 static void root(std::unique_ptr<Root>& target,Obj value){target=std::make_unique<Root>(need(value,"practice root missing"));}
-static size_t participants(){return (state.mode==2 || state.mode==5)?4u:2u;}
+static size_t participants(){
+    return (state.mode==2 || state.mode==5 || state.map==ba_practice_maps::Map::Desert)?4u:2u;
+}
 static Bot* botForService(Obj ai) {
     if(!ai)return nullptr;
     for(auto& bot:state.bots)if(bot.ai && bot.ai->get()==ai)return &bot;
@@ -118,9 +123,9 @@ static Obj tableElement(const char* name,uint32_t id) {
     method=ba::api<Obj(*)(Obj,Obj)>("il2cpp_object_get_virtual_method")(loaded.get(),method);
     void* args[]={&id};return ba_local::invokeMethod(method,loaded.get(),args);
 }
-static void applyDifficultyModifiers(Obj config,const Bot& selectedBot) {
-    if(!ba::localMenu())return;
-    Root profile(tableElement("AIProfileTable",selectedBot.difficulty));
+struct Strength {int64_t resources,damage,health;};
+static Strength authoredStrength(uint32_t difficulty) {
+    Root profile(tableElement("AIProfileTable",difficulty));
     require(profile.get() && ba::get<bool>(profile.get(),"Enable") && ba::get<int>(profile.get(),"GameMode")==4,"difficulty modifier profile mismatch");
     Root definition(need(ba::get<Obj>(profile.get(),"AIConfigDefinition"),"difficulty definition missing"));
     Root rows(need(ba::get<Obj>(definition.get(),"_cheatModifiersByRating"),"difficulty rating row missing"));
@@ -133,6 +138,19 @@ static void applyDifficultyModifiers(Obj config,const Bot& selectedBot) {
     const int64_t damage=ba::get<int64_t>(strength.get(),"armyDamageMultiplier_");
     const int64_t health=ba::get<int64_t>(strength.get(),"armyHealthMultiplier_");
     for(int64_t value:{resources,damage,health})require(value>0 && value<=4*unity,"difficulty strength outside supported bounds");
+    return {resources,damage,health};
+}
+static Strength matchStrength() {
+    if(state.mode==4)return authoredStrength(state.bots.front().difficulty);
+    const auto easy=authoredStrength(17),normal=authoredStrength(18),hard=authoredStrength(19);
+    const auto interpolate=[&](int64_t Strength::*field) {
+        return ba_ai_ladder::strength(state.ladder.opponent,easy.*field,normal.*field,hard.*field);
+    };
+    return {interpolate(&Strength::resources),interpolate(&Strength::damage),interpolate(&Strength::health)};
+}
+static void applyDifficultyModifiers(Obj config,const Bot& selectedBot,Strength values) {
+    const int64_t unity=ba_ai_ladder::q32;
+    const auto [resources,damage,health]=values;
     Root armies(ba::get<Obj>(config,"armies_"));
     require(ba_local::count(armies.get())==static_cast<int>(participants()),"difficulty army count changed");
     Root bot(ba_bootstrap::item(armies.get(),selectedBot.army));
@@ -199,6 +217,8 @@ static void fail(const char* where,const std::exception& error) {
     ba_local::ready.store(false);ba_local::accepting.store(false);
     state.phase=Phase::Failed;
     try{ba_match_search::release(state.searchTicket,"local match failed");}catch(const std::exception& e){ba::log("Native search failure cleanup: %s",e.what());}
+    if(!state.loadingTicket && state.searchTicket && !state.match.empty())
+        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Public,state.match,ba_match_loading::Stage::Loading);
     ba_match_loading::error(state.loadingTicket,state.mode==4?"Practice could not start.":"AI match could not start.");
     state.loadingTicket=0;
     ba::log("Practice stopped in %s: %s; retaining native objects until safe cleanup",where,error.what());
@@ -222,15 +242,31 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
         !ba::get<Obj>(front,"_party") && ba_lan::bootstrap.empty(),"leave multiplayer before starting practice");
     require(static_cast<bool>(frozenDeck)==static_cast<bool>(frozenAppearance),"local public frozen intent incomplete");
     require(frozenDeck || ba_dedicated_deck::canReady(front),"practice selected deck is not valid");
+    const auto map=mode==4?ba_practice_maps::selected():ba_practice_maps::Map::Standard;
     if(ba::unified())ba_client::prepareLocal(front);
     state.mode=mode;
+    state.map=map;
+    if(mode!=4) {
+        try {
+            // Use the same session snapshot that selected the route and roster.
+            state.ladder=ba_rating::load()?ba_rating::profile:ba_ai_ladder::read(ba_native_settings::prepareSession());
+        }
+        catch(const std::exception& e) {
+            // Continue unranked without overwriting an unreadable save.
+            ba::log("AI ladder unavailable, using fixed practice: %s",e.what());
+            state.ladder=ba_ai_ladder::match(ba_ai_ladder::initial,ba_ai_ladder::initial);
+        }
+        ba::log("AI ladder pairing: player=%d opponent=%d fixed=%d mode=%d",state.ladder.player,state.ladder.opponent,state.ladder.fixed,mode);
+    }
     state.bots.reserve(participants()-1);
     for(uint32_t army=1;army<participants();++army) {
         Bot bot;bot.army=army;
-        bot.difficulty=mode!=4?17+ba_public_bots::random(3):ba::localMenu()?ba_practice_settings::selection():
+        // Keep the nearest named preset for diagnostics. The match uses the exact rating.
+        bot.difficulty=mode!=4?17+(state.ladder.opponent+500)/1000:ba::localMenu()?ba_practice_settings::selection():
             ba_practice_settings::profile(ba::argument(L"-practice-ai-profile=","17"));
         // Easy uses working Normal tactics plus Easy's authored strength.
         bot.profile=ba::localMenu() && bot.difficulty==17?18:bot.difficulty;
+        if(state.map==ba_practice_maps::Map::Desert)bot.name+=" "+std::to_string(army);
         state.bots.push_back(std::move(bot));
     }
     root(state.front,front);root(state.controller,controller);
@@ -254,10 +290,15 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
         state.phase=Phase::Reserving;
         state.request=ba_community::send(wire::practice(ba_community::nextRequest(),true));
     }
-    if(mode==4)state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
-    else {
+    const auto pg=ba_ai_ladder::provingProfile(state.ladder,mode);
+    if(mode==4) {
+        state.loadingTicket=ba_match_loading::begin(ba_match_loading::Source::Practice,state.match,ba_match_loading::Stage::Preparing);
+    } else {
+        // This ticket owns the original Searching panel, Cancel and joining
+        // signal only. The Proving Grounds opponent is already selected locally.
         try{state.searchTicket=inheritedSearch?inheritedSearch:ba_match_search::begin(front,mode);}
         catch(...){state.cancelRequested=true;throw;}
+        if(pg)ba::log("Proving Grounds direct 1v1: wins=%d profile=%u offline=%d nativePanel=1",state.ladder.wins,pg,ba::flag(L"-play-offline"));
     }
     ba::log("Practice requested: match=%s mode=%d selectedDeckSnapshot=1 standalone=%d",state.match.c_str(),state.mode,ba::localMenu()?1:0);
     const auto& first=state.bots.front();
@@ -300,7 +341,9 @@ static void build() {
         const auto humanName=ba_catalog::utf8(ba::get<Obj>(ba::get<Obj>(state.human->get(),"playerHandleWithName_"),"playerName_"));
         std::vector<std::string> names{humanName};
         for(auto& bot:state.bots) {
-            auto selected=ba_public_bots::choose(state.mode,names,bot.army%2==0);
+            const auto pg=ba_ai_ladder::provingProfile(state.ladder,state.mode);
+            if(pg)ba_rating::prepareRewards();
+            auto selected=ba_public_bots::choose(state.mode,names,bot.army%2==0,pg);
             bot.profile=selected.profile;bot.portrait=selected.portrait;bot.banner=selected.banner;
             bot.name=std::move(selected.name);bot.deck=std::move(selected.deck);names.push_back(bot.name);
             ba::log("Local AI roster frozen: army=%u alliance=%u profile=%u difficulty=%u name=%s",bot.army,bot.army%2,bot.profile,bot.difficulty,bot.name.c_str());
@@ -311,7 +354,12 @@ static void build() {
     method=ba::api<Obj(*)(Obj,Obj)>("il2cpp_object_get_virtual_method")(state.controller->get(),method);
     int mode=state.mode;void* modeArgs[]={&mode};Root config(ba_local::invokeMethod(method,state.controller->get(),modeArgs));
     need(config.get(),"practice mode config unavailable");
-    if(state.mode==4)root(state.bots.front().deck,aiDeck());
+    if(state.mode==4) {
+        root(state.bots.front().deck,aiDeck());
+        for(size_t i=1;i<state.bots.size();++i)
+            root(state.bots[i].deck,ba::call(state.bots.front().deck->get(),"Clone"));
+    }
+    Root chosenConfig(ba_practice_maps::configure(config.get(),state.controller->get(),state.map));
     Root list(ba::api<Obj(*)(Obj,uintptr_t)>("il2cpp_array_new")(ba::find_class("GamePb","ArmyConfig"),state.bots.size()));
     for(auto& bot:state.bots) {
         root(bot.identity,ba_lan_bootstrap::playerLan(bot.army));ba::set<uint32_t>(bot.identity->get(),"aiProfileId_",bot.profile);
@@ -326,14 +374,14 @@ static void build() {
     if(ba_bootstrap::frontRoot)ba::api<void(*)(uint32_t)>("il2cpp_gchandle_free")(ba_bootstrap::frontRoot);
     ba_bootstrap::frontRoot=ba::api<uint32_t(*)(Obj,bool)>("il2cpp_gchandle_new")(state.front->get(),false);
     ba_bootstrap::bootstrapThread=GetCurrentThreadId();ba_bootstrap::creating=true;ba_bootstrap::awaitingWorld=false;
-    void* args[]={config.get(),list.get()};ba::call(state.front->get(),"CreateDebugAIGame",2,args);
+    void* args[]={chosenConfig.get(),list.get()};ba::call(state.front->get(),"CreateDebugAIGame",2,args);
     ba::log("Practice original CreateDebugAIGame requested: selectedHumanDeckSnapshot=1");
 }
 static void consume(Obj front,Obj request,Obj data) {
     require(state.phase==Phase::Building && state.buildStarted && front==state.front->get(),"practice create callback ownership");
     require(ba::get<Obj>(request,"gameData_")==data,"practice request data changed");
     state.builderReturned=true;
-    if(state.mode==1 && ba_match_search::diagnostic() && cancelledSearches==1)
+    if(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && cancelledSearches==1)
         ba_match_search::clickCancel(state.searchTicket);
     if(state.cancelRequested || ba_match_search::cancelled(state.searchTicket)) {
         state.cancelRequested=true;
@@ -341,7 +389,11 @@ static void consume(Obj front,Obj request,Obj data) {
     }
     Obj config=need(ba::get<Obj>(data,"gameConfig_"),"practice static config missing");
     require(ba::get<int>(config,"gameMode_")==state.mode,"local AI builder changed mode");
-    for(const auto& bot:state.bots)applyDifficultyModifiers(config,bot);
+    ba_practice_maps::repairStarts(data,config,state.map);
+    if(ba::localMenu()) {
+        const auto strength=matchStrength();
+        for(const auto& bot:state.bots)applyDifficultyModifiers(config,bot,strength);
+    }
     Obj armies=ba::get<Obj>(config,"armies_");
     require(ba_local::count(armies)==static_cast<int>(participants()),"local AI primary map army count mismatch");
     for(size_t index=0;index<participants();++index) {
@@ -364,9 +416,12 @@ static void consume(Obj front,Obj request,Obj data) {
     ba::set<Obj>(server(),"<ClientConfig>k__BackingField",local);
     if(ba::flag(L"-practice-ai-smoke"))ba_lan_smoke::prepare(data,0);
     root(state.encoded,ba_bootstrap::encodeGameData(data));state.phase=Phase::Loading;
-    if(state.searchTicket)require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
+    // The original joining signal owns presentation for all ladder modes.
+    if(state.searchTicket)
+        require(ba_match_search::found(state.searchTicket),"stale public start after cancellation");
     ba_match_loading::advance(state.loadingTicket,ba_match_loading::Stage::Loading);
-    ba::log("Practice map ready: mode=%d armies=%zu humanProfile=0 aiProfile=%u selectedHumanDeck=1 primaryMap=1",state.mode,participants(),state.bots.front().profile);
+    ba::log("Practice map ready: mode=%d armies=%zu humanProfile=0 aiProfile=%u selectedHumanDeck=1 primaryMap=%d map=%s",
+        state.mode,participants(),state.bots.front().profile,state.map==ba_practice_maps::Map::Standard,ba_practice_maps::name(state.map));
     ba_bootstrap::beginJoined(front,state.encoded->get(),state.human->get(),false,state.match.c_str());
 }
 static bool assetsReady(Obj gameServer) {
@@ -712,6 +767,33 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 if(state.mode!=4 && ba::flag(L"-public-ai-smoke") && !state.inGameIdentity)state.inGameIdentity=publicIdentity(false);
                 if(ba::flag(L"-human-cosmetics-smoke") && !state.humanInGameIdentity)state.humanInGameIdentity=publicIdentity(false,true);
             }
+            if(ba_rating::proof() && state.mode==1 && !state.conceded && ba::read<int>(sim,0xa8)>=350) {
+                // Both services share the same simulation. In an isolated proof
+                // only, enqueue the original concession on the selected service.
+                const bool bot=ba::flag(L"-ladder-proof-victory");
+                Obj queue=ba::read<Obj>(gameServer,0x180);
+                if(!ba_local::count(queue)) {
+                    state.conceded=true;ba::call(sim,"ConcedeGame");
+                    if(bot) {
+                        require(ba_local::count(queue)==1,"proof concession missing");
+                        Root command(ba_local::dequeue(queue));
+                        Root action(ba_local::toProto(command.get()));
+                        Root execute(ba::call(action.get(),"get_ExecuteCommand"));
+                        Root groups(ba::get<Obj>(execute.get(),"entityTypeData_"));
+                        require(ba_local::count(groups.get())==1,"unexpected concession groups");
+                        Root ids(ba::get<Obj>(ba_bootstrap::item(groups.get(),0),"entityIds_"));
+                        Root game(ba::get<Obj>(ba::owner,"<PlayerGameInstance>k__BackingField"));
+                        Root frame(ba::call(game.get(),"get_SimFrame"));
+                        auto hq=ba::native<uint32_t(*)(Obj,uint32_t,Obj)>(0x3c6f290);
+                        uint32_t target=hq(frame.get(),1,nullptr);
+                        require(target!=UINT32_MAX && ba_local::count(ids.get())==1 &&
+                            ba_lan_bootstrap::uintAt(ids.get(),0)==hq(frame.get(),0,nullptr),"proof HQ mismatch");
+                        int index=0;void* set[]={&index,&target};ba::call(ids.get(),"set_Item",2,set);
+                        ba_local::enqueue(ba::read<Obj>(state.bots.front().ai->get(),0x188),action.get());
+                    }
+                    ba::log("LADDER PROOF automated concession: bot=%d",bot);
+                }
+            }
             if(ba::flag(L"-practice-ai-smoke") && !ba::flag(L"-practice-ai-smoke-natural") && !state.conceded && ba::read<int>(sim,0xa8)>=smokeFrames()) {
                 state.conceded=true;ba::call(sim,"ConcedeGame");ba::log("PRACTICE SMOKE native ConcedeGame (automated)");
             }
@@ -727,7 +809,21 @@ static bool gameUpdate(Obj gameServer,Obj method) {
                 if(!state.completionUI){root(state.completionUI,listener);return true;}
                 require(listener==state.completionUI->get(),"practice completion UI changed before result");
                 ba_local::ready.store(false);state.result=true;state.phase=Phase::Result;
-                ba_dedicated_results::endResponse(gameServer,info,0,humanId(),ba::get<uint32_t>(info,"WinningAllianceId"),false);
+                const auto winner=ba::get<uint32_t>(info,"WinningAllianceId");
+                ba_dedicated_results::endResponse(gameServer,info,0,humanId(),winner,false);
+                ba_pass::complete(state.match,state.mode,ba::read<int>(sim,0xa8),winner,sim);
+                // After validated completion and the one-way transition to Result.
+                // Local army 0 is always on alliance 0 (checked in mapReady).
+                if(state.mode!=4 && !state.ladder.fixed && winner<=1)try {
+                    const auto next=ba_ai_ladder::afterSolo(state.ladder,state.mode,winner==0);
+                    ba_ai_ladder::Roster scores;
+                    scores.count=static_cast<int>(participants());
+                    scores.ratings.fill(state.ladder.opponent);scores.ratings[0]=next.player;
+                    ba_rating::save(next,{state.match,state.ladder.player,next.player,scores,true,
+                        next.wins>state.ladder.wins?next.wins:-1});
+                    ba::log("AI ladder result: before=%d opponent=%d won=%d after=%d match=%s",
+                        state.ladder.player,state.ladder.opponent,winner==0,next.player,state.match.c_str());
+                } catch(const std::exception& e) {ba::log("AI ladder save failed: %s",e.what());}
             }
         }
     }catch(const std::exception& e){fail("game update",e);}
@@ -754,6 +850,7 @@ static void release() {
     ba_dedicated_session::releaseRoot(ba_bootstrap::frontRoot);ba_bootstrap::bootstrapThread=0;
     // This boundary proves actual native shutdown; requesting a menu transition
     // alone must not pretend that an outstanding async load has been cancelled.
+    ba_custom_maps::practiceUpdate(true);
     ba_match_loading::cancel(state.loadingTicket,"practice returned to menu");state.loadingTicket=0;
     if(ba::localMenu()) {
         if(ba::unified())ba_client::releaseLocal(state.front->get(),state.worldLease);
@@ -771,12 +868,13 @@ static bool frontUpdate(Obj front) {
     if(!active())return false;
     try {
         require(state.front && state.front->get()==front,"practice front ownership");
+        ba_custom_maps::practiceUpdate();
         if(!ba::localMenu() && !ba_lan::stopped) {
             try{ba_lan::poll();ba_community_native::update(front);}
             catch(const std::exception& e){ba_lan::fail("practice presence",e);}
         }
         if(!active())return true;
-        if(state.mode==1 && ba_match_search::diagnostic() && !ba::flag(L"-public-late-assignment-smoke") && cancelledSearches==0 &&
+        if(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && !ba::flag(L"-public-late-assignment-smoke") && cancelledSearches==0 &&
             state.phase==Phase::Building && !state.buildStarted && GetTickCount64()-state.began>=2500)
             ba_match_search::clickCancel(state.searchTicket);
         if(state.cancelRequested) {
@@ -798,7 +896,7 @@ static bool frontUpdate(Obj front) {
             state=State{};return true;
         }
         if(state.phase==Phase::Building && !state.buildStarted &&
-           !(state.mode==1 && ba_match_search::diagnostic() && GetTickCount64()-state.began<4000))build();
+           !(state.searchTicket && state.mode==1 && ba_match_search::diagnostic() && GetTickCount64()-state.began<4000))build();
         if((state.phase==Phase::Running || state.phase==Phase::Failed) && !ba_bootstrap::creating &&
            !ba_bootstrap::awaitingWorld && ba_dedicated_session::inMenu() && ba_dedicated_session::worldIdle(server()) &&
            !ba::get<uint64_t>(manager(),"_aiWorld") && !ba_local::count(ba::get<Obj>(manager(),"_aiPlayers"))) {
@@ -835,6 +933,12 @@ static bool frontUpdate(Obj front) {
                             if(!state.identityWait)state.identityWait=GetTickCount64();
                             require(GetTickCount64()-state.identityWait<10000,"public result identity binding deadline");
                             state.resultIdentity=publicIdentity(true);if(!state.resultIdentity)return true;
+                        }
+                        if(ba_rating::proof()) {
+                            static ULONGLONG due=0;
+                            if(!due)due=GetTickCount64()+2800;
+                            if(GetTickCount64()<due)return true;
+                            due=0;
                         }
                         state.continued=true;ba::call(vm,"OnContinue");ba::log("PRACTICE SMOKE native Continue (automated)");
                     }
@@ -891,10 +995,75 @@ static bool publicSmoke(Obj front,int mode) {
     if(!selected)return false;
     ba::native<void(*)(Obj,Obj)>(0x3d23220)(selected,nullptr);
     require(active() && state.mode==mode && state.front->get()==front,"public original button did not start local AI match");
-    ba_match_search::observeButton(selected);
+    if(state.searchTicket)ba_match_search::observeButton(selected);
     ba::log("PUBLIC AI SMOKE original mode%d OnMapSelected: owned=1 visible=1 interactable=1 preamble=1 (automated; not mouse input)",mode);
     return true;
 }
+static Obj editorFlow() {
+    if(!ba::owner)return nullptr;
+    Root menu(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField"));
+    if(!menu.get())return nullptr;
+    Root flow(ba::get<Obj>(menu.get(),"_menuFlowGraph"));
+    if(!flow.get())return nullptr;
+    require(ba::klass(flow.get())==ba::find_class("Uncapped.UI","MenuFlowController") &&
+        ba::get<Obj>(ba::owner,"_menuFlowController")==flow.get(),"practice menu flow ownership mismatch");
+    return flow.get();
+}
+
+static Obj editDeckButton() {
+    Root flow(editorFlow());
+    if(!flow.get())return nullptr;
+    Root graph(ba::get<Obj>(flow.get(),"_flowGraph"));
+    if(!graph.get())return nullptr;
+    Root node(ba::get<Obj>(graph.get(),"ActiveNode"));
+    if(!node.get() || ba::klass(node.get())!=ba::find_class("Uncapped.UI","ShowUIObjectNode"))return nullptr;
+    Root descriptors(ba::get<Obj>(node.get(),"ShowUIObject")),views(ba::get<Obj>(node.get(),"_uiObject"));
+    if(!descriptors.get() || !views.get())return nullptr;
+    const auto count=ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(descriptors.get());
+    require(count<=32,"practice menu descriptor capacity");
+    if(ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(views.get())!=count)return nullptr;
+    Obj found=nullptr;
+    for(size_t i=0;i<count;++i) {
+        Obj descriptor=ba::read<Obj>(descriptors.get(),0x20+i*sizeof(Obj));
+        if(!descriptor || ba::get<int>(descriptor,"_prefabKey")!=3)continue;
+        require(!found,"practice duplicate acquired editor");
+        found=ba::read<Obj>(views.get(),0x20+i*sizeof(Obj));
+    }
+    Root view(found);
+    if(!view.get() || !ba::read<Obj>(view.get(),0x10) || !ba::get<bool>(view.get(),"_isInitialized"))return nullptr;
+    require(ba::klass(view.get())==ba::find_class("Uncapped.UI","EditDeckVM"),"practice acquired editor class mismatch");
+    Root owner(ba::get<Obj>(view.get(),"<Owner>k__BackingField"));
+    if(!owner.get())return nullptr;
+    require(ba::get<bool>(owner.get(),"<IsInitialized>k__BackingField") &&
+        ba::get<int>(owner.get(),"<PrefabType>k__BackingField")==3 &&
+        ba::get<Obj>(owner.get(),"<Root>k__BackingField")==view.get() &&
+        ba::get<Obj>(owner.get(),"_pool")==ba::get<Obj>(node.get(),"_pool"),"practice editor lifetime owner mismatch");
+    Obj container=ba::get<Obj>(owner.get(),"_uiContainer");
+    if(!container || !ba::native<bool(*)(Obj,Obj)>(0x88a350)(container,nullptr))return nullptr;
+    Root go(ba::native<Obj(*)(Obj,Obj)>(0x6ec1a0)(view.get(),nullptr));
+    if(!ba::native<bool(*)(Obj,Obj)>(0x508a650)(go.get(),nullptr))return nullptr;
+    Root type(ba_community_roster::reflectedType("Uncapped.UI","MatchVSAIButtonVM"));
+    Root children(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),type.get(),true,nullptr));
+    const auto childrenCount=ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(children.get());
+    require(childrenCount<=16,"practice button capacity");
+    Obj button=nullptr;
+    for(size_t i=0;i<childrenCount;++i) {
+        Obj candidate=ba::read<Obj>(children.get(),0x20+i*sizeof(Obj));
+        if(!candidate || ba::get<int>(candidate,"_gameModeSelection")!=4)continue;
+        require(!button,"practice duplicate mode4 button");
+        button=candidate;
+    }
+    Root vm(button);
+    if(!vm.get() || !ba::get<bool>(vm.get(),"_isInitialized") ||
+       !ba::native<bool(*)(Obj,Obj)>(0x5084710)(vm.get(),nullptr))return nullptr;
+    require(ba::get<Obj>(vm.get(),"<Owner>k__BackingField")==owner.get() &&
+        ba::get<Obj>(vm.get(),"_serviceManager")==ba::get<Obj>(ba::owner,"<ServiceManager>k__BackingField") &&
+        ba::get<Obj>(vm.get(),"_gameSettingController")==ba::owner,"practice button injection mismatch");
+    Root bindings(ba::get<Obj>(vm.get(),"_bindings"));
+    if(!bindings.get() || !ba::get<bool>(bindings.get(),"_initialized"))return nullptr;
+    return ba::get<Obj>(graph.get(),"ActiveNode")==node.get()?vm.get():nullptr;
+}
+
 static void smoke(Obj front) {
     // A separately gated diagnostic may run one local Try Deck after the first
     // public intent retires. Ordinary public probes continue to own the buttons.
@@ -921,60 +1090,30 @@ static void smoke(Obj front) {
     require(ba_dedicated_session::inMenu() && ba_dedicated_session::worldIdle(ba::read<Obj>(front,0xd8)),"practice smoke requires idle menu");
     const int mode=smokeMode();
     if(mode!=4){clicked=publicSmoke(front,mode);return;}
-    Root menu(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField"));
-    Root flow(ba::get<Obj>(need(menu.get(),"practice menu controller missing"),"_menuFlowGraph"));
-    require(flow.get() && ba::klass(flow.get())==ba::find_class("Uncapped.UI","MenuFlowController") &&
-        ba::get<Obj>(ba::owner,"_menuFlowController")==flow.get(),"practice menu flow ownership mismatch");
+    Root flow(need(editorFlow(),"practice menu flow unavailable"));
     if(!opened) {
         Root link(ba::make("Uncapped.UI","UILink"));ba::set<int>(link.get(),"PrefabKey",3);
         ba::native<void(*)(Obj,Obj,Obj)>(0x3d52440)(flow.get(),link.get(),nullptr);opened=true;
         ba::log("PRACTICE SMOKE native menu TravelToScreen EditDeck key=3 (automated)");return;
     }
-    Root graph(ba::get<Obj>(flow.get(),"_flowGraph"));Root node(ba::get<Obj>(graph.get(),"ActiveNode"));
-    if(!node.get() || ba::klass(node.get())!=ba::find_class("Uncapped.UI","ShowUIObjectNode"))return;
-    Root descriptors(ba::get<Obj>(node.get(),"ShowUIObject")),views(ba::get<Obj>(node.get(),"_uiObject"));
-    if(!descriptors.get() || !views.get())return;
-    const auto count=ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(descriptors.get());
-    require(count<=32,"practice menu descriptor capacity");
-    if(ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(views.get())!=count)return;
-    Obj found=nullptr;
-    for(size_t i=0;i<count;++i) {
-        Obj descriptor=ba::read<Obj>(descriptors.get(),0x20+i*sizeof(Obj));
-        if(!descriptor || ba::get<int>(descriptor,"_prefabKey")!=3)continue;
-        require(!found,"practice duplicate acquired editor");found=ba::read<Obj>(views.get(),0x20+i*sizeof(Obj));
-    }
-    Root view(found);if(!view.get() || !ba::read<Obj>(view.get(),0x10) || !ba::get<bool>(view.get(),"_isInitialized"))return;
-    require(ba::klass(view.get())==ba::find_class("Uncapped.UI","EditDeckVM"),"practice acquired editor class mismatch");
-    Root owner(ba::get<Obj>(view.get(),"<Owner>k__BackingField"));if(!owner.get())return;
-    require(ba::get<bool>(owner.get(),"<IsInitialized>k__BackingField") &&
-        ba::get<int>(owner.get(),"<PrefabType>k__BackingField")==3 &&
-        ba::get<Obj>(owner.get(),"<Root>k__BackingField")==view.get() &&
-        ba::get<Obj>(owner.get(),"_pool")==ba::get<Obj>(node.get(),"_pool"),"practice editor lifetime owner mismatch");
-    Obj container=ba::get<Obj>(owner.get(),"_uiContainer");if(!container || !ba::native<bool(*)(Obj,Obj)>(0x88a350)(container,nullptr))return;
-    Root go(ba::native<Obj(*)(Obj,Obj)>(0x6ec1a0)(view.get(),nullptr));
-    if(!ba::native<bool(*)(Obj,Obj)>(0x508a650)(go.get(),nullptr))return;
-    Root type(ba_community_roster::reflectedType("Uncapped.UI","MatchVSAIButtonVM"));
-    Root children(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),type.get(),true,nullptr));
-    const auto childrenCount=ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(children.get());
-    require(childrenCount<=16,"practice button capacity");Obj button=nullptr;
-    for(size_t i=0;i<childrenCount;++i) {
-        Obj candidate=ba::read<Obj>(children.get(),0x20+i*sizeof(Obj));
-        if(ba::get<int>(candidate,"_gameModeSelection")!=4)continue;
-        require(!button,"practice duplicate mode4 button");button=candidate;
-    }
-    Root vm(button);if(!vm.get() || !ba::get<bool>(vm.get(),"_isInitialized") ||
-        !ba::native<bool(*)(Obj,Obj)>(0x5084710)(vm.get(),nullptr))return;
-    require(ba::get<Obj>(vm.get(),"<Owner>k__BackingField")==owner.get() &&
-        ba::get<Obj>(vm.get(),"_serviceManager")==ba::get<Obj>(ba::owner,"<ServiceManager>k__BackingField") &&
-        ba::get<Obj>(vm.get(),"_gameSettingController")==ba::owner,"practice button injection mismatch");
-    Root bindings(ba::get<Obj>(vm.get(),"_bindings"));if(!bindings.get() || !ba::get<bool>(bindings.get(),"_initialized"))return;
+    Root vm(editDeckButton());
+    if(!vm.get())return;
     Root buttonType(ba_community_roster::reflectedType("Doozy.Runtime.UIManager.Components","UIButton"));
     Root control(ba::native<Obj(*)(Obj,Obj,Obj)>(0x50856a0)(vm.get(),buttonType.get(),nullptr));
     if(!control.get() || !ba::native<bool(*)(Obj,Obj)>(0x5084710)(control.get(),nullptr) ||
         !ba::native<bool(*)(Obj,Obj)>(0x53af310)(control.get(),nullptr))return;
-    require(ba::get<Obj>(graph.get(),"ActiveNode")==node.get(),"practice editor changed before callback");
+    const auto mapOption=completed && ba::flag(L"-practice-ai-smoke-return-grid")?std::string("test-grid"):ba::argument(L"-practice-ai-smoke-map=");
+    auto map=ba_practice_maps::Map::Standard;
+    if(!mapOption.empty()) {
+        using Map=ba_practice_maps::Map;
+        if(mapOption=="test-grid")map=Map::TestGrid;
+        else if(mapOption=="desert")map=Map::Desert;
+        else if(mapOption=="local" && ba_custom_maps::available())map=Map::Local;
+        else require(false,"unknown or unavailable practice map diagnostic choice");
+        if(!ba_practice_maps::smokeSelect(map))return;
+    }
     ba::native<void(*)(Obj,Obj)>(0x3d25e20)(vm.get(),nullptr);clicked=true;
-    require(active() && state.mode==4,"practice original button did not start local reservation");
+    require(active() && state.mode==4 && state.map==map,"practice original button did not start the selected map");
     ba::log("PRACTICE SMOKE original EditDeck mode4 callback: owned=1 visible=1 interactable=1 preamble=1 (automated; not mouse input)");
 }
 static void releaseOfflineIdleDisconnect(Obj front) {
@@ -1025,6 +1164,7 @@ static void offlineUpdate(Obj front) {
         if(frontUpdate(front))return;
         releaseOfflineIdleDisconnect(front);
         ba_practice_settings_ui::update(front);
+        ba_practice_maps::update();
         if(!ba::flag(L"-practice-settings-smoke") || ba_practice_settings_ui::smokeComplete())smoke(front);
     }catch(const std::exception& e){
         if(active())fail("offline menu",e);

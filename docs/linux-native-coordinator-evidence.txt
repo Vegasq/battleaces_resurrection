@@ -1,0 +1,517 @@
+BATTLE ACES - HYBRID LINUX COORDINATOR EVIDENCE
+Updated:2026-11-17 UTC. N43. Functional port;performance candidate NOT ACCEPTED.
+Criteria and unchecked gates:linux-native-coordinator-acceptance.txt.
+
+CURRENT OUTCOME
+F1..F7 pass at the documented scopes. The corrected five-minute800-unit pair
+fails cadence in both arms(10.53Hz hybrid/10.05Hz Wine,target20Hz). Hybrid startup
+also regresses beyond the2s target. Worker profiles identify simulation/state
+decoding as the main cost;moving coordinator Python outside Wine leaves those
+costs present. No qualifying latency win or perceived-lag fix is demonstrated.
+One corrected pair per small/maximum load is exploratory. The mandatory failures
+stop qualification of this candidate;three alternating pairs,the full latency/
+concurrency matrix and player acceptance remain incomplete. The conditional
+no-win decision is applied without changing any numerical acceptance threshold.
+Implementation/evidence are retained and the temporary cloud resources removed.
+Detailed final results and cleanup are at the end of this record.
+
+LARGE-ARMY BASELINE
+The reported slowdown is reproduced without Wine or networking on Windows.
+Original assets support200 supply per army:Crab75 costs2 supply;Wasp2 and
+Gunbot1 cost1. Combat-unit counts exclude workers,projectiles and zero-supply
+entities. Workloads build through ordinary HQ commands,then move and fight.
+Most runs use explicitly recorded16x income for staging,not spawned units.
+A separate1x-income100-Crab run reaches the same cap at frame8122.
+
+Private evidence:local/large-army-checks/. Each directory contains source/asset
+hashes,raw inputs,per-frame observable-state hashes,timings and cleanup results.
+All runs below use original DLLs and completed with owned workers reaped.
+Windows controls use Python3.12 and a16-logical-CPU desktop. Times are unpaced
+worker/driver processing,not network latency or observed publication cadence.
+
+Run                       Workload                  Combat work p95 / max ms
+crab-small01              10Crabs x2                  2.91 step RPC p95
+crab-medium01             50Crabs x2                  6.10 step RPC p95
+crab-large01             100Crabs x2                 11.52 /17.74 step RPC
+crab-ai-large-control01  100humanCrabs +originalAI    20.77 /25.25 AI+step
+wasp-large01             200Wasps x2                 21.90 /33.22
+wasp-team4-01            200Wasps x4                 66.31 /104.98
+wasp-team-ai01           2humans +2originalAIs        80.77 /160.40
+
+The800-Wasp four-army control exceeds50ms in181/600 combat frames and100ms
+in2/600. The2vAI case exceeds50ms in138/600;all four armies reach200 supply,
+with peak combat-unit counts200/200/200/100 because AI profile60 uses mixed
+decks. Actual movement,damage and losses are recorded. These are functional
+workload passes and performance failures,not evidence that lag is fixed.
+
+PROFILE ATTRIBUTION
+wasp-team4-profile01 replays all1562 control inputs with identical parsed
+observable states. Thread enumeration is disabled in this low-overhead run.
+Mean combat worker active time36.122ms is partitioned into:
+- original simulation21.322ms(59.0percent),p9534.840,max65.915ms;
+- Python snapshot decoding12.573ms(34.8percent),p9514.734,max18.715ms;
+- native snapshot0.360ms,JSON serialization1.442ms,and other work0.425ms.
+The simulation itself can exceed the50ms budget. Moving coordinator code to
+Linux leaves these worker costs in place. Decoder optimization is a possible
+later target;no such optimization or resulting speedup has been implemented.
+The profiled run being faster than its control is environment/observer
+variation,not an optimization. Paired repeated measurements remain required.
+
+Earlier sampled runs exposed65..126ms pauses from thread enumeration itself.
+Their observer cost is retained and separated from production work. Sampled
+CPU concentration does not establish DLL-internal thread ownership or scaling.
+No claim that the original simulation is strictly single-threaded is made.
+
+ISOLATED LINUX FULL-WINE BASELINE
+Nick approved a temporary1vCPU/1GiB AMD Ubuntu24.04 Droplet,up toUSD1 compute,
+to be deleted after evidence download or within72hours. Exact resource IDs,
+deadline and guarded cleanup are private DEV.txt N43-LINUXENV and
+local/linux-hybrid-20261117/provision-receipt.json. No live host was changed.
+Wine9.0(Ubuntu9.0~repack-4build3),Windows Python3.14.8,Linux Python3.12.3.
+The first source/assets archive inputs01.zip is bound by SHA256:
+516e38e67bef1817c8d9a94dba7c7bd6c692ffa60f646b56c1a836c43e6db973
+All1823 inputs and parsed observable states match their Windows controls:
+- crab-large-wine01:movement p9531.821ms;combat p9529.872,max38.784ms;
+  zero50ms misses;minimum host available memory477.875MiB;zero swap.
+- crab-ai-large-wine01:movement p9541.600ms,3/600 over50ms;combat p9548.930,
+  max66.916ms,21/600 over50ms;minimum available448.164MiB;zero swap.
+Raw evidence and driver resource samples:local/linux-hybrid-20261117/wine-results/.
+These desktop/cloud results have different CPUs and Python versions. They
+cannot measure Wine's causal overhead or close same-host hybrid performance,
+two-match capacity,cadence or human-playability gates. Systemd MemoryPeak values
+were implausibly low and are not used as process-memory qualification.
+
+CROSS-RUNTIME STATE EXCLUSION
+The old POSIX flock and Wine's Windows byte lock did not exclude one another.
+lock-probe02 reproduces the defect while same-runtime controls pass.
+server/state_lock.py retains flock and adds a Linux OFD byte0 lock on the same
+retained descriptor before any state initialization;unsupported ABI/kernel/
+filesystem fails closed. Native Windows locking remains unchanged. A separate
+C ABI probe verifies struct flock layout and constants on Linux x86_64.
+lock-probe03 passes all8 Linux/Linux,Wine/Wine and cross-runtime release/crash
+cases,including reacquisition,unchanged lock inode/bytes,and completed cleanup.
+Production+candidate Linux tests:20run,19pass,1Windows-only skip. This qualifies
+the exclusion subclaim ofF6,not all persistence/restart/rollback behavior.
+Verified source SHA256(server/state_lock.py):
+e897a265f735c0fd18f420d8392f6b2617bdf7ba40579ddd7ac3250e51854ef5
+Downloaded lock-probe03-evidence.zip SHA256:
+b25e76012c83662e877048626b2b6ec2195b0cc66c200b84cb5f10b7c050b304
+
+RETAINED FAILED CHECKS AND LIMITS
+The first headless Wine stdio checks and lock-probe01 failed with WinError6
+before measurement. Correct PIPE-backed Wine stdio with mscoree/mshtml disabled
+passes;disabling Wine display drivers was removed. The failures remain evidence.
+An initial recursive SCP of a Wine prefix followed its Z: symlink. Only the
+owned SCP process was stopped. Automatic approval review rejected deletion of
+the partial local copy with 'blocked by policy';it remains in the ignored test
+directory. Later transfers archive only regular non-symlink top-level evidence
+files,excluding prefixes. No original evidence or live service was removed.
+
+IMPLEMENTATION IN PROGRESS
+Explicit Linux host configuration selects a Wine worker backend;omitted/null
+configuration preserves native Windows behavior. Runtime process ownership uses
+private cloned prefixes and per-worker cgroup-v2 containment within the current
+coordinator supervisor hierarchy;ancestor/sibling delegation is refused.
+Frozen candidate01 in app-hybrid01 passes29 Linux tests(27pass,2expected skips),
+including14 authored Wine-boundary tests:CREATE/STEP/CLOSE hangs,individual
+guardian/coordinator death,independent matches,template mapping/FIFO refusal,
+and whole-supervisor kill. The last proves zero live descendants and closed
+pipes while a sibling survives;with both cleanup actors killed,scratch remains
+and is recovered explicitly by the fixture,not described as graceful cleanup.
+Candidate02 corrects the aggregate close-deadline and postlaunch constructor-
+failure gaps found in final review. Its31Linux tests pass(29pass,2expected skips),
+including all16 Wine-boundary cases and the default2s late-ACK/stalled-guardian
+case within10seconds. A further thread-exhaustion stop-notification refinement
+is being prepared;complete actual-worker failure isolation remains openF5.
+
+Real native health passes on LinuxPython3.12.3/WinePython3.14.8:original DLL
+create/step0/native exit0;guardian13614 and native Windows PID32 are separately
+recorded;prefix/cgroup removed. Prefix clone2733.6ms,worker lifetime1623.3ms,
+cleanup399.3ms. TLS configuration loads;this --check run opens no listener.
+Evidence:local/linux-hybrid-20261117/native-health01.log.
+crab-large-hybrid-replay01 then matches all1823 full-Wine recorded inputs and
+parsed observable states. Both600-frame phases have zero50ms processing misses;
+movement p9530.000ms and combat p9528.572ms. Startup4443.0ms includes2765.0ms
+prefix cloning;minimum host available471.652MiB. This is one unpaced replay,
+not a repeated latency comparison;startup overhead may fail the2s-regression
+target and must be measured explicitly. Worker/IO threads close and native
+exit0/prefix/cgroup removal are verified. Private evidence archive SHA256:
+411752371334ee80c74479e3e91dd7053c4aade2517c2c1b55c12f3a3fa1970b
+Same-host repeated coordinator measurements,AI regeneration,mode/lifecycle
+qualification and player acceptance remain open. This first replay alone closes
+no full gate. All performance/player gates stay open.
+
+FRESH AI AND RELOCATED PATHS
+crab-ai-large-hybrid-replay01 first matches all1823 recorded AI-command frames
+without regenerating AI. Archive SHA256:
+b37446217b2f5cb04eb5585f21bf95e229c5cc8e2985c8725d25c394f14a4d12
+Then crab-ai-large-hybrid-relocated01 runs original AI afresh under candidate02,
+from distinct source,Windows runtime,assets and scratch paths containing spaces
+and Unicode. All1823 generated inputs,parsed observable states and canonical
+hashes equal crab-ai-large-wine01,including the exact binary input journal.
+Guardian/native PID identity and original simulation/AI hashes validate;native
+exit0,closed worker IO threads,and prefix/cgroup removal are recorded. This
+qualifiesF7 and strengthens1v1F2 coverage;other modes remain separate work.
+Startup5620.8ms includes2670.5ms prefix clone. Combat processing p9545.786ms,
+max73.839ms and9/600 frames above50ms. This single unpaced run is neither a
+cadence pass nor a latency-win claim. Its evidence archive SHA256:
+f34dc08b0c3a9d544ffd9af3bb4dc914e22f70dd9ae734bcd020fa8a614c237a
+
+CANDIDATE03 OWNERSHIP AND HOST ROUTING
+Candidate03 sends stop notification synchronously before scheduling cleanup,
+including when thread/executor allocation fails. Combined Linux lifecycle,
+TLS,matchmaking,scheduling,dashboard and host controls pass150 tests:147pass,
+3expected skips. Earlier Windows1730-test run and Linux117-test run retained
+8/7 errors from old host test fixtures missing the new explicit wine_worker=None
+field;fixtures were corrected. The33 affected Windows controls pass. The final
+whole-source Windows functional-checkpoint run passes1757tests with111expected
+skips in221.38s:local/linux-hybrid-20261117/windows-regression02.log.
+
+tools/verify_hybrid_workers.py then creates two original Simulation.dll worlds
+and verifies each of their first20 frames against the native journal. It freezes
+only one retained private cgroup,excluding coordinator/guardians. STEP20 times
+out;all9 retained member pidfds become exited and owned process/IO/owner threads,
+prefix and cgroup are cleaned in0.648s. This is forced timeout cleanup,not normal
+Quit. The other world matches the next20 frames and exits naturally with native
+and guardian status0. This plus the authored crash/cancel/death/constructor and
+default-deadline controls qualifiesF4/F5 on the tested Linux runtime. It does not
+claim two aiprogram.dll workloads or sustained two-match performance.
+Evidence:local/linux-hybrid-20261117/wine-results/hybrid-two-worker01-evidence.zip
+SHA256:6e1eaecbf654dc3c72060a4c1df2bc33c1e48e4a39cddb579a2a576e0deb8a76
+
+host-state01 uses the real host.run path with loopback game TLS and dashboard.
+Linux initial start and restart authenticate the same RC identity,return its
+saved deck,and serve saved history through /api/status. A third actor uses the
+retained full-Wine source/runtime against the same data directory and passes
+the same checks. Profile,history and both configuration files stay byte-identical;
+both listeners close and state lock reacquires after every graceful stop.
+History is an explicitly authored valid completed-record fixture,not evidence
+of a completed native game. Real native health create/step/close runs at each
+startup;the Linux actor/listeners use nativePython3.12.3 and Wine is confined to
+its original-DLL worker. TLS1.3 passes in all three actors. Shutdown takes
+6.8/7.7/10.6ms respectively. Together with lock-probe03 this qualifiesF1/F6;
+full gameplay completion/reconnect/history updates remain separateF3 work.
+Evidence:local/linux-hybrid-20261117/wine-results/host-state01-evidence.zip
+SHA256:23f7ecfb28885111d0d1572363d42d7abb075ed44573a1469facae3b758a7793
+Private driver:local/linux-hybrid-20261117/verify-host-state01.py.
+Candidate03 source archive SHA256:
+3c343c9ba63cafeee638a74377502a5b234cd1a942aab5009a372fb1dc06efb5
+
+COORDINATOR MEASUREMENT SMOKE
+The source-owned coordinator benchmark uses actual loopback TLS,RC admission,
+public matchmaking,negotiated arrival scheduling and original native workers.
+Its scripted endpoints are not Unity rendering or physical-input evidence.
+Ordered per-message application holds model RTT/jitter;they do not model remote
+TCP/loss. All event differences use one coordinator-process clock. Source/input
+hashes,command conservation,native/publication frame equality,observer costs,
+actual populations/activity and episode gaps are checked and retained.
+The first small scripted1v1 hybrid run uses130ms modeled RTT and the repeated
+one-way offsets0,10,-10,0ms. It passes a5second active movement window with100
+publications at20.0Hz,max gap60.363ms,zero gaps>100ms;all300 created command
+batches are sent,accepted and committed. Activity and scoped cadence pass;
+duration,resources,repeated pairing and player acceptance are explicitly false.
+This smoke alone is not a performance qualification or improvement comparison.
+Private coordinator-small-smoke01-evidence.zip SHA256:
+e7d2722add9f6db2d5e1f9190d3cbd10d3fe21aa9d5507e041add6eb91471a01
+
+MATCHING INTERPRETER PREPARATION
+Native CPython3.14.8 was built on the isolated host to match bundled Windows
+Python3.14.8. Official source release and checksum:
+https://www.python.org/downloads/release/python-3148/
+c2215904f02b175596dc49351585104f4bc20341e1c47378b26a2c274360ce73
+Configure uses --enable-optimizations(PGO),--with-ensurepip=no and a private
+prefix. LTO is omitted to bound compiler memory on1GiB;GCC/Linux versus MSVC/
+Windows build and platform-library differences remain explicit confounds.
+System Python is not replaced. The first preparation attempt rejected the
+archive's plain top-level directory entry before extraction;the corrected
+bounded check accepts that directory and keeps the initial failed log.
+Compiler runs are separate from benchmark measurements. Build completed in
+770.4seconds with523.4MiB peak memory and zero swap;the interpreter/import check
+passes and reports3.14.8/GCC13.3.0/OpenSSL3.0.13. The private build-tree executable
+is used directly;system Python remains unchanged. Build report:
+local/linux-hybrid-20261117/python3148-build-report.json.
+
+PROFILING DIAGNOSTICS04
+The reviewed diagnostic extension instruments an explicitly launched hybrid
+worker without changing production launcher behavior. It retains native worker
+PID/source/frame binding and ordinary owned cleanup. All49 focused controls pass
+under the newly built LinuxPython3.14.8. Periodic worker thread enumeration is
+disabled because it previously distorted latency. Real hybrid/full-Wine800-unit
+control/profile runs have now completed with all1562 recorded input/state frames
+matching in each arm. Natural worker exit and cleanup pass in all four runs.
+Snapshot04 contains committed59aabc8 plus six diagnostic-only overlay files;
+the coordinator/functional-verifier agents' subsequent edits are excluded.
+Archive SHA256:2b3be3618438c5da97c404691244043709ae1ab4d8268cfe5bcabaa5778df4b4.
+
+SAME-HOST800-UNIT CONTROL/PROFILE RESULT04
+Both coordinators usePython3.14.8 on the same1vCPU/1GiB host with the same source,
+assets,bootstrap and1562 recorded commands/states. These accelerated replays
+include600movement and600combat frames;they are not repeated5minute TLS trials.
+Unprofiled combat work:full-Wine mean90.613ms,p95126.991ms,p99153.655ms,
+max190.936ms,600/600>50ms and190>100ms. Hybrid mean95.660ms,p95142.390ms,
+p99187.121ms,max254.281ms,596/600>50ms and256>100ms. Both fail the processing
+budget for this workload;one pair does not establish a regression percentage.
+Unprofiled movement also misses50ms in598/600 full-Wine and599/600 hybrid frames.
+
+The diagnostic profiles match their exact unprofiled control inputs/states.
+Hybrid combat worker-active mean88.955ms comprises original native simulation
+55.467ms(62.35percent),snapshot decoding26.940ms(30.28percent),JSON3.018ms,
+native snapshot0.850ms,pipe write0.641ms,and other/observer2.039ms. Full-Wine
+worker-active mean88.034ms has very similar native54.817ms and decode26.254ms.
+RPC minus worker-active averages3.188ms hybrid and3.722ms full-Wine;this residual
+includes scheduling,IPC,parent work and observer tails,not pure coordinator cost.
+No latency-win claim follows. Moving coordinator Python outside Wine leaves the
+dominant original-worker simulation/decode costs present.
+
+All four runs have zero OOM events and zero swap traffic;minimum host available
+memory ranges406.3..433.9MiB. Sampled CPU steal stays below0.04percent. The
+hybrid unprofiled cgroup peak is519.9MiB versus237.9MiB full-Wine,including prefix
+copy page-cache charges;these are not simply private process RSS. Startup is
+4.922s hybrid versus0.952s full-Wine. The additional3.970s exceeds the proposed
+2s regression target in this pair;hybrid prefix cloning alone takes3.008s.
+Per-thread /proc counters show CPU work on the retained Wine worker's main
+thread and three additional threads. This proves additional worker threads are
+active on the single CPU;it neither identifies DLL ownership nor establishes
+speedup on multiple cores. Thread creation is not evidence of multicore scaling.
+
+Private evidence:local/linux-hybrid-20261117/wine-results/
+wasp-team4-paired-profile04-evidence.zip,26 verified regular files,SHA256:
+363f8921f5ac2bbbabb76cb1f615bd38cc6949286e004ac873e0865fff27e8de.
+Derived resources/timings:local/linux-hybrid-20261117/profile04-analysis.json.
+F2 now includes exact2v2 recorded replay;fresh2vAI parity is still pending.
+P1/P3/P5 are not satisfied by this result;full qualification remains open.
+
+DIAGNOSTIC SNAPSHOT05
+The arrival-mode coordinator trace now uses a bounded256-row background writer
+instead of retaining whole-match dictionaries. Saturation,write errors or an
+incomplete sink fail qualification;writer CPU,GIL,disk and queue costs remain
+visible. The20000-row authored control retains under5MiB traced allocation.
+The native-flow verifier covers original30second searches,public1/2/5,Custom,
+ordinary HQ concessions,results/history and new-session recovery after abort.
+All23 combined authored diagnostic controls pass on LinuxPython3.14.8.
+Snapshot05 SHA256:
+f9c2887cc80eae56cc0b6c211a5e9bd2e73413f81cd80ee0bad28f2be4dd619c.
+
+NATIVE PUBLIC/CUSTOM FLOWS05
+Actual original-DLL verification passes in137.69s on LinuxPython3.14.8 with
+unchanged20Hz ticks and30second human searches. Five matches complete through
+ordinary configured HQ self-destruct:public1 with two humans;public1 solo AI;
+public2 with three humans plus one AI;public5 with two humans plus two AI;
+Custom1v1. Each publishes141 exact contiguous journal frames,returns the native
+result to every participant,persists matching durable/HTTP history,and releases
+owned worker/capacity. Every original bot issues an ordinary command.
+The public1/public2 fallback offers appear after30.074/30.036s. Public5 with two
+humans starts immediately;solo2vAI's companion-search/three-bot fallback remains
+one supplemental F3 case,not inferred from the two-human result.
+An earlier running public1 disconnect aborts normally;the same RC identity and
+saved deck authenticate again and play successfully. This is new-session
+recovery,not in-place resumption. All six history records(five completed,one
+aborted) survive dashboard restart and match its HTTP response exactly.
+Worker exit/threads/prefix/cgroup cleanup and source hashes verify. Endpoints
+are scripted TLS clients;Unity UI/perceived movement is not qualified here.
+Archive hybrid-flows05-evidence.zip:21 verified regular files,SHA256:
+0754967717b23fb78f2daa1777071e3cacd5fee1ca7aed2f558740f548dbed3d.
+
+FIRST300-SECOND ARRIVAL PAIR - OBSERVER BIAS,NOT A LATENCY WIN
+small-1-0 pair01 completes both real native runs with command conservation,
+resource receipts and300seconds at target population. Hybrid publishes6000
+frames at20.0Hz,max gap65.296ms,no>100ms gaps. Full-Wine publishes5996frames
+at19.9867Hz,max gap163.817ms,224gaps>100ms. These timings are NOT a fair
+coordinator-latency comparison:the synchronous in-loop Linux resource sampler
+takes mean6.920ms/max19.337ms under Linux but mean80.597ms/max133.644ms through
+Wine's Z:/proc file access. All286 full-Wine samples exceed50ms. That observer
+blocks the event loop;correlation is being measured and the cohort is retained.
+The next controlled cohort must use the same external native Linux resource
+observer for both arms;internal resource qualification will remain false and
+the separately bound observer evidence must supply resource coverage instead.
+The earlier04 native worker profiles used the same external Linux sampling
+method in both arms and do not have this specific in-loop observer asymmetry.
+
+The strict arrival-pair audit also reports different applied frames/inputs and
+observable states despite matching assets/source/bootstrap/measurement contract.
+It correctly does NOT qualify identical-inputM2. A separate supported numbered-
+input BUFFERED replay diagnostic is being qualified for exact input/state cost
+comparisons;it cannot substitute for arrival-mode latency acceptance.
+Pair archive:small-1-0-pair01-evidence.zip,15 verified-path evidence files incl
+actual match bootstraps/journals,SHA256:
+a7066cab0763869cc1097c61e724086bf0258f864aa093a1e9c34503c17e7abd.
+
+SOLO2vAI SUPPLEMENT06 - RETAINED FAILED ATTEMPT
+The9 authored controls pass on both Windows and Linux. Actual solo2vAI waits
+for its normal companion-search fallback,but the120-frame native attempt fails
+at44.84s because at least one ally/opponent bot issues no ordinary command in
+that initial window. Do not treat this as an accepted three-bot flow or weaken
+the activity gate. Inspect the retained bot roster/frames to distinguish normal
+initial AI delay from a runtime issue before selecting the next bounded check.
+Archive hybrid-solo-flow06-evidence.zip SHA256:
+4970701f02759ced57d8ce746e8f9c53a3f1cf728676838941dbeb624767eed2.
+Source06 archive SHA256:875307ae2e1558cb35e86c6a92ae7085f84ac3df69e191738f18432102dac4b3.
+
+SOLO2vAI SUPPLEMENT06b - PASS AFTER JUSTIFIED LONGER WINDOW
+The failed06 archive contains121 sequential frames0..120,correct JoinArmy inputs
+and zero ordinary bot commands. Independent inspection of the earlier passing
+05 AI cases shows their first bot commands at frame131;their completion tail
+reached141. Thus120 was an insufficient observation window,not evidence of a
+broken bot. The same frozen06 source rerun with --play-frames400 passes in59.86s.
+Companion search lasts30.023s;human0 receives allybot2 from mode2/profile59 and
+opponents1/3 from mode5/profile60. All401 delivered frames equal the authoritative
+journal;the bots issue6/4/5 ordinary commands respectively. Deliberate human
+disconnect produces an aborted history,normal worker CLOSE and complete private
+cleanup;identity/deck survive fresh-session authentication. No fabricated team
+concession or in-place resumption is claimed. The aborted history survives
+dashboard restart. Together with five completed05 flows and Windows/protocol
+regressions,this closesF3 at scripted endpoint scope;A1 stays open.
+Archive hybrid-solo-flow06b-evidence.zip SHA256:
+2ff8e5d1e4cf9ddc8b286b70d20dca6c354f5c80ed2af0b19c3ee3c54f445c2f.
+
+BUFFERED EXACT-INPUT DIAGNOSTIC07
+The separate tool uses the supported fixed12-frame numbered-input path,normal
+validation and original native workers. It rejects unsupported source cohorts,
+changed source hashes and incomplete population/activity evidence. Every native
+input/observable state and every delivered frame is matched against the recorded
+source. This is legacy BUFFERED diagnostic evidence,not arrival-modeM2/P4.
+Ten authored controls pass on Linux. Hybrid and full-Wine actual5s movement
+prefixes from the completed300s small public source pass with modeled130ms RTT
+and0,10,-10,0ms jitter. Duration/resource/repeated-pair/arrival gates remain false.
+Archive buffered-smoke07-evidence.zip SHA256:
+ad80c0129b333ad9ebc79642d94ab292cab79b21b37831c480e11b6a4e06e2aa.
+Source07 archive SHA256:cfb2ffd3d4e20a42dd77ac8c591833365a530a26606d6c2888575e82c744e918.
+
+FRESH TEAM-AI PARITY06 - F2 PASS
+Hybrid and full-Wine run original2vAI afresh on the same isolated Linux host,
+matching the retained Windows wasp-team-ai01 reference in every one of1562
+frames. Bootstrap,asset inventory,workload,binary input journal,each regenerated
+AI/human input,parsed observable state and canonical output hash all match.
+Both workers close naturally without live threads;hybrid private prefix/cgroup
+cleanup passes. Elapsed120.08/117.81s respectively are single accelerated runs,
+not a performance-win comparison. This closesF2 together with the earlier1v1
+fresh-AI and2v2replay evidence;opaque unexported native state is not claimed.
+Archive fresh-team-ai06-evidence.zip contains10 hash-verified regular files:
+58301aa3aee26b1b4eab883957d9ae9bcc55385fea1a510edbeafd38ba932b7c.
+
+OBSERVER BIAS CORRELATION AND CORRECTION
+All224 full-Wine publication gaps above100ms in internal-observer pair01 overlap
+an in-loop resource-sampling interval. The largest portion outside those intervals
+is57.265ms. This is same-clock observational association,not a counterfactual
+latency calculation;the comparison cannot support P4. Exact analysis and archive
+verification:local/linux-hybrid-20261117/internal-observer-correlation01.json.
+The new private external02 observer uses the same native Linux Python process
+for both arms,inside the same delegated cgroup but outside the coordinator loop.
+Bounded samples retain cgroup dev/inode,PID/TID births,memory/swap/CPU/pressure/IO
+and observer CPU. Source/event/sampler hashes and full-child UTC coverage are
+checked separately;raw benchmark resource gates remain false. UTC anchors are
+used only for coarse coverage,never command-latency subtraction. Eight authored
+identity/bounds/source/coverage controls pass on both Windows and Linux.
+The first external01 Wine attempt failed before Python startup:unbuffered
+Windows CPython could not initialize inherited Linux regular-file stdout handles
+(WinError6). The failure is retained. External02 uses stdout/stderr pipes in both
+arms and saves their bounded terminal output after exit;production is unchanged.
+Actual5second two-match/medium/130ms+jitter preflights then pass for both arms.
+Linux and Wine sustain20..20.2Hz with zero>100ms gaps;maximum gaps are69.1/76.7ms
+respectively. External resource/source/lifetime bindings pass while raw internal
+resource gates remain false. This is a measurement setup check,not a latency win.
+Archive external-preflights01-evidence.zip includes60 verified regular files,
+the failed01 attempt,corrected02 source/plan,and both actual native preflights:
+a05dcfdd01b2fba520c6a2c841145365576874149777264618cb82bfc9778f86.
+
+The solo-flow diagnostic now defaults to400frames when --solo-team-only is
+selected and120frames for the completed-match matrix. An explicit120frame solo
+argument still reproduces the original short-window check. All10 focused
+controls pass. Native06b already qualified the exact400frame window explicitly;
+this default-only change does not require repeating that qualified native flow.
+
+EXTERNAL02 SMALL-MATCH FIVE-MINUTE PAIR01
+Both arms complete300seconds at the target population with actual movement,
+command conservation,unchanged pinned sources,clean worker exit and externally
+bound resource evidence. Hybrid publishes6000frames(20.000Hz);full-Wine5999
+(19.997Hz). Neither has a publication gap above100ms. Publication p95/p99/max
+are55.907/58.554/91.060ms hybrid and56.046/59.224/66.335ms full-Wine.
+The measured frame-work residual outside worker RPC/observer has p95
+1.208ms hybrid versus1.384ms Wine,a0.176ms difference. This single descriptive
+pair does not meet the1ms/15percent target or establish causal attribution.
+Live applied inputs/states differ;the strict exact-pair audit remains false.
+Neither M2 nor P4 is closed by this result.
+
+Warm worker startup is4.697s hybrid versus1.000s Wine,a3.697s regression above
+the2s target. Both avoid OOM/swap and retain at least128MiB host-available memory
+(observed minima446.9/422.7MiB). Whole-unit peaks515.2/247.4MiB include startup
+and prefix-copy file cache,not private process RSS. Native resource-observer CPU
+averages0.81/0.82percent over its lifetime. Measurement-interval unit CPU averages
+32.6/40.4percent of one core;different live workloads/runtime builds prevent a
+causal Wine-overhead percentage claim. Full distributions,per-thread counters,
+host pressure and IO remain in the private archive and derived analysis.
+Archive small-1-0-external02-pair01-evidence.zip,27 verified files,SHA256:
+1ca873366f9de5285723610345102433bd0adb731d4bd0089e5268e82196c7fd.
+Analysis:local/linux-hybrid-20261117/small-1-0-external02-pair01-analysis.json.
+
+EXTERNAL02 MAXIMUM-ARMY FIVE-MINUTE PAIR01 - CADENCE FAILS
+Both arms sustain all four200-Wasp armies for300seconds,with at least half of
+each army moving throughout the measured interval. All commands are conserved;
+original workers close normally and source/asset/resource bindings pass.
+These are scripted TLS endpoints with0ms nominal RTT plus the retained fixed
+jitter trace,not physical input or Internet transport.
+
+Metric                                      Hybrid             Full-Wine
+Published frames / effective Hz              3160 /10.533       3015 /10.050
+Publication gap p50 /p95 ms                  84.657 /160.245    89.028 /163.558
+Publication gap p99 /maximum ms             197.380 /296.862   211.242 /280.137
+Publication gaps above100ms                  739                825
+STEP RPC mean /p95 /p99 ms                   82.497/147.219/182.736 85.050/149.527/189.700
+STEP RPC above50ms                          3160/3160          3015/3015
+Frame residual outside worker p95 ms          2.192              2.582
+Command-created-to-delivered p95 /p99 ms     301.525/335.037     334.767/359.816
+Warm worker startup seconds                   5.553              1.069
+Measured whole-unit CPU percent of1core       95.46              97.39
+Minimum host available MiB                   427.22             414.88
+Whole-unit peak MiB including startup/cache  513.79             258.92
+
+Both arms have zero OOM and zero observed cgroup swap. Resource-observer CPU is
+0.81/0.79percent over its lifetime. Host CPU-pressure stall fractions during the
+measured sample interval are44.81/48.28percent;memory/IO pressure is small.
+Measured cgroup writes are27,869,184/26,324,992bytes,including diagnostic output.
+The separate per-frame observation work averages5.137/6.347ms and remains
+visible;it is not production cost. Every measured STEP RPC itself still exceeds
+50ms. The independent identical-input04 worker controls also exceed the budget.
+Per-thread birth-bound counters show active worker main/additional threads;
+one CPU and unknown DLL ownership still prevent a multicore-scaling claim.
+
+The0.390ms p95 frame residual difference is below the1ms target and is not a
+full causal coordinator metric. Applied command frames,inputs and observable
+states differ between these live-arrival arms;strict exact-pair audit is false.
+Different runtime builds and one pair prevent a comparative speedup claim.
+Absolute cadence failures and the4.484s startup regression reject the candidate
+underP1/P3/P5. M2/fullM3/M4/P2/P4/A1 are not promoted from partial evidence.
+Archive maximum-1-0-external02-pair01-evidence.zip,27 verified files,SHA256:
+4e847b87e37a48418ad8095000e172edf35cb39eb2eb3454b90b4dba6c4d4991.
+Analysis:local/linux-hybrid-20261117/maximum-1-0-external02-pair01-analysis.json.
+
+DECISION AND CLEANUP
+Retain the working hybrid implementation;do not deploy or release it as a lag
+fix. Stop this candidate's wider qualification after the mandatory failures.
+The planned three-pair/full-matrix checks remain explicitly incomplete. A new
+candidate must first reduce worker cost and startup overhead;state decoding is
+a source-owned optimization target,but native simulation alone can exceed50ms,
+so decoding improvement must not be promised to solve every large-army case.
+No new human A/B test is requested for this failed performance candidate.
+
+All19 prior cloud evidence archives match their remote hashes. The final bundle
+adds246 hash-verified regular diagnostic files,including source manifests,
+failed reports,raw resource/timing traces and matched journals. Archive:
+local/linux-hybrid-20261117/wine-results/final-diagnostics01-evidence.zip
+SHA256:8a208fe8f15f4e798f4d7770cf77bc116b69bc24c829ff96b7fb383e29188100.
+Owned systemd journals and final runtime executable hashes are retained locally.
+No recursive Wine-prefix traversal was used for these downloads.
+
+The temporary Droplet/firewall/tag are deleted and independently absent from
+the API as of2026-11-17T14:33:49Z. Both excluded live host IDs remain present;
+their services,IPs,configurations and firewall rules were not changed. The
+owned scheduled cleanup task is removed after cloud absence verification.
+Approximate compute cost isUSD0.14(excludes taxes/transfer;not an invoice).
+The first cleanup removed VM/firewall,then encountered an omitted tags field
+on unrelated untagged API rows. A guarded missing/null-tags fix passes four
+ownership/refusal controls;the retry deletes only the orphaned test tag and
+verifies absence. Failed cleanup/source bytes are retained privately.
+Final receipts:local/linux-hybrid-20261117/final-cloud-verification01.json and
+final-scheduled-task-verification01.json. An earlier partial local download
+remains because automatic approval review rejected its deletion as blocked by
+policy;no alternate deletion method was attempted.

@@ -1,0 +1,154 @@
+STARTUP CINEMATIC, WINDOWS BUILD 37822
+2026-12-13, local client change
+
+Startup artwork in 0.6.0 (2026-12-14)
+  The Windows 37822 title is a single 3840 x 2160 sprite named
+  UI_Splash_UncappedLogo. The Closed Beta letters are part of that image.
+  OfflineStartupSplash forwards the RGameInit.Start call at RVA 0x3dfe865
+  to FlowController.SetFlowGraph (0x94c3f0) once with its original arguments.
+  On that same Unity thread it looks up the original Image under
+  /MainCanvas/SplashSlide_LightspeedLogo and checks the assigned sprite.
+  If the slide is missing or different it leaves the original startup alone.
+  Hidden server data export skips the subtitle.
+
+  A non-interactive RawImage child adds the Resurrection lettering and
+  backing. Its anchors are relative to the slide, including its aspect
+  constraints. The existing canvas owns input, fade and scene changes.
+  No replacement game texture ships in the patch. The installer checks the
+  helper export and version marker before writing. intro_loading_tests.cpp
+  checks the whole old lettering area, transparent edges and all 12 glyphs.
+
+  To inspect the rendered result on an owned test copy, add -splash-proof
+  to the muted -play-offline -practice-ai-smoke launch with a disposable
+  nativestest_ profile. Allow the background window to render from the
+  "Startup splash" log entry. If it stays hidden until readiness, Unity
+  can capture black. The game writes its frame at startup readiness under
+  Battle Aces_Data/investigation/runtime/splash-<pid>-ready.png. The
+  normal launcher does not request a capture.
+
+  The 1920 x 1080 check in local/cartography/ingame/splash05 shows the
+  title, replacement subtitle, studio credits and Click to Continue.
+  The menu capture and normal Quit followed. The muted check used
+  local/cartography/netbuild103/helper-build.json. It did not exercise
+  physical clicks or video audio.
+
+Current behavior (V2)
+  A cinematic that is still active when the asset tasks finish continues
+  playing until the original end-of-movie or skip callback releases it.
+  There is no automatic fade, disk activity threshold or movie time limit.
+  The saved cinematic preference, audio initialization and input handling
+  remain under the game's control. Disabled intros go straight to startup.
+  The original scene check and synchronous menu work still follow playback.
+  Setup's hidden export-only process skips the playback wait after assets
+  are ready. This process runs with audio disabled on a private game copy.
+
+  TryToTransit samples the video player under the active intro canvas at
+  most ten times per second. A decoder that never starts or stops advancing
+  for 30 seconds can no longer hold startup indefinitely. Each new frame
+  renews that timeout. A missing or inactive canvas proceeds immediately.
+  The two native sites described below are unchanged. The installer now
+  requires a V2 helper to prevent use of the earlier cutoff behavior.
+
+V2 verification, 2026-12-13
+  In local/intro-dec13 the native tests in movie-build.log cover five
+  minutes of simulated playback, a decoder that never starts and one that
+  stops. The 59 Python tests in movie-tests.log passed. The original
+  completion, skip and audio paths were checked against the original DLL.
+
+  Three muted launches on the same isolated client reached the menu and
+  quit normally. The first two were observed in disposable profiles.
+
+  onmovie      The native completion event arrived at frame 2880, 120.000 s
+               into playback and 112.937 s after the first readiness call.
+               A second readiness call followed native completion. The
+               first menu update followed the event by 1.688 s.
+  onmovieskip  The probe invoked OnCinematicSkipped on the active intro.
+               The call returned normally. The video was released and
+               menu initialization started 109 ms later. This checks the
+               callback. Physical Space input and audio remain untested.
+  offmovie     No intro canvas or V2 wait appeared with the preference off.
+               This launch ran without the observation probe.
+
+  The original game saved PlayIntroCinematic = false on full completion.
+  The initial check expected true after viewing and failed. The revised
+  check verifies the completion callback, the subsequent successful save,
+  and the exact setting in each disposable profile. It stayed true on
+  the direct skip callback test. The normal player profile was unchanged.
+  Startup logs include existing temporary validation refusals on early
+  settings writes and a decoder timestamp warning on the full viewing.
+  See movie-build/helper-build.json, movie-verification.json and the
+  per-launch logs and traces for the tested files and timings.
+
+V2 local installation
+  The normal desktop shortcut resolves to the configured game folder.
+  Both installed binaries match movie-verification.json. The existing
+  0.5.0-rc4.1 launcher passed package, storage and patched game checks.
+  The account, settings, server configuration, launchers and 38 replays
+  matched their pre-install hashes. See movie-desktop/desktop.json and
+  movie-desktop/launcher.json. No game ran on the player profile during
+  verification. No server or public package changed.
+
+Earlier V1 result, superseded
+  The first fix ended the movie as soon as reads slowed down. The desktop
+  test of this version recorded a fade only 4.688 s after asset readiness.
+  The following read-rate policy and fade measurements apply only to V1.
+
+RGameInit.Start can finish its table and scene tasks while a large amount
+of data is still being read. TriggerUIFinish starts TryToTransit, which can
+run the synchronous menu initialization inside its first MoveNext. Unity
+cannot update the last video frame or the Space prompt during that call.
+Returning from RunCoroutine also releases the video, even after a yield.
+
+The original startup coroutine now waits at its existing loading check.
+OfflineIntroReady keeps the original _loadingFinish condition. When the
+intro is active, it allows Unity to keep updating the cinematic while the
+client is reading heavily. OfflineIntroRelease defers only the automatic
+release from TriggerUIFinish. Skip and movie completion retain their own
+original callbacks. Once readings settle, the active intro canvas fades
+over 250 ms. The coroutine yields once at zero opacity, releases the video
+and continues through the original scene check and menu initialization.
+The game still controls audio settings, timing, and the cinematic preference.
+
+The read rate is a heuristic. GetProcessIoCounters includes cached reads
+and other client work. The presentation waits for 400 ms of quieter samples
+below roughly 24 MiB/s, with a 30 s limit on the additional wait. This can
+add time to startup. It cannot guarantee a particular time to menu. The
+final synchronous step can still take time after the fade. A missing or
+inactive intro, unsupported canvas or unavailable counter allows startup
+to continue. Neither the movie nor its files are copied into the patch.
+
+Native integration
+  The call at 0x3dff777 replaces one seven-byte comparison after the existing
+  null check. The leaf adapter passes the initializer from RDI in RCX. The
+  call and test AL,AL use the original branch, coroutine states and yields.
+  The tail jump at 0x3dfcfbf forwards ReleaseVideo directly unless the same
+  owner has a pending presentation. Managed references held across yields
+  use the existing GC handle wrapper. No secondary Unity thread or global
+  per-frame hook is required.
+
+Local evidence is under ignored local/intro-dec13. The C++ loading tests
+cover quiet and busy reads, timeout, counter discontinuity and opacity.
+The Python tests cover the import adapter and refusal of incomplete helpers.
+Automated game launches use disposable profiles and disabled audio.
+
+Verification on 2026-12-13
+  The normal isolated client reached the menu after 4.812 s of additional
+  playback, a 250 ms fade and 1.980 s of final initialization. In a separate
+  observed launch the movie progressed from frame 179 to 255 across 30
+  samples while background work continued. Read counts rose by 1553 MiB
+  between automatic readiness and release. The original initialization then
+  took 1.750 s. With the cinematic off, neither the intro nor the fade ran.
+  All three launches used the same installed pair and exited normally.
+  The skip callback was exercised in an earlier diagnostic iteration.
+  Physical input, visible desktop playback and audio were not tested.
+  See final-build/helper-build.json, final-tests.log and verification.json
+  under the local evidence directory for identities and measurements.
+
+Local installation
+  Installed the same helper and GameAssembly as the verified pair in the
+  normal game folder after the game closed. The existing desktop shortcut
+  resolves to that folder. The installed RC4.1 runtime passed its package
+  and configured game checks. Its label still names the launcher build.
+  The local settings, identity and 38 replays matched their pre-install
+  hashes. See desktop-install/desktop.json and desktop-install/launcher.json
+  beside verification.json. No automated game ran on the player profile.

@@ -13,6 +13,10 @@ static auto& profileKey=*new std::string();
 static auto& catalogHash=*new std::string();
 static auto& accepted=*new Pairs();
 static auto& committed=*new Pairs();
+// Keep an equipped but currently locked choice on disk. A slot reverts to
+// its saved selection on the next launch with the reward available, unless
+// the player deliberately chose a different item for that slot.
+static auto& masked=*new Pairs();
 static auto& stateStore=*new std::unique_ptr<ba_cosmetics_state::Store>();
 static ListToken observedToken;
 static ListToken listToken() {
@@ -73,6 +77,25 @@ static void apply(const Pairs& selection) {
     for(auto pair:validated)if(pair.second) {void* args[]={&pair.first,&pair.second};ba::call(ownedCosmetics->get(),"EquipCosmeticAsset",2,args);}
     require(normalize(rawSnapshot().first)==validated,"cosmetic native restore readback mismatch");
 }
+static Pairs earnedSelection(Pairs selected,const Pairs& defaults) {
+    for(auto& entry:selected)if(!ba_pass::available(entry.second)) {
+        masked.push_back(entry);
+        auto slot=slots.at(entry.first);
+        auto fallback=ba::get<uint32_t>(slot,"DefaultItem");
+        // Emote slots can be rearranged. Never assign one item twice.
+        auto used=[&](uint32_t id){return std::any_of(selected.begin(),selected.end(),[&](auto pair){return pair.second==id;});};
+        if(fallback && used(fallback)) {
+            fallback=0;
+            for(auto choice:defaults)if(choice.second && !used(choice.second)) {
+                Root item(ba_public_bots::cosmetics.at(choice.second)),def(ba::call(item.get(),"get_Definition"));
+                void* args[]={def.get()};
+                if(ba_tables::boolean(ba::call(slot,"FilterItem",1,args))) {fallback=choice.second;break;}
+            }
+        }
+        entry.second=fallback;
+    }
+    return selected;
+}
 static void persistenceInitialize(const std::string& catalog) {
     profileKey=ba::argument(L"-local-profile=","default");require(ba_cosmetics_state::profileKey(profileKey),"invalid local cosmetic profile key");
     catalogHash=ba_export::hash(ba_export::Bytes(catalog.begin(),catalog.end()));
@@ -83,7 +106,8 @@ static void persistenceInitialize(const std::string& catalog) {
         if(bytes) {
             const auto state=ba_cosmetics_state::decode(*bytes);
             require(state.profile==profileKey && state.catalog==catalogHash,"saved cosmetic profile/catalog mismatch");
-            const auto selection=normalize(state.slots,true);
+            const auto selection=earnedSelection(normalize(state.slots,true),initial);
+            if(!masked.empty())ba::log("Battle Pass loadout: retained %zu unavailable selections on disk",masked.size());
             try {apply(selection);}catch(...) {apply(initial);throw;}
             restored=true;
         }
@@ -109,7 +133,12 @@ static void observe() {
         if(stateStore && accepted!=committed && now>=lastSaveAttempt && now-lastSaveAttempt>=500) {
             lastSaveAttempt=now;
             try {
-                stateStore->save(ba_cosmetics_state::encode({profileKey,catalogHash,accepted}));committed=accepted;++persistenceWrites;
+                auto disk=accepted;
+                Pairs keep;
+                for(auto saved:masked)for(size_t i=0;i<disk.size();++i)
+                    if(disk[i].first==saved.first && disk[i]==committed[i]) {disk[i]=saved;keep.push_back(saved);}
+                stateStore->save(ba_cosmetics_state::encode({profileKey,catalogHash,normalize(disk,true)}));
+                masked=std::move(keep);committed=accepted;++persistenceWrites;
                 ba::log("Cosmetic full loadout saved: profile=%s slots=%zu writes=%u atomic=1",profileKey.c_str(),accepted.size(),persistenceWrites);
             }catch(const std::exception& error){lastSaveAttempt=now+4500;ba::log("Cosmetic save pending: %s; in-memory selection retained",error.what());}
         }

@@ -28,10 +28,22 @@ class ResetDeckTests(unittest.TestCase):
         raw=self.seed(); before=tomllib.loads(raw.decode()); after=tomllib.loads(resetter.reset_bytes(raw).decode())
         original=json.loads(before['account']['decks']); changed=json.loads(after['account']['decks'])
         self.assertEqual(changed['Decks'],original['Decks'])
-        self.assertEqual([x['_id'] for x in changed['SelectedDeck']['_units']],[0]*8)
+        self.assertEqual([x['_id'] for x in changed['SelectedDeck']['_units']],[75,74,76,73,77,47,80,70])
         self.assertEqual([x['_id'] for x in changed['SelectedDeck']['_activeAbilities']],[0]*4)
         before['account'].pop('decks'); after['account'].pop('decks'); self.assertEqual(before,after)
         self.assertEqual(resetter.reset_bytes(b'[account]\n'),b'[account]\n')
+
+    def test_empty_and_gunbot_selections_reset_to_starter_and_repeat_is_a_noop(self):
+        for units in ([0]*8,[1,6,17,13,77,29,58,11]):
+            doc = json.loads(tomllib.loads(self.seed().decode())['account']['decks'])
+            doc['SelectedDeck']['_units'] = [{'_id':unit} for unit in units]
+            raw = ('[account]\ndecks = ' + json.dumps(json.dumps(doc)) + '\n').encode()
+            after = resetter.reset_bytes(raw)
+            result = json.loads(tomllib.loads(after.decode())['account']['decks'])
+            self.assertEqual([x['_id'] for x in result['SelectedDeck']['_units']], [75,74,76,73,77,47,80,70])
+            self.assertEqual([x['_id'] for x in result['SelectedDeck']['_activeAbilities']], [0]*4)
+            self.assertEqual(result['Decks'],doc['Decks'])
+            self.assertEqual(resetter.reset_bytes(after),after)
 
     def test_ambiguous_or_malformed_input_is_refused(self):
         for raw in (b'[account\n',b'[account]\ndecks = "bad json"', self.seed()+b'[another]\ndecks = "x"\n'):
@@ -47,6 +59,7 @@ class ResetDeckTests(unittest.TestCase):
             result=resetter.reset(game)
             self.assertEqual(Path(result['backup']).read_bytes(),raw)
             self.assertEqual(target.read_bytes(),resetter.reset_bytes(raw))
+            self.assertFalse(resetter.reset(game)['reset'])
             with resetter.profile_lock(folder):
                 with self.assertRaisesRegex(ValueError,'Close Battle Aces'): resetter.reset(game)
             self.assertEqual(len(list((folder/'deck-reset-backups').glob('*'))),1)

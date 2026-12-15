@@ -58,6 +58,20 @@ S36 MATCH_END: UTF8 JSON result/reason. Stop submitting; reconnect for next matc
 C24 LEAVE: empty; detach player and abort an active match.
 S37 NOTICE: UTF8 recoverable deck/lobby feedback,logged by the native adapter.
 
+Connection latency
+After HELLO, the server can send S75 LATENCY_AVAILABLE (empty) to authenticated
+TLS clients advertising revision 2 or later. C76 LATENCY_PING and S77
+LATENCY_PONG carry the same four-byte little-endian sequence. The client sends
+at most one probe per five seconds and displays a fresh round-trip sample next
+to Online. Older peers keep the existing status display. The round trip
+includes transport, server reply queueing and client polling.
+
+For arrival-scheduled commands, match ID and sequence identify the submission
+and server acceptance and commit. Use match ID and committed frame to find the
+client receipt, simulation submission and publication timings. Server and
+client clocks are independent across machines. Compare durations within each
+process or use the ping sample when assessing the connection.
+
 Input buffering
 Server option --input-window accepts integers 2..12; development default 6. It is
 captured when the room is created, advertised identically to both seats, and cannot be selected

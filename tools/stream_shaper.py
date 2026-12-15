@@ -11,6 +11,7 @@ import math
 import random
 from concurrent.futures import Future
 import threading
+import time
 
 
 class StreamShaper:
@@ -64,12 +65,12 @@ class StreamShaper:
 
     async def pipe(self, reader, writer, seed):
         queue = asyncio.Queue(32)  # <=2MiB, plus one in-flight chunk and stream buffers.
-        rng, loop = random.Random(seed), asyncio.get_running_loop()
+        rng = random.Random(seed)
 
         async def produce():
             previous = 0.0
             while data := await reader.read(65536):
-                received=loop.time()
+                received = time.perf_counter()
                 due = max(previous, received + max(0, self.delay + rng.uniform(-self.jitter, self.jitter)))
                 previous = due  # TCP bytes remain ordered even with jitter.
                 await queue.put((due, data,received))
@@ -79,8 +80,11 @@ class StreamShaper:
         async def consume():
             while item := await queue.get():
                 due, data,received = item
-                await asyncio.sleep(max(0, due - loop.time()))
-                held_ms=(loop.time()-received)*1000
+                # A coarse Windows event-loop clock can wake a timer early.
+                # Recheck against the same high-resolution clock used on receipt.
+                while (remaining := due - time.perf_counter()) > 0:
+                    await asyncio.sleep(remaining)
+                held_ms = (time.perf_counter() - received) * 1000
                 self.stats['delay_samples']+=1;self.stats['delay_total_ms']+=held_ms
                 minimum=self.stats['minimum_delay_ms']
                 self.stats['minimum_delay_ms']=held_ms if minimum is None else min(minimum,held_ms)

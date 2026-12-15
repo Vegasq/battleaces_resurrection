@@ -28,7 +28,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 from .paths import ASSETS, DATA, SIMULATION_DLL
-from .admission import AdmissionController, AdmissionError
+from .admission import AdmissionController, AdmissionError, StatusReplied
 from . import community_protocol as community_wire
 from .community import Community
 from . import public_protocol as public_wire
@@ -37,6 +37,9 @@ from .profile_io import _await_owned
 from .latency_policy import feedback_sample, select_input_windows
 from . import command_scheduling as command_wire
 TICK = 0.05
+# Leave room in the client's 64-frame queue even after a stalled stream flushes.
+COMMAND_MAX_FRAME_LEAD = 48
+COMMAND_RESUME_FRAME_LEAD = 32
 
 
 def next_frame_deadline(deadline, completed, tick):
@@ -70,6 +73,8 @@ class Peer:
         self.slot = None
         self.profile_id = None
         self.name = None
+        self.client_revision = 0
+        self.reported_rating = None
         self.community = False
         self.community_version = community_wire.VERSION
         self.next_input = 0
@@ -79,12 +84,23 @@ class Peer:
         self.connection = uuid.uuid4().hex[:12]
         self.feedback_ms = None  # AUTH_OK -> validated HELLO, only with real TLS admission.
         self.authenticated_tls = False
+        self.latency_available = False
+        self.next_latency_reply = 0.0
         self.command_scheduling = False
+        self.command_scheduling_public = False
         self.command_activity, self.command_last_applied = 0.0, -1
 
     def send(self, kind, payload=b""):
         p.require(not self.closed and not self.outgoing.full(), "client output stalled")
         self.outgoing.put_nowait(p.encode(kind, payload))
+
+    def reply_to_latency_probe(self, payload):
+        p.require(self.latency_available and len(payload) == 4, "invalid latency probe")
+        now = time.monotonic()
+        # A probe must never fill the queue needed to deliver game frames.
+        if now >= self.next_latency_reply and self.outgoing.qsize() < self.outgoing.maxsize - 1:
+            self.send(p.LATENCY_PONG, payload)
+            self.next_latency_reply = now + 1.0
 
     def close(self, reason=None):
         if self.closed:
@@ -140,9 +156,12 @@ class BotSeat:
 
 class Room:
     def __init__(self, server, name, *, community_lobby=None, bots=(), mode=1, public_match=None,
-                 feedback_peers=None, command_scheduling=False):
+                 feedback_peers=None, command_scheduling=False, map_id=0):
         p.require(mode in server.templates, 'match mode assets unavailable')
-        self.template, self.mode = server.templates[mode], mode
+        p.require(not map_id or (community_lobby and mode == 1 and map_id in server.custom_maps),
+                  'custom maps require a supported custom lobby')
+        self.map_id, self.mode = map_id, mode
+        self.template = server.custom_maps[map_id] if map_id else server.templates[mode]
         self.slots = frozenset(range(self.template.player_count))
         p.require(mode == 1 or public_match is not None, 'team rooms require explicit public assignment')
         p.require(public_match is None or (p.KEY.fullmatch(public_match) and community_lobby is None),
@@ -174,15 +193,20 @@ class Room:
                    {slot: configured_window for slot in sorted(human_slots)})
         self.input_windows = MappingProxyType(windows)
         self.input_window = max(windows.values())  # Aggregate cap; each human negotiates its own lead.
+        arrival_custom = community_lobby is not None and public_match is None and mode == 1 and not bots
+        arrival_public = (public_match is not None and community_lobby is None and mode in public_wire.MODES and
+                          feedback_peers is not None and
+                          all(getattr(peer, 'command_scheduling_public', False) for peer in feedback_peers.values()))
         p.require(type(command_scheduling) is bool and (not command_scheduling or
-                  (server.experimental_command_scheduling and community_lobby is not None and mode == 1 and not bots and
+                  (server.experimental_command_scheduling and (arrival_custom or arrival_public) and
                    feedback_peers is not None and all(getattr(peer, 'authenticated_tls', False) and
                    getattr(peer, 'command_scheduling', False) for peer in feedback_peers.values()))),
-                  'arrival command experiment requires negotiated TLS Custom peers')
+                  'arrival command experiment requires negotiated TLS Custom or public peers')
         self.command_scheduling = command_scheduling
         self.command_scheduler, self.command_join_deadline = None, None
         self.command_ready = set()
         self.command_startup_started, self.command_startup_deadline = None, None
+        self.command_pause_started = None
         self.peers = {}
         self.joining, self.saving_decks = set(), set()
         self.decks = {bot.slot: self.template.validate_deck(bot.deck) for bot in bots}
@@ -380,7 +404,10 @@ class Room:
             return
         self.sim = sim
         self.event("worker_started", worker_pid=sim.pid)
-        state = await sim.state(31, include_entities=True)
+        state_mode = getattr(sim, "state_mode", None)
+        p.require(state_mode in (None, "full", "ownership"), "Room requires full or ownership STEP state")
+        state = (await sim.state(31, mode=state_mode) if state_mode is not None
+                 else await sim.state(31, include_entities=True))
         if self.state != "preparing":
             return
         self.refresh_native_state(state)
@@ -419,6 +446,12 @@ class Room:
                           public_wire.assignment(self.queue_tickets[slot], self.match_id, self.mode,
                           slot, human_mask, self.input_windows[slot], self.decks[slot],
                           cosmetics=self.cosmetics[slot] if complete else None))
+        # Relay one snapshot after assignment. A mixed version or bot room
+        # remains playable without any ladder traffic.
+        if self.mode in (1, 2) and not self.bots and (self.public_match or self.community_lobby):
+            ratings = community_wire.ladder_roster(self.match_id, self.peers, len(self.slots))
+            if ratings is not None:
+                self.broadcast(community_wire.LADDER_ROSTER, ratings)
         self.broadcast(p.BOOTSTRAP, self.match.gzip_game_data)
         self.event("match_created", seed=self.match.seed, decks=self.decks,
                    bootstrap_bytes=len(self.match.gzip_game_data),
@@ -555,6 +588,24 @@ class Room:
         else:
             raise p.ProtocolError("unsupported client message (clients cannot publish match data)")
 
+    def command_playout_ready(self, now):
+        applied = {slot: peer.command_last_applied for slot, peer in self.peers.items()}
+        lead = self.frame - 1 - min(applied.values())
+        paused = self.command_pause_started
+        limit = COMMAND_MAX_FRAME_LEAD if paused is None else COMMAND_RESUME_FRAME_LEAD
+        if lead >= limit:
+            if paused is None:
+                self.command_pause_started = now
+                self.event('command_delivery_paused', next_frame=self.frame, applied_frames=applied)
+            return False
+        if paused is not None:
+            self.command_pause_started = None
+            self.next_tick = now + TICK
+            self.event('command_delivery_resumed', next_frame=self.frame, applied_frames=applied,
+                       paused_ms=(now - paused) * 1000)
+            return False
+        return True
+
     async def tick_loop(self):
         try:
             while self.state != "closed":
@@ -572,7 +623,13 @@ class Room:
                 if self.state != "running" or now < self.next_tick:
                     continue
                 if self.command_scheduling:
-                    if any(now - peer.command_activity > self.server.input_timeout for peer in self.peers.values()):
+                    starting = self.frame == 0 or self.command_startup_deadline is not None
+                    connection_timeout = self.server.input_timeout * (1 if starting else 2)
+                    silent = [slot for slot, peer in self.peers.items()
+                              if now - peer.command_activity > connection_timeout]
+                    if silent:
+                        self.event('command_connection_stalled', slots=silent, next_frame=self.frame,
+                                   timeout_seconds=connection_timeout)
                         await self.finish('command connection activity stalled', aborted=True)
                         continue
                     if self.frame == 1 and self.command_startup_deadline is not None:
@@ -583,6 +640,14 @@ class Room:
                         if self.input_wait_started is None: self.input_wait_started = now
                         if now >= self.command_join_deadline:
                             await self.finish('initial JoinArmy stalled', aborted=True)
+                        continue
+                    if self.command_pause_started is not None and now - self.command_pause_started > connection_timeout:
+                        self.event('command_delivery_stalled', next_frame=self.frame,
+                                   applied_frames={slot: peer.command_last_applied for slot, peer in self.peers.items()},
+                                   timeout_seconds=connection_timeout)
+                        await self.finish('command frame delivery stalled', aborted=True)
+                        continue
+                    if not self.command_playout_ready(now):
                         continue
                     sealed = self.command_scheduler.seal(self.frame)
                     inputs = dict(sealed.inputs)
@@ -634,10 +699,12 @@ class Room:
                     snapshot_ms = (time.perf_counter() - snapshot_started) * 1000
                 if self.state != "running":
                     continue
+                frame_queued_ns = time.perf_counter_ns()
                 self.broadcast(public_wire.FRAME if self.public_match is not None else p.FRAME, payload)
+                tick_late_ms = max(0.0, now - self.next_tick) * 1000
                 self.event("frame_queued", frame=self.frame, interval_ms=(now - self.last_progress)*1000,
                            input_wait_ms=input_wait_ms,
-                           tick_late_ms=max(0.0, now - self.next_tick) * 1000,
+                           tick_late_ms=tick_late_ms,
                            worker_ms=worker_ms, snapshot_ms=snapshot_ms,
                            frame_work_ms=(time.perf_counter() - now) * 1000,
                            slot0_sha256=hashlib.sha256(first).hexdigest(),
@@ -647,7 +714,10 @@ class Room:
                 if self.command_scheduling:
                     for item in self.command_scheduler.commit(self.frame):
                         self.event('command_batch_committed', slot=item.slot, sequence=item.sequence,
-                                   frame=self.frame, body_sha256=item.body_sha256, action_count=item.action_count)
+                                   frame=self.frame, body_sha256=item.body_sha256, action_count=item.action_count,
+                                   frame_queued_ns=frame_queued_ns, input_wait_ms=input_wait_ms,
+                                   tick_late_ms=tick_late_ms, worker_ms=worker_ms,
+                                   snapshot_ms=snapshot_ms, frame_work_ms=frame_queued_ns / 1e6 - now * 1000)
                 else:
                     del self.pending[self.frame]
                 self.frame += 1
@@ -664,7 +734,6 @@ class Room:
                 old_deadline = self.next_tick
                 self.next_tick, schedule_clamp_ms = next_frame_deadline(
                     old_deadline, self.last_progress, TICK)
-                tick_late_ms = max(0.0, now - old_deadline) * 1000
                 if tick_late_ms > (TICK / 2) * 1000 or schedule_clamp_ms > 0:
                     # Record only late frames when detailed audits are disabled.
                     # Normal brief lateness can catch up without discarding a tick.
@@ -711,7 +780,17 @@ class Room:
     def refresh_native_state(self, state):
         # Retain last known owners of dead units: ordinary in-flight commands can
         # target a unit that died during input delay. Native simulation ignores it.
-        for entity in state.get("entities", []):
+        mode = getattr(getattr(self, "sim", None), "state_mode", None)
+        p.require(mode in (None, "full", "ownership"), "Room requires full or ownership state")
+        key = "ownership" if mode == "ownership" else "entities"
+        p.require(type(state) is dict and key in state and type(state[key]) is list,
+                  "Room state requires selected ownership records")
+        if mode is not None:
+            from .state_projection import validate_state
+            state = validate_state(state, 31, mode,
+                                   synthetic=getattr(self.sim, "_test_backend", False),
+                                   game_data_sha256=getattr(self.sim, "game_data_sha256", None))
+        for entity in state[key]:
             if "army" in entity and "type" in entity:
                 self.entity_history[entity["id"]] = (entity["army"], entity["type"])
         return state
@@ -721,7 +800,7 @@ class DedicatedServer:
     def __init__(self, template, profiles, *, sim_factory=None, ai_factory=None, audit=None, data_dir=None,
                  input_timeout=10, audit_state=True, max_rooms=4, lobby_timeout=300,
                  loading_timeout=120, completed_timeout=60, tls_context=None, admission=None,
-                 input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None,
+                 input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None, custom_maps=None,
                  minimum_client_revision=1, client_update_message=None, adaptive_input_window=True,
                  experimental_command_scheduling=False):
         if type(experimental_command_scheduling) is not bool:
@@ -737,6 +816,10 @@ class DedicatedServer:
         from .profile_io import ProfileIO
         self.profile_io = ProfileIO(profiles)
         self.cosmetic_catalog = profiles.catalog
+        self.custom_maps = dict(custom_maps or {})
+        p.require(not self.custom_maps or (set(self.custom_maps) == {1, 2} and all(
+            item.game_mode == 1 and item.player_count == 2 and item.slot_flags == template.slot_flags
+            for item in self.custom_maps.values())), 'custom map template contract')
         self.templates = dict(templates or {1: template})
         p.require(self.templates.get(1) is template and all(mode in public_wire.MODES and
                   item.game_mode == mode and item.player_count == public_wire.MODES[mode][0]
@@ -769,6 +852,14 @@ class DedicatedServer:
             raise ValueError("TLS and authenticated admission must be configured together")
         self.tls_context, self.admission = tls_context, admission
         self.community = Community(self)
+        if admission is not None:
+            admission.activity_counts = self.activity_counts
+
+    def activity_counts(self):
+        # The live directory excludes bots and unauthenticated connections.
+        # Count match workers in the same phases as the optional dashboard.
+        return (len(self.community.directory_rows),
+                sum(room.state in ('preparing', 'loading', 'running') for room in self.rooms.values()))
 
     def room_count(self):
         # A custom lobby reserves its capacity before it owns a match worker.
@@ -791,7 +882,7 @@ class DedicatedServer:
             humans = {slot: self.community.sessions[profile].peer for slot, profile in enumerate(lobby.members)}
             command_modes = {getattr(peer, 'command_scheduling', False) for peer in humans.values()}
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
-            room = Room(self, name, community_lobby=lobby.id,
+            room = Room(self, name, community_lobby=lobby.id, map_id=lobby.map_id,
                         feedback_peers=humans, command_scheduling=command_modes == {True})
             self.rooms[name] = room
             lobby.room = room
@@ -858,6 +949,7 @@ class DedicatedServer:
             else:
                 slot, profile_id, name, room_name = p.decode_hello(payload)
             revision = p.client_revision(payload[2:] if is_community else payload)
+            peer.client_revision = revision
             if revision < self.minimum_client_revision:
                 from .client_compatibility import rejection
                 self.audit('client_update_required', connection=peer.connection,
@@ -883,12 +975,25 @@ class DedicatedServer:
                 p.require(room.community_lobby is None and room.public_match is None,
                           'managed rooms require an accepted invitation or public ticket')
                 await room.join(peer, slot, profile_id, name)
+            ladder = peer.community and revision >= community_wire.LADDER_REVISION
+            if ladder and not peer.closed:
+                peer.send(community_wire.LADDER_OFFER)
+            if peer.authenticated_tls and revision >= p.LATENCY_CLIENT_REVISION and not peer.closed and not peer.outgoing.full():
+                peer.send(p.LATENCY_AVAILABLE)
+                peer.latency_available = True
             while not peer.closed:
                 kind, payload = await p.receive(reader)
-                if peer.community:
+                if kind == community_wire.LADDER_REPORT and ladder:
+                    peer.reported_rating = community_wire.decode_rating(payload)
+                elif kind == p.LATENCY_PING:
+                    peer.reply_to_latency_probe(payload)
+                elif peer.community:
                     await self.community.handle(peer, kind, payload)
                 else:
                     await peer.room.on_message(peer, kind, payload)
+        except StatusReplied:
+            # Setup exits before HELLO, registration or any profile access.
+            return
         except AdmissionError as error:
             self.audit("authentication_failed", connection=peer.connection, category=error.category)
             peer.close("authentication failed")
@@ -970,7 +1075,8 @@ async def main(args):
     args.data.mkdir(parents=True, exist_ok=True)
     audit = Audit(args.data)
     profiles = ProfileStore(args.data / "profiles", template)
-    server = DedicatedServer(template, profiles, audit=audit, data_dir=args.data, audit_state=args.audit_state,
+    server = DedicatedServer(template, profiles, audit=audit, data_dir=args.data,
+                             audit_state=args.audit_state,
                              max_rooms=args.max_rooms, tls_context=context, admission=admission,
                              input_window=args.input_window,
                              sim_factory=lambda data: SimulationWorker.create(data, args.dll or args.assets / "Simulation.dll"))

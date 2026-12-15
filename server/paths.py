@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+BUNDLED_SNAPSHOT_DECODER = 'program/decoder/ba_snapshot_decoder.dll'
 
 
 def configured_path(name, default):

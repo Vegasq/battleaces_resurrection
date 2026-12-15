@@ -7,23 +7,27 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+from ipaddress import ip_address
 import ssl
 import struct
 
 from server.admission import authenticate_client, AdmissionError
 from server.credentials import PLAYER_ID, TOKEN
-from server import tls_transport as tls
+from server import tls_transport as tls, upnp
+from . import client_info
 
 VERSION = 1
 DYNAMIC_VERSION = 2
 OPEN, DATA, CLOSE, FAILURE = 1, 2, 3, 4
 READY = 5
+STATUS = 6  # Optional parent-to-native public endpoint metadata; READY is unchanged.
 TLS_FAILURE, CONNECT_FAILURE, AUTH_FAILURE, IDENTITY_FAILURE = 1, 2, 3, 4
 QUEUE_FAILURE, INTERNAL_FAILURE, TIMEOUT_FAILURE = 5, 6, 7
 UNCONFIGURED_FAILURE, CONFIG_FAILURE = 8, 9
 CHUNK = 65536
 MAX_BODY = CHUNK + 6
 QUEUE_BYTES, QUEUE_MESSAGES = 2 * 1024 * 1024, 64
+LAN_LOOKUP_SECONDS = 1.5  # The host allows five seconds for the initial authentication.
 
 
 class BridgeProtocolError(ValueError):
@@ -54,9 +58,12 @@ def valid_ready(payload):
 
 
 def encode(kind, session, payload=b'', *, version=VERSION):
+    if kind == STATUS:
+        try: client_info.read_target(payload)
+        except (ValueError, TypeError): raise BridgeProtocolError() from None
     if (type(version) is not int or version not in (VERSION, DYNAMIC_VERSION)
             or type(session) is not int or not 1 <= session <= 0xffffffff
-            or kind not in ((OPEN, DATA, CLOSE, FAILURE, READY) if version == DYNAMIC_VERSION else (OPEN, DATA, CLOSE, FAILURE))
+            or kind not in ((OPEN, DATA, CLOSE, FAILURE, READY, STATUS) if version == DYNAMIC_VERSION else (OPEN, DATA, CLOSE, FAILURE))
             or not isinstance(payload, bytes)
             or len(payload) > CHUNK or (kind in (OPEN, CLOSE) and payload)
             or (kind == DATA and not payload)
@@ -94,6 +101,52 @@ class Remote:
                 or not isinstance(self.player_id, str) or not PLAYER_ID.fullmatch(self.player_id)
                 or not isinstance(self.token, str) or not TOKEN.fullmatch(self.token)):
             raise ValueError('invalid secure transport settings')
+
+    async def connect(self):
+        """Select a route before sending the player's credential or joining a lobby."""
+        reader, writer = await tls.open_verified_connection(self.host, self.port, self.tls)
+        if self.tls.verify_certificate:
+            return reader, writer
+
+        # The configured public endpoint establishes the certificate to match.
+        # Keep it available for fallback until we have checked the LAN stream.
+        try:
+            async with asyncio.timeout(LAN_LOOKUP_SECONDS):
+                direct = await self._local_connection(writer)
+        except upnp.NETWORK_ERRORS:
+            # Discovery and LAN connectivity are optional.
+            return reader, writer
+        except BaseException:
+            writer.close()
+            raise
+        if direct is None:
+            return reader, writer
+        writer.close()
+        return direct
+
+    async def _local_connection(self, writer):
+        peer = writer.get_extra_info('peername')
+        local = writer.get_extra_info('sockname')
+        if not peer or not local or not upnp.private_address(local[0]):
+            return None
+        public_ip = ip_address(peer[0])
+        if public_ip.version != 4 or not public_ip.is_global or public_ip.is_multicast:
+            return None
+        expected = writer.get_extra_info('ssl_object').getpeercert(binary_form=True)
+        if not expected:
+            return None
+        host = await asyncio.to_thread(upnp.local_game_host, local[0], str(public_ip), self.port)
+        if not host:
+            return None
+        reader, candidate = await tls.open_verified_connection(host, self.port, self.tls)
+        try:
+            if candidate.get_extra_info('ssl_object').getpeercert(binary_form=True) == expected:
+                return reader, candidate
+        except BaseException:
+            candidate.close()
+            raise
+        candidate.close()
+        return None
 
 
 class Session:
@@ -134,14 +187,21 @@ class Session:
     async def run(self):
         children = []
         failure = None
+        remote = None
         try:
             remote = await self.owner.resolve_remote()
-            reader, self.remote_writer = await tls.open_verified_connection(remote.host, remote.port, remote.tls)
+            if self.owner.status_messages:
+                await self.owner.send(STATUS, self.identity, client_info.target_bytes(remote.host, remote.port))
+            reader, self.remote_writer = await remote.connect()
             identity = await authenticate_client(reader, self.remote_writer, remote.token,
                                                  rc_open=not remote.tls.verify_certificate)
             if identity != remote.player_id:
                 raise IdentityError()
             self.authenticated = True
+            if self.owner.status_messages:
+                peer = self.remote_writer.get_extra_info('peername')
+                await self.owner.send(STATUS, self.identity,
+                    client_info.target_bytes(remote.host, remote.port, peer[0] if peer else ''))
             if self.owner.version == DYNAMIC_VERSION:
                 # Only authenticated public identity crosses this boundary.
                 # The game builds its HELLO after receiving this session's READY.
@@ -178,6 +238,8 @@ class Session:
             while not self.queue.empty(): self.queue.get_nowait()
             self.queued_bytes = 0
         if failure is not None:
+            if self.owner.status_messages and remote is None:
+                await self.owner.send(STATUS, self.identity, client_info.target_bytes())
             await self.owner.send(FAILURE, self.identity, bytes([failure]))
         else:
             await self.owner.send(CLOSE, self.identity)
@@ -189,13 +251,16 @@ class Session:
 
 class Bridge:
     """Own one inherited socket stream, one remote session and bounded queues."""
-    def __init__(self, reader, writer, remote, *, version=VERSION):
+    def __init__(self, reader, writer, remote, *, version=VERSION, status_messages=False):
         if (version not in (VERSION, DYNAMIC_VERSION) or type(version) is not int
                 or (version == VERSION and not isinstance(remote, Remote))
                 or (remote is not None and not isinstance(remote, Remote) and not callable(remote))):
             raise ValueError('invalid private bridge configuration')
+        if type(status_messages) is not bool or (status_messages and version != DYNAMIC_VERSION):
+            raise ValueError('client status requires private bridge version2')
         self.reader, self.writer, self.remote = reader, writer, remote
         self.version = version
+        self.status_messages = status_messages
         self.session, self.last_session = None, 0
         self.send_lock = asyncio.Lock()
 
@@ -241,7 +306,7 @@ class Bridge:
                     await self.close_session()
                     self.last_session = identity
                     self.session = Session(self, identity)
-                elif identity > self.last_session or kind in (FAILURE, READY):
+                elif identity > self.last_session or kind in (FAILURE, READY, STATUS):
                     raise BridgeProtocolError()
                 elif identity < self.last_session or self.session is None:
                     continue  # Discard bounded late data from a retired session.

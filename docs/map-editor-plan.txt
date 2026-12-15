@@ -1,0 +1,568 @@
+BATTLE ACES RESURRECTION
+CUSTOM MAP EDITOR PLAN
+
+Resumed 2026-12-14. See map-editor-preview.txt for the standalone editor.
+Read map-engineering.md before changing map behavior. Update it alongside
+each experiment with the measurements, failure cases and remaining limits.
+Milestone B still needs normal input and restoration checks. The private
+Turtle Rock scene is separate from the installed Try Deck choices.
+Reference build 37822, Resurrection v0.5.0, commit ca2c415.
+
+1. WHAT A PLAYER SHOULD BE ABLE TO DO
+
+Open Examples > Turtle Rock (Battle Aces). Compare it with the supplied
+Turtle Reef minimap, adjust one approach and preview the opposite side.
+Try the two opposite start pairs against AI, swap sides and return to
+Edit Deck. Reopen the original project without losing the edited one.
+A normal Try Deck match must still use its original layout.
+
+The first editor example should reproduce the visible layout as closely
+as Battle Aces permits. Milestone E records the source, measured landmarks,
+playable compromises and tests. Keep a faithful version and a separate
+balanced experiment so the editor never erases the reference offsets.
+
+Proposed first playable scope
+  * Local 1v1 through Try Deck, using Test Grid as the first scene candidate.
+  * One fixed map size, two verified terrain states, one core and one
+    expansion per player. Keep the existing worker and resource rules.
+  * A standalone 2D editor, a validation report, and explicitly selected
+    local variants. No changes to the public queues or default maps.
+
+The first useful deliverable is a read-only viewer. The first playable
+experiment should change one small, paired patch of terrain while keeping
+all bases fixed. Prove that the simulation, visuals and player clicks agree
+before investing in a full editor or custom art. The editor milestone ends
+with an editable example that plays in Try Deck. A viewer or a sketch
+alone leaves that milestone open.
+
+2. WHAT WE KNOW TODAY
+
+The following observations come from local build 37822 exports. Recheck
+them on each new game build before enabling import.
+
+Layout          Grid       Cores  Expansions  Air blockers  Ground blockers
+1v1             542 x 540      2           8             0                0
+2v2             542 x 540      4          16             2                8
+2vAI            542 x 540      4          16             2                8
+Test Grid       240 x 240      2           2             0                0
+Desert          586 x 552      4          16             2                8
+
+All three standard exports share byte-identical cell data. Standard 1v1
+and 2v2 have different scenes and starting objects. Use the full template
+fingerprint to identify a layout.
+
+  * The exported .pb.gz files contain a gzip-compressed GameData protobuf.
+    GameData.game_config.map contains the scene key, display name, checksum,
+    cell_data and alliance information. Initial actions live separately.
+  * In every inspected sample, cell_data has a 16-byte header followed by
+    width times height bytes. The first two little-endian 32-bit words
+    match the dimensions. Preserve the remaining eight bytes verbatim.
+    Only values 0 and 2 occur in the cell body. CRC32 of the entire
+    cell_data including its header matches check_sum in all five exports.
+  * Starting objects carry identity, owner, position, orientation and setup
+    data. Cores and expansions also have worker spawn positions and resource
+    settings. Each standard core has 32 worker locations and each standard
+    expansion has 16. Record the expansion order separately from its owner.
+  * The client loads a Unity scene. Try Deck already selects an installed
+    scene and reconciles the developer maps' army and expansion indices
+    with scene markers. Existing code verifies the original starting actions.
+    The private Test Grid experiment also relocated bases and displayed
+    custom terrain. Normal input against those changes remains unverified.
+  * Standard exports are map-1v1.pb.gz, map-2v2.pb.gz and map-2vai.pb.gz.
+    Test Grid and Desert were also available in the investigation exports.
+    A fresh installation may have only the standard exports. Normal Try Deck
+    uses the installed client scenes and local simulation.
+
+Test Grid evidence and remaining questions
+  * The paired obstacle diverted ground units after cells changed from
+    2 to 0. The observed paths support row-major X/Z indexing at two cells
+    per world unit. Check cell edges, air movement and other scenes separately.
+  * Test Grid worker points use world coordinates. Moving a base requires
+    transforming its workers and checking the visible ore mesh bounds.
+  * The private C against A run displayed the new island and minimap icons.
+    Verify ordinary clicks, fog, camera limits and stock restoration before
+    treating this as a playable editor revision. See map-engineering.md.
+
+3. SYMMETRY AND EDITING RULES
+
+Start with Half turn (180 degrees) for blank 1v1 projects and the
+Turtle Rock example. The supplied image has two nearby starts on each
+side. Four starts do not imply four identical quadrants. Quarter turn
+(90 degrees) is a separate tool for square layouts. Turning the camera
+only changes the view.
+
+Half turn on a rectangular or square grid
+
+  Grid, zero-based      (x, y) -> (width - 1 - x, height - 1 - y)
+  World, center (a, b)  (X, Z) -> (2a - X, 2b - Z)
+  Facing                Add 180 degrees around world up, normalized to the
+                        game's orientation convention once verified.
+
+For the standard grid, (0, 0) pairs with (541, 539), and (270, 269) pairs
+with (271, 270). The four central cells form two pairs. There is no center
+cell to duplicate. If odd dimensions are supported later, paint the single
+center cell once and reject an opposing pair of cores at the same point.
+
+Quarter turn on a square grid
+  * In editor coordinates, x increases right and y down. For side N, one
+    clockwise step is R(x,y) = (N - 1 - y, x). Generate the original plus
+    R, R squared and R cubed from the same source. Two steps give the
+    half turn above. Four restore the original. Avoid repeated rounding.
+  * Test Grid has N = 240 and center (119.5,119.5). The four middle cells
+    rotate into one another. On an odd square the middle cell is unique.
+    Paint it once. Reject coincident starts or conflicting center objects.
+  * Keep the 542 x 540 standard maps and 586 x 552 Desert in Half turn.
+    Disable Quarter turn with a reason on rectangles. Never resize, crop,
+    pad or stretch an imported map to fit. For play, also verify square
+    physical spacing, scene bounds and usable area in all four directions.
+  * Convert world points into calibrated editor space around the measured
+    pivot, rotate, then convert back. Rotate direction vectors without a
+    translation. Check facing against a known landmark before choosing the
+    yaw sign. Preserve worker offsets in their verified frame so rotating
+    a base cannot rotate its workers twice.
+
+Observed on standard maps
+  * Every core, expansion and movement blocker has an exact opposite
+    position with the corresponding owner. Expansion order is preserved.
+    Standard 1v1 pairs armies 0 and 1. Standard 2v2 pairs 0 with 1 and
+    2 with 3. Read the roster and alliances for other templates.
+  * Rotating the 542 x 540 grid matches 99.47% of cells. There are 1,542
+    mismatched cells, or 771 pairs. The cause is unknown. Exact positional
+    symmetry does not establish identical worker behavior or route times.
+
+Editor behavior
+  * Show the pivot, seams and all affected copies. Allow editing from any
+    sector. Map input back to one source with the inverse rotation and
+    draw the full preview before committing. Offer a single-sector view.
+  * Treat a stroke, fill, drag, rotation or delete as one undoable change.
+    Resolve fills from the pre-edit grid. Deduplicate repeated targets,
+    including seam crossings. Reject the entire change if any copy would
+    conflict, overlap or enter a protected footprint. Highlight the cause.
+  * Use one stable group ID and a turn index for each member. Keep terrain,
+    candidate starts and active armies distinct. Bind owners and expansion
+    orders from the selected roster only after choosing active starts.
+  * Preserve imported data exactly on open and save. Highlight differences.
+    Copying a chosen half or quadrant to the rest requires a difference
+    preview, undo and Save As. Check unchanged cells too before claiming
+    full symmetry. Never silently repair a mismatched border.
+  * Keep arbitrary asymmetric layouts for later practice use. In E2,
+    store reference offsets explicitly. Warn before replacing an offset
+    with a linked edit. Decorative changes may be independent if they
+    leave collision, targeting and sight unchanged.
+
+4. PROPOSED FILES AND RESPONSIBILITIES
+
+Keep one editor model with two explicit conversions. The importer reads
+local game data and produces a view of the layout. The compiler applies a
+validated set of edits to a fresh copy of the matching local template.
+The editor should never need to know the native simulation's memory layout.
+
+  Local source       Read-only template, scene identity, build and hashes.
+  Editable project   Versioned JSON with a map name, template
+                     fingerprint, dimensions, mode, symmetry option, changed
+                     cell runs and object edits in integer coordinates.
+                     Record the rotation order (2 or 4), source sector,
+                     stable groups, slot labels and allowed start pairs.
+                     Store each linked edit once. Rebuild rotated copies
+                     on load before applying declared local exceptions.
+                     Keep a reference hash and registration transform for
+                     comparison. Record uncertain terrain and guides apart
+                     from compiled cells and active objects.
+  Derived preview    Grid, objects, path overlays and validation findings.
+                     Safe to regenerate from the project and base template.
+  Playable revision  Immutable validated layout and its content hash,
+                     resolved locally from a known template and project.
+                     Only activate it for the match that selected it.
+
+Keep projects separate from the game installation, host asset directory,
+profiles and replays. Save through a temporary file and atomic replacement.
+Store the last known good project. Use Save As for imported layouts. A
+failed compile must leave the previous playable revision untouched.
+
+Hash the source layout separately from variable match data such as player
+names, decks and seed. Define one canonical serialization of mode, scene
+identity, dimensions, cell bytes, alliances, ordered startup actions and
+all gameplay-relevant setup data. Include format and compiler versions.
+Use SHA-256 for revision identity. CRC32 serves the game's cell checksum.
+For each ordered start assignment, include the resolved slot-to-army
+mapping in the revision identity. Two independent builds with the same
+assignment must reproduce the same hash. The picker must distinguish
+the two start pairs even when their cell bytes and CRC32 are identical.
+
+For the first version, keep dimensions fixed to the template and restrict
+edits to known terrain values and allowed placement types. Preserve unknown
+fields and action order. Reject incompatible templates with a readable
+reason. Never let a project supply a program, DLL, arbitrary scene path,
+unvalidated protobuf or replacement game asset. Keep original exports,
+captures and generated files private. Use small synthetic fixtures in Git.
+
+5. IMPLEMENTATION ORDER AND EXIT TESTS
+
+A. Read-only inspector and 2D viewer                         Lower uncertainty
+
+  1. Work from the then-current development branch. Compare it with the
+     v0.5.0 references in section 8. Use a private copy of verified exports.
+  2. Read the two standard templates with the existing bounded decompressor
+     and protobuf utilities. Print dimensions, checksum, cell histogram,
+     object counts, owners and symmetry differences. Inspect the developer
+     exports only if available. Report missing optional files clearly.
+  3. Draw a zoomable grid with separate toggles for starts, worker points,
+     ground and air blockers, and symmetry differences. Show both raw cell
+     values and coordinates on hover. Use neutral labels until calibrated.
+  4. Use non-collinear landmarks and a deliberately off-axis test point to
+     distinguish flipped axes and transposed dimensions. A symmetric image
+     can look correct even when its coordinates are wrong.
+
+  Done when the counts in section 2 and the 771 differing pairs reproduce,
+  the two standard layouts show distinct starts, and pass-through export
+  preserves all original bytes. Reject bad lengths and invalid checksums.
+  No changes to the game are needed to deliver this milestone.
+
+B. Prove a terrain edit works in the game                    Highest uncertainty
+
+  1. Use a muted, disposable Try Deck session on Test Grid. Record a stock
+     movement path and a control path well away from the intended change.
+     Observe movement on both cell values and determine the grid transform.
+  2. Create a small paired obstacle off both center axes, clear of bases.
+     Keep a route around it. Change only those cells and the cell checksum
+     in a private match copy after checking the original template identity.
+     Retain all other setup data, including the verified developer repairs.
+  3. Repeat the same commands with identical unit type and starting points.
+     Record the native path, arrival frame, whether units enter the patch,
+     and whether the unaffected route changes. Repeat from the other side.
+     Restore the stock copy and repeat once more to isolate the effect.
+  4. Display a temporary outline of the changed cells in the scene and on
+     the minimap. Check cursor targeting, camera movement and selection at
+     both close and distant zoom. Determine which visual or collision data
+     remains tied to the original scene.
+
+  Done when units consistently detour around the intended cells, opposing
+  paths agree within measured baseline variation, controls stay unchanged,
+  and visible boundaries match the native behavior after a reload.
+
+  If the simulation ignores changes, investigate the authoritative pathing
+  input before building terrain tools. If the scene cannot follow changed
+  ground, limit the first release to verified placements on existing valid
+  terrain. Keep the viewer useful even if playable edits remain blocked.
+
+C. Authoring tools and validation                          Moderate uncertainty
+
+  1. Add brush, erase, line, rectangle, fill, pan, zoom, undo, redo and
+     linked previews. Start with Half turn. Add Quarter turn on a
+     synthetic square, then on the verified Test Grid. Protect untested
+     outer cells and reserved footprints.
+  2. Add placement tools one object type at a time. First move a paired
+     expansion. Then test cores, worker points and movement blockers.
+     Verify each type in isolation before allowing combinations.
+  3. Validate on edit and again before play. Highlight each finding on the
+     grid, explain why it matters and let the author jump to its location.
+     Show a preview of the map from each player's perspective.
+  4. Add named projects and revisions, autosave recovery and a per-revision
+     summary of changes. Opening and closing an untouched stock map must
+     leave its original asymmetries intact.
+
+  Done when both rotation modes support create, save, reopen, edit, undo
+  and deterministic compilation. Invalidating one of four copies must
+  leave the entire project unchanged.
+
+D. First playable local variant                            Higher uncertainty
+
+  1. Add a local custom entry to the existing Try Deck picker. Show the
+     variant name, revision and preview. Keep the existing default. Freeze
+     the selected revision at match creation, alongside the deck and AI.
+  2. Apply only the validated changes to the private practice configuration.
+     Coordinate native starting actions with Unity markers before map
+     initialization. Match owners, orders, positions, orientations, worker
+     spawns, resource pads and click targets. Keep scene work on Unity's
+     thread. Preserve the stock identity checks and recovery behavior.
+  3. Play against AI from each side. Verify workers spawn and gather, both
+     sides can expand, train units, traverse the intended routes and finish
+     a match. Check fog, camera limits, minimap and click feedback.
+  4. Run custom, standard, custom again, then restart and load the saved
+     revision. Check Results, Continue, Quit and return to Edit Deck.
+     A missing or invalid revision must explain the failure and return the
+     player to selection. Never silently substitute another layout.
+
+  Done when the full loop works without changing shipped assets, the next
+  standard match, or multiplayer queues. Keep the editor and local variant
+  feature independently removable. Retain the prior working package.
+
+E. Deliver Turtle Rock in Try Deck                         Required example
+
+  E1. Reference and scope
+
+    Use the supplied Turtle Reef demo image for the Turtle Rock example.
+    The filename is relative to the Battle Aces (Beta) workspace.
+      ../art/turtle_reef_battle_aces_demo_map.jpg
+      JPEG, 447 x 447 pixels, 46,121 bytes
+      SHA-256
+      6b430a350988f3319a722ab42918bd11ffd570d3ca4253cdc136df4221801e84
+
+    Keep the original read-only outside Git. Store its fingerprint in the
+    private project. Label the result "Turtle Rock (Battle Aces)" and
+    describe it as an adaptation of this image. The JPEG cannot identify
+    an exact Warcraft III revision, world scale or hidden pathing. A
+    different reference requires a new comparison and project revision.
+
+    The player should recognize the two pairs of starts, the broad central
+    area with four resource sites, the two outer pockets at northeast and
+    southwest and the outline of the passages connecting them. Preserve
+    the irregular perimeter and approaches before adding decorative art.
+    Keep the geometry even where a Warcraft feature has no gameplay
+    equivalent. Record each deliberate change for Battle Aces.
+
+  E2. Measured landmarks and rotation
+
+    Approximate centers of visible symbols, rounded to the nearest pixel.
+    Origin is the upper left. North means image up. The right column is
+    a first preview on Test Grid, rounding each coordinate times 239/446.
+    These are overlay guides, not verified world or placement coordinates.
+
+    Feature           JPEG (x,y)    240 x 240 preview
+    A red             (153,64)      (82,34)
+    B blue            (403,291)     (216,156)
+    C cyan            (311,397)     (167,213)
+    D purple          (47,166)      (25,89)
+    A mine            (136,43)      (73,23)
+    B mine            (421,310)     (226,166)
+    C mine            (326,417)     (175,223)
+    D mine            (30,146)      (16,78)
+    Outer NE          (384,68)      (206,36)
+    Outer SW          (79,385)      (42,206)
+    Inner N           (227,144)     (122,77)
+    Inner E           (326,228)     (175,122)
+    Inner S           (230,319)     (123,171)
+    Inner W           (136,240)     (73,129)
+    House NE          (332,120)     (178,64)
+    House middle      (239,228)     (128,122)
+    House SW          (124,344)     (66,184)
+
+    A through D label the four colored crosses clockwise. Each has one
+    nearby yellow circle. Treat these four circles as starting resource
+    references. The other six circles mark possible expansion sites.
+    Treat the three house icons as landmarks. Their gameplay roles and
+    the precise placement beneath each icon cannot be read from the JPEG.
+
+    The important rotation is a HALF TURN. A and D form the close pair
+    in the northwest. B and C form the close pair in the southeast. A
+    corresponds to C and B to D. A quarter turn would move starts toward
+    the two outer resource pockets, changing the opening of the map.
+
+    Using the four rounded starts, the average center is (228.5,229.5).
+    Rotate in image space with (457 - x, 459 - y). A maps to (304,395),
+    about 7 pixels from C. B maps to (54,168), about 7 pixels from D.
+    Even with a fitted center the four clockwise quarter-turn errors
+    range from 137 to 147 pixels. This checks the starts only. Other
+    features can have different offsets. Use the fitted pivot to compare
+    landmarks, never to rotate a complete raster outside its bounds.
+
+    Begin with a half-turn preview of one side. Overlay the source and
+    inspect the other side independently. Retain visible differences in
+    the reference project. Generate a strictly symmetric variant with
+    Save As to compare balance. Do not silently snap the original.
+    Keep Quarter turn available as a separate square-grid exercise.
+
+  E3. Make the adaptation playable
+
+    1. Register the reference at its original aspect ratio with uniform
+       scale and translation. Use a single transform for the whole map.
+       Align the fitted center with the playable center after measuring
+       safe margins. Leave space for bases, workers and camera limits.
+       Save this transform with the project. Keep the initial comparison
+       in E2 reproducible even if the playable transform changes.
+
+    2. Trace the perimeter, central area, pockets and passages into separate
+       editor layers. Mark covered and ambiguous areas as uncertain. Do
+       not equate image colors with passability. Compare the inner routes,
+       outer detours and approaches beside each base. Check connectivity
+       and clearance in the native simulation. Show any passage widened
+       or closed to make the layout playable in the difference report.
+
+    3. For the first 1v1 prototype place a core at the selected cross
+       and represent its nearby resource site through the base economy.
+       Retain the existing worker and resource rules. Propose the nearest
+       inner site as the single expansion for each slot. Confirm native
+       access, space and time to expand before accepting these bindings.
+
+       Slot      Core guide       Expansion guide      Opponent
+         A       Red cross            Inner N              C
+         B       Blue cross           Inner E              D
+         C       Cyan cross           Inner S              A
+         D       Purple cross         Inner W              B
+
+       Preserve all ten resource guides and three house guides in the
+       editor. Keep unused guides out of gameplay. Test Grid has only
+       two expansion markers. The two outer pockets remain accessible
+       terrain in the first prototype. Record the omitted economy and
+       neutral buildings in the comparison. More active sites require a
+       scene and rules that can represent their ownership and markers.
+
+    4. Show all four starts. Default to A against C and offer B against D
+       plus Swap Sides. Freeze the exact assignment with the revision.
+       Measure close starts A against D and B against C separately before
+       considering them for play. Keep their different rush distances
+       visible in the editor. Never randomize the validation matches.
+
+       Human   AI    Inactive    Active cores    Active expansions
+         A      C      B, D            2                 2
+         C      A      B, D            2                 2
+         B      D      A, C            2                 2
+         D      B      A, C            2                 2
+
+       Resolve army IDs from the practice roster. Move the two core and
+       two expansion markers and their matching starting actions. Use
+       expansion order 0 for each army. Align workers, facing, resource
+       pads, AI targets and minimap icons. Inactive sites retain terrain
+       but spawn no workers, income, buildings, collision or click targets.
+
+  E4. What ships and how to verify it
+
+    Progress on December 14. Both start pairs and swaps are available as
+    reference and paired templates in the standalone editor. The native
+    solo probe and private in-game runs are recorded in map-engineering.md
+    section 5. The checks below still need ordinary Try Deck integration,
+    additional unit types and complete matches.
+
+    Deliver an editable local project, a playable 1v1 revision, a guided
+    exercise and a reference comparison. Use the ordinary project format,
+    compiler and picker. Renaming the project must leave it playable.
+    Resolve the verified template locally. A missing JPEG disables the
+    overlay with an explanation. A compiled match uses only validated
+    layout data. Never silently substitute another map.
+
+    [ ] Toggle the source overlay, terrain, collision and in-game minimap
+        at the same scale and orientation. Account for all 17 guides.
+        Report each offset in cells after registration and flag changes
+        to pass widths, routes, resource access or relative start spacing.
+        Show unknowns explicitly. Review the original and adapted versions
+        side by side before accepting the result.
+    [ ] In a linked copy, widen a pass and inspect its opposite. Undo once,
+        redo, save, reload and play the revision. Verify the original still
+        plays with its old width. Preserve exceptions in the reference copy.
+    [ ] For every active assignment measure ground access to the expansion,
+        center, outer pockets and opponent. Try small and large units both
+        before and after expanding. Check air separately. Compare arrival
+        and first-contact times under identical conditions. Investigate
+        advantages outside measured baseline variation.
+    [ ] Finish all four local AI matches with gathering, an expansion per
+        player, Results and Continue. Inspect inactive sites for leftover
+        targets. Restart, reopen the saved project and run a stock match.
+        Keep the layout hashes, comparison and playtest results together.
+
+    If Test Grid is too small or cannot move its markers, keep the project
+    in preview and evaluate a compatible scene. A larger rectangular scene
+    can support half turns. Avoid stretching the reference or losing a
+    route just to fit. A preview leaves the playable deliverable open.
+
+    Background on four starts and the effect of close positions
+      https://www.replaydojo.com/wc3/maps/turtle-rock-v2
+      https://warcraft3.info/articles/252/luck-in-warcraft-3
+
+6. VALIDATION AND TEST CASES
+
+Block play
+  * Wrong build or source fingerprint, unsupported schema, invalid checksum,
+    inconsistent dimensions, out-of-range or overlapping cell edits, unknown
+    entity types, unbounded input sizes or an unresolved scene dependency.
+  * Missing or duplicate cores, invalid team assignments, missing partners
+    in symmetric mode, repeated expansion orders, overlapping footprints,
+    or workers spawning inside obstacles or outside the playable area.
+  * An unreachable required expansion, a sealed starting area, or no legal
+    ground route between opponents for the supported mode. Test approaches
+    to footprints rather than paths through the center of a building.
+
+Warn and show measurements
+  * Compare distances from each side to corresponding expansions, contested
+    locations and opponent approaches. Report choke widths, isolated pockets
+    and route differences. Check clearance for small and large units.
+  * Treat flood fill and shortest paths as editor estimates. Verify native
+    travel times with the same units, commands and seed on opposite sides.
+    Test ground and air movement separately. Establish acceptable tolerances
+    from repeated control runs before setting balance limits.
+  * Flag asymmetric imported cells without silently changing them. Symmetry
+    alone cannot guarantee balanced economies, visibility or pathfinding.
+
+Automated checks
+  * On rectangles, two half turns restore every cell and object. Reject
+    quarter turns. On even and odd squares, two quarter turns equal one
+    half turn and four restore the source. A bent, off-axis stroke catches
+    reflections. On a synthetic 240 x 240 grid the clockwise cycle from
+    (42,36) is (203,42), (197,203), (36,197) and back to (42,36).
+  * Verify all 17 pixel-to-grid guides in E2 and the residuals for the
+    four starts. Moving one landmark must not move the others in the
+    reference revision. Reject unresolved passability before play.
+  * Test edits from every quadrant, cross-center fills, single center
+    cells, repeated group hits and an invalid fourth placement. Verify
+    group IDs, undo, redo and save/load without drift or duplicates.
+  * Compile all four assignments in E3 twice. Require identical terrain
+    across assignments, distinct resolved layout identities and identical
+    output on repeat. Reject adjacent or repeated slots and extra armies.
+  * Check truncated headers, incorrect CRC, unsupported values, large input,
+    out-of-bounds positions, duplicate IDs, fallback behavior, save recovery,
+    deterministic hashes and unchanged unknown fields.
+  * Keep separate evidence for data tests, native movement tests and visual
+    alignment. A successful file load proves only that the file loaded.
+
+7. LATER EXTENSIONS, EACH WITH ITS OWN DECISION
+
+  Team maps
+    Activate all four candidate sites together only after verifying
+    a square scene with four actual armies and enough expansion markers.
+    Verify teammate pairing, expansion ownership, shared routes and blockers.
+    Test four participants locally before extending the lobby protocol.
+
+  Visual themes
+    First prove that a single local theme leaves collision, visibility,
+    markers and navigation unchanged. A snow appearance could then share a
+    gameplay layout. Availability of a compatible snow scene is unconfirmed.
+    Treat new 3D scenes and terrain generation as a separate project.
+
+  Private custom lobbies and replays
+    Begin with the same validated revision installed on every participant.
+    The host selects a revision and verifies its layout hash. Require every
+    client to acknowledge the same mode, version, layout and compatible
+    scene before Ready. Reject missing or mismatched maps before loading.
+    Ensure the authoritative simulation and bot decision world use the
+    final edited match data. Verify joins, disconnects, rematches and replay
+    playback on two independent machines, including a remote connection.
+    Retain the exact revision for replays. If unavailable, explain which
+    version is missing. Editing a map later must leave old replays intact.
+
+  Sharing and public play
+    Consider bounded, data-only project exchange after manual distribution
+    works. Validate locally before import. Keep custom content out of public
+    queues until maps have independent playtesting, host approval, balance
+    review and a rollback path. Ladder support is a separate product choice.
+
+8. WHERE TO RESUME
+
+Use the files below at tag v0.5.0 as reference. Some older checkouts lack
+the newer Try Deck files. Read a tagged file without switching branches,
+for example with git show v0.5.0:docs/try-deck-maps.txt.
+
+  docs/try-deck-maps.txt                 Verified practice scope
+  docs/map-loading204.txt               Unity scene and loading lifecycle
+  client_patch/src/server_assets_export.cpp   Standard server export
+  client_patch/src/practice_ai.cpp       Practice match creation
+  client_patch/src/practice_maps_ui.cpp  Edit Deck selection
+  client_patch/src/practice_maps.cpp     Scene identity and startup repairs
+  client_patch/src/practice_map_markers.cpp   Unity base marker bindings
+  tools/import_assets.py                 Existing import and integrity rules
+  server/assets.py                       Verified template inventory
+  server/game_data.py                    GameTemplate and match construction
+  server/protobuf_wire.py                Bounded field reads and replacement
+  server/native_simulation.py            Native simulation interface
+  server/native_ai.py                    AI map initialization
+  tests/test_asset_import.py             Import test examples
+  tests/test_game_data.py                Match construction test examples
+  tests/test_protobuf_wire.py            Wire format test examples
+
+First work session, 2026-12-13
+  [x] Recheck these references against current source and the game build.
+  [x] Implement the read-only summary in milestone A, step 2.
+  [x] Confirm the shared grid, different object sets, CRCs and symmetry
+      counts. Record any differences before interpreting coordinates.
+  [x] Build the viewer from that output. Check the E1 JPEG fingerprint
+      and plot E2's 17 guides. Toggle the half-turn overlay to review the
+      two pairs of starts before working on native placement.
+  [x] Keep map experiments separate from the host, player installation and original maps.

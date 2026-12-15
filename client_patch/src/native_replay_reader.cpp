@@ -89,11 +89,40 @@ static std::wstring replayFile() {
 }
 struct Result {
     std::string failure,exception,phase="open";
+    std::string teams[2],mode;
     int frames=0,initial=0,playerBatches=0;
     unsigned disposed=0,cleanupErrors=0;
     bool identity=false,limits=false;
 };
-static Result decodePinned(const std::wstring& extended,HANDLE pin,bool strictRecording=true,const char* faultCase=nullptr) {
+// Read only the displayed page, using the same pinned native parser as playback.
+// The order of armies is not the order of teammates in 2v2.
+static void describe(Obj config,Result& result) {
+    Root armies(ba::get<Obj>(config,"armies_"));
+    const int n=count(armies.get(),4);
+    require(n==2 || n==4,"unsupported replay roster");
+    const int mode=ba::get<int>(config,"gameMode_");
+    result.mode=mode==4?"TRY DECK":mode==5?"2 v AI":n==4?"2 v 2":"1 v 1";
+    for(int index=0;index<n;index++) {
+        Root army(ba_bootstrap::item(armies.get(),index));
+        require(army.get(),"missing replay army");
+        const auto side=ba::get<uint32_t>(army.get(),"allianceId_");
+        Root players(ba::get<Obj>(army.get(),"players_"));
+        require(side<2 && count(players.get(),1)==1,"unsupported replay army");
+        Root player(ba_bootstrap::item(players.get(),0));
+        require(player.get(),"missing replay player");
+        Root named(ba::get<Obj>(player.get(),"playerHandleWithName_"));
+        require(named.get(),"missing replay identity");
+        Root value(ba::get<Obj>(named.get(),"playerName_"));
+        require(value.get() && ba::api<int(*)(Obj)>("il2cpp_string_length")(value.get())<=96,"invalid player name");
+        std::string name=ba_catalog::utf8(value.get());
+        for(char& ch:name)if(static_cast<unsigned char>(ch)<32 || ch=='<' || ch=='>')ch=' ';
+        auto& team=result.teams[side];
+        if(!team.empty())team+=" & ";
+        team+=name;
+    }
+    require(!result.teams[0].empty() && !result.teams[1].empty(),"missing replay team");
+}
+static Result decodePinned(const std::wstring& extended,HANDLE pin,bool strictRecording=true,const char* faultCase=nullptr,bool preview=false) {
     const auto fileType=type("System.IO","FileStream","mscorlib.dll"),deflateType=type("System.IO.Compression","DeflateStream","System.dll"),
         codedType=type("Google.Protobuf","CodedInputStream","Google.Protobuf.dll"),messageType=type("GamePb","Replay","RGame.Generated.dll");
     Root path(ba::api<Obj(*)(const wchar_t*,int32_t)>("il2cpp_string_new_utf16")(extended.data(),static_cast<int32_t>(extended.size())));
@@ -111,7 +140,7 @@ static Result decodePinned(const std::wstring& extended,HANDLE pin,bool strictRe
         streams.deflate=allocate(deflateType);int decompress=0;bool leaveOpen=false,gzip=false;
         void* deflateArgs[]={streams.file->get(),&decompress,&leaveOpen,&gzip};
         invoke(method(deflateType,".ctor",4,0x44f8660,0x06000da0),streams.deflate->get(),deflateArgs);
-        int byteLimit=(strictRecording?16:256)*1024*1024,recursionLimit=64;void* codedArgs[]={streams.deflate->get(),&byteLimit,&recursionLimit};
+        int byteLimit=(strictRecording || preview?16:256)*1024*1024,recursionLimit=64;void* codedArgs[]={streams.deflate->get(),&byteLimit,&recursionLimit};
         streams.coded=std::make_unique<Root>(invoke(method(codedType,"CreateWithLimits",3,0x312d770,0x0600002e),nullptr,codedArgs));
         require(streams.coded->get()!=nullptr,"replay reader coded stream missing");
         Root bytes(get(streams.coded->get(),"get_SizeLimit",0x887b30,0x06000031)),recursion(get(streams.coded->get(),"get_RecursionLimit",0x865460,0x06000032));
@@ -130,9 +159,10 @@ static Result decodePinned(const std::wstring& extended,HANDLE pin,bool strictRe
         Root version(get(config.get(),"get_VersionBuild",0x845f70,0x06000308));
         require(version.get() && ba::klass(version.get())==type("CommonPb","VersionBuild"),"replay reader build model missing");
         Root build(get(version.get(),"get_Build",0x70f380,0x06002e4d));
-        if(strictRecording)require(ba_native_settings::wide(build.get())==L"37822","replay reader build differs");
+        if(strictRecording || preview)require(ba_native_settings::wide(build.get())==L"37822","replay reader build differs");
         result.frames=count(batches.get(),strictRecording?65536:16*1024*1024);result.initial=count(setup.get());
         require(result.frames>0 && result.initial>0,"replay reader empty recording/setup");
+        if(preview)describe(config.get(),result);
         for(int index=0;strictRecording && index<result.frames;++index) {
             void* args[]={&index};Root batch(ba::call(batches.get(),"get_Item",1,args));
             require(batch.get() && ba::klass(batch.get())==type("GamePb","InputActions","RGame.Generated.dll"),"replay reader batch class differs");
@@ -145,16 +175,16 @@ static Result decodePinned(const std::wstring& extended,HANDLE pin,bool strictRe
     catch(const std::exception& error){result.failure=error.what();}
     streams.close();result.disposed=streams.disposed;result.cleanupErrors=streams.errors;return result;
 }
-static Result decode(const std::wstring& leaf,const char* faultCase=nullptr) {
+static Result decode(const std::wstring& leaf,const char* faultCase=nullptr,bool preview=false) {
     require(!leaf.empty() && leaf.find_first_of(L"\\/:")==std::wstring::npos,"replay reader refuses a non-leaf selection");
     const auto extended=ba_native_storage::replay->directory.apiPath()+L"\\"+leaf;
     ba_native_settings::Handle pin(CreateFileW(extended.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT,nullptr));ba_native_settings::ordinary(pin.value);
-    LARGE_INTEGER size{};require(GetFileSizeEx(pin.value,&size) && size.QuadPart>0 && size.QuadPart<=4*1024*1024,
+    LARGE_INTEGER size{};require(GetFileSizeEx(pin.value,&size) && size.QuadPart>0 && size.QuadPart<=(preview?64:4)*1024*1024,
         "replay reader compressed size bound");
     wchar_t finalPath[32768];const DWORD length=GetFinalPathNameByHandleW(pin.value,finalPath,32768,FILE_NAME_NORMALIZED|VOLUME_NAME_DOS);
     require(length && length<32768 && !_wcsicmp(finalPath,extended.c_str()),"replay reader escaped pinned destination");
-    return decodePinned(extended,pin.value,true,faultCase);
+    return decodePinned(extended,pin.value,!preview,faultCase,preview);
 }
 static void faults() {
     struct Case {const char* name;const wchar_t* leaf;const char* exception;};

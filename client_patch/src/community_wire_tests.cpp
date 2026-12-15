@@ -45,6 +45,15 @@ int main() {
     assert(readyReader.u32()==33 && readyReader.id()=="lobby" && readyReader.u32()==4 && readyReader.flag());readyReader.end();
     auto startPacket=start(34,lobby);Reader startReader(startPacket.payload);
     assert(startReader.u32()==34 && startReader.id()=="lobby" && startReader.u64()==9);startReader.end();
+    auto mapped=state.bytes;mapped[8]=Open;mapped.push_back(mapTag);mapped.push_back(2);
+    auto choice=std::get<Lobby>(decode(LobbyKind,mapped));
+    assert(!lobby.maps && choice.maps && choice.mapId==2);
+    auto requestMap=setMap(39,choice,1);assert(requestMap.kind==SetMap && command(SetMap));
+    Reader pick(requestMap.payload);
+    assert(pick.u32()==39 && pick.id()=="lobby" && pick.u64()==9 && pick.u8()==1);pick.end();
+    rejects([&]{setMap(40,lobby,1);});rejects([&]{setMap(41,choice,3);});
+    mapped.back()=3;rejects([&]{decode(LobbyKind,mapped);});
+    mapped.pop_back();rejects([&]{decode(LobbyKind,mapped);});
     auto invalid=state.bytes;invalid[8]=Results;rejects([&]{decode(LobbyKind,invalid);});
     Writer ack;ack.number(34,4);ack.number(Start,1);ack.number(0,1);ack.text("stale revision");ack.text("");
     const auto rejected=std::get<Ack>(decode(AckKind,ack.bytes));assert(!rejected.success && rejected.request==34 && rejected.reason=="stale revision");
@@ -62,5 +71,8 @@ int main() {
     complete.id("a");complete.deck(full.deck);complete.selection(full.cosmetics);complete.number(0,1);complete.number(0,1);
     auto extended=std::get<Lobby>(decode(LobbyLoadout,complete.bytes));assert(extended.full && extended.members[0].full && extended.members[0].cosmetics==full.cosmetics);
     rejects([&]{decode(LobbyKind,complete.bytes);});rejects([&]{decode(LobbyLoadout,state.bytes);});
+    complete.number(mapTag,1);complete.number(1,1);
+    auto fullMap=std::get<Lobby>(decode(LobbyLoadout,complete.bytes));
+    assert(fullMap.full && fullMap.maps && fullMap.mapId==1 && fullMap.members[0].cosmetics==full.cosmetics);
     std::cout << "community v1 bounds, Unicode, identity, epoch and ACK tests passed\n";
 }

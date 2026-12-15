@@ -36,8 +36,13 @@ int main() {
     assert(model.advance(practice,Stage::Starting));
     assert(model.finish(practice) && !model.visible);
     assert(!model.finish(practice));
+    const auto joining=model.begin(Source::Public,"joining",Stage::Loading);
+    assert(model.owns(joining) && !model.displayVisible());
+    assert(model.advance(joining,Stage::Starting) && !model.displayVisible());
+    assert(model.finish(joining) && !model.displayVisible());
     const auto rejected=model.begin(Source::Public,"public-error:1",Stage::Preparing);
-    assert(!model.dismissNotice(rejected) && model.owns(rejected));
+    assert(!model.dismissNotice(rejected) && model.owns(rejected) && !model.displayVisible());
+    assert(!model.error(joining,"stale",19000) && !model.displayVisible());
     assert(model.error(rejected,"Retry this match.",20000));
     assert(!model.dismissNotice(0) && !model.dismissNotice(practice) && model.visible);
     assert(model.dismissNotice(rejected) && !model.visible && !model.notice && model.message.empty());

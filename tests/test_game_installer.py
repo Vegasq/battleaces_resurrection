@@ -18,7 +18,8 @@ class GameInstallerTests(unittest.TestCase):
         self.root=ROOT/'local'/('game-installer-'+uuid.uuid4().hex)
         self.package=self.root/'download';self.game=self.root/'working game'
         self.game.mkdir(parents=True);(self.game/'Battle Aces.exe').write_bytes(b'authored fixture')
-        files={'program/runtime/python.exe':b'authored interpreter fixture',
+        files={'Battle Aces Launcher.exe':b'authored launcher',
+               'program/runtime/python.exe':b'authored interpreter fixture',
                'program/client-helper/BattleAcesOffline.dll':b'MZ authored helper',
                'config/client.example.json':b'{}'}
         for name,data in files.items():
@@ -35,6 +36,16 @@ class GameInstallerTests(unittest.TestCase):
     def install(self,host='127.0.0.1'):
         return installer.install(self.package,dict(game_directory=str(self.game),server_host=host))
 
+    def test_upgrade_keeps_existing_settings_byte_for_byte(self):
+        update = dict(game_directory=str(self.game), server_host='localhost', keep_settings='yes')
+        with self.assertRaisesRegex(installer.PackageError, 'installed client'):
+            installer.install(self.package, update)
+        config = Path(self.install()['config'])
+        original = json.dumps(json.loads(config.read_bytes()), separators=(',', ':')).encode()
+        config.write_bytes(original)
+        installer.install(self.package, update)
+        self.assertEqual(config.read_bytes(), original)
+
     def test_copies_only_immutable_payload_and_creates_self_contained_game_script(self):
         result=self.install()
         runtime=Path(result['runtime']);verify(runtime,'client')
@@ -50,6 +61,16 @@ class GameInstallerTests(unittest.TestCase):
         self.assertIs(value['fullscreen'], True)
         self.assertEqual(value['solo_ai_host'], 'local')
 
+    def test_zip_launcher_reinstalls_from_its_verified_game_local_runtime(self):
+        result = self.install()
+        self.package = Path(result['runtime'])
+        self.assertEqual((self.package/'Battle Aces Launcher.exe').read_bytes(), b'authored launcher')
+        self.assertEqual(self.install()['runtime'], result['runtime'])
+        (self.package/'Battle Aces Launcher.exe').write_bytes(b'changed')
+        with self.assertRaises(installer.PackageError):
+            self.install()
+        self.assertEqual(self.patcher.call_count, 2)
+
     def test_update_preserves_name_profile_port_and_local_identity(self):
         result=self.install();path=Path(result['config'])
         value=json.loads(path.read_bytes());value.update(display_name='Nick',local_profile='friends',server_port=5000,fullscreen=False,solo_ai_host='server')
@@ -62,6 +83,18 @@ class GameInstallerTests(unittest.TestCase):
         self.assertEqual((after['display_name'],after['local_profile'],after['server_port']),('Nick','friends',5000))
         self.assertIs(after['fullscreen'], False)
         self.assertEqual(after['solo_ai_host'], 'server')
+
+    def test_lan_port_can_change_without_replacing_the_local_profile(self):
+        path=Path(self.install()['config'])
+        previous=json.loads(path.read_bytes())
+        request=dict(game_directory=str(self.game),server_host='192.168.1.25',server_port='47625')
+        installer.install(self.package,request)
+        expected=dict(previous,server_host=request['server_host'],server_port=47625)
+        self.assertEqual(json.loads(path.read_bytes()),expected)
+        for port in ('0','65536','-80','abc','01.23',''):
+            with self.assertRaisesRegex(ValueError, 'port'):
+                installer.install(self.package,dict(request,server_port=port))
+        self.assertEqual(json.loads(path.read_bytes()),expected)
 
     def test_legacy_update_defaults_to_local_and_keeps_saved_identity(self):
         result=self.install();path=Path(result['config'])

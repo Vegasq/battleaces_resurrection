@@ -1,0 +1,62 @@
+name: Player website
+on:
+  push:
+    branches: [release/0.5.1, main]
+    paths:
+      - 'deploy/pages/**'
+      - 'docs/media/updates/**'
+      - 'tools/build_pages.py'
+      - '.github/workflows/pages.yml'
+  release:
+    types: [published, released]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: player-website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A promoted prerelease tag can predate the merged website changes.
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
+          persist-credentials: false
+      - name: Build the public site with the latest stable launcher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $metadata = Join-Path $env:RUNNER_TEMP stable.json
+          $installer = Join-Path $env:RUNNER_TEMP setup.exe
+          gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" > $metadata
+          $release = Get-Content -Raw $metadata | ConvertFrom-Json
+          $tag = $release.tag_name
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable tag' }
+          $name = "BattleAces-Launcher-$($tag.Substring(1)).exe"
+          if ($release.assets.name -cnotcontains $name) { $name = "BattleAces-Installer-$($tag.Substring(1)).exe" }
+          gh release download $tag -p $name -O $installer
+          if ($LASTEXITCODE) { exit 1 }
+          python -m tools.build_pages --release $metadata --installer $installer --output dist/pages
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publish GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v4

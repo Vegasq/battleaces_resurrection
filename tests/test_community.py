@@ -17,6 +17,39 @@ def roster(payload):
 
 
 class CommunityTests(DedicatedFixture):
+    async def test_ladder_snapshot_is_ordered_by_army_and_frozen_before_bootstrap(self):
+        await self.start()
+        peers = [await self.online(name, revision=c.LADDER_REVISION) for name in ('first', 'second')]
+        for peer, rating in zip(peers, (0, 2000)):
+            self.assertEqual(await peer.receive(c.LADDER_OFFER), b'')
+            await peer.send(c.LADDER_REPORT, struct.pack('<H', rating))
+        lobby = await self.invite_pair(*peers)
+        room = await self.start_pair(lobby, peers)
+        expected = room.match_id.encode('ascii') + struct.pack('<HH', *(0 if peer is peers[0] else 2000
+            for peer in sorted(peers, key=lambda p: p.slot)))
+        for peer in peers:
+            self.assertEqual([data for kind, data in peer.observed if kind == c.LADDER_ROSTER], [expected])
+            kinds = [kind for kind, _ in peer.observed]
+            self.assertLess(kinds.index(p.MATCH_INFO), kinds.index(c.LADDER_ROSTER))
+            self.assertLess(kinds.index(c.LADDER_ROSTER), kinds.index(p.BOOTSTRAP))
+
+    async def test_legacy_opponent_keeps_both_clients_unrated(self):
+        await self.start()
+        first = await self.online('new', revision=c.LADDER_REVISION)
+        await first.receive(c.LADDER_OFFER)
+        await first.send(c.LADDER_REPORT, struct.pack('<H', 1100))
+        second = await self.online('legacy', revision=c.MAP_REVISION)
+        lobby = await self.invite_pair(first, second)
+        await self.start_pair(lobby, [first, second])
+        self.assertFalse(any(k == c.LADDER_OFFER for k, data in second.observed))
+        self.assertFalse(any(k == c.LADDER_ROSTER for peer in (first, second) for k, data in peer.observed))
+
+    def test_ladder_packet_bounds(self):
+        for payload in (b'', b'1', b'123', struct.pack('<H', 2001)):
+            with self.assertRaises(p.ProtocolError):
+                c.decode_rating(payload)
+        self.assertIsNone(c.ladder_roster('a'*32, {0: object(), 2: object()}, 4))
+
     async def test_practice_reserves_presence_and_cancels_pending_invites(self):
         await self.start()
         host, player = await self.online('practice_host'), await self.online('practice_player')
@@ -46,13 +79,13 @@ class CommunityTests(DedicatedFixture):
             with self.assertRaises(p.ProtocolError):
                 c.decode_command(c.PRACTICE, struct.pack('<I', 1) + body)
 
-    async def online(self, profile=None, name=None, *, version=c.VERSION):
+    async def online(self, profile=None, name=None, *, version=c.VERSION, revision=p.CLIENT_REVISION):
         profile = profile or 'p_' + uuid.uuid4().hex
         reader, writer = await asyncio.open_connection(*self.address[:2])
         peer = TestPeer(reader, writer)
         peer.profile, peer.request = profile, 0
         self.clients.append(peer)
-        await peer.send(c.HELLO, c.hello(profile, name or ('Player ' + profile[:8]), version=version))
+        await peer.send(c.HELLO, c.hello(profile, name or ('Player ' + profile[:8]), version=version, client_revision=revision))
         data = c.Reader(await peer.receive(c.WELCOME))
         self.assertEqual((data.number('H'), data.number('H')), (version, p.VERSION))
         self.assertEqual(data.key(), profile)
@@ -114,6 +147,47 @@ class CommunityTests(DedicatedFixture):
         await beta.close()
         await wait_until(lambda: 'bob' not in self.server.community.sessions)
         await wait_until(lambda: 'bob' not in roster([v for k, v in alpha.observed if k == c.DIRECTORY][-1])[1])
+
+    async def test_custom_map_pinned_to_host_revision_and_room(self):
+        from copy import copy
+        special = copy(self.template)
+        await self.start(custom_maps={1: special, 2: copy(self.template)})
+        host, guest = [await self.online(revision=c.MAP_REVISION) for _ in range(2)]
+        lobby = await self.invite_pair(host, guest)
+
+        def choice(value):
+            return p.encode_string(lobby.id) + struct.pack('<QB', lobby.revision, value)
+
+        old = choice(2)
+        await self.command(guest, c.SET_MAP, choice(1), ok=False)
+        await self.command(host, c.SET_MAP, choice(99), ok=False)
+        self.assertEqual(lobby.map_id, 0)
+        await self.command(host, c.SET_MAP, choice(1))
+        await self.command(host, c.SET_MAP, old, ok=False)
+        await self.command(host, c.START, old[:-1], ok=False)
+        room = await self.start_pair(lobby, [host, guest])
+        self.assertIs(room.template, special)
+        self.assertIs(self.server.templates[1], self.template)
+        self.assertEqual(room.map_id, 1)
+        await self.command(host, c.SET_MAP, choice(2), ok=False)
+        for peer in (host, guest):
+            packets = [body for kind, body in peer.observed if kind == c.LOBBY]
+            self.assertTrue(any(body.endswith(bytes([c.MAP_TAG, 1])) for body in packets))
+
+    async def test_legacy_guest_returns_map_lobby_to_standard(self):
+        await self.start(custom_maps={1: self.template, 2: self.template})
+        host, guest = await self.online(revision=c.MAP_REVISION), await self.online()
+        identity = await self.command(host, c.CREATE, bytes([1]))
+        lobby = self.server.community.lobbies[identity]
+        change = lambda: p.encode_string(identity) + struct.pack('<QB', lobby.revision, 2)
+        await self.command(host, c.SET_MAP, change())
+        invite = await self.command(host, c.INVITE, p.encode_string(guest.profile))
+        await self.command(guest, c.REPLY, p.encode_string(invite) + bytes([1]))
+        self.assertEqual(lobby.map_id, 0)
+        await self.command(host, c.SET_MAP, change(), ok=False)
+        self.assertEqual([v for k, v in guest.observed if k == c.LOBBY][-1][-2:], bytes(2))
+        room = await self.start_pair(lobby, [host, guest])
+        self.assertIs(room.template, self.template)
 
     async def test_targeted_invite_host_start_changed_deck_and_two_same_socket_matches(self):
         await self.start()

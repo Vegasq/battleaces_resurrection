@@ -56,7 +56,7 @@ static void unlockSmoke(Obj front) {
     for(uint32_t key:entitlementIds) {
         const int32_t original=ba::native<int32_t(*)(Obj,uint32_t,Obj)>(0x2c936e0)(cache.get(),key,find);
         missingBefore+=original<0?1:0;
-        require(OfflineCosmeticVisibilityIndex(cache.get(),key,find)>=0 && OfflineCosmeticOwned(key,nullptr),"known cosmetic not unlocked");
+        require(OfflineCosmeticVisibilityIndex(cache.get(),key,find)>=0 && OfflineCosmeticOwned(key,nullptr)==ba_pass::available(key,true),"known cosmetic visibility or ownership mismatch");
     }
     // Missing-key fallback must keep the signed negative index, never Boolean0.
     for(uint32_t key:{0u,UINT32_MAX}) {
@@ -68,11 +68,11 @@ static void unlockSmoke(Obj front) {
     Obj modelClass=ba::find_class("Uncapped","SelectCosmeticItemModel");ba::api<void(*)(Obj)>("il2cpp_runtime_class_init")(modelClass);
     for(uint32_t id:itemIds) {
         Root model(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(modelClass));void* args[]={&id};ba::call(model.get(),".ctor",1,args);
-        require(ba::get<bool>(model.get(),"<Owned>k__BackingField"),"native cosmetic model constructor not owned");
+        require(ba::get<bool>(model.get(),"<Owned>k__BackingField")==ba_pass::available(id),"native cosmetic model ownership mismatch");
         ba::native<void(*)(Obj,Obj)>(0x3b69790)(model.get(),nullptr);
         const int rarity=ba::get<int>(model.get(),"<Rarity>k__BackingField");
         OfflineCosmeticItemCache(model.get(),nullptr);
-        require(ba::get<bool>(model.get(),"<Owned>k__BackingField") && ba::get<int>(model.get(),"<Rarity>k__BackingField")==rarity,
+        require(ba::get<bool>(model.get(),"<Owned>k__BackingField")==ba_pass::available(id) && ba::get<int>(model.get(),"<Rarity>k__BackingField")==rarity,
             "cosmetic model owned/rarity mismatch");++ownedModels;
     }
     // Exercise the original serializer and patched case37 tail without equipping
@@ -98,6 +98,7 @@ static bool prepare(Obj front) {
         if(!unlockReady) {
             if(!ba_dedicated_session::inMenu() || !ba_dedicated_session::worldIdle(ba::read<Obj>(front,0xd8)))return false;
             const bool a=ba_public_bots::cosmetics.ready(),b=slots.ready();if(!a || !b)return false;
+            if(!ba_pass::prepare(ba_public_bots::cosmetics.get()))return false;
             const auto text=serialize();require(text==serialize(),"cosmetic unlock catalog changed");
             ownedFront=std::make_unique<Root>(front);ownedAccount=std::make_unique<Root>(ba::get<Obj>(front,"_accountService"));
             ownedCosmetics=std::make_unique<Root>(ba::get<Obj>(ownedAccount->get(),"_cosmetics"));
@@ -120,9 +121,27 @@ static bool prepare(Obj front) {
         return true; // Local play remains available even if cosmetic setup fails.
     }
 }
+static void verifySeasonItems() {
+    if(!ba_pass::catalog || !ba_rating::proof() || !ba::flag(L"-pass-proof") ||
+        !ba_dedicated_session::inMenu() || !unlockActive())return;
+    static int checked=-1;
+    auto& progress=ba_pass::progress;
+    if(checked==progress.level())return;
+    checked=progress.level();
+    int available=0;
+    for(const auto& tier:ba_pass::rewards) {
+        uint32_t id=tier.item;
+        Root model(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(ba::find_class("Uncapped","SelectCosmeticItemModel")));
+        void* args[]={&id};ba::call(model.get(),".ctor",1,args);
+        OfflineCosmeticItemCache(model.get(),nullptr);
+        available+=ba::get<bool>(model.get(),"<Owned>k__BackingField");
+    }
+    require(available==(progress.all?ba_pass::tiers:checked),"season cosmetic model access changed");
+    ba::log("Battle Pass proof: level=%d available=%d override=%d",checked,available,progress.all);
+}
 static void unlockUpdate(Obj front) {
     if(!unlockEnabled() || unlockFailed || !ba_local_menu::ready(front) || !prepare(front))return;
-    try {observe();unlockSmoke(front);uiTrace();pickerSmoke();equipSmoke();skinPreviewSmoke();videoPreviewSmoke();emotePreviewSmoke();emoteMatchSmoke();sprayPreviewSmoke();observe();persistenceProof();}
+    try {observe();unlockSmoke(front);verifySeasonItems();uiTrace();pickerSmoke();equipSmoke();skinPreviewSmoke();videoPreviewSmoke();emotePreviewSmoke();emoteMatchSmoke();sprayPreviewSmoke();observe();persistenceProof();}
     catch(const std::exception& error) {InterlockedExchange(&unlockOwnerThread,0);unlockFailed=true;unlockReady=false;ba::log("Cosmetics unlock failed: %s",error.what());}
 }
 }
@@ -133,7 +152,7 @@ extern "C" __declspec(dllexport) int32_t OfflineCosmeticVisibilityIndex(void* di
 }
 extern "C" __declspec(dllexport) bool OfflineCosmeticOwned(uint32_t key,void* method) {
     ba::init();
-    if(ba_cosmetics::unlockActive() && ba_cosmetics::contains(ba_cosmetics::entitlementIds,key))return true;
+    if(ba_cosmetics::unlockActive() && ba_cosmetics::contains(ba_cosmetics::entitlementIds,key))return ba_pass::available(key,true);
     return ba::native<bool(*)(uint32_t,void*)>(0x3e86920)(key,method);
 }
 extern "C" __declspec(dllexport) void OfflineCosmeticItemCache(void* model,void* method) {
@@ -141,7 +160,7 @@ extern "C" __declspec(dllexport) void OfflineCosmeticItemCache(void* model,void*
     ba::native<void(*)(void*,void*)>(0x3b69790)(model,method);
     if(ba_cosmetics::unlockActive() && model && ba::klass(model)==ba::find_class("Uncapped","SelectCosmeticItemModel") &&
         ba_cosmetics::contains(ba_cosmetics::itemIds,ba::read<uint32_t>(model,0x10)))
-        ba::set<bool>(model,"<Owned>k__BackingField",true);
+        ba::set<bool>(model,"<Owned>k__BackingField",ba_pass::available(ba::read<uint32_t>(model,0x10)));
 }
 extern "C" __declspec(dllexport) void OfflineCosmeticSaveDeckDeferred(void* account,void* method) {
     ba::init();

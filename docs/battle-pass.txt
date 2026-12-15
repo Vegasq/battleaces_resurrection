@@ -1,0 +1,349 @@
+SEASON ONE BATTLE PASS
+Resurrection 0.6.0, build 37822, 2026-12-14
+
+Playing
+
+  Select Warpath below your portrait. The original Battle Pass screen
+  opens on the next reward, or the last reward if you finished the season.
+  Use the arrows to browse pages. Select a tile to preview a cosmetic.
+  The checkmarks track earned rewards, even when Unlock All is on.
+  Choose Back to leave. Equip earned items in Cosmetics.
+  Select Continue on Match Results to see your match XP, then Continue
+  again to watch your progress on the Warpath reward track. A qualifying
+  Proving Grounds win shows its unit reward before the XP breakdown.
+  Matches without an XP award skip both season screens.
+
+  Local and network 1v1, 2v2, 2vAI and Custom 1v1 award XP on completion,
+  including losses, surrenders, Proving Grounds and fixed AI. Try Deck,
+  replays, unresolved results and aborted matches do not count. At 20
+  simulation frames per second, award floor(frames * 3 / 40) XP, capped
+  at 900 per match. Pauses, menus and loading time do not count. The
+  cosmetic track ends at 110,000 XP. It has no automatic reset or expiry.
+  Contract bonuses stack on top of the match award until that cap.
+
+  In the launcher, open Client > Progression. The first row shows the
+  earned level and XP within that level. Close the game before changing
+  access. Unlock All makes all cosmetics available at the next launch.
+  Earning continues normally. Use Earned restores the earned-only rule
+  immediately for the next launch. Neither button needs a separate Save.
+  A selected season cosmetic that becomes locked uses a default in game.
+  The saved choice is retained for a later launch unless the player
+  replaces that slot. Reset Rating and deck reset do not reset the pass.
+
+  To replay the season, choose Reset Pass and then Confirm Reset. This
+  sets XP to zero, clears the last match ID and turns off Unlock All.
+  All 20 rewards start locked on the next launch. MMR, Proving Grounds,
+  saved cosmetic choices and other profiles stay intact. Select Cancel
+  or leave Progression to keep the pass unchanged.
+
+Player profiles, Aces and daily rewards
+
+  Enable player profile in Client > Settings before launching the game.
+  This experimental screen is off by default. The launcher publishes
+  profile-view.txt under the active profile lock. Only ASCII 1 followed
+  by LF enables the view. Missing, invalid or unreadable data disables it.
+  The profile button stays inactive without a click listener, including
+  after a match. Results, daily claims and Warpath are independent.
+  Match History and Ace selection require the screen to be enabled.
+
+  The muted netbuild104 check under local/cartography/ingame used private
+  profiles. profileSettings08 recorded one diagnostic 1v1 win with no
+  preference file. There was no portrait listener on either menu visit.
+  profileSettings09 loaded a copy of that history with access enabled.
+  The History capture shows the same result and both decks. The underlying
+  menu is still visible through parts of the screen. This check covers the
+  preference and saved result only. Both runs exited through native Quit.
+
+  Select the portrait on the main menu. The profile uses the current
+  player name, equipped portrait and banner, selected deck, earned season
+  levels and the same local MMR for each queue. The original global rank
+  and example seasons are omitted. Games and wins begin with this build.
+  The five most recent results show duration, UTC finish time and each
+  side's decks. They use seat labels instead of storing player names.
+  The qualifying modes and outcomes are the same as the pass, including
+  completed matches after reaching the XP cap.
+
+  Select an Ace to preview the installed character's appearance and deck.
+  Equip Ace applies the portrait, banner and army paint in Cosmetics.
+  If a pass item is required the button shows the last level needed.
+  Use Deck saves the signature deck separately through the deck selector.
+  It needs eight playable slots. Neither action changes your name,
+  rating, Core model or other cosmetic slots. Select the same name to
+  return to your current deck and appearance.
+
+  Daily Rewards follows the installed seven-day track. Starting the
+  client on a later UTC date grants the next item automatically. No
+  consecutive streak is required. The order is avatar, resource base,
+  army paint, spray, worker, emote and Core. The profile button reopens
+  the original dialog. Unlock All previews all seven as usable without
+  marking missing days complete. Use Earned restores the earned locks.
+  Reset Pass leaves daily rewards, history, War Credits and units intact.
+
+  The active local profile stores the counters and recent games in
+  player-profile.txt and login dates in daily-login-1.txt. The same
+  writer lock protects both files. They stay local and travel with
+  neither matchmaking requests nor replays.
+
+Daily and Seasonal Contracts
+
+  Open Contracts on the right of the main menu. Play or win matches,
+  build units and destroy enemy units. Match Results > Continue shows
+  the counts, completed tasks and XP. Rewards are automatic. A completed
+  task stays in the menu until reset and pays out once. Only completed
+  matches eligible for the pass count. The UTC date at the end of the
+  match determines the tasks. Players on the same UTC date get the same
+  tasks regardless of profile, local time zone, connection or rating.
+
+  Two new 500 XP daily tasks at midnight UTC. One is about match results,
+  the other about producing or destroying units. A four-week season
+  starts every fourth Monday from January 5, 2026 at 00:00 UTC. One new
+  seasonal goal each Monday, 3,200 or 4,500 XP. Each goal counts play
+  from its release until the next season starts. No daily backlog.
+  Seasons rotate tasks only. Daily tasks award 100 War Credits and
+  seasonal tasks award 640 or 900. Task XP also advances Warpath.
+  Unlock All, Reset Pass and Reset Rating leave the wallet alone.
+  Credits continue after the cosmetic pass cap.
+
+War Credits and unit blueprints
+
+  Each profile starts with 300 War Credits. A completed eligible match
+  pays one credit per 240 simulation frames (12 seconds), up to 50.
+  Winning after at least 1,200 frames adds 10. Try Deck and replays pay
+  nothing. Contract credit is one fifth of the task XP, even at the cap.
+
+  Open Unit Blueprints on the right of the main menu, or choose a slot
+  in Unit Deck. Select a locked unit and press its War Credit
+  price to open the original purchase dialog. Close cancels. Confirming
+  with enough War Credits buys the selected blueprint permanently.
+  Credits and purchases stay with the local profile across servers.
+  The 40 items in client_patch/src/contracts.hpp exclude free starters,
+  rotation units and Proving Grounds rewards. The fifth win opens team
+  modes. Players who graduated before Contracts retain their full roster.
+
+  The June beta used player-selected purchases. The November test added
+  War Credits to Warpath and Contracts. The April test opened the whole
+  roster to graduates. Resurrection combines local purchases with the
+  cosmetic pass. The price reference is a June 27, 2024 community sheet.
+  https://www.reddit.com/r/BattleAces/comments/1djz5fz/
+  https://www.reddit.com/r/BattleAces/comments/1g0o3bn/
+  https://www.reddit.com/r/BattleAces/comments/1jnslwn/
+  https://docs.google.com/spreadsheets/d/1n7SmJW-lWLGKPpPLYTeshbFJuoQmD7TC9qnRDVikHTY/edit
+
+  The match rate, starting balance, task payouts, UTC calendar and
+  four-week duration are local choices. Prices from the sheet match 31
+  units by name. Hornet, Sniper, Blaster, Flak Turret, Advanced Mortar,
+  Knight, Crossbow, Advanced Destroyer and Gargantua use local prices.
+  A purchase never calls Steam checkout or changes an online inventory.
+
+What comes from the installed game
+
+  The local catalog maps SeasonOneDefinition to progression IDs 2 and 3.
+  The original tracks have nine and eleven grants. Together they provide
+  one cosmetic at each multiple of 5,500 XP. ProgressionManagementConfig
+  supplies 90 XP per minute and a 900 XP cap for queue types 1, 2 and 5.
+  At startup, read both BattlePassProgressionDefinition assets via the
+  installed Addressables registry. Resolve each grant to a CosmeticItem
+  using the definition's entitlement key. Names come from the installed
+  catalog. The other cosmetics remain available. Units follow the series
+  and Contracts independently of the cosmetic override.
+
+  Resurrection combines both tracks into one local season. XP rounding,
+  Custom credit, the no-expiry rule and the inventory override are local
+  policies. The menu
+  uses the installed BattlepassProgressVM and BattlepassMainScreenVM.
+  The results use QuestProgressVM and BattlepassPostGameVM.
+  There are no paid purchases, remote claims, season chests,
+  Steam inventory changes or historical account imports. Local XP starts at zero for each profile.
+  Showing the results panel does not initiate an original store transaction.
+
+Storage and failure handling
+
+  .battleaces-resurrection/profiles/<profile>/contracts-1.txt
+  WC1, balance, decimal owned-unit bitset, then the prior record fields.
+  Catalog bit positions are permanent. Before the first wallet write,
+  convert the old threshold roster into explicit owned bits and keep all
+  progress. Prior XP stays as history. New XP grants no automatic units.
+  The balance and ownership bits commit in the same file replacement.
+  The prior fields are UTC day, lifetime Contract XP, legacy bit, two daily
+  counts, four seasonal counts and last match ID or dash. Exact ASCII
+  round trip under the profile writer lock. A backward date never opens
+  another payout window. Invalid records are preserved. Each file is
+  replaced atomically. A disk failure between writes can leave cosmetic
+  XP behind contract points. The client trusts the local time and files.
+
+  .battleaces-resurrection/profiles/<profile>/battle-pass-1.txt
+  ASCII line with total XP, override 0 or 1, last credited match (32
+  lowercase hexadecimal characters or a single dash), separated by
+  single spaces, then LF. Both writers use native-settings.lock and
+  publish by replacement. The launcher rereads the file under that lock.
+  The normal result transition runs once, plus the last credited ID
+  guards against a repeated completion. No server-side state is added.
+  A damaged file is preserved and XP disabled. If the installed tables
+  cannot be resolved, local cosmetics remain available. The pass does
+  not prevent normal matches.
+
+Evidence
+
+  Saved REA identity ev_eb210938bcdd35b32cf963f3bf190c95cb96c5e8562d853cc1bcb097c6f22ac6
+  GameAssembly SHA256 e59d08c01479b27404778048d7e13546dbf3771f6b3912744c7c2bdf80c4e758
+  Configuration bundle SHA256 033aff4f1f92f3204c252494719ff11c7239d91e07be4baf50aeeaba0850081a
+  Live REA transport closed. Local Addressables and type-tree inspection
+  in local/season01 identified the tracks, thresholds and reward links.
+  IL2CPP metadata and private runtime checks identified the menu location
+  and item name getter. The original online economy is outside this scope.
+
+  Muted, isolated checks in local/cartography/ingame. During development
+  war02 showed a 1v1 XP award and the Proving Grounds reward together.
+  The second menu visit attempted to reuse the diagnostic screenshot name.
+  The earlier list probe captured once and tested pointer hits on both
+  open and dismiss. war03 used an invalid short team test length. war04 ran
+  1200 frames with Unlock All and finished at the 110,000 XP cap. Its
+  four-player layout prompted the compact team result panel.
+
+  Previous netbuild37 helper SHA256
+  6810745c305bfde96ceee5a1326916abb93fbbb7bef3b40f4612867b8942f60e
+  war05 verified pointer hits, the corrected team layout and a 2v2 loss
+  from 5,480 to 5,570 XP. The menu's owned season models changed from
+  zero to one after Continue. The fixture's unavailable selection stayed
+  on disk byte-for-byte. season-pair01 verified 90 XP on both clients for
+  the same authoritative frame 1200 result. The launcher fixture covers
+  stale panel data, both override actions, active profile locks, malformed
+  data and MMR reset. The test sessions used scripted input.
+
+  Additional network evidence, same installed helper. The ordinary player
+  path needs a native cosmetic selection, a shared settings baseline and a
+  catalog on the test host. A partial setup in season-pair03 failed on
+  matchmaking. With full inputs season-pair04 detected a mismatch in the
+  test adapter. The launcher sends status before the private identity when
+  client_status is enabled. The verifier now makes the same choice.
+  season-pair05 passed with ordinary player options, different loadouts,
+  one earned profile and one Unlock All profile. Both summaries appeared
+  once. The extra fixture assertion expected a 1200-frame finish at the
+  surrender request. The server completed at frame 1227. Rechecking the
+  same records against that result gave 92 XP each, 5500 to 5592 and
+  0 to 92, with both override flags and shared settings unchanged.
+
+Original Warpath menu
+
+  The beta names the screen BattlepassMainScreen. Its Doozy menu button
+  can open without passing a model. Bind a local BattlePassRuntime only
+  to the badge and the screen. Do not replace ServiceManager.CurrentSeason.
+  Grant IDs repeat across the two tracks. Index the validated definitions
+  by XP, then use the unique level for selection. SelectItemByLevel takes
+  a zero-based index. The grid recycles views between pages and releases
+  them on Back, even if the screen retains the same model. Refresh on
+  reopen. The final page includes a decorative TempRewardsGrid for
+  levels 21 through 30. The installed definitions end at 20.
+
+  Each tile gets its CosmeticItemModel from the installed table. The
+  large preview uses CosmeticItemPreviewVM.PreviewCosmeticItem with the
+  same row. English beta notices are replaced on those views only.
+  Titles and descriptions still come from the installed localization.
+  Prices, ownership and rarity from the former service are unavailable.
+  The game can show its default rarity.
+
+  The muted native09 harness crashed on a missing targetGraphic. The
+  prefab uses a Graphic on the same object, a child TooltipHitBox and
+  a separate PointerLeftClickTrigger. The corrected test checks where
+  Unity raycasts land, then sends scripted pointer events. Calling
+  UIButton.Click alone skips this trigger. native12 verified all 20
+  selections, three pages and Back twice on a 62,875 XP profile.
+  Menu-only runs use an isolated job stopped by the harness after the
+  final capture. They do not exercise normal Quit.
+
+  netbuild50 helper SHA256
+  fa49e87d608fe66b8c5e30aa2ecd7453abcdea3cdf9615e42b7685db9078b8b1
+  native13 repeated the 20 pointer selections with Unlock All and zero
+  earned XP. The preview model matched the expected cosmetic IDs and the
+  pass file stayed unchanged. To repeat the menu check, the isolated
+  practice harness adds -warpath-proof and -pass-proof to its ladder
+  proof run and allows 30 seconds before the scheduled AI match.
+  Ordinary launches never drive these controls.
+
+Post-game screens (build 37822)
+
+  MatchResultVM.OnContinue 0x3d610c0 sends a signal after checking the
+  navigation stack. On XP gain, use screen 4 for Contracts. A qualifying
+  Proving Grounds win still starts at screen 2 and advances through the
+  original controller. QuestProgressState.BuildQuestProgressModel 0x3b7bfd0
+  subtracts PreviousTotalProgress from CurrentTotalProgress. The original
+  QuestProgressVM displays the delta. Its Continue selects BattlepassState
+  at 0x3b7c220, which binds BattlepassPostGameVM. Both are stock pooled
+  screens, including their input handling, level progress and animations.
+
+  Scope a display-only service to UIPostGameController. It holds the season
+  model and initializes empty lists. Bind QuestProgressModel with the
+  current match rows on entry. Omit tasks already paid before this match
+  because the original VM totals every finalized row. Read UnitProduced
+  and UnitKilled from the local ConditionStatsTrackingSystem once, for
+  the 52 playable UnitTable entries. The raw total also counts workers
+  and base structures. Custom matches use a view copy of match data
+  so their earned XP can be shown. Never change the authoritative match or
+  account. Restore the original controller references as soon as the track
+  holds its model and on exit. Resolve previews for recycled and claimed
+  tiles through the same installed cosmetic rows used in the main menu.
+
+  Muted lab evidence in local/cartography/ingame. warresult01 covered
+  5,480 to 5,506 XP with the fifth Proving Grounds win. warresult02
+  caught the loss of the claimed tile during the inventory refresh.
+  warresult03 verified the corrected last tile after the native animation,
+  a capped gain from 109,980 to 110,000 and a normal menu return and Quit.
+  The captured main loading screen has no added ratings strip.
+  warpair01 verified the same 90 match XP, both Continue actions and
+  the return on two local network clients with different override flags.
+  The paired test uses scripted inputs and does not qualify a WAN route.
+
+Profile return check, 2026-12-14
+
+  The native menu can keep its instance ID and portrait button through a
+  match. In the muted run warresultcret01, the same button became disabled
+  after Continue. The pointer still hit its border. Release the profile
+  listeners on menu exit and enable the button once per menu visit so the
+  game can still control input during dialogs and queue transitions.
+
+  On a fresh private ladder proof profile, use -ace-proof before an AI
+  match and -ace-return-proof after it. Allow time for the first probe
+  before matchmaking. When testing native Quit too, use the diagnostic
+  quit gate until ACE RETURN done. Check for one profile opening on
+  each side of the match, the updated record, a working Ace preview,
+  return-history with both decks, Back and the original Quit confirmation.
+  The test uses the game's pointer handlers and scripted input.
+
+Contract checks, 2026-12-14
+
+  The muted private builds use temporary profiles and real match results.
+  warresultc04 recorded one scripted Crab and 37 starting entities. Read
+  the playable unit IDs individually. warresultc05 caught the independent
+  VIP flag at graduation. warresultc06 started one step from two daily
+  and one seasonal goals. The native screen showed 26 match XP, 4,226
+  total, and four unit unlocks. Both team buttons became available.
+  warresultc07 reloaded those counters in another isolated profile.
+  A loss gave 26 XP without paying the completed tasks again.
+  warresultc12 exercised the game's Contracts button, daily and seasonal
+  tabs, and the native countdowns. The calendar passes UTC durations to
+  both timestamps on the view's ServiceEventInformation. The installed
+  TimeTillNextRefresh subtracts local DateTime.Now, so the presentation
+  uses that same local base. All reward decisions use UTC.
+  The native settings tests cover a year of calendar dates, daily and
+  Monday boundaries, duplicate awards, season rollover, backward dates,
+  save reload, profile isolation, malformed records and unit milestones.
+
+War Credits checks, 2026-12-15
+
+  Muted scripted checks used disposable profiles and the native game UI.
+  The purchase checks stop after capturing the screens. They check UI
+  and persistence only. The separate match check exited normally.
+  Under local/cartography/ingame, credits116 reopened a wallet containing
+  Gunbot and zero credits. In credits117 the previous 1,000 Contract XP
+  kept Wasp. A 354-frame match completed one daily and one seasonal goal.
+  The native results showed 3,726 XP and 741 credits (1 + 100 + 640).
+  The wallet saved 1,041 credits. In credits119 the Unit Blueprints
+  button opened the collection. Buying Wasp for 400 left zero. Returning
+  to the grid showed Wasp owned and unlocked. In credits121 the deck
+  picker showed the original insufficient funds warning for Wasp, then
+  offered Equip after buying Gunbot for 300.
+
+  Native settings tests cover all 40 prices and inventory keys, a locked
+  destination during a save, migration and exact balance purchases.
+  The local progression file is the authority. No account synchronization
+  or server validation is implied by these checks.

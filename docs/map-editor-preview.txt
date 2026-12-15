@@ -1,0 +1,262 @@
+OFFLINE MAP EDITOR PREVIEW
+Build 37822, 2026-12-14
+
+In the combined 0.6.0 launcher, select Map Editor > Open Map Editor.
+The editor runs in its own Windows window and stays open independently
+of the launcher. Ctrl+O opens a saved .bamap or JSON file. Ctrl+S saves
+the current file. Ctrl+Shift+S creates a JSON project with Save As.
+The current filename appears in the Project panel. A new map has no
+save target until its first save. The editor opens on a 408 × 408 grass field.
+Older projects keep their original terrain, spawns and worker positions.
+
+New map
+
+Select New map (Ctrl+N) and choose a local PNG, JPEG or WebP, or start
+without one. Pick a square preset, match the image shape or enter a width
+and height. Each side can be 192 to 408 cells in steps of six. The playable
+area is centered on the existing game grid. The dark margin stays blocked.
+The image starts at 50% opacity. By default the whole image fits inside
+the map. Stretch to edges fills the rectangle. You can change the image,
+hide it or adjust its opacity at any time. Images stay on your PC.
+
+Switch between Terrain and Spawns whenever you like.
+
+1. Terrain starts with grass and the Water brush selected. Draw water,
+   trees or walls to block movement. Paint grass or a path to reopen a
+   lane. Fill changes a connected area of the same material. Movement
+   previews which areas ground units can cross. Symmetry starts off.
+   Choose Ruins & palms for Temple, Pillars, Ruins, Palms, Jungle, Ferns,
+   Basalt, Moss, Crystals, Flagstone, Reef and Coral. Ferns and Flagstone
+   are walkable. Leave separate patches for each temple, shrine or pillar.
+   Keep at least 16 cells between temple centers. The editor shows tile
+   patterns. Try Deck places the 3D scenery and leaves room for workers.
+2. Spawns shows both players and their worker fields. Drag them into
+   place. Use Show problem if movement checks fail.
+
+Save the JSON project to keep the reference image and playable size.
+Save for Try Deck exports only the current
+playable layout. Opening the .bamap shows the whole game grid. Open
+the JSON to return to the cropped workspace with the reference.
+
+Classic brushes
+
+Pick Trees, Grass, Dunes, Water, Rocks, Path, Paving, Walls or Shrine.
+Keys 1 through 9 select them in that order. Use Pick or Alt-click to copy
+an existing material. Drag the brush or use Line, Box or Fill. Fill replaces
+one connected region of the same material. Brackets change brush size.
+
+In Spawns, drag a base or any worker to move the group. Press R or use
+the arrow buttons to rotate the workers by 90 degrees. Click + Player 1
+or + Player 2 and place an expansion to add a worker field.
+
+Mirror bases shares the terrain symmetry setting. With symmetry on, a
+dashed circle marks the partner. Drag either base to place the other
+180 degrees across the center. Turning either field matches the worker
+orientations without moving the centers. Adding an expansion creates
+its partner too. Moving or turning an unpaired field adds the missing
+partner. Even with four-way terrain, there are only two players.
+Switch mirroring off to edit just one side. Esc cancels a drag or
+placement. Undo reverses both sides together. Each player starts with
+one core and one expansion. Each extra expansion has 16 worker slots.
+Remove expansion applies to the added sites. Clear ground under workers
+paints grass on blocked cells near the selected base and its workers.
+
+Copy half works on a map you already opened. Select the half to keep.
+The yellow outline marks that half in the preview. Apply rotation replaces
+the opposite half in a single undoable step. Include bases and workers
+also matches the spawns and expansions. For that option, the retained
+half needs one spawn and one to four expansions. Changing symmetry
+only affects future edits.
+
+Use Movement before Save for Try Deck. If a base or worker is blocked,
+Show problem zooms to it. Each new map starts with two opposing bases.
+Save for Try Deck writes to Documents / Battle Aces / Maps. Look
+for Local / filename in Edit Deck above Try Deck. Open Maps Folder in the
+launcher points to the same directory. The list refreshes when closed.
+A new file affects the next match. Current matches keep their original data.
+If you open JSON, Save for Try Deck exports a separate playable map.
+Save the JSON project too if you want to keep your changes in both files.
+Save As works even when paths are blocked. Local sketches use simplified scenery
+and up to four expansions per side. Custom 1v1 lobbies use Platform 17.
+
+Standalone developer preview
+
+The editor reads local templates, displays the grid and starting objects,
+and saves terrain changes as a small JSON project. Open the generated
+index.html locally in a desktop browser. It is self-contained. There is no
+web server, upload, or live game hook. The generated HTML includes local
+layout data and any selected reference image. Keep it private.
+
+Build a preview
+
+  From the repository root with Python 3.12, point --assets to your own
+  verified map exports. Use a new output folder under local/ on each run.
+
+    python -m tools.map_editor --assets local/exports --output local/editor01
+
+  Omitting --output prints a read-only inventory. Required files are
+  map-1v1.pb.gz and map-2v2.pb.gz. Optional files are map-2vai.pb.gz,
+  map-1v1-test-grid.pb.gz and map-2v2-desert.pb.gz. Missing optional
+  templates appear in the inventory. Keep the original exports untouched.
+
+  With the full private Windows assets, including the supported Simulation.dll,
+  unit catalog and descriptors, reproduce the headless Test Grid experiment.
+
+    python -m tools.verify_map_pathing --assets local/exports --output local/path01
+
+  Add --pathing-report local/path01/verification.json to the editor command.
+  The measured paths display only on the exact paired obstacle demo.
+  Both template hashes and the recorded routes are checked before use.
+
+  For the Turtle Rock guides, add --reference followed by the original
+  Turtle Reef JPEG path. The importer verifies the fingerprint recorded
+  in map-editor-plan.txt. The source image stays outside Git.
+
+Editing
+
+  Select a layout. Pan by dragging or use the right button with any tool.
+  Use the wheel to zoom, F to fit, or Next difference to visit cells whose
+  opposite differs. The readout uses zero-based X and Y. Circles mark
+  expansions, numbers mark cores and G/A mark ground/air blockers.
+  Source army 0 is displayed as Army 1. The viewer preserves the raw
+  developer map owners. Try Deck applies its own corrections in the game.
+
+  Set a rotation for the next stroke. Half turn links opposite points.
+  Quarter turn needs a square grid. The original map can be asymmetric.
+  Restore or Shift-drag restores each partner's own original value.
+  Undo, redo, Show original, Save project and Open project operate locally.
+  Save before switching templates. The outermost row and column stay fixed.
+  The terrain tools check base and worker connectivity on island layouts.
+  They cannot guarantee unit clearance, balance or a playable match.
+
+  Test Grid > Paired obstacle demo places two linked 10 by 12 cell patches.
+  When the pathing report is present, the gold detours, dashed original
+  paths and green controls come from the native simulation. Editing the
+  example hides the measured tracks until the same layout is restored.
+
+  Test Grid > Turtle Rock guides overlays the source image and 17 measured
+  landmarks. Rotate starts 180 degrees adds rings about the fitted center.
+  The guides keep the original offsets. These are comparison marks only.
+  No new start locations or playable Turtle Rock terrain are installed.
+  Use the separate templates below to edit the larger layout.
+
+Turtle Rock templates
+
+  The source image is required once to generate the island. Use a private
+  Test Grid export alongside the standard layouts. The survey needs Pillow,
+  NumPy and SciPy. Subsequent editor builds can use the saved terrain file
+  with Python's standard library. Example commands from the worktree root
+  assume the original JPEG in the workspace's sibling art directory.
+
+    python -m tools.map_turtle_terrain --assets local/exports --reference ../../art/turtle_reef_battle_aces_demo_map.jpg --output local/island.bin
+    python -m tools.map_editor --assets local/exports --turtle-rock local/island.bin --reference ../../art/turtle_reef_battle_aces_demo_map.jpg --output local/island-editor
+
+  Open local/island-editor/index.html. The first letter is your starting
+  position. Use Other pair to switch from AC to BD, then Swap sides to
+  start on D. Try paired positions adjusts both economies about the pivot
+  and clears the B and D expansion approaches. Use reference positions
+  restores the original guides and lanes. Save before switching layouts.
+  Each assignment has a distinct project fingerprint.
+
+  Turn on Worker locations and zoom in. Try painting a blocked cell over
+  a core. The layout check should flag it. Undo, edit a pass and save.
+  Projects may be saved as drafts. Compilation rejects blocked points
+  and disconnected economies. This check ignores unit radius, construction
+  and dynamic collisions. The standalone editor cannot launch a game.
+
+  Reference keys are turtle-ac, turtle-ca, turtle-bd and turtle-db.
+  Paired keys insert even before the letters. For example, compile a
+  paired B versus D project saved as local/study.json with this command.
+
+    python -m tools.map_editor --assets local/exports --turtle-rock local/island.bin --template turtle-even-bd --project local/study.json --output local/study01
+
+  Omitting --reference leaves the landmark guides available. Use the
+  exact terrain file from the original editor build. A changed project
+  name does not affect the layout identity.
+
+  With the supported private Windows simulation assets, repeat all 80
+  solo routes on the measured templates. See map-engineering.md, section 5
+  for the target distances, sampling limits and expected frame counts.
+
+    python -m tools.verify_turtle_routes --assets local/exports --turtle-rock local/island.bin --output local/island-paths
+
+TempleMap templates
+
+  Use the verified build 37822 Test Grid export with the two required
+  standard exports. The terrain generator uses Python's standard library.
+  The reference JPEG is optional. Keep it and the editor output private.
+
+    python -m tools.map_editor --assets local/exports --temple-map --output local/temple01
+
+  To put both custom maps in one editor, add --temple-map to the Turtle
+  Rock command above. Add --temple-reference local/temple.jpg to overlay
+  the original 512 x 512 image. The editor checks its size and SHA-256.
+  The separate --reference option still selects the Turtle Rock image.
+
+  A is north, B east, C south and D west. Other pair switches the axis
+  and Swap sides changes the player. TempleMap starts at A versus C.
+  The editor shows all 21 guides even without an image. Light clearings,
+  roads and paving are passable. Forest, walls, water and shrines block
+  ground movement. Each active core has one expansion. The other gold
+  markers are guides. Editing changes collision cells only.
+
+  Template keys are temple-ac, temple-ca, temple-bd and temple-db. Use
+  the original key when compiling. The project fingerprint binds the
+  starting order and grid. A renamed project still opens on its own map.
+
+    python -m tools.map_editor --assets local/exports --template temple-bd --project local/study.json --output local/temple-revision01
+
+  With the private Windows simulation assets, repeat the 40 solo trips.
+  See map-engineering.md section 6 for measurements and limitations.
+
+    python -m tools.verify_turtle_routes --assets local/exports --temple-map --output local/temple-paths
+
+  The editor cannot start a game. TempleMap uses the same private scene
+  preview workflow as Turtle Rock. It is outside the normal Try Deck menu.
+
+Project and export format
+
+  Projects record version 1, name, layout fingerprint, width, height, order
+  and sorted [index, count, value] runs. A linked group stores the smallest
+  row-major index once. The reader rejects mismatches, duplicate orbits,
+  invalid runs, unsupported values and border changes before compilation.
+  The layout fingerprint includes scene, display name, mode, grid and create
+  actions. It excludes changing player details. It is a project compatibility
+  check. Multiplayer revision verification is a separate, later task.
+
+  To validate and write a private revision, use a fresh output directory.
+
+    python -m tools.map_editor --assets local/exports --template 1v1-test-grid --project local/demo.json --output local/revision01
+
+  The compiler preserves the 16-byte header, other protobuf fields and
+  starting actions. An untouched export retains its original gzip bytes.
+  Edited exports get a fresh CRC32 and deterministic gzip. revision.pb.gz
+  is for inspection. Never overwrite an installed map with a revision.
+
+Observed results
+
+  Five layouts passed the bounded import, header, CRC and unchanged export
+  checks. All three standard exports share a 542 by 540 grid with CRC
+  7bbeb40a and 771 differing half-turn pairs. Standard 1v1 has 2 cores,
+  8 expansions and no blocker objects. Standard 2v2 and 2vAI have 4 cores,
+  16 expansions and 2 air plus 8 ground blockers. Test Grid is 240 by 240,
+  CRC 2b4df867 with 4 differing pairs. Desert is 586 by 552, CRC 0edb3a23
+  with 15 differing pairs. Its objects and starts differ from standard 2v2.
+
+  In a fresh native Test Grid match, change cells X 126..135, Y 150..161
+  and their half-turn partners from 2 to 0. The horizontal path at world
+  Z = 18 crosses the stock patch, then detours on the changed map. Both
+  armies reached their destinations at the frame 672 sample. Maximum
+  separation from the stock path was 4.5692 world units. The control at
+  Z = 7 had zero measured change. Both repeated stock runs matched, and
+  post-order mirror errors were zero. This supports a projection of two
+  cells per world unit with X and Z increasing along columns and rows.
+  Exact boundaries and projection on other scenes remain unverified.
+
+  Private evidence in local/cartography/verification02 and editor. The
+  browser's paired project compiled to the tested edited export with SHA-256
+  978fe411db213c71b690c2cc89d23b99ddb8f7bf1c53934f89ca794761b6e7c8.
+  Both half and quarter turns were saved, reopened and compiled twice.
+
+See map-engineering.md section 7 for the practice file format, native
+Try Deck runs and remaining camera and input checks.

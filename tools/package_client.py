@@ -37,6 +37,12 @@ def main(argv=None):
     sub.add_argument('--config', type=Path, default=PACKAGE / 'config/client.json')
     sub.add_argument('--game', type=Path, help='working game folder for first launch')
     sub.add_argument('--replay', nargs='?', const='', help='watch a replay file; omit FILE to choose one')
+    sub.add_argument('--offline', action='store_true', help='play locally without resolving or connecting to the saved server')
+    scheduling = sub.add_mutually_exclusive_group()
+    scheduling.add_argument('--original-command-scheduling-experimental', action='store_true',
+                            help='use command scheduling for server matches (default in this test build)')
+    scheduling.add_argument('--buffered-input-experimental', action='store_true', help='use previous buffered inputs for this launch')
+    sub.add_argument('--solo-ai-host', choices=('local','server'), help='override AI hosting for this launch only')
     for action in ('install', 'restore'):
         sub = commands.add_parser(action)
         sub.add_argument('--game', type=Path, required=True)
@@ -47,7 +53,7 @@ def main(argv=None):
         sub.add_argument('--config', type=Path, default=PACKAGE / 'config' / ('client.json' if action == 'launch' else 'practice.json'))
     args = parser.parse_args(argv)
     try:
-        verify(PACKAGE, 'client')
+        inventory = verify(PACKAGE, 'client')
         if args.command == 'verify':
             print('Client package files verified. This does not verify the game or network.')
             return 0
@@ -78,7 +84,12 @@ def main(argv=None):
             arguments = ['--config', str(args.config.resolve())]
             if getattr(args, 'game', None) is not None: arguments.extend(['--game', str(args.game.resolve())])
             if getattr(args, 'replay', None) is not None: arguments.extend(['--replay', args.replay])
-            return start(arguments, default_game=PACKAGE.parent)
+            if getattr(args, 'offline', False): arguments.append('--offline')
+            if getattr(args, 'original_command_scheduling_experimental', False):
+                arguments.append('--original-command-scheduling-experimental')
+            if getattr(args, 'buffered_input_experimental', False): arguments.append('--buffered-input-experimental')
+            if getattr(args, 'solo_ai_host', None) is not None: arguments.extend(['--solo-ai-host',args.solo_ai_host])
+            return start(arguments, default_game=PACKAGE.parent, package_metadata=inventory)
         if args.command in ('rc-data', 'rc-save', 'rc-check'):
             from client_patch.transport import rc_setup
             from client_patch.transport.launcher import read_json
@@ -126,7 +137,7 @@ def main(argv=None):
         # than a PATH executable; no profile, policy change or global Python.
         shell = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
         if args.command == 'configure':
-            return subprocess.run([str(PACKAGE/'Install Battle Aces.exe')], check=False).returncode
+            return subprocess.run([str(PACKAGE/'Battle Aces Launcher.exe')], check=False).returncode
         if args.command == 'configure-verified':
             script = PACKAGE / 'program/app/client_patch/launcher/Configure-Client.ps1'
             return subprocess.run([str(shell), '-NoProfile', '-STA', '-File', str(script),

@@ -46,6 +46,21 @@ class PublicReturnEvidenceTests(unittest.TestCase):
                     self.assertEqual(result['received_frames'],[1220,1220])
                     self.assertTrue(result['second_play_after_idle_retirement'])
 
+    def test_native_warpath_requires_both_continues_before_return(self):
+        log,mode,matches,events=self.fixture()
+        with_pass=log.replace('next=End','next=QuestProgress',1)
+        start=with_pass.index('Client world released:')
+        start=with_pass.rfind('\n',0,start)+1
+        for pages in ('12','1','21','112',''):
+            with self.subTest(pages=pages):
+                clicks=''.join(f'Battle Pass native Continue: page={page} (automated)\n' for page in pages)
+                candidate=with_pass[:start]+clicks+with_pass[start:]
+                if pages=='12':
+                    validate(candidate,mode,matches,events)
+                else:
+                    with self.assertRaises(AssertionError):
+                        validate(candidate,mode,matches,events)
+
     def test_retirement_only_or_incomplete_second_match_cannot_pass(self):
         for change in ('one_match','unfinished','few_receipts','same_identity','wrong_ticket','server_result'):
             with self.subTest(change=change):

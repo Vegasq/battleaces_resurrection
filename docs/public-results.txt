@@ -1,4 +1,12 @@
-PUBLIC MATCH RESULTS AND REWARD-FREE CONTINUE
+PUBLIC MATCH RESULTS AND CONTINUE
+0.6.0 amendment, 2026-12-14
+The result response still has no service rewards. Continue now routes
+matches with earned Season One XP to the original QuestProgress and
+Battlepass screens. A solo Proving Grounds win opens its reward first.
+No XP means no Warpath screens. See battle-pass.txt for the display-only
+models and offline-ai-ladder.txt for unit rewards and rating policy.
+The older reward-free routing evidence follows.
+
 Updated:2026-10-18. Experimental build37822 client integration.
 
 Failure exposed by four graphical clients

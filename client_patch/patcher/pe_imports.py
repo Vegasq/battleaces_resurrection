@@ -257,6 +257,7 @@ def extend_imports_with_thunks(
     dll_name: str,
     export_names: Iterable[str],
     thunk_exports: Iterable[str] | None = None,
+    *, owner_in_rdi: str | None = None,
 ) -> tuple[bytes, dict[str, int], dict[str, int]]:
     """Add imports and optional RX tail-jump thunks; return bytes, IATs, thunks.
 
@@ -264,6 +265,8 @@ def extend_imports_with_thunks(
     adds no code section. Other selections must be a unique subset of the
     imported export names. Thunk RVAs name 16-byte-aligned ``FF 25 disp32``
     indirect jumps through the IAT, padded with INT3 bytes to 16 bytes.
+    A selected owner_in_rdi thunk first copies the Win64 nonvolatile owner
+    into RCX. It remains a leaf and leaves the caller's stack untouched.
 
     This retains the original two-result ``extend_imports`` API and its
     refusal checks. Nonempty thunk selections require one additional spare
@@ -281,6 +284,7 @@ def extend_imports_with_thunks(
     for name in selected:
         _ascii_z(name, "Thunk export name")
     _require(len(set(selected)) == len(selected), "Duplicate thunk export names")
+    _require(owner_in_rdi is None or owner_in_rdi in selected, "Owner thunk not selected")
     _require(all(name in names for name in selected),
              "Every thunk export must be included in export_names")
     imported, iat_rvas = extend_imports(original_bytes, dll_name, names)
@@ -314,10 +318,11 @@ def extend_imports_with_thunks(
     thunk_rvas = {}
     for index, name in enumerate(selected):
         thunk_rva = new_rva + index * 16
-        displacement = iat_rvas[name] - (thunk_rva + 6)
+        prefix = b"\x48\x89\xf9" if name == owner_in_rdi else b""
+        displacement = iat_rvas[name] - (thunk_rva + len(prefix) + 6)
         _require(-(1 << 31) <= displacement < (1 << 31),
                  "IAT is outside thunk RIP-relative displacement range")
-        payload[index * 16:index * 16 + 6] = b"\xFF\x25" + struct.pack("<i", displacement)
+        payload[index * 16:index * 16 + len(prefix) + 6] = prefix + b"\xFF\x25" + struct.pack("<i", displacement)
         thunk_rvas[name] = thunk_rva
     output = bytearray(imported)
     output.extend(bytes(new_raw - len(output)))

@@ -1,40 +1,86 @@
-BATTLE ACES RESURRECTION 0.4.0 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.6.0 - WINDOWS LAUNCHER
 
-Release and both Windows installers:
-https://github.com/Vegasq/battleaces_resurrection/releases/tag/v0.4.0
-Client download: BattleAces-Client-Installer-0.4.0.exe
-https://github.com/Vegasq/battleaces_resurrection/releases/download/v0.4.0/BattleAces-Client-Installer-0.4.0.exe
+GitHub release page:
+https://github.com/Vegasq/battleaces_resurrection/releases
+Run BattleAces-Launcher-0.6.0.exe. Client is selected by default.
+After installation, click Play. When you reopen the launcher, Play appears if the
+installed client matches. Editing your player name or server brings back
+Install / Update. To apply the same patch again, choose Reinstall.
+The launcher stays open while you play. Closing it leaves the game running.
+When a newer stable release is public, select Download in the launcher to
+open the launcher download in your browser. Updates are never automatic.
+For LAN play, paste the host's address into Server Address, including
+the port if supplied. If you are hosting, choose Use on This PC on the
+Server tab instead. Save with Install / Update and choose Play. To return
+to the community server, save be.sendsignal.cc as the address.
 
-Use the client and server installers from the same release. Update the host
-before updating clients. The pair supports selected portraits in Invite Friend.
+Check shows the selected server's reply time after the TLS handshake.
+Version reporting requires an updated RC server. Earlier hosts can show
+Reachable without a version. A failed check does not block installation.
+Leave the address blank for offline play. See CHANGELOG.txt for details.
+
+The 0.6.0 client works with the 0.5.0 server. On a home network, you can keep
+the public hostname in the launcher. When the router reports its own public
+address and a matching Battle Aces UPnP lease, the client checks the local
+server's TLS certificate against the public connection. A match lets it use
+the local address for the lobby and game while keeping your saved identity.
+Settings shows the connected address in parentheses after the hostname.
+If the initial public connection fails, enter the host's LAN address directly.
 
 An outdated client shows a persistent top-center update warning.
-Download the latest client installer from GitHub Releases,close the game,and
+Download the latest launcher from GitHub Releases, close the game and
 use Install / Update on the same game folder. Saves and online identity are
 retained. Offline AI remains available while an update is required. A "Server
 update required" warning means the host also needs the matching update.
 
-Double-click the standalone client installer downloaded from this release. It
-contains the complete patch runtime;no ZIP extraction,Python install or PowerShell policy
-change is required. Alternatively,extract the full client ZIP and double-click
-Install Battle Aces.exe. Setup Client.cmd opens that same native window.
+The standalone launcher includes both packages. Client and Server use
+separate forms. Switching tabs keeps your edits. Ctrl+Tab switches tabs.
+Each installation extracts only the package you select. You do not need
+a separate Python install or any changes to PowerShell settings.
 
 1. Close Battle Aces,then browse to the working folder containing Battle Aces.exe
    (supported build37822). Keep a separate untouched copy for recovery.
-2. The server IP starts at 134.209.176.39 for a new install. Replace it for
-   another host,or keep it for the public community server. Solo AI runs locally
+2. The server address accepts an IP or hostname. The project's game endpoint
+   is be.sendsignal.cc on TCP 47623. Solo AI runs locally
    without clearing the IP;blank also supports offline play. Saved server IPs load
    when their game folder is selected. Choose your Player name;
    a fresh install suggests your cleaned Windows account name. Existing saved
    names are loaded automatically. Click Install / Update.
-3. Wait for the installed message,then close the installer.
-4. For later launches,use the Battle Aces Resurrection desktop shortcut or
-   double-click Start Battle Aces.cmd in the GAME folder.
+3. After installation, choose Play or Play Offline. Drag the banner to move
+   the launcher, double-click it to maximize or restore, or drag an edge
+   to resize.
+4. Next time, open Battle Aces Resurrection on your desktop. This link
+   opens the launcher stored with the game. You can move or delete the
+   download. Start Battle Aces.cmd in the game folder starts play directly.
 The client starts fullscreen by default. To start it in a 960x540 window,
 close the game and set "fullscreen": false in
 .battleaces-resurrection/client-config.json. Set it back to true for fullscreen.
 
+BUILD AND CONNECTION DETAILS
+Open Settings from the main menu or an active match. The footer shows the
+Resurrection version and build ID,Online/Connecting/Offline,and the server
+hostname or IP with its port. Online includes a recent ping when both builds
+support the latency probe. An authenticated hostname connection also shows the
+actual server IP. Local AI marks a game running on your PC. The original
+game version remains a separate General setting. The footer displays the
+installed client build. Use its connection label to confirm whether a server
+connection is active.
+
 SOLO AI HOSTING AND PUBLIC MATCHMAKING
+In 0.6.0, select Play Offline beside Play to bypass
+the queue. The next ordinary launch uses your saved server and host choice.
+Local solo 1v1, 2v2 and 2vAI share one rating per profile. Auto starts at
+1000 MMR and selects the nearest 50-point opponent between 0 and 2000.
+Completed wins raise your rating and losses lower it, within these limits.
+Under Client > Settings, clear Automatic AI rating and choose a fixed
+opponent rating for practice. Select Save AI Settings. Check it again and
+save to resume. Progression > Reset Rating sets your rating to 0 and
+restores Auto. Try Deck has its own difficulty setting.
+
+During Proving Grounds, 1v1 loads the next local opponent immediately with
+either Play or Play Offline. Five wins unlock 2v2 and 2vAI and restore
+normal matchmaking. Fixed AI pauses Proving Grounds.
+
 Solo AI games run on your PC by default,even with a server IP saved. Public
 1v1/2v2/2vAI search for human players for up to 30 seconds,then fill open seats
 with AI. In 2vAI,this gives another human time to join as your co-op teammate.
@@ -42,23 +88,32 @@ If you are the only human,the client leaves the server offer before starting
 the local game. Games with other human players stay online. Custom is human-only.
 Try Deck starts immediately and remains local. Local games do not enter the
 server's match history.
+
+In Edit Deck, choose Platform 17, Test Grid, or Desert in the dropdown above
+Try Deck vs AI. Platform 17 is the default. Test Grid and Desert are experimental
+practice maps. Public matchmaking uses each mode's standard map.
 To opt into server-hosted solo AI,close the game and set "solo_ai_host": "server"
 in .battleaces-resurrection/client-config.json. Use "local" to restore the
 default. Missing settings also default to local;updates preserve your choice.
-Use the matching 0.4.0 host for the public queue handoff. Older hosts retain
-their original queue behavior. No IP/identity reset is needed.
+The normal desktop shortcut enables the new command-arrival scheduling for
+every server-hosted match:Custom1v1,public1v1,2v2 and2vAI. For server AI testing,
+set solo_ai_host to server as above,then use that same normal shortcut. No special
+test launcher is required. Explicitly local AI remains local. Both human players
+need compatible scheduling clients and the same selected server. The client can
+gradually drain a deep queue of already-confirmed frames. Use the matching
+0.5.0-rc4 host to test compact server state.
+The launcher preserves your saved address and player identity.
 
-The public game port on 134.209.176.39:47623 is open again for 0.4.0 players.
-The dashboard remains restricted to the project owner's IP. Online frame pacing
-and empty-selection disconnect handling have improved;movement and latency in
-games with other humans remain under evaluation. This release does not close
-the remaining acceptance gates in docs/REMAINING_DELIVERY_PLAN.txt.
+Online movement and latency remain under evaluation. The remaining acceptance
+gates are in docs/REMAINING_DELIVERY_PLAN.txt.
 
-WATCH A SAVED REPLAY (included since rc1.7)
-After installing the current client,close any running game
-and double-click Watch Replay.cmd in the GAME folder. Choose a complete .rep file
-on a local drive. A server is not needed. Use the original in-game replay controls;
-Options -> Leave Replay returns to the menu. Cancel in the file chooser returns
+WATCH A SAVED REPLAY
+Choose Replays below Friends on the main menu. Use Next and Previous
+to browse saved matches and Watch to start playback. Options > Leave
+Replay returns to the main menu. Load Replay File opens a local .rep file.
+From the launcher, select Replays, choose a match and click Watch to
+start offline. Watch Replay.cmd in the game folder also remains available.
+Neither the player profile screen nor a server is required. Cancel in the file chooser returns
 without loading. If the file cannot be opened,Retry chooses another file and
 Cancel returns to the menu. Selected files are read without editing them.
 Advanced:Start Battle Aces.cmd --replay "C:\Replays\match.rep" opens that file.
@@ -67,18 +122,26 @@ invalid files are refused. The replay selection is not saved in client settings.
 Healthy explicit-file playback/Leave/normal Quit are qualified locally;Windows
 chooser and new refusal/Retry UI qualification remain pending for final acceptance.
 
-For maintenance,select that game folder in the installer. Reset selected deck
-backs up local settings and restores the original starter selection on next
-launch;it preserves saved decks,cosmetics,options and identity. Close the game
-first. Uninstall client patch restores verified original game files and removes
-the owned launcher/helper,keeping saves,config,recovery backups and cached runtime.
+To see live menu FPS, frame time and connection information, close the game,
+scroll down in Client > Settings and check Enable developer menu. Start the
+game again and select Developer below Replays. The setting defaults to off.
+
+Close the game and choose Client > Install in the launcher for maintenance.
+Reset Selected Deck saves a backup and restores the build 37822 Starter
+preset with Crab, Hunter, Ballista, Butterfly, Heavy Ballista, Bulwark,
+King Crab and Stinger. Saved decks, cosmetics, options and identity stay
+unchanged. Installing an update alone never resets your deck.
+Uninstall client patch restores verified original game files and removes
+the helper and game scripts. The launcher and shortcut remain available
+for reinstalling, along with saves, configuration, backups and cached runtime.
 Original services remain offline after uninstall. Updates preserve existing saves;
 copying an already patched game with its profiles also copies its selected deck.
 
 The game folder now contains its own verified Python/client runtime under
-.battleaces-resurrection/client-runtime/. The downloaded installer/extracted
-package is no longer needed for launching. Original game backups and personal
-decks/cosmetics remain under .battleaces-resurrection;keep that directory.
+.battleaces-resurrection/client-runtime/. The combined launcher is stored
+under .battleaces-resurrection/launcher/<build>/Battle Aces Launcher.exe.
+Keep .battleaces-resurrection with the game. It also holds your original
+game backups, personal decks and cosmetics.
 Advanced settings,including display_name and server_port,are editable in
 .battleaces-resurrection/client-config.json. Existing names/profiles are preserved
 on update. Default server port:47623. No CA,certificate name,fingerprint or invite.

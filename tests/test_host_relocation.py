@@ -19,7 +19,8 @@ class RelocationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Windows Temp may use an 8.3 alias; production canonicalizes these paths.
+        self.root = Path(self.temp.name).resolve()
         self.host = self.root / 'copied host'
         self.path = self.host / 'config/host.json'
         self.tls = self.host / 'config/private/original-identity'
@@ -160,7 +161,7 @@ class RelocationTests(unittest.TestCase):
              mock.patch.object(rc_host.private, '_write_file', side_effect=lambda p,b:p.write_bytes(b)):
             config=rc_host.initialize(self.path, self.host/'assets/build-37822')
         self.assertEqual(config.assets_directory, self.host/'assets/build-37822')
-        self.assertIs(config.experimental_command_scheduling, False)
+        self.assertIs(config.experimental_command_scheduling, True)
         value=json.loads(self.path.read_bytes())
         for name in migration.PATH_FIELDS:
             if value[name] is not None:

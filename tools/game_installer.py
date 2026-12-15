@@ -74,7 +74,7 @@ def install(package, request):
     package = Path(package).resolve()
     inventory = verify(package, 'client')
     required = {'game_directory', 'server_host'}
-    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name'}:
+    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name', 'server_port', 'keep_settings'}:
         raise PackageError('Choose the game folder, server IP and player name')
     if not all(isinstance(value, str) for value in request.values()):
         raise PackageError('Game folder and server IP must be text')
@@ -93,10 +93,19 @@ def install(package, request):
         raise PackageError('An unrelated Start Battle Aces.cmd exists; keep it and choose another working copy')
     previous = launcher.read_json(config, 32768) if before_config is not None else {}
     if previous: client.local_settings(previous, config)
+    preserve = 'keep_settings' in request
+    if preserve and (request['keep_settings'] != 'yes' or not previous or before_launcher is None):
+        raise PackageError('Self-update requires an installed client')
     name = previous['display_name'] if previous else default_name()
     if 'display_name' in request: name = chosen_name(request['display_name'])
+    port = previous.get('server_port', 47623)
+    if 'server_port' in request:
+        value = request['server_port']
+        if not (1 <= len(value) <= 5 and value.isascii() and value.isdecimal() and 1 <= int(value) <= 65535):
+            raise PackageError('Choose a port from 1 to 65535')
+        port = int(value)
     settings = dict(schema=4, game_directory=str(game), server_host=request['server_host'].strip(),
-                    server_port=previous.get('server_port', 47623), display_name=name,
+                    server_port=port, display_name=name,
                     local_profile=previous.get('local_profile', 'default'), room=previous.get('room', 'community'),
                     fullscreen=previous.get('fullscreen', True), solo_ai_host=previous.get('solo_ai_host', 'local'))
     validated = rc_setup.settings(settings, config)
@@ -105,8 +114,12 @@ def install(package, request):
     identity = hashlib.sha256((package/'package-manifest.json').read_bytes()).hexdigest()[:20]
     relative = '.battleaces-resurrection/client-runtime/' + identity
     runtime = contained_path(game, relative)
-    if package == runtime or package.is_relative_to(runtime):
-        raise PackageError('Run the installer from its extracted package or standalone executable')
+    # The ZIP edition runs its own launcher from the verified runtime after
+    # installation. In that case the cache already exists and is reverified
+    # below. Never copy a source directory nested inside the destination.
+    if package.is_relative_to(runtime) and (package != runtime or
+            'Battle Aces Launcher.exe' not in inventory['files']):
+        raise PackageError('Run the launcher from its extracted package or standalone executable')
     script = launcher_bytes(relative)
     print('Preparing the local game launcher and runtime...', file=sys.stderr, flush=True)
     runtime.parent.mkdir(parents=True, exist_ok=True)
@@ -125,20 +138,21 @@ def install(package, request):
         except FileExistsError: verify(runtime, 'client')
     else:
         if verify(runtime, 'client') != inventory or (runtime/'package-manifest.json').read_bytes() != (package/'package-manifest.json').read_bytes():
-            raise PackageError('Cached client runtime differs from this installer')
+            raise PackageError('Cached client runtime differs from this launcher')
     print('Checking supported game files and installing the patch...', file=sys.stderr, flush=True)
     patch_game(game, helper=runtime/'program/client-helper/BattleAcesOffline.dll',
                community=True, cosmetics=True, progress=console_progress)
     print('Saving server settings and creating Start Battle Aces.cmd...', file=sys.stderr, flush=True)
     with rc_setup.configuration_lock(config.parent):
         if (config.read_bytes() if config.exists() else None) != before_config:
-            raise PackageError('Settings changed during installation; reopen the installer')
+            raise PackageError('Settings changed during installation. Reopen the launcher.')
         if (target.read_bytes() if target.exists() else None) != before_launcher:
             raise PackageError('Game launcher changed during installation; existing launcher was preserved')
         if (replay_target.read_bytes() if replay_target.exists() else None) != before_replay_launcher:
             raise PackageError('Replay launcher changed during installation; existing launcher was preserved')
         try:
-            atomic_write(config, (json.dumps(settings, indent=2)+'\n').encode('utf-8'))
+            if not preserve:
+                atomic_write(config, (json.dumps(settings, indent=2)+'\n').encode('utf-8'))
             atomic_write(target, script)
             atomic_write(replay_target, replay_launcher_bytes())
         except BaseException:

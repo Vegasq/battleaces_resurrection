@@ -115,29 +115,59 @@ def prepare_settings(path, game=None, *, default_game=None):
     return config
 
 
-def player_options(replay=None, *, original_command_scheduling_experimental=False):
+def player_options(replay=None, *, original_command_scheduling_experimental=True,
+                   build_label='Development (build unknown)', server_label='', online_backlog_recovery=False,
+                   offline=False):
     """The single ordinary entry point enables the complete player capability set."""
     options = argparse.Namespace(run_name='client', unified_experimental=True, player_features=True,
-                                 original_command_scheduling_experimental=original_command_scheduling_experimental)
+                                 original_command_scheduling_experimental=original_command_scheduling_experimental,
+                                 buffered_input_experimental=not original_command_scheduling_experimental,
+                                 online_backlog_recovery=online_backlog_recovery,
+                                 client_status=not offline, client_build_label=build_label,
+                                 client_server_label='' if offline else server_label, offline=offline)
     if replay is not None:
         options.replay = str(Path(replay).resolve()) if replay else ''
     return options
 
 
-def main(argv=None, *, default_game=None):
+def main(argv=None, *, default_game=None, package_metadata=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=Path.cwd() / 'client.json')
     parser.add_argument('--game', type=Path, help='working game directory for first launch without a configuration')
     parser.add_argument('--replay', nargs='?', const='', help='watch a replay file; omit FILE to choose one')
-    parser.add_argument('--original-command-scheduling-experimental', action='store_true',
-                        help='use negotiated experimental Custom1v1 command scheduling for this launch; requires a matching helper')
+    parser.add_argument('--offline', action='store_true', help='play locally without resolving or connecting to the saved server')
+    scheduling = parser.add_mutually_exclusive_group()
+    scheduling.add_argument('--original-command-scheduling-experimental', action='store_true', default=True,
+                            help='use command scheduling for all server matches (the default in this test build)')
+    scheduling.add_argument('--buffered-input-experimental', action='store_false', dest='original_command_scheduling_experimental',
+                            help='use the previous buffered input mode for this launch')
+    parser.add_argument('--solo-ai-host', choices=('local','server'), help='override AI hosting for this launch without changing saved settings')
     args = parser.parse_args(argv)
     try:
         config = prepare_settings(args.config, args.game, default_game=default_game)
-        from .rc_setup import Resolver
-        remote = Resolver(args.config, config['game_directory'])
-        return asyncio.run(launcher.launch(config, remote, player_options(args.replay,
-            original_command_scheduling_experimental=args.original_command_scheduling_experimental)))
+        if args.solo_ai_host is not None: config = dict(config,solo_ai_host=args.solo_ai_host)
+        if args.offline:
+            config = dict(config, solo_ai_host='local')
+
+            async def offline_remote():
+                raise RemoteUnavailable()
+
+            remote = offline_remote
+        else:
+            from .rc_setup import Resolver
+            remote = Resolver(args.config, config['game_directory'])
+        from . import client_info
+        if args.offline:
+            server_label = ''
+        else:
+            try: server_label = client_info.configured_label(launcher.read_json(args.config, 32768))
+            except (OSError, ValueError): server_label = ''
+        options = player_options(args.replay,
+            original_command_scheduling_experimental=args.original_command_scheduling_experimental,
+            online_backlog_recovery=package_metadata is not None and args.replay is None,
+            build_label=client_info.build_label(package_metadata), server_label=server_label,
+            offline=args.offline)
+        return asyncio.run(launcher.launch(config, remote, options))
     except launcher.LaunchError as error:
         print('Client could not start: ' + str(error))
         return 1

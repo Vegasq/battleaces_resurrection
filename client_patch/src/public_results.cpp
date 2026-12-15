@@ -1,11 +1,8 @@
 #pragma once
-// The exact MatchResultVM.OnContinue caller retains its original navigation gate
-// and signal router. Community/local public matches issue no progression rewards;
-// send the original End signal instead of entering the retired reward pipeline.
-// Shipped build37822: call3d61142 ->11f3a50; PostGameScreens2=rewards,7=End.
-// See docs/public-results.txt for metadata, disassembly and native failure proof.
+// Keep the original navigation gate, signal router and state machine.
+// PostGameScreens: 2 Proving Grounds, 4 match XP, 5 Warpath, 7 End.
 extern "C" __declspec(dllexport) void OfflineMatchResultContinue(ba::Obj router,int screen,ba::Obj methodInfo) {
-    const bool remote=ba_public::active() && ba_dedicated_results::delivered && ba_lan::matchEnded;
+    const bool remote=ba_dedicated_results::delivered && ba_lan::matchEnded;
     const bool local=ba_practice::active() && ba_practice::state.result && ba_practice::state.mode!=4;
     if(screen==2 && ba::owner && (remote || local))try {
         ba::Obj fsm=ba::read<ba::Obj>(ba::owner,0x2b0);
@@ -18,12 +15,15 @@ extern "C" __declspec(dllexport) void OfflineMatchResultContinue(ba::Obj router,
            ba::get<ba::Obj>(fsm,"_currentState")==ba::read<ba::Obj>(ba::owner,0x2f0) &&
            ba::get<ba::Obj>(postFsm,"_currentState")==resultState &&
            ba::get<ba::Obj>(controller,"_signalRouter")==router &&
-           ba::get<bool>(info,"MatchCompleted") && !ba::get<bool>(info,"IsCustomGame")) {
+           ba::get<bool>(info,"MatchCompleted")) {
             const int mode=ba::get<int>(info,"GameMode");
             if(mode==1 || mode==2 || mode==5) {
-                screen=7;
-                ba::log("Public result Continue routed: mode=%d source=%s next=End rewards=0 progressionUnchanged=1 publicModePreserved=1",
-                    mode,remote?"remote":"local");
+                const bool custom=ba::get<bool>(info,"IsCustomGame");
+                screen=custom?2:7;
+                if(local && !custom && ba_rating::openReward(controller,info))screen=2;
+                if(ba_pass::openResult(controller,custom) && (custom || screen==7))screen=4;
+                if(!custom && screen!=2)ba::log("Public result Continue routed: mode=%d source=%s next=%s rewards=0 progressionUnchanged=1 publicModePreserved=1",
+                    mode,remote?"remote":"local",screen==4?"QuestProgress":"End");
             }
         }
     } catch(const std::exception& error) {ba::log("Public result Continue routing failed: %s",error.what());}

@@ -89,6 +89,20 @@ class SecureLauncherTests(unittest.TestCase):
         root, _, _ = self.install(secure=False)
         with self.assertRaises(launch.LaunchError): launch.verify_game(root)
 
+    def test_connection_metadata_requires_matching_helper_without_changing_legacy_launch(self):
+        root,path,manifest=self.install()
+        helper=root/'BattleAcesOffline.dll'
+        helper.write_bytes(helper.read_bytes()+b' BA_RESURRECTION_TLS_BRIDGE_V2 BA_RESURRECTION_UNIFIED_CLIENT_V1 BA_RESURRECTION_SOLO_AI_HOST_V1 BA_RESURRECTION_COMMUNITY_MATCH_V1')
+        manifest['community']=dict(native_scope='custom-match-prototype')
+        manifest['helper_sha256']=hashlib.sha256(helper.read_bytes()).hexdigest();path.write_text(json.dumps(manifest))
+        options=dict(community=True,bridge_version=2,unified=True)
+        launch.verify_game(root,**options)
+        with self.assertRaisesRegex(launch.LaunchError,'display build and connection details'):
+            launch.verify_game(root,client_status=True,**options)
+        helper.write_bytes(helper.read_bytes()+b' BA_RESURRECTION_CLIENT_STATUS_V1')
+        manifest['helper_sha256']=hashlib.sha256(helper.read_bytes()).hexdigest();path.write_text(json.dumps(manifest))
+        launch.verify_game(root,client_status=True,**options)
+
     def test_replay_requires_current_helper_without_breaking_ordinary_launch(self):
         root, path, manifest = self.install()
         launch.verify_game(root)
@@ -131,6 +145,12 @@ class SecureLauncherTests(unittest.TestCase):
         helper.write_bytes(helper.read_bytes()+b' BA_RESURRECTION_ORIGINAL_COMMAND_SCHEDULING_V1')
         manifest['helper_sha256'] = hashlib.sha256(helper.read_bytes()).hexdigest()
         path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(launch.LaunchError,'matching server-AI command scheduling client helper'):
+            launch.verify_game(root,**flags,original_command_scheduling_experimental=True)
+        launch.verify_game(root,**flags)  # Ordinary clients do not need either experiment marker.
+        helper.write_bytes(helper.read_bytes()+b' BA_RESURRECTION_SERVER_AI_COMMAND_SCHEDULING_V1')
+        manifest['helper_sha256'] = hashlib.sha256(helper.read_bytes()).hexdigest()
+        path.write_text(json.dumps(manifest))
         launch.verify_game(root,**flags,original_command_scheduling_experimental=True)
         with self.assertRaises(launch.LaunchError):
             launch.verify_game(root,original_command_scheduling_experimental=True)
@@ -139,6 +159,9 @@ class SecureLauncherTests(unittest.TestCase):
         config = self.load()
         with self.assertRaisesRegex(launch.LaunchError,'unified client'):
             launch.game_arguments(config,None,1234,argparse.Namespace(run_name='test',original_command_scheduling_experimental=True))
+        with self.assertRaisesRegex(launch.LaunchError,'either command scheduling or buffered'):
+            launch.game_arguments(config,None,1234,argparse.Namespace(run_name='test',unified_experimental=True,
+                original_command_scheduling_experimental=True,buffered_input_experimental=True))
 
     def test_dynamic_arguments_have_no_startup_identity_or_private_settings(self):
         config = self.load()

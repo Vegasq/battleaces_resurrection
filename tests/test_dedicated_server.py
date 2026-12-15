@@ -354,7 +354,9 @@ class DedicatedLifecycleTests(DedicatedFixture):
     async def test_loading_expiry_releases_worker(self):
         await self.start(loading_timeout=0.12)
         peers = await self.pair("loading", loaded=False)
-        worker = self.server.rooms["loading"].sim
+        # The timeout may already have removed the room while pair() was
+        # receiving the bootstrap. The fixture retains every worker it created.
+        worker, = self.workers
         errors = await asyncio.gather(*(peer.receive(p.ERROR) for peer in peers))
         self.assertTrue(all(b"loading timeout" in error for error in errors))
         await wait_until(lambda: worker.process.poll() is not None)
@@ -364,7 +366,7 @@ class DedicatedLifecycleTests(DedicatedFixture):
     async def test_input_expiry_releases_worker(self):
         await self.start(input_timeout=0.12)
         peers = await self.pair("stalled")
-        worker = self.server.rooms["stalled"].sim
+        worker, = self.workers
         errors = await asyncio.gather(*(peer.receive(p.ERROR) for peer in peers))
         self.assertTrue(all(b"input stalled" in error for error in errors))
         await wait_until(lambda: worker.process.poll() is not None)

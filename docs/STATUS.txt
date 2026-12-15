@@ -1,4 +1,282 @@
+2026-12-15 LOCAL WAR CREDITS
+Players can buy individual units from the original Unit Blueprints and
+Unit Deck screens. The wallet imports prior unlocks on first use. Match
+time, wins and Contracts pay credits. Warpath XP still earns cosmetics.
+Muted private checks covered both purchase paths, insufficient funds,
+reload and a match with two completed Contracts. See battle-pass.txt for
+the local prices, payout rules and checks. Wire revision stays at 1.
+
+2026-12-15 PLAYER WEBSITE AND NEXT VERSION
+The next launcher and server packages are 0.6.0 on release/0.5.1.
+The archive lists 0.4.0 and 0.5.0. The 0.6.0 article has 13 screenshots
+and stays available by direct link at /updates/0.6.0/ until release.
+The public 0.5.0 installer and a simulated 0.6.0 stable release using the
+local launcher were checked separately. The release assets on GitHub
+still need the final build and signature before promotion.
+See website-updates.txt for the release steps. Wire revision stays at 1.
+
+2026-12-14 RETIRED EXAMPLE MAPS
+The launcher editor opens on a blank grid and keeps the old import bases
+for saved files. Custom 1v1 uses Platform 17. The muted private run under
+local/cartography/ingame/try110 checked every row on two popup openings,
+selected the first local map after the three stock choices, ran against
+AI and quit normally. The earlier map pack checks below are historical.
+
+2026-12-14 LOCAL MAP EDITING AND TRY DECK
+The 0.5.1 launcher editor supports nine terrain brushes and practice files
+in Documents / Battle Aces / Maps. Scripted Try Deck runs loaded both
+bundled layouts and two saved sketches. Turtle Rock and Painted Ridge
+each returned to stock Test Grid in the same process. Manual targeting,
+camera coverage and arbitrary user terrain remain open. See section 7
+of map-engineering.md. Local files stay out of Custom lobbies.
+
+2026-12-14 CUSTOM MAPS AND EDITOR
+The 0.5.1 worktree adds a host map dropdown to Custom 1v1 and a Map Editor
+tab to combined setup. Native two-seat TLS runs passed a TempleMap match
+and paired Turtle Rock rematch with fresh scenery on both seats. The
+offline editor saved and reopened a browser project. See map-engineering.md
+section 7 for build inputs, evidence and remaining limits.
+
 BATTLE ACES - CURRENT STATUS
+2026-12-14 CUSTOM MAP WORKER BORDERS
+Private TempleMap BD and paired Turtle Rock AC runs now use the installed
+HQ and expansion surrounds. All 16 worker groups on each map matched both
+their ore pad and their frame. See map-engineering.md section 3. No change
+to terrain collision, economy, normal Try Deck selection or host.
+
+2026-12-14 TEMPLEMAP
+The private editor supports TempleMap with north against south or east
+against west and either side controlled. All 40 solo travel checks passed.
+Two muted practice runs verified worker alignment. East and west have
+different approach times. See map-engineering.md section 6. The normal
+Try Deck picker, installer and host are unchanged.
+
+2026-12-14 TURTLE ROCK LAYOUTS
+The offline editor handles AC, CA, BD and DB in reference and paired
+layouts. All 80 single-unit trips reached their target. The paired lanes
+removed the measured 24-frame B/D expansion approach gap. Four private
+paired scene checks used the resized fog volume. See map-engineering.md
+section 5 for limits. No installer, live host or release gate changed.
+
+2026-12-13 PRIVATE TURTLE ROCK PREVIEW
+Two isolated Try Deck runs used a 448 x 448 layout with the player at C
+and AI at A. Worker groups aligned with all 16 rendered platforms. Resizing
+the inner pathfinding texture corrected the visible minimap icon placement.
+See map-engineering.md for the measurements and limits. Normal input,
+restoration and selectable custom maps remain open. No release gate changed.
+
+2026-12-13 LOCAL AI AND MAP PREVIEW
+The 0.5.1 branch build 370d7b1 adds Play Offline, local AI ratings and
+fixed practice. The prior GitHub draft is separate. See offline-ai-ladder.txt
+for the muted match checks. The standalone map editor loads five local
+exports. A paired Test Grid edit changed native movement on both sides.
+Unity presentation and playable custom maps remain open. Details in
+map-editor-preview.txt. No release acceptance gate changed.
+
+2026-12-13 WINDOWS 0.5.1 DRAFT
+The Server tab configures, starts and stops a LAN host. Players can use
+a shared address with a custom port. The launcher also recognizes the
+published 0.5.0 host package. See combined-installer.txt for the steps.
+
+2026-12-13 WINDOWS 0.5.0
+Setup offers Play for a verified matching client and Reinstall as a
+secondary action. Hosts use the current package version for their default
+update message. The game protocol and required client revision are unchanged.
+
+2026-12-13 WINDOWS RC4.2
+One installer contains the Client and Server tabs. Client opens by default.
+The installer displays package versions, a changelog and a live server
+check. The client keeps the original intro running until it ends or the
+player skips it. See combined-installer.txt and intro-playback.txt.
+This is a release candidate. Final release acceptance remains open.
+
+2026-11-17UTC N48 WINDOWS WASP/ROOM PASS:three full/ownership pairs preserve
+all1562reference frames per arm. Combat means33.9..34.3->25.6..25.7ms and
+movement22.5..22.9->13.6..13.8ms;all p95 gates pass. Scope is the current explicit
+mode protocol on this PC. Actual compact Room solo2vAI searches30s,delivers401
+exact journal frames,executes original bot commands and passes ordinary release,
+history restart and identity recovery. Independent review/profiler fixes pass.
+Crab fresh-AI3pairs also pass1823frames per arm and463post-join actions,with
+combat12.2..12.4->9.76ms. CI,profile attribution,CPU scaling and Linux
+qualification remain open. Source/evidence:compact-state-evidence.txt.
+2026-11-17UTC N48 CONTRACT FROZEN/RUST WINDOWS CONTROLS PASS:explicit version1
+summary/full/ownership modes retain ABI1 legacy calls and decoder identity.
+Ownership emits sorted complete ID/army/type intersections;full selected hashes,
+position validation and cumulative command ownership remain required. Private
+candidate DLL2391253a02c7d522a392afcdd08d32f0c55d20439fc3c23802bfabade04dd760
+passes14Rust tests/strict Clippy. Original N47 DLL is unchanged. Python worker
+negotiation,verifier/profiler and CPU tools are in development;no native replay,
+performance acceptance,Linux qualification or deployment is claimed yet.
+Contract:compact-state-contract.txt;task/model plan:compact-state-and-cpu-plan.txt.
+2026-11-17UTC N48/N49 PLANNED:Nick authorized compact server state followed by
+controlled simulation CPU scaling and requested per-task model/effort routing.
+Plan:compact-state-and-cpu-plan.txt. Sol6.1 handles implementation/tooling at
+high/medium effort;one bounded Astra6 high independent review covers the native
+interface and command validation. Contract,parity,owned-affinity and repeated
+measurement gates precede acceptance. Implementation/performance remain open;
+this planning update changes no runtime,live server or release artifact.
+2026-11-17UTC N47 LINUX ATTRIBUTION QUALIFIED:corrected Rust control/profile
+pairs match all1562Wasp/1823Crab frames per arm with normal prefix/cgroup cleanup.
+On1CPU Linux,Wasp original simulation42.598ms movement/66.291ms combat versus
+65.816/87.678ms active worker. JSON parsing/validation/re-encoding16.513/14.947ms;
+Rust FFI1.597/1.462ms. Native alone exceeds50ms in443/600combat frames;20Hz remains
+unqualified. A false nonnegative cross-process residual guard was corrected;
+signed residuals and strict nested checks remain,failed evidence is retained.
+All32downloaded diagnostics verify;temporary VM/firewall/tag and cleanup task
+removed. Final CI44167840459 attempt2 passes1894tests/112skips on each Windows
+version,launcher build and4592-entry history audits;Linux44167840472 passes.
+Failed installer/transport timeouts remain recorded in the focused report.
+N47 profiling is complete. Next:compact ownership state without weakening command checks;
+native acceleration/scaling still requires work. Scope:rust-worker-profile.txt.
+2026-11-17UTC N47 WINDOWS ATTRIBUTION QUALIFIED:exact Rust control/profile pairs
+match all1562Wasp/1823Crab frames per arm with normal cleanup. Wasp combat active
+27.929ms partitions into20.952ms original simulation(75percent),0.564ms RustFFI,
+2.214ms Python parse,1.996ms validation,1.395ms responseJSON plus small remainder.
+These are this PC's durations;the completed Linux attribution and resource
+cleanup are recorded above. This earlier Windows checkpoint preceded VPN
+reachability under DEV.txt N47-SSH. CI44144077081 and44144077037 pass;Windows each1891tests/
+112skips,launcher/history green after one unchanged-source installer-timeout
+retry. No production/runtime optimization or20Hz claim. Scope:rust-worker-profile.txt.
+2026-11-17UTC N46 FUNCTIONAL RUST/WINE PASS:explicit decoder identity travels
+through owned guardian;fresh originalAI and all1823states match on Windows and
+Linux/Wine for both decoder arms. Linux lifecycle36controls pass. Exploratory
+five-minute maximum-army publication improves9.88Hz Python->13.04Hz Rust,while
+still failing20Hz and retaining497gaps>100ms. Exact applied-arrival pair differs;
+no full performance/player acceptance. CI44125808029/44125808050 passes;Windows
+each1866tests/112skips,launcher/history audits green. All41evidence files verify;
+temporary VM/firewall/tag and cleanup task removed. Default/live hosts unchanged.
+Scope,raw receipts and remaining profile target:rust-wine-worker.txt.
+2026-11-17UTC N45 WORKER INTEGRATION PASS:explicit hash-bound Rust library now
+decodes state inside opted-in native workers. Twelve alternating replays check
+20310frames with zero observable mismatches and normal cleanup. Median combat
+STEP RPC means39.530->30.053ms(Wasp) and13.412->10.976ms(Crab/AI);all pairs
+improve. These unpaced Windows results do not qualify cloud/publication/player
+acceptance. Native Linux shared-library authored CI44121963978 passes;full
+Windows matrix44121964236 passes1847tests/111skips per Python3.12/3.14.8,launcher
+build and4556-entry history audits. Isolated N45 scope is complete;fresh-AI,
+Linux Wine-worker integration and end-to-end timing remain open.
+Default launchers/live services unchanged.
+Implementation6d9f762,test-portability fix efd4434;rust-worker-integration.txt.
+2026-11-17UTC N44 PORTABLE DECODER MILESTONE COMPLETE:Windows original-snapshot
+parity and native Linux authored parity pass. Linux CI44114388000 builds a real
+x86_64 ELF without Wine;all decoder/tooling controls pass. Authored800 median
+decode15.702ms Python versus0.163ms Rust on that same runner. Windows native
+large-army decode12.39..13.45ms versus0.296..0.320ms is separate local evidence.
+This qualifies the portable component,not a native server or lag fix. Minimal
+worker integration and end-to-end cadence remain next;live hosts are unchanged.
+Exact hashes,comparison method and limits:rust-snapshot-decoder.txt.
+Source CI44114387771 is green for Python3.12/3.14.8,1824tests/111skips each;
+both history audits and launcher build pass. The first3.14 attempt had three
+unchanged Node harness5s timeouts;focused60tests and one exact-source CI retry
+pass without changing limits. Original failure and retry evidence are retained.
+2026-11-17UTC N44 WINDOWS DECODER PASS:portable safe Rust matches Python on32
+authored valid cases and all30 original snapshots in full/summary modes;287
+malformed and3 nonfinite JSON cases refuse. Same-input warmed large-army decode
+medians are12.39..13.45ms Python versus0.296..0.320ms Rust on this Windows PC.
+These are decoder-only measurements,not server cadence or a perceived-lag fix.
+Native Linux authored CI remains pending. Production runtime/live services are
+unchanged. Scope,hashes and remaining integration boundary:rust-snapshot-decoder.txt.
+2026-11-17UTC N43 PERFORMANCE CANDIDATE NOT ACCEPTED:functionalF1..F7 pass,
+but corrected five-minute800-unit movement trials yield10.53Hz hybrid/10.05Hz
+full-Wine against20Hz. Both saturate the single CPU;hybrid has739>100ms gaps,
+Wine825. Hybrid worker startup adds3.70..4.48s in small/maximum pairs. Profiles
+place the dominant costs inside simulation/state decoding. One pair per load
+is exploratory;three-pair/full-RTT/concurrency/player gates remain incomplete.
+Further qualification of this candidate stops at the mandatory failures.
+No latency-win claim,deployment,firewall change or release update. Evidence is
+downloaded/hash-verified;temporary VM/firewall/tag and cleanup task are removed.
+Next performance target:worker cost and startup. Exact scopes,unchanged targets
+and remaining gates:linux-native-coordinator-acceptance.txt and its evidence file.
+Earlier progress entries below retain their original checkpoint scope.
+2026-11-17UTC N43 FUNCTIONAL GATES COMPLETE:F1..F7 now pass at the focused
+evidence scopes. Solo2vAI companion fallback and three original bots pass a
+400frame check;the earlier120frame failure ended before normal frame131 AI
+activation. Fresh2vAI hybrid/full-Wine reproduce all1562 reference inputs/states.
+Performance/player gates remain open. An in-loop resource observer distorted
+the first300s arrival comparison;all224 full-Wine>100ms gaps overlap sampling.
+An identical external Linux observer passes both actual short preflights;
+repeated five-minute comparisons are running with the corrected setup.
+The separate800-unit worker controls still show no large-army speedup.
+2026-11-17UTC N43 MEASURED LIMIT:matchedPython3.14.8,one1vCPU/1GiB host and
+identical800-unit replay show no large-army win in the first control pair:
+combat mean90.6ms full-Wine versus95.7ms hybrid,against a50ms budget. Profiles
+attribute about62percent of worker-active time to original simulation and30percent
+to state decoding. Hybrid startup is also3.97s slower in this pair. These are
+single unpaced controls,not final repeated TLS latency conclusions. Five actual
+native public/Custom matches complete with exact frame delivery/results/history;
+disconnect/new-session recovery and all owned cleanup pass. Solo2vAI fallback,
+fresh team-AI parity,full timed comparisons and player acceptance remain open.
+Evidence:linux-native-coordinator-evidence.txt. Live hosts remain unchanged.
+2026-11-17UTC N43 FUNCTIONAL CHECKPOINT:fullWindows regression1757tests passes
+with111expected skips. First actual nativeLinux TLS/public arrival-scheduling
+smoke sustains20Hz for5seconds at modeled130ms RTT+jitter;all300 commandbatches
+are conserved. Short-smoke scope only,no performance-win claim. Matching native
+Python3.14.8 build and longer controlled measurements are in progress.
+2026-11-17UTC N43 FUNCTIONAL PROGRESS:candidate03 passes150Linux controls;
+actual two-world isolation passes with frozen-worker timeout/cleanup0.648s and
+surviving world exact replay. Native Linux TLS/dashboard/admission and restart/
+full-Wine rollback preserve identity,profile,authored history and config bytes.
+Fresh original AI regenerates all1823 baseline inputs/states from relocated
+spaced/Unicode paths. F1/F4/F5/F6/F7 and workload-definitionM1 are qualified at
+their documented scopes. Multi-modeF2/F3,paired performance and player acceptance
+remain open;no latency improvement or deployment claimed. Focused evidence:
+linux-native-coordinator-evidence.txt. Both live hosts remain unchanged.
+2026-11-17UTC N43 ACTIVE:large-army slowdown reproduced without Wine/networking.
+800-Wasp Windows combat exceeds50ms in181/600frames;native simulation and Python
+state decoding dominate measured work. Full-Wine100-Crab AI baseline matches
+all1823 recorded observable states but exceeds50ms in21/600combat frames on an
+approved isolated1vCPU/1GiB host. Linux/Wine state exclusion defect fixed and
+8 release/crash controls pass. Hybrid backend/host implementation is ongoing;
+ownership/cleanup,paired performance and player gates remain open. Live hosts
+unchanged. Criteria:linux-native-coordinator-acceptance.txt;scoped results and
+measurement limits:linux-native-coordinator-evidence.txt.
+2026-11-17UTC N42 COMPLETE:public game TCP47623 opened on Europe first,then
+America. Persistent owner gate now permits game connections from all sources;
+cross-region TLS passes while SSH/dashboard remain inaccessible to non-owner
+addresses. Both existing server PIDs remain running,zero restarts. RC1 notes
+updated;installer assets unchanged. This supersedes owner-only game access.
+Details:public-game-access-20261117.txt. N39 playtest acceptance remains open.
+2026-11-16 N41 COMPLETE:both0.5.0-rc1 installers,checksums and release manifest
+replaced on the existing published prerelease and downloaded/hash-verified.
+Artifacts use clean e0520c9;normal packaged launch forwards that build and the
+actual selected server. CI43982095964 passes Python3.12/3.14.8:1639tests each,
+85skips;4458 audited entries,nine reviewed findings,zero failures;launcher PASS.
+Release tag941b507,live servers,owner-only access and user's installation remain
+unchanged. Details/artifact hashes:settings-build-connection.txt and release-050rc1.txt.
+2026-11-16 N41 SETTINGS QUALIFIED:installed package build/version and live
+connection/server endpoint now appear in the native Settings footer. Owned menu
+online/offline/reopen and actual server-AI in-match Settings/result/Continue pass;
+readable General captures reviewed. Full Python regression1635 tests/85skips,
+focused native bridge probes and helper component build pass. Final helper03
+d1cfd9acff426863c20140530e112ff27e9ef20fda1692c1bda4d53796295a60.
+The installer refresh is complete as recorded above;no live host changes.
+Failed diagnostic/capture attempts and scope limits:settings-build-connection.txt.
+Earlier delivery statements below retain their original dates and artifact scope.
+2026-11-16 CI COMPLETE:run43972281521 passes source validation on Python3.12
+and3.14.8 at079cec4:4424 audited entries,nine explicit historical reviews,
+zero audit failures;1626 tests per version,82 skips;3.14.8 launcher build passes.
+Current-index and credential/payload checks remain strict. Windows test fixtures
+now handle short paths,inherited shell modules and Git modes independently.
+Runtime/installers remain941b507;draft assets and both live servers unchanged.
+Both hosts' actual map/configuration and unit-catalog hashes also match. These
+come from build37822's shipped data;the missing original remote balance patch
+has not been recovered or qualified. Human N39 smoothness acceptance stays open.
+2026-11-15 N40 COMPLETE:normal0.5.0-rc1 installers uploaded to GitHub draft446343917,
+downloaded again and hash-verified. Local normal desktop shortcut uses arrival/
+server AI;both US ba.sendsignal.cc and Europe be.sendsignal.cc run the exact
+941b507 package with owner-only access. The global-history CI audit debt recorded
+at delivery is resolved above;release-050rc1.txt. Draft remains unpublished.
+2026-11-15 N39 PLAYTEST READY:arrival scheduling is the test-build default for server AI
+and humans in Custom1v1 and public1v1/2v2/2vAI,with30-second human search.
+Branch experiment/server-ai-command-scheduling starts at restored main0ad2afb.
+Native solo AI and public human1v1/2vAI/2v2 checks pass at the documented scope;
+strict timing failures remain recorded. Paired preview0.4.1-scheduling-preview.1
+uses clean d5c773b;installed locally and on both existing cloud hosts. Final
+regression1620 tests passes with82 explicit skips. Owner-only access is retained
+per Nick's current answer. Human smoothness acceptance remains pending.
+No prediction code is included.
+See server-ai-command-scheduling.txt. Prior entries
+below describe their original historical scope;prediction work was withdrawn.
 Reviewed:2026-11-08. Final release is not accepted.
 Current work:REMAINING_DELIVERY_PLAN.txt. Evidence navigation:INDEX.txt.
 Exact prior3576-line ledger:history/2026-10-24/STATUS.txt.

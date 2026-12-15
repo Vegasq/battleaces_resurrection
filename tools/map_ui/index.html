@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>Battle Aces · Map editor</title>
+<style>/*STYLE*/</style>
+</head><body>
+<header>
+ <div class="brand"><i></i>BATTLE ACES</div><b>MAP EDITOR</b>
+ <span class="flag">OFFLINE</span><div class="grow"></div>
+ <button id="help"><span class="question">?</span> Quick guide</button>
+ <button id="newMap" hidden title="New map (Ctrl+N)"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>New map</button>
+ <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>Open project</button>
+ <input type="file" hidden id="file" accept=".json,.bamap">
+ <button class="action" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save project</button>
+ <button id="saveAs" title="Save a JSON project as a new file (Ctrl+Shift+S)" hidden>Save As…</button>
+</header>
+<main>
+ <aside id="paint">
+  <div id="modeBar" role="group" aria-label="Editing steps">
+   <button id="terrainMode" aria-pressed="true"><span>1</span>Terrain</button>
+   <button id="baseMode" aria-pressed="false"><span>2</span>Spawns</button>
+  </div>
+  <div id="basePanel" hidden>
+   <h2>Bases &amp; workers</h2>
+   <label class="check" id="mirrorLabel"><input id="pairSites" type="checkbox" aria-describedby="mirrorHint">Mirror bases · 180°</label>
+   <p id="mirrorHint"></p>
+   <div id="siteList"></div>
+   <div class="divider"></div>
+   <div class="row"><strong id="siteName"></strong><span class="grow"></span><output id="siteTurn"></output></div>
+   <div class="row views"><button id="leftTurn">↶ 90°</button><button id="rightTurn">↷ 90°</button></div>
+   <button id="clearSite" class="wide">Clear ground under workers</button>
+   <button id="removeSite" class="wide" hidden>Remove expansion</button>
+   <div class="divider"></div>
+   <h2>Add a worker field</h2>
+   <p>Each expansion comes with 16 workers. Click a player, then click open ground.</p>
+   <div class="row views"><button id="add0">+ Player 1</button><button id="add1">+ Player 2</button></div>
+   <p>One spawn and up to four expansions per player.</p>
+  </div>
+  <div id="terrainPanel">
+  <div class="row views" id="paletteTabs" role="group" aria-label="Brush collection">
+   <button id="basicBrushes" aria-pressed="true">Classic · 1–9</button>
+   <button id="templeBrushes" aria-pressed="false">Ruins &amp; palms</button>
+  </div>
+  <p class="intro">Drag to paint. Water blocks ground units. Grass opens a route.</p>
+  <div id="palette" role="group" aria-label="Terrain brushes"></div>
+  <div class="row current"><strong id="material"></strong><span class="grow"></span><span id="pass"></span></div>
+  <div id="toolHint" aria-live="polite"></div>
+  <div class="divider"></div>
+  <div class="row"><label for="size">Brush size</label><span class="grow"></span><output id="diameter" for="size"></output></div>
+  <input type="range" min="1" max="51" step="2" value="15" id="size">
+  <div class="row shape" role="group" aria-label="Brush shape">
+   <button id="round" aria-pressed="true"><i></i>Round</button><button id="square" aria-pressed="false"><i></i>Square</button>
+  </div>
+  <div class="divider"></div>
+  <label for="symmetry">Symmetry</label>
+  <select id="symmetry">
+   <option value="1">Off · Paint one spot</option><option value="2" selected>Two sides · 180°</option><option value="4">Four sides · 90°</option>
+  </select>
+  <p id="linked"></p>
+  </div>
+ </aside>
+ <section id="workspace">
+  <div id="bar">
+   <div id="tools" role="group" aria-label="Drawing tools"></div>
+   <div id="baseTools" class="row" hidden><strong id="baseHint"></strong><button id="cancelSite" hidden>Cancel</button></div>
+   <div class="row history">
+    <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></svg></button>
+    <button id="redo" aria-label="Redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6M20 11H10q-7 0-7 8"/></svg></button>
+   </div>
+  </div>
+  <div id="viewport">
+   <canvas tabindex="0" id="map" aria-label="Terrain canvas. Drag to paint. Scroll to zoom. Right-drag to pan."></canvas>
+   <button id="resume" hidden>Viewing original · Resume editing</button>
+   <div id="toast" hidden role="status"></div>
+  </div>
+  <div id="status">
+   <span id="point"></span><span class="grow"></span>
+   <div class="row zoom">
+    <button id="minus" aria-label="Zoom out">−</button><button id="zoom" title="Fit map">100%</button><button id="plus" aria-label="Zoom in">+</button><button id="fit" title="Fit map (F)">Fit</button>
+   </div>
+  </div>
+ </section>
+ <aside id="project">
+  <div id="tracing" hidden>
+   <div class="row"><h2>Reference</h2><span class="grow"></span><output id="mapSize"></output></div>
+   <div id="imageOptions">
+    <div class="row"><label class="check"><input id="showTrace" type="checkbox">Show image</label><span class="grow"></span><output for="alpha" id="alphaValue"></output></div>
+    <input id="alpha" aria-label="Reference opacity" type="range" min="0" max="100" value="50">
+    <label class="check"><input type="checkbox" id="stretch">Stretch to edges</label>
+   </div>
+   <div class="row views"><button id="replaceImage">Add image</button><button id="removeImage">Remove</button></div>
+   <div class="divider"></div>
+  </div>
+  <h2>Project</h2>
+  <label for="layout">Starting map</label><select id="layout"></select>
+  <label for="name">Project name</label><input id="name" type="text" maxlength="64" spellcheck="false">
+  <div id="documentFile" hidden></div>
+  <div id="dirty"></div>
+  <button id="mapsFolder" class="wide" hidden>Open Maps folder</button>
+  <button id="copyHalf" class="wide">↻ Copy half · 180°</button>
+  <button id="meadow" class="wide" hidden>Fill blank grid with grass</button>
+  <div id="playCopy">
+   <button id="test" class="wide">Save for Try Deck</button>
+   <p id="testHint">Save a .bamap in Documents / Battle Aces / Maps. Open Try Deck to play it.</p>
+  </div>
+  <div class="divider"></div>
+  <h2>Map view</h2>
+  <div class="row views">
+   <button id="scenery" aria-pressed="true">Terrain</button>
+   <button id="movement" aria-pressed="false">Movement</button>
+  </div>
+  <div class="row" id="legend" hidden><span>Walkable</span><span>Blocked</span></div>
+  <p id="viewHint">Switch to Movement to see where ground units can go.</p>
+  <label class="check"><input type="checkbox" id="compare">Show original map</label>
+  <div id="primaryLayers"></div>
+  <div id="route" hidden><p id="checkResult" role="status"></p><button id="locate" hidden>Show problem</button></div>
+  <details><summary>More layers</summary><div id="layers"></div>
+   <div id="refControls" hidden>
+    <label class="check"><input id="photo" type="checkbox"><span id="referenceLabel"></span></label>
+    <label class="check"><input type="checkbox" id="guides"><span id="guideLabel"></span></label>
+    <label class="check"><input type="checkbox" id="rotated">Rotate starts 180°</label>
+    <label for="opacity">Image opacity</label><input type="range" min="0" max="100" value="58" id="opacity">
+   </div>
+  </details>
+  <details id="island" hidden><summary>Starting positions</summary>
+   <p id="placement"></p><div class="row"><button id="swap">Swap sides</button><button id="otherPair">Other pair</button></div>
+   <button id="variant" class="wide"></button>
+  </details>
+  <details><summary>Map details</summary>
+   <strong id="title"></strong><p id="dims"></p><dl id="stats"></dl>
+   <button id="next" class="wide">Next movement difference →</button>
+   <p id="selection"></p><p id="notice"></p>
+   <details><summary>Source details</summary><p id="info"></p></details>
+  </details>
+  <div id="experiment" hidden><h2>Test Grid</h2>
+   <button class="wide" id="sample">Paired obstacle demo</button>
+   <div id="tracks" hidden><label class="check"><input type="checkbox" id="routes">Measured paths</label>
+    <p>Gold follows the edited route. The dashed line marks the original path. Both control paths overlap in green.</p>
+   </div>
+   <button class="wide" id="turtle" hidden>Turtle Rock guides</button>
+  </div>
+ </aside>
+</main>
+<footer><span>Scroll to zoom　·　Right-drag to pan　·　Alt-click to pick　·　Shift to restore</span><span class="grow"></span>Local practice only. Online maps stay unchanged.</footer>
+<input hidden type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+<dialog id="newDialog" aria-labelledby="newTitle">
+ <form id="newForm">
+  <h1 id="newTitle">New map</h1>
+  <p>Trace a reference image or start with open ground.</p>
+  <div class="setup">
+   <div>
+    <button type="button" id="pickImage">
+     <canvas id="preview" width="480" height="480"></canvas>
+     <span id="imagePrompt"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 18l6-7 5 5 3-3 4 4M14 8h2"/></svg>Choose image<small>PNG, JPEG or WebP</small></span>
+    </button>
+    <div class="row" id="previewActions" hidden><button type="button" id="changeImage">Change</button><button type="button" id="clearImage">Remove</button></div>
+   </div>
+   <div>
+    <label for="newName">Map name</label><input id="newName" type="text" maxlength="64" required value="My map">
+    <label for="preset">Playable area</label>
+    <select id="preset"><option value="240">Small · 240 × 240</option><option value="324">Medium · 324 × 324</option><option value="408" selected>Large · 408 × 408</option><option value="image" disabled>Match image shape</option><option value="custom">Custom size</option></select>
+    <div class="row" id="dimensions"><label>Width<input type="number" id="mapWidth" min="192" max="408" step="6" value="408" required></label><span>×</span><label>Height<input type="number" id="mapHeight" min="192" max="408" step="6" value="408" required></label></div>
+    <p>192–408 cells per side, in steps of 6 to align both halves with the movement grid.</p>
+    <label class="check" id="stretchOption" hidden><input id="newStretch" type="checkbox">Stretch image to edges</label>
+   </div>
+  </div>
+  <p id="imageError" class="invalid" role="alert"></p>
+  <div class="row"><button type="button" id="cancelNew">Cancel</button><span class="grow"></span><button type="submit" class="action" id="createMap">Create map</button></div>
+ </form>
+</dialog>
+<dialog id="halfDialog" aria-labelledby="halfTitle">
+ <h1 id="halfTitle">Copy half · 180°</h1>
+ <p>Choose the half to keep. Its rotated copy will replace the other half.</p>
+ <div id="directions" role="group" aria-label="Half to keep">
+  <button data-side="top">Top</button><button data-side="bottom">Bottom</button>
+  <button data-side="left">Left</button><button data-side="right">Right</button>
+ </div>
+ <canvas id="halfPreview" aria-label="Rotated map preview. Yellow border marks the original half."></canvas>
+ <label class="check" id="copySitesLabel"><input id="copySites" type="checkbox">Include bases and workers</label>
+ <p id="halfSummary" role="status"></p>
+ <div class="row"><button id="closeHalf">Cancel</button><span class="grow"></span><button class="action" id="applyHalf">Apply rotation</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <form method="dialog"><div class="row"><h1 id="guideTitle">Your first map</h1><span class="grow"></span><button aria-label="Close guide">×</button></div>
+ <ol>
+  <li id="traceHelp" hidden><strong>New map</strong> lets you choose an image and a playable size. Paint Terrain and move Spawns in any order. Save the JSON project to keep your reference.</li>
+  <li><strong>Start a map.</strong> Choose New map to set the size, fill the blank grid with grass or open a saved project.</li>
+  <li><strong>Choose a terrain brush.</strong> Water and trees block ground units. Paint grass or a path to open a route. Choose Ruins &amp; palms for palms, ruins and temples. Paint a separate patch for each temple or pillar.</li>
+  <li><strong>Copy half · 180°</strong> rotates an existing half across the center. Choose the side to keep, review the preview and apply. Undo restores both terrain and bases.</li>
+  <li><strong>Watch the outlines.</strong> Two sides repeats each stroke opposite you. Choose Off to paint just one spot. The outermost cell stays locked.</li>
+  <li><strong>Check Movement.</strong> Keep the bases and workers connected. If a route breaks, use Show problem or undo the last stroke.</li>
+  <li id="saveHelp"><strong>Save project</strong> downloads a JSON file. Use Open project to resume.</li>
+  <li id="practiceHelp">Use <strong>Save for Try Deck</strong> for a playable copy. Save it under Documents / Battle Aces / Maps and select it above Try Deck. Open either file to edit again.</li>
+  <li id="baseHelp">Choose <strong>Spawns</strong> and drag a base or any worker. Press R to turn the group. Use + Player 1 or + Player 2 to add a field. <strong>Mirror bases</strong> links moves, rotations and additions across the center. It follows terrain symmetry. Esc cancels a drag or placement.</li>
+ </ol>
+ <div class="shortcuts"><span>1–9</span>Choose terrain<span>[ ]</span>Resize brush<span>Alt + click</span>Pick terrain<span>Shift + drag</span>Restore original<span>Ctrl + Z / Y</span>Undo / redo<span>F</span>Fit map</div>
+ <button class="action wide">Back to the map</button></form>
+</dialog>
+<script type="application/json" id="dataset">/*LAYOUTS*/</script>
+<script>/*TERRAIN*/</script>
+<script>/*TRACING*/</script>
+<script>/*PLACEMENT*/</script>
+<script>/*ROTATION*/</script>
+<script>/*DESKTOP*/</script>
+<script>/*APP*/</script></body></html>

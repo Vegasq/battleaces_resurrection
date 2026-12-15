@@ -21,8 +21,8 @@ int main(){
     assert(model.finish(ticket) && !model.visible && model.displayVisible());
     assert(!model.expire(UINT64_MAX) && model.displayVisible());
     const auto next=model.begin(ba_match_loading::Source::Public,"retry",ba_match_loading::Stage::Preparing);
-    assert(model.persistentMessage==saved && model.owns(next));
-    assert(model.setPersistent("") && model.displayVisible() && model.owns(next));
+    assert(model.persistentMessage==saved && model.displayVisible() && model.owns(next));
+    assert(model.setPersistent("") && !model.displayVisible() && model.owns(next));
     assert(model.finish(next) && !model.displayVisible());
     std::cout<<"Client update policy bounds, persistence, offline ownership and successful reconnect checks passed\n";
 }

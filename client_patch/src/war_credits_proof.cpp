@@ -1,0 +1,91 @@
+#pragma once
+static void exercise(Obj main,Obj root,ULONGLONG now) {
+    static int stage=0;
+    static ULONGLONG due=now+3000;
+    if(now<due || stage<0)return;
+    due=now+1450;
+    try {
+        ba::log("CREDITS PROOF step=%d balance=%d selected=%d",stage,wallet::current.balance,offer?offer->index:-2);
+        auto choose=[&](uint32_t id) {
+            Root rows(ba_pass::children(root,"SelectDeckUnitItemVM"));
+            for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+                Obj item=ba_catalog::arrayAt(rows.get(),i);
+                Obj vm=ba::get<Obj>(item,"_unitViewModel");
+                if(vm && ba::get<uint32_t>(vm,"_unitType")==id){ba::call(item,"OnSelect");return;}
+            }
+            throw std::runtime_error("missing picker row");
+        };
+        switch(stage) {
+        case 0:
+            ba_rating::capture(L"wallet");
+            if(ba::flag(L"-credit-collection"))stage=16;
+            break;
+        case 1:{
+            Root link(ba::make("Uncapped.UI","UILink"));ba::set<int>(link.get(),"PrefabKey",3);
+            Root flow(ba_practice::editorFlow());require(flow.get(),"missing editor flow");
+            ba::native<void(*)(Obj,Obj,Obj)>(0x3d52440)(flow.get(),link.get(),nullptr);
+            break;}
+        case 2:{
+            Root slots(ba_pass::children(root,"UnitDeckSlotVM"));
+            require(ba_catalog::length(slots.get())>=8,"missing deck slots");
+            ba::call(ba_catalog::arrayAt(slots.get(),0),"OnSelectSlot");break;}
+        case 3:ba_rating::capture(L"deck");choose(34);break;
+        case 4:
+            require(offer && offer->unit()==34 && !ui::active(offer->buy.control.get()),"series reward for sale");
+            ba_rating::capture(L"series");choose(2);break;
+        case 5:ba_rating::capture(L"wasp");break;
+        case 6:require(offer && offer->index==0,"wrong Wasp");ba_ace::tap(offer->buy.control.get());break;
+        case 7:ba_rating::capture(L"short");break;
+        case 8:require(prompt!=nullptr,"dialog not shown");ba_ace::tap(button(child(prompt->dialog.get(),actions),"CancelButton"));break;
+        case 9:require(!prompt && wallet::current.balance==300,"cancel failed");choose(1);break;
+        case 10:ba_rating::capture(L"gunbot");break;
+        case 11:require(offer && offer->index==1,"wrong Gunbot");ba_ace::tap(offer->buy.control.get());break;
+        case 12:ba_rating::capture(L"confirm");break;
+        case 13:require(prompt!=nullptr,"confirm not shown");ba_ace::tap(prompt->accept.control.get());break;
+        case 14:require(!prompt,"open after purchase");ba_rating::capture(L"bought");break;
+        case 15:require(offer!=nullptr,"lost offer");ba::call(offer->screen.get(),"Back");break;
+        case 16:{Root edit(ba_pass::childVM(root,"EditDeckVM"));require(edit.get(),"missing deck");ba_ace::tap(button(edit.get(),"BackButtonContainer/BackButton"));break;}
+        case 17:{
+            Root b(button(main,"RightMenus/RightContainer/ButtonsList/CollectionButton"));
+            require(b.get(),"missing collection");
+            ba::log("CREDITS PROOF collection active=%d selectable=%d",ui::active(b.get()),ui::selectable(b.get()));
+            Root face(ui::component(child(b.get(),"Background"),"UnityEngine.UI","Graphic"));
+            require(face.get(),"missing Collection graphic");
+            ba_practice_maps::smokeClick(b.get(),true,nullptr,face.get());break;}
+        case 18:ba_rating::capture(L"collection");break;
+        case 19:{
+            Root rows(ba_pass::children(root,"CollectionUnitItemVM","Uncapped"));
+            for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+                Obj item=ba_catalog::arrayAt(rows.get(),i);
+                Obj vm=ba::get<Obj>(item,"_unitViewModel");
+                if(vm && ba::get<uint32_t>(vm,"_unitType")==2){ba::call(item,"OnUnitClicked");break;}
+            }
+            break;}
+        case 20:ba_rating::capture(L"collection-offer");break;
+        case 21:require(offer && offer->collection && offer->index==0,"Collection missing Wasp");
+            ba_ace::tap(offer->buy.control.get());break;
+        case 22:
+            require(prompt!=nullptr,"missing Collection dialog");
+            if(!ba::flag(L"-credit-buy-wasp")){ba_rating::capture(L"collection-short");stage=25;break;}
+            ba_rating::capture(L"collection-confirm");ba_ace::tap(prompt->accept.control.get());break;
+        case 23:require(!prompt && wallet::current.owns(0),"missing Wasp purchase");
+            ba_rating::capture(L"collection-bought");break;
+        case 24:require(offer!=nullptr,"missing Collection view");
+            ba_ace::tap(button(offer->screen.get(),"BackButtonContainer/BackButton"));break;
+        case 25:{
+            ba_rating::capture(L"collection-return");
+            Root rows(ba_pass::children(root,"CollectionUnitItemVM","Uncapped"));
+            bool unlocked=false;
+            for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+                Obj item=ba_catalog::arrayAt(rows.get(),i);
+                Obj vm=ba::get<Obj>(item,"_unitViewModel");
+                if(vm && ba::get<uint32_t>(vm,"_unitType")==2)
+                    unlocked=ba::get<bool>(item,"_unitOwned") && !ba::get<bool>(vm,"_isLocked");
+            }
+            require(unlocked,"purchased blueprint still locked in Collection");break;}
+        default:require(wallet::current.owns(1) && wallet::current.balance==0,"purchase mismatch");
+            ba::log("CREDITS PROOF done");stage=-1;return;
+        }
+        ++stage;
+    }catch(const std::exception& e){ba::log("CREDITS PROOF failed: %s",e.what());stage=-1;}
+}

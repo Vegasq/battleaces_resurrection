@@ -48,6 +48,10 @@ HOOKS = [
     {'name': 'OfflineSignalReadyToPlay', 'rva': 0x3e53d70, 'offset': 0x3e52370, 'before': '40574883ec20'},
 ]
 TAIL_HOOKS = [
+    # TriggerUIFinish normally releases the canvas as soon as RunCoroutine
+    # returns, even when its first MoveNext yielded. Leave skip and movie-end
+    # callers of ReleaseVideo untouched.
+    {'name': 'OfflineIntroRelease', 'rva': 0x3dfcfbf, 'offset': 0x3dfb5bf, 'before': 'e91c0b0000'},
     # Restore this offline settings row's local presentation before native release.
     {'name': 'OfflinePracticeSettingsRelease', 'rva': 0x2273fcf,
      'offset': 0x22725cf, 'before': 'e97c5aaf01'},
@@ -79,7 +83,15 @@ CALL_HOOKS = [
     {'name': 'OfflineLocalDeckStorageLoad', 'rva': 0x3de76a2, 'offset': 0x3de5ca2, 'before': 'e8094dfcff'},
     # Keep native Continue/navigation; public results have no service rewards.
     {'name': 'OfflineMatchResultContinue', 'rva': 0x3d61142, 'offset': 0x3d5f742, 'before': 'e8092949fd'},
+    # MapManager.InitMap.MoveNext calls Map.Init after loading the scene.
+    {'name': 'OfflineInitSelectedMap', 'rva': 0x3dbc719, 'offset': 0x3dbad19, 'before': 'e822ceffff'},
+    # RGameInit.Start sets up the original title slide before the first frame.
+    {'name': 'OfflineStartupSplash', 'rva': 0x3dfe865, 'offset': 0x3dfce65, 'before': 'e886dbb4fc'},
     {'name': 'OfflineStartupReady', 'rva': 0x3dff36f, 'offset': 0x3dfd96f, 'before': 'e80cdeffff'},
+    # TryToTransit.MoveNext, after its null check. Replace only the seven
+    # bytes of cmp byte ptr [rdi+88h],0 with call + test al,al. Both the
+    # original yield and the scene-ready test remain in the coroutine.
+    {'name': 'OfflineIntroReady', 'rva': 0x3dff777, 'offset': 0x3dfdd77, 'before': '80bf8800000000'},
     # Only RGameInit.Start's terminal catch; preserve original SetException.
     {'name': 'OfflineStartupFailure', 'rva': 0x3dff4d6, 'offset': 0x3dfdad6, 'before': 'e8d59b67ff'},
     # Scoped enum settings presentation/actions. All other rows/modes forward.
@@ -110,6 +122,9 @@ DLSS_PRIVACY_PATCHES = [
      'offset': 0x4b281e0, 'before': '40534883ec50', 'after': '31c0c3909090'},
 ]
 COMMUNITY_CALL_HOOKS = [
+    # Only the unit availability query in AccountService. This filter can
+    # restrict local decks, never grant inventory or change Steam itself.
+    {'name': 'OfflineSeriesUnit', 'rva': 0x3e2e4db, 'offset': 0x3e2cadb, 'before': 'e840840500'},
     {'name': 'OfflineCommunityJoinGame', 'rva': 0x3e405e3, 'offset': 0x3e3ebe3, 'before': 'e858330100'},
     # Exact request enqueue callers; the shared generic entry remains original.
     # Experimental native lobby/invitation UI; not the normal-play recipe.
@@ -208,7 +223,8 @@ def build_patch(original, *, include_telemetry=True, community=False, cosmetics=
     patched, iat, thunks = extend_imports_with_thunks(
         bytes(patched), 'BattleAcesOffline.dll',
         list(dict.fromkeys(h['name'] for h in HOOKS + tail_hooks + call_hooks + pointer_hooks)),
-        thunk_exports=list(dict.fromkeys(h['name'] for h in tail_hooks + call_hooks + pointer_hooks)))
+        thunk_exports=list(dict.fromkeys(h['name'] for h in tail_hooks + call_hooks + pointer_hooks)),
+        owner_in_rdi='OfflineIntroReady')
     patched=bytearray(patched)
     for hook in HOOKS:
         before=bytes.fromhex(hook['before']);o=hook['offset']
@@ -222,7 +238,9 @@ def build_patch(original, *, include_telemetry=True, community=False, cosmetics=
     for hook in call_hooks:
         before=bytes.fromhex(hook['before']);o=hook['offset']
         if len(before)<5 or original[o:o+len(before)]!=before: raise SystemExit('Call original mismatch: '+hook['name'])
-        patched[o:o+len(before)]=b'\xe8'+struct.pack('<i',thunks[hook['name']]-(hook['rva']+5))+b'\x90'*(len(before)-5)
+        tail = b'\x84\xc0' if hook['name']=='OfflineIntroReady' else b'\x90'*(len(before)-5)
+        if len(tail)!=len(before)-5: raise ValueError('Wrong call width: '+hook['name'])
+        patched[o:o+len(before)]=b'\xe8'+struct.pack('<i',thunks[hook['name']]-(hook['rva']+5))+tail
     if pointer_hooks:
         pe = struct.unpack_from('<I',original,60)[0]
         image_base = struct.unpack_from('<Q',original,pe+24+24)[0]
@@ -307,6 +325,8 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
         raise ValueError('Build the current helper supporting recovery ABI1 before installing this patch.')
     if helper_bytes is not None and b'OfflineMatchResultContinue\0' not in helper_bytes:
         raise ValueError('Build the current helper with the public result Continue hook before installing this patch.')
+    if helper_bytes is not None and b'OfflineInitSelectedMap\0' not in helper_bytes:
+        raise ValueError('Build the current helper with the alternate map initialization hook before installing this patch.')
     if helper_bytes is not None and (b'BA_RESURRECTION_NATIVE_SETTINGS_V1' not in helper_bytes or b'OfflineLocalUserConfigPath\0' not in helper_bytes):
         raise ValueError('Build the current helper with native local-user settings isolation before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
@@ -330,6 +350,10 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
             (b'BA_RESURRECTION_STARTUP_FAILURE_V1', b'OfflineStartupFailure\0')):
         raise ValueError('Build the current helper with native startup failure handling before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
+            (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0',
+             b'BA_RESURRECTION_SPLASH_V1', b'OfflineStartupSplash\0')):
+        raise ValueError('Build the current helper with intro playback and the startup splash before installing this patch.')
+    if helper_bytes is not None and any(marker not in helper_bytes for marker in
             (b'BA_RESURRECTION_ONLINE_PRESENTATION_V1', b'OfflinePresentAvailableSimFrame\0')):
         raise ValueError('Build the current helper with the online presentation hook before installing this patch.')
     if helper_bytes is not None and b'BA_RESURRECTION_SOLO_AI_HOST_V1' not in helper_bytes:
@@ -351,6 +375,8 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
         raise ValueError('Build a helper supporting experimental community invitation ABI1 before installing this patch.')
     if community and helper_bytes is not None and b'BA_RESURRECTION_COMMUNITY_MATCH_V1' not in helper_bytes:
         raise ValueError('Build a helper supporting experimental community match ABI1 before installing this patch.')
+    if community and helper_bytes is not None and b'OfflineSeriesUnit\0' not in helper_bytes:
+        raise ValueError('Build a helper supporting Proving Grounds unit selection before installing this patch.')
     loading = bundle_loading.prepare_install(game_dir, previous=previous, restore=restore, progress=progress)
     if loading is not None:
         originals[loading.backup] = loading.original

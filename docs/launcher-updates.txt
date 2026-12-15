@@ -1,0 +1,54 @@
+ONE-CLICK CLIENT UPDATES
+
+The Windows launcher checks GitHub at startup and hourly. The update
+button targets newer stable releases only. Drafts, prereleases and
+another build with the same stable version do not trigger it.
+From an installed Client, close any game and stop any server started
+by this launcher. Save pending settings. Choose UPDATE TO in the banner.
+Click the same button to cancel during download. Once installation
+starts, the previous launcher waits until its replacement opens.
+If no verified client is selected, the replacement opens setup from
+the user's local application data. It leaves the selected game alone.
+
+The signed combined EXE supplies the updated client. The game-local
+launcher and the managed desktop shortcuts follow the new build. An
+original downloaded EXE elsewhere stays as it was. A separately installed
+server stays on its existing version. Open Server to manage it separately.
+Older releases without the signed asset set use the browser download.
+The already distributed 0.6.0 preview requires a manual upgrade once.
+
+PUBLISHING FROM THE WINDOWS RELEASE ACCOUNT
+
+Create the clean combined build and release-manifest.json first. Its
+schema 1 artifacts.setup entry must give the exact filename, byte length
+and lowercase SHA-256 of BattleAces-Launcher-X.Y.Z.exe. Use the final
+bytes after any other executable signing. From the repository root run
+
+  powershell.exe -NoProfile -File tools/sign_launcher_update.ps1 -ReleaseDirectory dist/X.Y.Z
+
+Include release-manifest.json.sig in the final checksums and publish
+it alongside the exact release-manifest.json and launcher EXE as uploaded
+assets of vX.Y.Z. Verify the public files before marking the stable
+release latest. Do not reformat or regenerate the manifest after signing.
+The signature is RSA-3072 with SHA-256 over the exact manifest bytes.
+The launcher checks it against the embedded public key, then checks
+product, version, filename, size and SHA-256 before running the EXE.
+
+Only the public modulus in client_patch/installer/UpdateKey.txt belongs
+in source control. The private key is in the Windows release user's
+RSA provider key container BattleAcesResurrection.Launcher.Release.v1.
+Keep a protected backup of this key under the release owner's control.
+The initialization switch is only for creating the first key. A new
+key cannot sign for launchers that already trust the original key.
+This signature covers launcher updates, separate from Windows Authenticode.
+
+RECOVERY
+
+Updates stage in .battleaces-resurrection/launcher/<digest>. Previous
+runtime and launcher folders remain in place. During patching the old
+launcher keeps rollback copies of the files the patcher can replace and
+the two managed shortcuts. A failed installer or child startup triggers
+restoration. If restoration cannot finish, preserve the named rollback
+directory and repair the installation before playing. Do not delete the
+original backups, saved client settings or profiles. A power loss or
+forced exit of both processes may require manual recovery.

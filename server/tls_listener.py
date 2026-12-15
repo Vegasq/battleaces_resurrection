@@ -143,6 +143,9 @@ class BoundedTLSServer:
         protocol = asyncio.StreamReaderProtocol(reader)
         transport = None
         try:
+            # Windows can inherit Nagle on sockets wrapped by connect_accepted_socket.
+            # Send small game frames promptly even while earlier data is unacknowledged.
+            connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             transport, _ = await loop.connect_accepted_socket(lambda: protocol, connection,
                 ssl=self._context, ssl_handshake_timeout=self._handshake_timeout,
                 ssl_shutdown_timeout=self._shutdown_timeout)

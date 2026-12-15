@@ -195,8 +195,14 @@ async def run(args):
         workers.append(worker)
         return worker
 
+    custom_maps = {}
+    if getattr(args, 'custom_maps', False):
+        require(args.unified and args.scenario == 'normal', 'custom map check requires normal unified scenario')
+        from server.custom_maps import load_custom_maps
+        custom_maps = load_custom_maps(assets, template, args.custom_maps)
+        require(custom_maps, 'missing custom map templates')
     server = DedicatedServer(template, ProfileStore(output / 'profiles', template, catalog=cosmetic_book), audit=observe,
-        sim_factory=factory, data_dir=output, lobby_timeout=300, **secure)
+        sim_factory=factory, data_dir=output, lobby_timeout=300, custom_maps=custom_maps, **secure)
     original_send = server.community.send
     held = {}
 
@@ -267,6 +273,10 @@ async def run(args):
                 local['local_profile'] = native_profile
                 local['display_name'] = ('Custom Host', 'Custom Guest')[index]
                 if cosmetic_book: local['local_profile']=cosmetic_profiles[index]
+                if custom_maps:
+                    folder = game / '.battleaces-resurrection/profiles' / local['local_profile']
+                    folder.mkdir(parents=True, exist_ok=False)
+                    (folder/'gameconfig-localuser.toml').write_text('[account]\nPlayIntroCinematic = false\n', encoding='ascii')
                 settings.write_text(json.dumps(local), encoding='utf-8')
                 config = client.prepare_settings(settings)
                 parent, child = socket.socketpair(socket.AF_INET)
@@ -294,6 +304,10 @@ async def run(args):
                 command[command.index('-logFile')+1] = str(output / f'game-{index}.log')
                 command += [f'-community-match-{role}-smoke', '-lan-smoke',
                             '-dedicated-surrender-smoke', '-dedicated-surrender-frame=160']
+            if '-noaudio' not in command: command.append('-noaudio')
+            if custom_maps:
+                command[command.index('-screen-fullscreen') + 1] = '0'
+                command.extend(['-screen-width', '1600', '-screen-height', '900', '-custom-map-smoke'])
             if args.scenario == 'duplicates-deck':
                 command.extend(['-community-match-duplicate-smoke', '-community-match-deck-smoke'])
             if args.loading_ui: command.append('-match-loading-smoke')
@@ -384,6 +398,12 @@ async def run(args):
                 'unexpected custom match abort count')
         require(sum(e['event'] == 'custom_match_setup_error' for e in events) == (1 if args.scenario == 'setup-abort' else 0),
                 'unexpected custom setup error count')
+        if getattr(args, 'custom_maps', False):
+            require([e['map_id'] for e in events if e['event'] == 'custom_map_selected'] == [1, 2],
+                    'expected two distinct map selections')
+            for log in logs:
+                require(all(f'Custom scene ready: id={i} ' in log for i in (1, 2)),
+                        'both maps must finish scene setup for both seats')
         for log in logs:
             if args.unified:
                 acquired = sum('Client world acquired:' in line and 'owner=remote' in line for line in log.splitlines())
@@ -541,6 +561,7 @@ def main():
     parser.add_argument('--shared-settings', type=Path, help='read-only baseline for original shared native settings')
     parser.add_argument('--loading-ui', action='store_true', help='verify native loading status and retain Unity screenshots')
     parser.add_argument('--cosmetics-selection',type=Path,help='accepted native full-map proof; enable full protocol and a fresh cosmetic rematch edit')
+    parser.add_argument('--custom-maps', type=Path, help='pick TempleMap and Turtle Rock in consecutive matches')
     parser.add_argument('--visible',action='store_true',help='show both diagnostic windows without taking focus')
     parser.add_argument('--late-guest-probe',action='store_true',help='delay only the opt-in guest observer after abort to force it to miss the Open-lobby interval')
     parser.add_argument('--scenario', choices=('normal', 'duplicates-deck', 'reject', 'timeout',

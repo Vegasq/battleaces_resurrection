@@ -33,6 +33,7 @@ namespace ba_match_search {static void update(void*);static void joining(void*);
 namespace ba_native_replay_playback {static bool enabled();static void* prepare(void*,void*);static void observe();}
 namespace ba_replay_menu {static void update(void*);static bool canInspect();}
 namespace ba_replay_entry {static bool update(void*);}
+namespace ba_library {static void exercise();}
 namespace ba_replay_runtime {static void update(void*);}
 namespace ba_replay_binding {static void observe();}
 namespace ba_webview_probe {static void update(void*);}
@@ -46,6 +47,15 @@ static bool aborted(const ba_community_wire::Aborted&);
 static bool smokePracticeReady();
 }
 namespace ba_practice_settings_ui { static void update(void* front);static bool smokeComplete(); }
+namespace ba_practice_maps {
+enum class Map { Standard, TestGrid, Desert, Local };
+static void update();
+static Map selected();
+static bool smokeSelect(Map map);
+static const char* name(Map map);
+static void* configure(void* source,void* controller,Map map);
+static void repairStarts(void* data,void* config,Map map);
+}
 namespace ba_community_wire {struct Ack;}
 namespace ba_local_menu {
 static bool ensure(void*);static bool ready(void*);static void restoreIdentity(void*);
@@ -67,6 +77,8 @@ static bool retryFromPlay(void* front,int mode);
 }
 namespace ba_community_native { static void update(void* front);static void reset(); }
 namespace ba_community_roster { static void reset();static void changed();static void update();static void smoke(void* front); }
+namespace ba_rating { static void updateUI(void* front); }
+namespace ba_pass { static void complete(const std::string&,int,int,unsigned,void*); static void updateUI(void*); }
 namespace ba_community_wire {struct Ack;struct Invitation;struct Aborted;}
 namespace ba_practice {
 static bool active();static void start(void*,void*);static void startPublic(void*,void*,int);static void consume(void*,void*,void*);
@@ -84,6 +96,8 @@ static void reconcileParty(void*);static void anchorClock(void*);static void smo
 }
 namespace ba_community_popup {static void reset();static void update();}
 namespace ba_settings_notice {static void update(void*);}
+namespace ba_settings_status_ui {static void update(void*);}
+namespace ba_settings_status_smoke {static void update(void*);}
 namespace ba_community_match {
 static void normalizeJoin(void*);
 static void reset();static void enqueue(void*,void*,void*);
@@ -305,17 +319,22 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
         // flag check and performs no FSM, UnityPlayer or native-object reads.
         ba_telemetry_audit::update();
         ba_replay_binding::observe();
-        if(ba_native_replay_playback::enabled()){ba_native_replay_playback::observe();return;}
+        if(ba_native_replay_playback::enabled()){ba_native_replay_playback::observe();ba_settings_status_ui::update(front);return;}
         ba_catalog::exportOnce();
         ba_cosmetics::observe();
         if(unified())ba_client::update(front);
         else if(offlinePractice())ba_practice::offlineUpdate(front);
         else if(lan())lanFrontUpdate(front);
+        if(unified())ba_rating::updateUI(front);
+        if(unified())ba_pass::updateUI(front);
+        if(unified() && flag(L"-replay-browser-proof"))ba_library::exercise();
         ba_replay_menu::update(front);
         ba_cosmetics::update(front);
         ba_match_search::update(front);
         ba_match_loading::persistent(ba_client_compat::state.message);
         ba_match_loading::update(front);
+        ba_settings_status_ui::update(front);
+        ba_settings_status_smoke::update(front);
         ba_match_loading_smoke::update(front);
         ba_webview_probe::update(front);
         ba_frame_timing::observe(front);
@@ -342,9 +361,18 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "native_settings_deck_guard.cpp"
 #include "lan_smoke.cpp"
 #include "community_transport.cpp"
+#include "ladder_runtime.cpp"
+namespace ba_custom_maps {
+static bool available();
+static std::vector<uint32_t> points(unsigned id);
+static std::vector<unsigned char> siteModels(unsigned id);
+static void practiceUpdate(bool retiring=false);
+static void update();
+}
 #include "lan_transport.cpp"
 #include "online_presentation.cpp"
 #include "dedicated_transport.cpp"
+#include "contracts.cpp"
 #include "dedicated_deck.cpp"
 #include "dedicated_results.cpp"
 #include "local_bootstrap.cpp"
@@ -358,10 +386,13 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "local_menu.cpp"
 #include "native_settings_deck_smoke.cpp"
 #include "native_tables.cpp"
+#include "ace_progress.cpp"
+#include "battle_pass.cpp"
 #include "bot_characters.cpp"
 #include "public_bots.cpp"
 #include "match_search.cpp"
 #include "practice_ai.cpp"
+#include "ladder_ui.cpp"
 #include "practice_settings_ui.cpp"
 #include "client_lifecycle.cpp"
 #include "native_replay_reader.cpp"
@@ -376,15 +407,38 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "public_client.cpp"
 #include "remote_profile_smoke.cpp"
 #include "custom_transition_smoke.cpp"
-#include "public_results.cpp"
 #include "match_loading.cpp"
+#include "practice_maps_ui.cpp"
+namespace ba_ace {
+static void leaveMenu();
+static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
+}
+namespace ba_credits {
+static void leave();
+static void menu(ba::Obj,ba::Obj,ULONGLONG);
+}
+namespace ba_library {
+static void leave();
+static void menu(ba::Obj,ba::Obj,ULONGLONG);
+}
+#include "battle_pass_ui.cpp"
+#include "public_results.cpp"
+#include "proving_grounds_ui.cpp"
+#include "custom_maps.cpp"
+#include "practice_map_markers.cpp"
+#include "settings_status_ui.cpp"
+#include "settings_status_smoke.cpp"
 #include "match_loading_smoke.cpp"
 #include "server_assets_export.cpp"
+#include "practice_maps.cpp"
 #include "lan_audit.cpp"
 #include "telemetry_audit.cpp"
 #include "player_cosmetics.cpp"
 #include "cosmetics_unlock.cpp"
 #include "cosmetics_persistence.cpp"
+#include "ace_ui.cpp"
+#include "war_credits_ui.cpp"
+#include "replay_browser.cpp"
 #include "cosmetics_loadout.cpp"
 #include "cosmetics_ui_smoke.cpp"
 #include "cosmetics_equip_smoke.cpp"
@@ -395,6 +449,9 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
 #include "cosmetics_emote_match_smoke.cpp"
 #include "webview_probe.cpp"
 
+#include "startup_splash.cpp"
+#include "intro_loading.cpp"
+
 extern "C" __declspec(dllexport) void OfflineStartupReady(void* context,void* freshThreshold,void* reusedThreshold,void* initializer) {
     // Exact RGameInit.Start completion callsite, after _loadingFinish=true.
     // Windows x64 passes the two 16-byte Nullable<double> values by pointer.
@@ -404,6 +461,7 @@ extern "C" __declspec(dllexport) void OfflineStartupReady(void* context,void* fr
     ba_local::Root owner(initializer);
     ba::native<void(*)(void*,void*,void*,void*)>(0x3dfd180)(context,freshThreshold,reusedThreshold,nullptr);
     ba_startup_tasks::ready();
+    try {ba_splash::captureReady();} catch(...) {ba::log("Splash capture failed");}
     ba::log("Offline startup assets ready; original Start timing retained; releasing native intro gate");
     ba::native<void(*)(void*,void*)>(0x3dfced0)(owner.get(),nullptr);
 }

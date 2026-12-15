@@ -170,6 +170,10 @@ static void complete(Obj front,std::unique_ptr<Operation> op,bool success,const 
         op->kind,op->epoch,success?1:0,ba::get<Obj>(op->manager.get(),"_pendingLobbyUpdateRequest"));
 }
 static bool acknowledge(Obj front,const wire::Ack& ack) {
+    if(ack.kind==wire::SetMap) {
+        if(!ack.success)ba::log("Custom map selection rejected: %s",ack.reason.c_str());
+        return true;
+    }
     if(ack.request==returnRequest && returnRequest) {
         wire::require(ack.kind==wire::Return && ack.success,"community match return rejected");
         returnRequest=0;returnAccepted=true;return true;
@@ -294,7 +298,7 @@ static void dispatch(Obj front) {
         }
         // Finish earlier native deck edits first. Poll's ordered ACK events are
         // drained before this dispatch, so authority now includes their revision.
-        bool pendingDeck=false;for(const auto& item:ba_community::pending)pendingDeck|=item.second.kind==wire::SetDeck || item.second.kind==wire::SetLoadout;
+        bool pendingDeck=false;for(const auto& item:ba_community::pending)pendingDeck|=item.second.kind==wire::SetMap || item.second.kind==wire::SetDeck || item.second.kind==wire::SetLoadout;
         if(pendingDeck)return;
         const auto* local=member();wire::require(local!=nullptr,"community local member missing");
         const bool canReady=op.selectionValid && ba_dedicated_deck::canReady(front);
@@ -352,6 +356,7 @@ static void begin(Obj front) {
         "community frozen seat mismatch");
     for(size_t i=0;i<8;++i)wire::require(ba_lan::u32(ba_lan::dedicatedDeck,4*i)==lobby.members[slot].deck[i],"community frozen deck mismatch");
     wire::require(acceptedDeck && acceptedSelection==memberLoadout(lobby.members[slot]),"custom full intent differs from authoritative selection");
+    wire::require(!lobby.mapId,"This server selected a retired custom map. Switch to Platform 17.");
     if(acceptedSelection.full) {
         Root encoded(ba_lan::byteString(ba_lan::bootstrap)),data(ba_lan_bootstrap::decodeGameDataLan(encoded.get()));
         Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");

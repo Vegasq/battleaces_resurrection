@@ -1,0 +1,92 @@
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap">
+        <div class="intro">
+          <h1 id="title">
+            <span class="logo"><img src="logo.png" width="640" height="360" alt="Battle Aces"></span>
+            <span class="subtitle">Resurrection</span>
+          </h1>
+          <p>Play Battle Aces again with the community patch. Join friends online, host a LAN game or practice against AI.</p>
+          <div class="actions">
+            <a class="button gold" href="@@DOWNLOAD@@" data-download><svg aria-hidden="true"><use href="#download"/></svg>Download <!-- launcher -->launcher<!-- end --><!-- installer -->patch<!-- end --></a>
+            <a class="button outline" href="https://discord.gg/WXCjxf4TXa"><svg aria-hidden="true"><use href="#discord"/></svg>Join Discord</a>
+          </div>
+          <div class="meta">
+            <span><svg aria-hidden="true"><use href="#windows"/></svg>Windows x64</span>
+            <a data-release href="@@RELEASE@@" title="Release notes">@@VERSION@@</a>
+            <span data-size>@@SIZE@@</span>
+            <a class="news-link" href="@@LATEST_STORY@@">What’s new <span aria-hidden="true">→</span></a>
+          </div>
+          <a id="new-release" hidden></a>
+          <!-- launcher --><div id="activity" role="status" aria-live="polite" hidden></div><!-- end -->
+        </div>
+      </div>
+    </section>
+    <section id="install" class="guide wrap" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to install</h2>
+      <p class="requires">You need your own copy of <strong>Battle Aces build 37822</strong>. The patch doesn't include the game.</p>
+      <ol class="steps">
+        <li>
+          <h3>Choose your game</h3>
+          <p>Close Battle Aces. <a data-download href="@@DOWNLOAD@@">Download @@VERSION@@</a> and open it. On the <strong>Client</strong> tab, choose the folder containing <strong>Battle Aces.exe</strong>.</p>
+        </li>
+        <li>
+          <h3>Join the community</h3>
+          <p>Enter a player name. <!-- launcher -->Choose the community server from the <strong>Server Address</strong> dropdown.<!-- end --><!-- installer -->For online play, enter this server address.<!-- end --></p>
+          <div class="server"><code id="address">be.sendsignal.cc</code><button type="button" id="copy-server" aria-label="Copy server address" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy</span></button></div>
+        </li>
+        <li>
+          <h3>Install and play</h3>
+          <!-- launcher --><p>Choose <strong>Install</strong> or <strong>Update</strong>. After verification, select <strong>Play</strong> or <strong>Play Offline</strong>. Next time, use the <strong>Battle Aces Resurrection</strong> desktop shortcut.</p><!-- end -->
+          <!-- installer --><p>Select <strong>Install / Update</strong>. Once verification finishes, click <strong>Play</strong>. Next time, use the <strong>Battle Aces Resurrection</strong> desktop shortcut.</p><!-- end -->
+        </li>
+      </ol>
+    </section>
+    <!-- highlight --><section class="highlight wrap" aria-labelledby="story-title">
+      <a href="@@LATEST_STORY@@">
+        <img src="updates/media/@@COVER@@.webp" alt="" loading="lazy">
+        <div>
+          <span>What’s new in @@STORY_VERSION@@</span>
+          <h2 id="story-title">@@HEADLINE@@</h2>
+          <p>@@SUMMARY@@</p>
+          <strong>Explore the update <span aria-hidden="true">→</span></strong>
+        </div>
+      </a>
+    </section><!-- end -->
+    <section id="community" class="wrap" aria-labelledby="community-title">
+      <div class="banner">
+        <h2 id="community-title">Find your next match</h2>
+        <p>Meet other players, set up games and get help on the community Discord.</p>
+        <a class="button light" href="https://discord.gg/WXCjxf4TXa"><svg aria-hidden="true"><use href="#discord"/></svg>Join Discord</a>
+      </div>
+    </section>
+    <section id="faq" class="wrap faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <div>
+        <details>
+          <summary>Where do I find the right game folder?</summary>
+          <p>Look for the folder containing both <strong>Battle Aces.exe</strong> and <strong>GameAssembly.dll</strong>. If verification fails, check your copy against the <a href="@@GUIDE@@#install-and-play">build verification guide</a>. Keep an untouched backup.</p>
+        </details>
+        <details>
+          <summary>Can I play offline?</summary>
+          <!-- launcher --><p>Select <strong>Play Offline</strong> in the launcher for one session. Your regular server stays saved. To test a deck or your own map, open <strong>Edit Deck → Try Deck vs AI</strong>.</p><!-- end -->
+          <!-- installer --><p>Yes. Leave Server Address blank for offline play. In Edit Deck, choose <strong>Try Deck vs AI</strong> to start immediately. You can also use Try Deck with the community server address saved.</p><!-- end -->
+        </details>
+        <!-- launcher --><details>
+          <summary>Why are 2v2 and 2vAI locked?</summary>
+          <p>New players start in Proving Grounds. Select <strong>1v1</strong> to play against AI. Your fifth win opens both team modes. You can play Custom games with friends right away.</p>
+        </details><!-- end -->
+        <details>
+          <summary>How do I play with friends?</summary>
+          <p>Use the same server address on each PC. Once everyone is online, create a <strong>Custom</strong> room and choose <strong>Invite Friend</strong>. To host your own game, see the <a href="@@GUIDE@@#host-a-game">hosting guide</a>.</p>
+        </details>
+        <details>
+          <summary>How do I update or remove the patch?</summary>
+          <!-- launcher --><p>Coming from 0.5.0 or an early 0.6.0 test build? Close the game, run the <a data-download href="@@DOWNLOAD@@">latest launcher</a>, select your existing game folder and choose <strong>Update</strong>. Keep your <code>.battleaces-resurrection</code> folder with the game to preserve your progress.</p>
+          <p>For future signed releases, close the game, stop any server running in the launcher and select <strong>Update To</strong> in the banner. The launcher verifies the download, updates your client and restarts. Update dedicated servers separately.</p>
+          <p>To restore the original files, open <strong>Client → Install</strong> and choose <strong>Uninstall Patch</strong>.</p><!-- end -->
+          <!-- installer --><p>Close the game, run the <a data-download href="@@DOWNLOAD@@">latest installer</a> and choose the same folder. Choose <strong>Install / Update</strong> to update or <strong>Uninstall Patch</strong> to restore the original files. Back up the <code>.battleaces-resurrection</code> folder before moving the game.</p><!-- end -->
+        </details>
+      </div>
+    </section>
+  </main>

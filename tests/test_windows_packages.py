@@ -43,7 +43,7 @@ class WindowsPackageTests(unittest.TestCase):
         self.launcher_receipt.write_text(json.dumps(dict(schema=1,launcher_sha256=builder.sha(executable),
             source_sha256={name:builder.sha(builder.source_file(name)) for name in builder.LAUNCHER_SOURCES},
             argument_tests_passed=True)))
-        self.client_installer=self.root/'Install Battle Aces.exe'
+        self.client_installer=self.root/'Battle Aces Launcher.exe'
         self.client_installer.write_bytes(b'MZ'+b'authored non-executable installer fixture '*40)
         from tools.build_client_installer import SOURCES
         (self.root/'installer-build.json').write_text(json.dumps(dict(schema=1,
@@ -70,9 +70,40 @@ class WindowsPackageTests(unittest.TestCase):
                 else: info = name
                 archive.writestr(info, value)
 
-    def build(self, name='out'):
+    def build(self, name='out', **options):
         return builder.build(self.runtime, self.helper, self.root / name, server_launcher=self.server_launcher,
-                             client_installer=self.client_installer)
+                             client_installer=self.client_installer, **options)
+
+    def test_server_uses_only_the_manifest_bound_decoder(self):
+        from server import host
+        legacy = self.root/'legacy/battleaces-server-win64'
+        self.build('legacy')
+        with mock.patch.object(host, 'ROOT', legacy/'program/app'):
+            self.assertEqual(host.bundled_worker_options(), {})
+
+        library = self.root/'ba_snapshot_decoder.dll'
+        library.write_bytes(self.helper.read_bytes())  # Authored PE fixture, never loaded.
+        digest = builder.sha(library.read_bytes())
+        receipt = self.root/'decoder-build.json'
+        receipt.write_text(json.dumps(dict(
+            schema=1, build={'exit_code': 0},
+            rust_sources={name: builder.sha(builder.source_file(name)) for name in builder.DECODER_SOURCES},
+            artifacts={library.name: {'sha256': digest, 'bytes': library.stat().st_size}})))
+        self.build(snapshot_decoder=library, snapshot_decoder_receipt=receipt)
+        client = self.root/'out/battleaces-client-win64'
+        self.assertNotIn(builder.BUNDLED_SNAPSHOT_DECODER, verify(client, 'client')['files'])
+        server = self.root/'out/battleaces-server-win64'
+        installed_library = server/builder.BUNDLED_SNAPSHOT_DECODER
+        with mock.patch.object(host, 'ROOT', server/'program/app'):
+            self.assertEqual(host.bundled_worker_options(), dict(
+                state_mode='ownership', snapshot_decoder_library=installed_library, snapshot_decoder_sha256=digest))
+            installed_library.write_bytes(b'altered')
+            with self.assertRaises(PackageError):
+                host.bundled_worker_options()
+        library.write_bytes(library.read_bytes() + b'changed after build')
+        with self.assertRaisesRegex(PackageError, 'Snapshot decoder build receipt'):
+            self.build('refused', snapshot_decoder=library, snapshot_decoder_receipt=receipt)
+        self.assertFalse((self.root/'refused').exists())
 
     def test_server_console_launcher_must_match_its_tested_current_source_receipt(self):
         receipt = json.loads(self.launcher_receipt.read_text())
@@ -128,9 +159,11 @@ class WindowsPackageTests(unittest.TestCase):
         with self.assertRaises(PackageError): self.build()
         self.assertFalse((self.root/'out').exists())
 
-    def test_online_presentation_export_and_marker_required_before_output(self):
+    def test_presentation_and_default_scheduling_capabilities_required_before_output(self):
         complete = self.helper.read_bytes()
-        for marker in (b'BA_RESURRECTION_ONLINE_PRESENTATION_V1', b'OfflinePresentAvailableSimFrame\0'):
+        for marker in (b'BA_RESURRECTION_ONLINE_PRESENTATION_V1', b'OfflinePresentAvailableSimFrame\0',
+                       b'BA_RESURRECTION_ORIGINAL_COMMAND_SCHEDULING_V1',
+                       b'BA_RESURRECTION_SERVER_AI_COMMAND_SCHEDULING_V1'):
             with self.subTest(missing=marker):
                 helper = complete.replace(marker, b'')
                 self.helper.write_bytes(helper)
@@ -186,7 +219,8 @@ class WindowsPackageTests(unittest.TestCase):
                   'assert all(pathlib.Path(module.__file__).resolve().is_relative_to(root) for module in modules)')
         for product, modules in (
                 ('server', ('tools.package_server','server.host','server.windows_service','server.state_backup',
-                            'server.public_matchmaking','server.loadout_protocol','tools.import_assets')),
+                            'server.public_matchmaking','server.loadout_protocol','tools.import_assets',
+                            'server.state_projection','server.rust_snapshot_decoder','server.worker_affinity')),
                 ('client', ('tools.package_client','client_patch.transport.client','client_patch.transport.enrollment',
                             'client_patch.patcher.patch_client'))):
             app = self.root/'out'/('battleaces-'+product+'-win64')/'program/app'
@@ -221,7 +255,7 @@ class PackageDispatchTests(unittest.TestCase):
             run.return_value.returncode = 17
             self.assertEqual(package_client.main(['configure', '--config', 'personal config.json']), 17)
             argv = run.call_args.args[0]
-            self.assertEqual(argv,[str(package_client.PACKAGE/'Install Battle Aces.exe')])
+            self.assertEqual(argv,[str(package_client.PACKAGE/'Battle Aces Launcher.exe')])
             self.assertNotIn('-ExecutionPolicy', argv)
             self.assertFalse(run.call_args.kwargs.get('shell', False))
 
@@ -232,7 +266,7 @@ class PackageDispatchTests(unittest.TestCase):
             run.return_value.returncode = 0
             self.assertEqual(package_client.main(['start']), 0)
             launch.assert_not_called()
-            self.assertEqual(Path(run.call_args.args[0][0]).name, 'Install Battle Aces.exe')
+            self.assertEqual(Path(run.call_args.args[0][0]).name, 'Battle Aces Launcher.exe')
         with (mock.patch.object(package_server, 'verify'), mock.patch.object(Path, 'exists', return_value=False),
               mock.patch('server.rc_host.initialize') as initialize, mock.patch('server.host.main', return_value=0)):
             self.assertEqual(package_server.main(['check']), 0)
@@ -261,6 +295,18 @@ class PackageDispatchTests(unittest.TestCase):
             self.assertEqual(start.call_args.args[0], ['--config', str(Path('local.json').resolve()),
                                                      '--game', str(Path('working copy').resolve())])
             self.assertEqual(start.call_args.kwargs['default_game'], package_client.PACKAGE.parent)
+
+    def test_packaged_start_forwards_input_controls_and_ai_host_override(self):
+        for extra in ([],['--original-command-scheduling-experimental'],['--buffered-input-experimental'],
+                      ['--solo-ai-host','server'],['--buffered-input-experimental','--solo-ai-host','server']):
+            with (mock.patch.object(package_client, 'verify') as verify,
+                  mock.patch('client_patch.transport.client.main', return_value=17) as start):
+                self.assertEqual(package_client.main(['start','--game','working copy','--config','local.json',*extra]),17)
+                verify.assert_called_once_with(package_client.PACKAGE,'client')
+                self.assertEqual(start.call_args.args[0],['--config',str(Path('local.json').resolve()),
+                    '--game',str(Path('working copy').resolve()),*extra])
+                self.assertEqual(start.call_args.kwargs['default_game'],package_client.PACKAGE.parent)
+                self.assertIs(start.call_args.kwargs['package_metadata'],verify.return_value)
 
     def test_server_check_and_credentials_keep_private_defaults(self):
         with mock.patch.object(package_server, 'verify'), mock.patch('server.host.main', return_value=0) as host:

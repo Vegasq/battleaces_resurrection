@@ -1,0 +1,45 @@
+TRY DECK MAPS — BUILD 37822
+
+Edit Deck has a map dropdown above Try Deck vs AI. It starts on Platform 17.
+Test Grid has one local AI opponent. Desert has one AI teammate and two
+AI opponents. The selection is kept for the current client session and
+snapshotted with the player's deck and the practice difficulty at launch.
+Public matchmaking uses the standard maps for each mode.
+
+Local .bamap files in Documents / Battle Aces / Maps follow the three
+stock choices. Each page shows up to three local maps, newest first.
+The bundled example maps are retired. Custom 1v1 uses Platform 17.
+
+The client uses the original Try Deck builder and local simulation. For the
+developer scenes, it creates a private practice configuration that points to
+the matching installed scene. It checks the scene identity and the original
+starting actions before assigning cores and expansion indices to their existing
+positions. The map initialization hook gives the corresponding scene markers
+the same army and expansion indices. The installed assets remain the source
+of terrain, structures, and scene visuals. These maps need no server export.
+
+The map picker reuses the owned native Edit Deck lifecycle and Unity's
+dropdown, with a raycaster on the popup canvas. The muted owned smoke runs
+used the active Edit Deck control and checked the pointer hit on both
+alternate options. The game validated the selected deck on the native
+JoinArmy input and accepted a build command on all three maps. Each completed
+through native Results, Continue, and Quit. The standard-map smoke invoked
+Try Deck during the editor transition and verified the default map entry.
+See local/try-deck-maps-run01/verification-reviewed.json for all three cases.
+
+0.6.0 MAP LIST VISIBILITY
+
+The Edit Deck screen uses a world-space canvas. Its unit models can cover
+the top of a tall popup even when the game's raycaster hits the right row.
+Keep the closed field on the Try Deck button. While the native TMP list is
+open, project the field's corners through the menu camera and display just
+the list on a screen-space overlay. Its width follows the field and its row
+height is capped by the available space. Release the overlay on dismissal.
+
+For visual checks, add -practice-map-popup-proof to a muted owned Try Deck
+smoke run with -practice-ai-smoke-map=local and at least one valid .bamap.
+Wait for the 3D models to appear. The check saves closed, open, dismissed
+and reopened frames and verifies the raycast at every row on both openings.
+Check the images as well as the pointer results. A hidden game window can
+return black menu frames. Keep the test window behind other apps and
+isolate Unity's display preferences from the installed game.

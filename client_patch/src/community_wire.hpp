@@ -16,6 +16,8 @@ enum Kind : unsigned char { Hello=40,WelcomeKind,DirectoryKind,Create,LobbyKind,
     Reply,Cancel,Start,Ready,Leave,SetDeck,Return,AckKind,InvitationKind,Refresh,AbortedKind,Practice };
 constexpr unsigned char SetLoadout=65,EnterLoadout=66,MatchLoadout=67,LobbyLoadout=68;
 constexpr unsigned loadoutVersion=1;
+constexpr unsigned char SetMap=80,mapTag=0x4d;
+constexpr uint32_t mapRevision=3;
 struct Selection {
     std::array<unsigned char,32> catalog{};
     std::array<std::pair<uint32_t,uint32_t>,17> slots{};
@@ -44,7 +46,7 @@ inline void require(bool condition,const char* message) {
 }
 inline bool command(unsigned char kind) {
     // The separately versioned public queue (58..61) uses this shared ACK.
-    return kind==Create || (kind>=Invite && kind<=Return) || kind==Refresh || kind==Practice ||
+    return kind==SetMap || kind==Create || (kind>=Invite && kind<=Return) || kind==Refresh || kind==Practice ||
         (kind>=58 && kind<=61) || kind==SetLoadout || kind==EnterLoadout;
 }
 inline void key(const std::string& text,bool empty=false) {
@@ -121,7 +123,8 @@ struct Member {std::string profile;Deck deck;bool ready,returned;bool full=false
 struct Lobby {
     uint64_t revision=0;unsigned char phase=None;uint32_t epoch=0;
     std::string id,host,match,reason;std::vector<Member> members;
-    bool full=false;
+    bool full=false,maps=false;
+    unsigned char mapId=0;
 };
 struct Ack {uint32_t request;unsigned char kind;bool success;std::string reason,object;};
 struct Invitation {unsigned char status;uint32_t milliseconds;std::string id,lobby,sender,target;};
@@ -167,6 +170,11 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
             for(const auto& previous:value.members)require(previous.profile!=member.profile,"duplicate community member");
             foundHost|=member.profile==value.host;value.members.push_back(std::move(member));
         }
+        if(r.offset!=bytes.size()) {
+            require(value.phase!=None && r.u8()==mapTag,"invalid custom map extension");
+            value.maps=true;value.mapId=r.u8();
+            require(value.mapId<=2,"unsupported custom map");
+        }
         if(value.phase==None)require(!value.revision && !value.epoch && value.id.empty() && value.host.empty() && value.match.empty() && !count,"invalid empty community lobby");
         else require(value.revision && !value.id.empty() && foundHost && count,"invalid community lobby ownership");
         if(value.phase>=Running)require(!value.match.empty(),"community match identity missing");
@@ -193,6 +201,11 @@ inline Packet create(uint32_t id){auto w=request(id);w.number(1,1);return {Creat
 inline Packet invite(uint32_t id,const std::string& profile){auto w=request(id);w.id(profile);return {Invite,std::move(w.bytes)};}
 inline Packet reply(uint32_t id,const std::string& invitation,bool accept){auto w=request(id);w.id(invitation);w.number(accept,1);return {Reply,std::move(w.bytes)};}
 inline Packet cancel(uint32_t id,const std::string& invitation){auto w=request(id);w.id(invitation);return {Cancel,std::move(w.bytes)};}
+inline Packet setMap(uint32_t id,const Lobby& lobby,unsigned char choice) {
+    require(lobby.maps && lobby.phase==Open && choice<=2,"custom map unavailable");
+    auto w=request(id);w.id(lobby.id);w.number(lobby.revision,8);w.number(choice,1);
+    return {SetMap,std::move(w.bytes)};
+}
 inline Packet start(uint32_t id,const Lobby& lobby){auto w=request(id);w.id(lobby.id);w.number(lobby.revision,8);return {Start,std::move(w.bytes)};}
 inline Packet ready(uint32_t id,const Lobby& lobby,bool value){auto w=request(id);w.id(lobby.id);w.number(lobby.epoch,4);w.number(value,1);return {Ready,std::move(w.bytes)};}
 inline Packet leave(uint32_t id,const std::string& lobby){auto w=request(id);w.id(lobby);return {Leave,std::move(w.bytes)};}
