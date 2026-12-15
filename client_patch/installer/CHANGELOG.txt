@@ -10,6 +10,7 @@
 - **Try Deck** Choose Platform 17, Test Grid, Desert or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
 - **Windows launcher** The banner now has its own window controls. Drag it to move the launcher or double-click to maximize and restore. Opening the launcher again brings back your existing window.
+- **One-click updates** Choose Update in the banner to download a signed stable release. The launcher verifies the download, updates your installed client and restarts. You can cancel during download.
 - **Replays** Browse saved matches by date, players, mode and duration from the main menu or launcher. Choose Watch for the original playback controls. Leave Replay returns to the game menu so you can watch another match.
 - **Developer menu** Enable it in Client settings to see live menu FPS, frame time, connection status, builds and local replay count. It starts turned off.
 - **Desktop shortcut** The Battle Aces Resurrection shortcut opens the launcher installed with your game. Choose Play or Play Offline. You can move or delete the original download.

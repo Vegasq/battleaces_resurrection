@@ -11,6 +11,7 @@ Blank addresses mean offline play. An existing custom port is shown after
 the hostname. An address without a port uses 47623.
 
 LOCAL LAUNCHER
+For updates and the release signing procedure see launcher-updates.txt.
 After a successful client install or update the combined launcher writes
 a verified copy to .battleaces-resurrection/launcher/<build>/Battle Aces
 Launcher.exe in the game folder. The build directory uses the first 20
@@ -149,6 +150,8 @@ RELEASE CHANGELOG
   Both packages include the full file. Generate the GitHub release body
   with python -m tools.release_notes --output local/notes.md. This command
   only writes a file. Check the draft against the release assets.
+  Sign release-manifest.json with tools/sign_launcher_update.ps1 and
+  include release-manifest.json.sig in the stable release. See launcher-updates.txt.
 
 SERVER CHECK
   Opening the client tab, changing the address or pressing Check starts
@@ -222,8 +225,9 @@ PERSISTENT LAUNCHER
   Play starts the installed client and leaves setup open. Install actions
   remain disabled until that client exits. Closing setup leaves the game
   running. The launcher checks the public GitHub releases/latest endpoint
-  at startup and hourly while open. A newer stable version offers a browser
-  download. The check is optional and never blocks offline play. No player
+  at startup and hourly while open. For signed updates choose Update To
+  in the banner. Unsigned releases offer a browser download. The check
+  is optional and never blocks offline play. No player
   data, game path or server address is sent to GitHub.
 
 VERIFICATION

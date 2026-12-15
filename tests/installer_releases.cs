@@ -63,6 +63,11 @@ class ReleaseChecks {
         const string launcher = "BattleAces-Launcher-0.6.0.exe";
         var both=json.Replace("]}",",{\"name\":\""+launcher+"\",\"state\":\"uploaded\"}]}");
         Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",both))==repository+"download/v0.6.0/"+launcher);
+        var signed=both.Replace("]}",",{\"name\":\"release-manifest.json.sig\",\"state\":\"uploaded\"},{\"name\":\"release-manifest.json\",\"state\":\"uploaded\"}]}");
+        var hasSignature=stable.GetField("HasSignature",Instance);
+        Require((bool)hasSignature.GetValue(parse("0.5.0",signed)));
+        Require(!(bool)hasSignature.GetValue(parse("0.5.0",signed.Replace(".sig",".missing"))));
+        Require(!(bool)hasSignature.GetValue(parse("0.5.0",signed.Replace(launcher,"other.exe"))));
         Require(parse("0.6.0-rc4.2",json)!=null);
         Require(parse("0.6.0",json)==null && parse("0.6.1",json)==null);
         Require(parse("0.5.0",json.Replace("draft\":false","draft\":true"))==null);
@@ -76,6 +81,8 @@ class ReleaseChecks {
             var button=(Button)type.GetField("update",Instance).GetValue(form);
             Require(!button.Visible);
             var set=type.GetMethod("SetUpdate",Instance);
+            set.Invoke(form,new[]{parse("0.5.0",signed)});
+            Require(button.Text=="UPDATE TO  0.6.0");
             set.Invoke(form,new[]{found});
             Require(button.Visible && button.Enabled && button.Text.Contains("0.6.0"));
             CheckButtonBackgrounds(form);

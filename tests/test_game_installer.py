@@ -36,6 +36,16 @@ class GameInstallerTests(unittest.TestCase):
     def install(self,host='127.0.0.1'):
         return installer.install(self.package,dict(game_directory=str(self.game),server_host=host))
 
+    def test_upgrade_keeps_existing_settings_byte_for_byte(self):
+        update = dict(game_directory=str(self.game), server_host='localhost', keep_settings='yes')
+        with self.assertRaisesRegex(installer.PackageError, 'installed client'):
+            installer.install(self.package, update)
+        config = Path(self.install()['config'])
+        original = json.dumps(json.loads(config.read_bytes()), separators=(',', ':')).encode()
+        config.write_bytes(original)
+        installer.install(self.package, update)
+        self.assertEqual(config.read_bytes(), original)
+
     def test_copies_only_immutable_payload_and_creates_self_contained_game_script(self):
         result=self.install()
         runtime=Path(result['runtime']);verify(runtime,'client')

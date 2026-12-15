@@ -175,7 +175,10 @@ internal sealed partial class Installer : Form {
             }
         };
         timer.Interval = 1000; timer.Tick += delegate { Text = WindowTitle + " - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };
-        FormClosing += delegate(object sender, FormClosingEventArgs e) { if (worker.IsBusy) { e.Cancel = true; status.Text = "Please wait for installation to finish."; } };
+        FormClosing += delegate(object sender, FormClosingEventArgs e) {
+            if (updating) { e.Cancel=true; CancelUpdate(); }
+            if (worker.IsBusy) { e.Cancel = true; status.Text = "Please wait for installation to finish."; }
+        };
         if (smokeReport != null) Shown += delegate {
             var close = new Timer(); close.Interval = 400;
             close.Tick += delegate {
@@ -199,7 +202,7 @@ internal sealed partial class Installer : Form {
     }
 
     void SwitchTab(LauncherTab next) {
-        if (currentTab == next || ServerOnly || worker.IsBusy || launching) return;
+        if (currentTab == next || ServerOnly || worker.IsBusy || launching || updating) return;
         if (!Combined && (next == LauncherTab.Editor || next == LauncherTab.Server)) return;
         if (!ResolveAiEdits()) return;
         probeDelay.Stop(); CancelProbe();
@@ -233,13 +236,18 @@ internal sealed partial class Installer : Form {
         }
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
+        if (updating) {
+            if (keyData==Keys.Escape) { CancelUpdate(); return true; }
+            return base.ProcessCmdKey(ref msg,keyData);
+        }
         if(dashboard && currentTab == LauncherTab.Client) {
             if(keyData==Keys.Escape && section==ClientSection.Changelog) {
                 SelectSection(ClientSection.Play);playTab.Focus();
                 return true;
             }
             var panel=section==ClientSection.Settings?practiceMenu:progressMenu;
-            if(panel.Visible && (panel.ContainsFocus || settingsTab.Focused || progressionTab.Focused) &&
+            var sectionTab=section==ClientSection.Settings?settingsTab:progressionTab;
+            if(panel.Visible && (panel.ContainsFocus || sectionTab.Focused || msg.HWnd==sectionTab.Handle) &&
                (keyData==Keys.PageDown || keyData==Keys.PageUp)) {
                 int offset=-panel.AutoScrollPosition.Y+(keyData==Keys.PageDown?1:-1)*(panel.ClientSize.Height-32);
                 panel.AutoScrollPosition=new Point(0,Math.Max(0,offset));
@@ -497,6 +505,7 @@ internal sealed partial class Installer : Form {
                 {"game_directory", selectedGame}, {Server ? "server_directory" : "server_host", selectedAddress}
             };
             if (!Server && !resetRequested && !uninstallRequested) {
+                if (applyingUpdate) values.Add("keep_settings","yes");
                 values.Add("display_name", selectedPlayerName);
                 if (selectedAddress.Length > 0) values.Add("server_port", selectedPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
@@ -543,28 +552,38 @@ internal sealed partial class Installer : Form {
                 show.Set();
                 return;
             }
-            using (var form = create()) {
-                System.Threading.RegisteredWaitHandle listener = null;
-                form.Shown += delegate {
-                    listener = System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate {
-                        try {
-                            form.BeginInvoke((Action)delegate {
-                                if (form.IsDisposed || form.Disposing) return;
-                                if (form.WindowState == FormWindowState.Minimized)
-                                    form.WindowState = FormWindowState.Normal;
-                                form.Activate();
-                            });
-                        } catch (InvalidOperationException) { /* The window closed during activation. */ }
-                    }, null, System.Threading.Timeout.Infinite, false);
-                };
-                try { Application.Run(form); }
-                finally { if (listener != null) listener.Unregister(null); }
-            }
+            RunOwner(show,create(),null);
+        }
+    }
+
+    static void RunOwner(System.Threading.EventWaitHandle show, Form form, System.Threading.EventWaitHandle ready) {
+        using (form) {
+            System.Threading.RegisteredWaitHandle listener = null;
+            form.Shown += delegate {
+                listener = System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate {
+                    try {
+                        form.BeginInvoke((Action)delegate {
+                            if (form.IsDisposed || form.Disposing) return;
+                            if (form.WindowState == FormWindowState.Minimized)
+                                form.WindowState = FormWindowState.Normal;
+                            form.Activate();
+                        });
+                    } catch (InvalidOperationException) { /* The window closed during activation. */ }
+                }, null, System.Threading.Timeout.Infinite, false);
+            };
+            if (ready != null) form.Shown += delegate { ready.Set(); };
+            try { Application.Run(form); }
+            finally { if (listener != null) listener.Unregister(null); }
         }
     }
 
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+        if (args.Length == 3 && args[0] == "--apply-update") {
+            try { ApplyUpdate(args[1],args[2]); }
+            catch (Exception) { Environment.ExitCode=1; }
+            return;
+        }
         try {
 #if EDITOR_DESKTOP
             if (args.Length == 1 && args[0] == "--map-editor") { RunEditor(); return; }

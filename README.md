@@ -15,6 +15,8 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 3. Enter your player name. For online play, choose **`be.sendsignal.cc`** from the **Server Address** dropdown. Leave the field blank for offline play.
 4. Select **Install** for a new patch or **Update** for an older installation. Verification can take a few minutes. When **Play** appears, select it to launch.
 
+For future signed releases, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
+
 Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. If versions differ, both appear beside the connection status. **Play Offline** starts one session with your saved player settings even if the server is down.
 
 **Settings** has AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. **Changelog** has the release notes.

@@ -10,6 +10,7 @@ internal sealed class ActionButton : Button {
     internal enum WindowIcon { None, Minimize, Maximize, Restore, Close, DropDown }
     internal WindowIcon Glyph;
     internal bool Primary, Danger, SelectedTab;
+    internal int DownloadPercent = -1;
     bool hovering, pressed;
     internal ActionButton() {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -79,6 +80,14 @@ internal sealed class ActionButton : Button {
         if(Glyph!=WindowIcon.None)DrawWindowIcon(g,ink);
         else TextRenderer.DrawText(g, Text, Font, area, ink, TextFormatFlags.HorizontalCenter |
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        if (DownloadPercent>=0 && Width>32) {
+            int width=Width-32;
+            using (var track=new SolidBrush(Color.FromArgb(64,Installer.Base)))
+            using (var bar=new SolidBrush(Installer.Base)) {
+                g.FillRectangle(track,16,Height-6,width,3);
+                g.FillRectangle(bar,16,Height-6,width*DownloadPercent/100,3);
+            }
+        }
         if (Enabled && Focused && ShowFocusCues && Width > 14 && Height > 14) {
             using (var focus = new Pen(Primary ? Installer.Base : Installer.Cyan))
                 g.DrawPolygon(focus, Outline(3));

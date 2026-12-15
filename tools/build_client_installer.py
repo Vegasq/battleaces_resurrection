@@ -15,6 +15,8 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs', 'client_patch/installer/ClientSettings.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
+           'client_patch/installer/LauncherUpdate.cs', 'client_patch/installer/UpdateDownload.cs',
+           'client_patch/installer/UpdateKey.txt',
            'client_patch/installer/ClientHome.cs', 'client_patch/installer/LeagueIcon.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
            'client_patch/installer/ReplayInfo.cs', 'client_patch/installer/Replays.cs',
@@ -184,6 +186,7 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
             raise ValueError('Expected the reviewed Battle Aces press kit Steam Store Art files')
         return hashes
     artwork = art_inputs()
+    arguments.append('/resource:'+str(ROOT/'client_patch/installer/UpdateKey.txt')+',BattleAces.UpdateKey')
     for key in artwork:
         arguments.append('/resource:'+str((Path(art_dir)/key).resolve())+',BattleAces.'+key)
     for name in ('System.Windows.Forms', 'System.Drawing', 'System.Web.Extensions',

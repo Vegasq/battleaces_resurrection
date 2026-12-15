@@ -74,7 +74,7 @@ def install(package, request):
     package = Path(package).resolve()
     inventory = verify(package, 'client')
     required = {'game_directory', 'server_host'}
-    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name', 'server_port'}:
+    if not isinstance(request, dict) or not required <= set(request) <= required | {'display_name', 'server_port', 'keep_settings'}:
         raise PackageError('Choose the game folder, server IP and player name')
     if not all(isinstance(value, str) for value in request.values()):
         raise PackageError('Game folder and server IP must be text')
@@ -93,6 +93,9 @@ def install(package, request):
         raise PackageError('An unrelated Start Battle Aces.cmd exists; keep it and choose another working copy')
     previous = launcher.read_json(config, 32768) if before_config is not None else {}
     if previous: client.local_settings(previous, config)
+    preserve = 'keep_settings' in request
+    if preserve and (request['keep_settings'] != 'yes' or not previous or before_launcher is None):
+        raise PackageError('Self-update requires an installed client')
     name = previous['display_name'] if previous else default_name()
     if 'display_name' in request: name = chosen_name(request['display_name'])
     port = previous.get('server_port', 47623)
@@ -148,7 +151,8 @@ def install(package, request):
         if (replay_target.read_bytes() if replay_target.exists() else None) != before_replay_launcher:
             raise PackageError('Replay launcher changed during installation; existing launcher was preserved')
         try:
-            atomic_write(config, (json.dumps(settings, indent=2)+'\n').encode('utf-8'))
+            if not preserve:
+                atomic_write(config, (json.dumps(settings, indent=2)+'\n').encode('utf-8'))
             atomic_write(target, script)
             atomic_write(replay_target, replay_launcher_bytes())
         except BaseException:

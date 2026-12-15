@@ -14,7 +14,11 @@ internal sealed class StableRelease {
     const string Releases = "https://github.com/" + Project + "/releases/";
     const string Number = @"([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})";
     internal readonly string VersionText, Download;
-    StableRelease(string version, string url) { VersionText = version; Download = url; }
+    internal readonly bool HasSignature;
+    internal string AssetRoot { get { return Releases+"download/v"+VersionText+"/"; } }
+    StableRelease(string version, string url, bool signed = false) {
+        VersionText = version; Download = url; HasSignature = signed;
+    }
 
     internal static StableRelease Parse(string label, string json) {
         try {
@@ -29,20 +33,25 @@ internal sealed class StableRelease {
             var current = new Version(local.Groups[1].Value);
             var candidate = new Version(remote.Groups[1].Value);
             if (candidate < current || (candidate == current && !local.Groups[2].Success)) return null;
-            // Construct only known GitHub destinations. Never run a downloaded file.
+            // Derive destinations from the fixed project and validated numeric tag.
             string version = remote.Groups[1].Value;
             var assets = data["assets"] as System.Collections.IEnumerable;
             StableRelease legacy=null;
+            bool launcher=false, manifest=false, signature=false;
             if (assets != null) foreach (var item in assets) {
                 var asset = item as Dictionary<string,object>;
                 if (asset == null || asset["state"] as string != "uploaded") continue;
                 string name = asset["name"] as string;
                 if (name == "BattleAces-Launcher-" + version + ".exe")
-                    return new StableRelease(version, Releases + "download/" + tag + "/" + name);
+                    launcher=true;
+                if (name == "release-manifest.json") manifest=true;
+                if (name == "release-manifest.json.sig") signature=true;
                 if (name == "BattleAces-Installer-" + version + ".exe" ||
                     name == "BattleAces-Client-Installer-" + version + ".exe")
                     legacy=new StableRelease(version, Releases + "download/" + tag + "/" + name);
             }
+            if (launcher) return new StableRelease(version, Releases+"download/"+tag+"/BattleAces-Launcher-"+version+".exe",
+                                                   manifest && signature);
             return legacy ?? new StableRelease(version, page);
         } catch (Exception) { return null; }
     }
@@ -76,11 +85,13 @@ internal sealed partial class Installer {
     bool lookingForUpdate;
 
     void SetUpdate(StableRelease release) {
+        if (updating) return;
         available = release;
         update.Visible = release != null;
         if (release == null) return;
-        update.Text = "DOWNLOAD UPDATE  " + release.VersionText;
-        update.AccessibleName = "New stable release available. Download " + release.VersionText + " from GitHub";
+        update.Text = (release.HasSignature ? "UPDATE TO  " : "DOWNLOAD UPDATE  ") + release.VersionText;
+        update.AccessibleName = release.HasSignature ? "Update the launcher and client to " + release.VersionText :
+            "New stable release available. Download " + release.VersionText + " from GitHub";
     }
 
     void RefreshRelease() {
@@ -97,7 +108,9 @@ internal sealed partial class Installer {
     }
 
     void OpenUpdate(object sender, EventArgs args) {
+        if (updating) { CancelUpdate(); return; }
         if (available == null) return;
+        if (available.HasSignature) { BeginUpdate(available); return; }
         try {
             Process.Start(new ProcessStartInfo(available.Download) { UseShellExecute = true });
         } catch (Exception) {
