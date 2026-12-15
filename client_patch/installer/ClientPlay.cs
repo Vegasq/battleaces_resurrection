@@ -21,7 +21,8 @@ internal sealed partial class Installer {
 
     InstalledClient installed;
     int inspection;
-    bool launching;
+    bool launching, inspectingClient;
+    bool ClientIdle { get { return !worker.IsBusy && !launching && !inspectingClient; } }
     readonly ActionButton reinstall = new ActionButton();
     static string Digest(Stream input) {
         using (var sha = new SHA256CryptoServiceProvider())
@@ -117,20 +118,27 @@ internal sealed partial class Installer {
     }
 
     void StartClient(bool offline) {
-        if(!ReadyToPlay() || worker.IsBusy || launching || !install.Enabled || !ResolveAiEdits())return;
+        if(!ReadyToPlay() || !ClientIdle || (!offline && ServerUnavailable) || !ResolveAiEdits())return;
         RefreshClient(true,false,offline);
     }
 
+    const string ServerDownHint="Server unavailable. Select Check to retry or Play Offline to play locally.";
+    string PlayHint() {
+        if(ServerUnavailable)return ServerDownHint;
+        return String.IsNullOrEmpty(installed.Host)?"Ready for offline play. Add a server to play online.":
+            "Ready to play. Play Offline skips the server for one session.";
+    }
+
     void UpdateAction() {
-        if(Workspace || Server || changingTab || launching || worker.IsBusy || !install.Enabled)return;
+        if(Workspace || Server || changingTab || !ClientIdle)return;
         bool ready=ReadyToPlay();
+        install.Enabled=!ready || !ServerUnavailable;
         install.Text=ready?"PLAY":"INSTALL / UPDATE";
         dashboard=installed!=null;
         LayoutClient();
-        if(dashboard)status.Text=ready
-            ? (String.IsNullOrEmpty(installed.Host)?"Ready for offline play. Add a server to play online.":
-               "Ready to play. Play Offline skips the server for one session.")
+        if(dashboard)status.Text=ready ? PlayHint()
             : "Install / Update saves your new player name and server address.";
+        RetryIfOffline();
     }
 
     void OnForm(Action action) {
@@ -140,6 +148,7 @@ internal sealed partial class Installer {
 
     void RefreshClient(bool play = false, bool deckReset = false, bool offline = false) {
         int current = ++inspection;
+        inspectingClient = false;
         installed = null;
         reinstall.Visible = false;
         if (Workspace || Server) return;
@@ -150,6 +159,7 @@ internal sealed partial class Installer {
             if (play) status.Text = "The installation changed. Install the patch again to play.";
             return;
         }
+        inspectingClient = true;
         install.Enabled = false;
         LayoutClient();
         install.Text = play ? "STARTING..." : "CHECKING...";
@@ -167,6 +177,7 @@ internal sealed partial class Installer {
             showingNotes=false;
             practiceMenu.AutoScrollPosition=progressMenu.AutoScrollPosition=Point.Empty;
         }
+        inspectingClient = false;
         installed = match;
         install.Enabled = true;
         UpdateAction();
@@ -180,11 +191,14 @@ internal sealed partial class Installer {
             status.Text = "The installation or settings changed. Check them before you play.";
             return;
         }
+        // A status check may have failed while the files were being verified.
+        if (!offline && ServerUnavailable) return;
         LaunchClient(match, offline ? " --offline" : "");
     }
 
     void LaunchClient(InstalledClient match, string arguments) {
         launching = true;
+        probeDelay.Stop();
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         LayoutClient();
         install.Text = "STARTING...";
@@ -230,6 +244,7 @@ internal sealed partial class Installer {
                     ScheduleProbe(300);
                 } else {
                     UpdateAction();
+                    ScheduleProbe(300);
                     status.Text = "The game exited with an error. Close any running copy or use Reinstall.";
                 }
             });

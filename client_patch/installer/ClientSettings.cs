@@ -160,7 +160,7 @@ internal sealed partial class Installer {
     }
 
     void SelectSection(ClientSection next) {
-        if(!dashboard || worker.IsBusy || launching || !install.Enabled)return;
+        if(!dashboard || !ClientIdle)return;
         if(section!=next) {
             section=next;
             if(next==ClientSection.Progression || confirmingSeasonReset)LoadSeason();
@@ -180,7 +180,7 @@ internal sealed partial class Installer {
         bool identity=client && (!home || !notes);
         SuspendLayout();
         try {
-            bool idle=!worker.IsBusy && !launching && install.Enabled;
+            bool idle=ClientIdle;
             foreach(var tab in new[]{settingsTab,progressionTab,installationTab}) {
                 tab.Visible=home;tab.Enabled=idle;
                 tab.SelectedTab=tab==(section==ClientSection.Settings?settingsTab:
@@ -306,7 +306,7 @@ internal sealed partial class Installer {
         practiceSave.Enabled=discardAi.Enabled=AiEdited();
         if(!aiAvailable)return;
         if(AiEdited())status.Text="AI changes pending. Save or discard them before playing.";
-        else if(status.Text.StartsWith("AI changes pending"))status.Text="Ready to play.";
+        else if(status.Text.StartsWith("AI changes pending"))UpdateAction();
     }
     bool ResolveAiEdits() {
         if(!dashboard || !AiEdited())return true;

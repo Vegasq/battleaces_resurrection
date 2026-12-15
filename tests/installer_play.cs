@@ -224,6 +224,48 @@ class PlayChecks {
             }
             // Only the private fixture can exercise mutation and the launch path.
             if (args.Length != 2 || !File.Exists(Path.Combine(game,"play-test.fixture"))) return 2;
+            // Supply probe results directly. The fixture never contacts a server.
+            var probeType=type.Assembly.GetType("ServerCheck");
+            Action<string> report=state=>{
+                var result=Activator.CreateInstance(probeType,flags,null,new object[]{state,"",-1},null);
+                type.GetMethod("ShowResult",flags).Invoke(form,new[]{result});
+            };
+            report("Unreachable");
+            if(primary.Enabled || primary.Text!="PLAY" || !field("offlinePlay").Enabled ||
+               !field("settingsTab").Enabled || !field("profileView").Enabled ||
+               !field("status").Text.Contains("Play Offline"))
+                throw new Exception("A failed check should block only online Play");
+            click("install");
+            if(primary.Text!="PLAY" || File.Exists(Path.Combine(game,"started.txt")))
+                throw new Exception("An unreachable server started a client");
+            click("installationTab");
+            if(!field("reinstall").Visible || !field("reset").Enabled || !field("uninstall").Enabled)
+                throw new Exception("An offline server blocked installation controls");
+            click("settingsTab");
+            field("address").Text="play.invalid:47626";expect("INSTALL / UPDATE");
+            field("address").Text=host;
+            report("Checking...");
+            if(primary.Enabled)throw new Exception("Retrying a failed endpoint enabled Play too early");
+            report("Reachable");expect("PLAY");
+            report("Unavailable");
+            if(primary.Enabled)throw new Exception("Missing server response did not disable Play");
+            report("Online");expect("PLAY");
+            // Model a failure between the click and completion of client verification.
+            var probes=type.GetField("probesEnabled",flags);
+            var retry=(System.Windows.Forms.Timer)type.GetField("probeDelay",flags).GetValue(form);
+            probes.SetValue(form,true);
+            click("install");
+            report("Unreachable");
+            Wait(()=>primary.Text=="PLAY");
+            if(primary.Enabled || !field("offlinePlay").Enabled || File.Exists(Path.Combine(game,"started.txt")))
+                throw new Exception("A failed check during verification launched the game");
+            if(!retry.Enabled || retry.Interval!=15000)throw new Exception("No automatic retry after a failed check");
+            click("check");
+            if(primary.Enabled || !retry.Enabled || retry.Interval!=1 || field("connection").Text!="Checking...")
+                throw new Exception("Check must retry immediately without enabling Play");
+            retry.Stop();
+            probes.SetValue(form,false);
+            report("Online");expect("PLAY");
             const BindingFlags staticFlags = BindingFlags.Static | BindingFlags.NonPublic;
             var inspect = type.GetMethod("InspectClient", staticFlags);
             var initialClient = inspect.Invoke(null, new object[]{game});
@@ -414,6 +456,11 @@ class PlayChecks {
                 Wait(() => primary.Text=="IN GAME" && File.Exists(started));
                 try {
                     CheckPlaying(form,field,progression);
+                    if(offline && !progression) {
+                        report("Online");
+                        if(primary.Enabled || primary.Text!="IN GAME" || field("offlinePlay").Enabled)
+                            throw new Exception("A probe unlocked the launcher during offline play");
+                    }
                     var launched = File.ReadAllLines(started);
                     bool hasOffline = Array.IndexOf(launched,"--offline") >= 0;
                     if (hasOffline != offline || Array.IndexOf(launched,"--config") < 0)
@@ -462,6 +509,7 @@ class PlayChecks {
             click("refreshReplay");Wait(()=>field("watchReplay").Enabled || list.Items.Count==3);
             click("clientTab");expect("PLAY");
             launchPractice("offlinePlay",true,true);
+            report("Unreachable");
             launchPractice("offlinePlay",true,false);
             launchPractice("install",false,false);
             File.Delete(Path.Combine(game,"end.txt"));

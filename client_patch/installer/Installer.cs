@@ -118,6 +118,7 @@ internal sealed partial class Installer : Form {
                 status.Text = "Enter a server address, optionally followed by a port, or leave it blank."; return;
             }
             ++inspection;
+            inspectingClient = false;
             installed = null;
             reinstall.Visible = false;
             install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
@@ -196,6 +197,7 @@ internal sealed partial class Installer : Form {
         if (!ResolveAiEdits()) return;
         probeDelay.Stop(); CancelProbe();
         ++inspection;
+        inspectingClient = false;
         installed = null;
         SuspendLayout();
         changingTab = true;
@@ -260,6 +262,17 @@ internal sealed partial class Installer : Form {
     System.Threading.CancellationTokenSource activeProbe;
     bool probesEnabled;
     int selectedPort;
+    string failedEndpoint;
+    bool ServerUnavailable {
+        get { return !String.IsNullOrEmpty(failedEndpoint) && String.Equals(failedEndpoint,address.Text.Trim(),StringComparison.OrdinalIgnoreCase); }
+    }
+    // The first probe and the file inspection can finish in either order.
+    void RetryIfOffline() {
+        if (!probesEnabled || !ClientIdle || !ReadyToPlay() || !ServerUnavailable ||
+            activeProbe != null || probeDelay.Enabled) return;
+        probeDelay.Interval = 15000;
+        probeDelay.Start();
+    }
     static string Endpoint(string host, int port) {
         if (String.IsNullOrEmpty(host) || port == 47623) return host ?? "";
         return (host.Contains(":") ? "["+host+"]" : host) + ":" + port;
@@ -281,6 +294,18 @@ internal sealed partial class Installer : Form {
         if (activeProbe != null) { activeProbe.Cancel(); activeProbe = null; }
     }
     void ShowResult(ServerCheck result) {
+        // A retry in progress is not evidence that a failed server is back.
+        // Keep the failure scoped to the address and port that were checked.
+        if (result.State == "Unreachable" || result.State == "Unavailable")
+            failedEndpoint = address.Text.Trim();
+        else if (result.State == "Online" || result.State == "Reachable")
+            failedEndpoint = null;
+        bool canPlay = !ServerUnavailable;
+        if (!Workspace && !changingTab && ClientIdle && ReadyToPlay() && install.Enabled != canPlay) {
+            install.Enabled = canPlay;
+            if ((!canPlay && !AiEdited()) || status.Text == ServerDownHint)
+                status.Text = PlayHint();
+        }
         connection.Text = result.State;
         connection.ForeColor = result.State == "Online" ? Color.FromArgb(92,230,178) :
             result.State == "Checking..." ? Cyan : result.State == "Offline play" ? Muted : Gold;
@@ -319,7 +344,13 @@ internal sealed partial class Installer : Form {
             } catch (Exception) {
                 if (activeProbe == request && !IsDisposed) ShowResult(new ServerCheck("Unavailable"));
             } finally {
-                if (activeProbe == request) { activeProbe = null; if (!IsDisposed) check.Enabled = true; }
+                if (activeProbe == request) {
+                    activeProbe = null;
+                    if (!IsDisposed) {
+                        check.Enabled = true;
+                        RetryIfOffline();
+                    }
+                }
             }
         }
     }
