@@ -35,6 +35,10 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(len(dates), html.count('View original source'))
         self.assertEqual(len(dates), html.count('<article id="event-'))
         self.assertIn('timeline.js', html)
+        peaks = re.findall(r'<article id="event-([0-9-]+)">(?:(?!</article>).)*?'
+                           r'class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'
+                           r'<strong>([0-9,]+)</strong>', html, re.S)
+        self.assertEqual(peaks, [('2024-06-25', '637'), ('2024-11-07', '441'), ('2025-04-16', '598')])
 
     def test_archive_navigation_and_content(self):
         html = site.archive_page()

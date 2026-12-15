@@ -318,12 +318,19 @@ def timeline_page():
         label = f'{when:%B} {when.day}, {when.year}'
         stops.append(f'<button aria-label="{label} — {title}" title="{label} — {title}"></button>')
         loading = 'fetchpriority="high"' if index == 0 else 'loading="lazy"'
+        stat = ''
+        if 'steam_peak' in event:
+            peak = event['steam_peak']
+            if type(peak) is not int or peak < 1:
+                raise ValueError('Expected a positive Steam player count')
+            stat = ('<a class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'
+                    f'<strong>{peak:,}</strong> peak concurrent Steam players ↗</a>')
         scenes.append(f"""      <article id="event-{when}">
         <div class="frame"><img src="{image}" alt="{alt}" referrerpolicy="no-referrer" {loading}></div>
         <div class="account">
           <time datetime="{when}">{label}</time>
           <h2>{title}</h2>
-          <p>{body}</p>
+          <p>{body}</p>{stat}
           <a href="{source}">View original source ↗</a>
         </div>
       </article>""")

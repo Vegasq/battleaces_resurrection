@@ -94,3 +94,9 @@ short account of the event. Keep the copy short enough for phone screens.
 The page switches to a list when a story cannot fit, when reduced motion
 is requested, or when scripts are disabled. Test scrolling both ways,
 jumping along the line and reading the source for each new milestone.
+
+The steam_peak field on each public beta launch records peak simultaneous
+Steam players from Steambase for Battle Aces (Beta), app 2820350. For the
+first beta use the higher of June and July 2024. The other tests fall in
+November 2024 and April 2025. These are monthly observations, so never
+add them together or use them to estimate unique participants.
