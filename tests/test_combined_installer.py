@@ -36,6 +36,11 @@ class CombinedSetupTests(unittest.TestCase):
         from tools.release_notes import release_notes
         body = release_notes()
         self.assertIn('BattleAces-Launcher-' + PACKAGE_VERSION + '.exe', body)
+        self.assertIn(f'https://battleaces.c0ffee.dev/updates/{PACKAGE_VERSION}/', body)
+        self.assertIn('https://discord.gg/WXCjxf4TXa', body)
+        self.assertIn('**Save Changes**', body)
+        self.assertIn('release-manifest.json.sig', body)
+        self.assertNotIn('Install / Update', body)
         self.assertIn('### Since ', body)
         text = '## 1.2\n\n### Since 1.1\n\n- **Play** Click Play.\n\n## 1.1\nOld change'
         self.assertNotIn('Old change', builder.current_changes(text, '1.2'))
