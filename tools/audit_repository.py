@@ -34,7 +34,10 @@ DOC_MEDIA = {
     "docs/media/updates/solo-ai.webp": (418914, "0ca7d8f7e020166a65ad2d83960ae4a242d1e0deec5e507b97f318299e271ba6"),
     "docs/media/updates/warpath.webp": (76748, "9a07a2bf559bf5f93e7b0368771a10e24eeff856e4bdbf9734214f70cac82ba5"),
 }
-DEPLOY_SOURCES = {
+NAMED_TEXT_SOURCES = {
+    "docs/map-engineering.md",
+    "docs/replay-browser.md",
+    "tests/map_editor_sites.cjs",
     "tools/map_ui/index.html",
     "tools/map_ui/editor.css",
     "deploy/pages/index.html",
@@ -98,7 +101,7 @@ def inspect_content(name: str, data: bytes) -> list[str]:
     path = PurePosixPath(name)
     reasons = []
     rust_source = path.parts[:3] == ("rust", "snapshot-decoder", "src") and path.suffix == ".rs"
-    if name not in ROOT_FILES | DEPLOY_SOURCES | RUST_MANIFESTS and not rust_source and (path.parts[0] not in SOURCE_DIRS or path.suffix.lower() not in EXTENSIONS):
+    if name not in ROOT_FILES | NAMED_TEXT_SOURCES | RUST_MANIFESTS and not rust_source and (path.parts[0] not in SOURCE_DIRS or path.suffix.lower() not in EXTENSIONS):
         reasons.append("not an allowed source/documentation path")
     if name not in SOURCE_FIXTURES and any(part.lower() in FORBIDDEN_PARTS for part in path.parts):
         reasons.append("runtime/capture/asset directory")

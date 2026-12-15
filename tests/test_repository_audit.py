@@ -11,6 +11,15 @@ from tools.audit_repository import inspect_content
 
 
 class PublicationAuditTests(unittest.TestCase):
+    def test_named_map_and_replay_sources_keep_normal_content_checks(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ('docs/map-engineering.md', 'docs/replay-browser.md', 'tests/map_editor_sites.cjs'):
+            self.assertEqual(inspect_content(name, (root / name).read_bytes()), [])
+            self.assertTrue(inspect_content(name, b'MZpayload'))
+            self.assertTrue(inspect_content(name, b'ghp_' + b'a' * 30))
+        for name in ('docs/private.md', 'tests/other.cjs'):
+            self.assertTrue(inspect_content(name, b'example'))
+
     def test_rust_sources_keep_binary_secret_and_output_guards(self):
         for path in ('rust/snapshot-decoder/Cargo.toml', 'rust/snapshot-decoder/Cargo.lock',
                      'rust/snapshot-decoder/src/lib.rs', 'rust/snapshot-decoder/src/main.rs'):
