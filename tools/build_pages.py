@@ -361,14 +361,14 @@ def timeline_page():
           <a href="{source}">View original source ↗</a>
         </div>
       </article>""")
-    content = f"""  <main id="main" class="journey">
+    content = f"""  <main id="main" class="journey" data-view="chronicle">
     <div class="stage wrap">
       <div class="chapter">
         <h1 class="edition"><span>Battle Aces</span> Timeline</h1>
         <select hidden id="view" aria-label="Timeline style">
           <option value="classic">Classic</option>
           <option value="cinema">Cinema</option>
-          <option value="chronicle">Chronicle</option>
+          <option value="chronicle" selected>Chronicle</option>
           <option value="reel">Reel</option>
         </select>
         <a class="analysis-link" href="players/index.html">Beta analysis →</a>

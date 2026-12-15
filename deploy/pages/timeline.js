@@ -15,7 +15,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const last = scenes.length - 1;
 const view = document.querySelector("#view");
 const requested = new URL(location.href).searchParams.get("view");
-view.value = [...view.options].some(option => option.value === requested) ? requested : "classic";
+if ([...view.options].some(option => option.value === requested)) view.value = requested;
 view.hidden = false;
 let list = false;
 let current = 0;
@@ -66,6 +66,28 @@ function select(index) {
   hint.textContent = index === last ? "End of timeline" : (touch.matches ? "Swipe up" : "Scroll down");
 }
 
+// Measure the artwork and copy separately because they stack on phones.
+// offsetTop ignores the reveal transforms, so they cannot retrigger themselves.
+const moments = stage.querySelector(".moments");
+const panels = scenes.flatMap(scene => [...scene.children]);
+function paintChronicle() {
+  const height = innerHeight;
+  const bounds = moments.getBoundingClientRect();
+  const progress = Math.max(0, Math.min(1, (height / 2 - bounds.top) / bounds.height));
+  const positions = panels.map(panel => bounds.top + panel.parentElement.offsetTop + panel.offsetTop);
+  stage.style.setProperty("--read", progress);
+  moments.classList.add("ready");
+  panels.forEach((panel, i) => {
+    // Only replay once the panel has moved completely below the viewport.
+    if (positions[i] > height + 32) panel.classList.remove("revealed");
+    else if (positions[i] < height * .92) panel.classList.add("revealed");
+  });
+  scenes.forEach((scene, i) => {
+    scene.classList.toggle("reached", i <= current);
+    scene.classList.toggle("reading-now", i === current);
+  });
+}
+
 // The pinned stage follows native scroll position in either direction.
 // Hold each scene still near its stop, then move the layers at different rates.
 function paint() {
@@ -76,15 +98,7 @@ function paint() {
       const middle = innerHeight / 2;
       const index = scenes.findIndex(scene => scene.getBoundingClientRect().bottom > middle);
       current = index < 0 ? last : index;
-      if (view.value === "chronicle") {
-        const bounds = scenes[current].getBoundingClientRect();
-        const fraction = Math.min(1, Math.max(0, (middle - bounds.top) / bounds.height));
-        stage.style.setProperty("--read", (current + fraction) / scenes.length);
-        scenes.forEach((scene, i) => {
-          scene.classList.toggle("reached", i <= current);
-          scene.classList.toggle("reading-now", i === current);
-        });
-      }
+      if (view.value === "chronicle") paintChronicle();
     }
     return;
   }

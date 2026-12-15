@@ -35,7 +35,8 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(len(dates), html.count('View original source'))
         self.assertEqual(len(dates), html.count('<article id="event-'))
         self.assertIn('timeline.js', html)
-        self.assertEqual(re.findall(r'<option value="([a-z]+)">', html),
+        self.assertIn('<option value="chronicle" selected>', html)
+        self.assertEqual(re.findall(r'<option value="([a-z]+)"(?: selected)?>', html),
                          ['classic', 'cinema', 'chronicle', 'reel'])
         peaks = re.findall(r'<article id="event-([0-9-]+)">(?:(?!</article>).)*?'
                            r'class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'

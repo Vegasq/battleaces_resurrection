@@ -124,6 +124,6 @@ Timeline styles
 
 The selector updates the view query parameter without reloading. Use
 ?view=classic, ?view=cinema, ?view=chronicle or ?view=reel to open a
-particular version. Classic is the default. All four use timeline.json.
+particular version. Chronicle is the default. All four use timeline.json.
 Check that switching styles keeps the current event, that the thumbnail
 strip follows Reel, and that Chronicle uses normal vertical scrolling.

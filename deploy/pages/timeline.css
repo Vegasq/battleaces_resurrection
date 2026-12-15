@@ -206,8 +206,37 @@ body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
 [data-view="chronicle"] .reading-now .frame { border-color: var(--gold) }
 [data-view="chronicle"] h2 { font-size: clamp(32px,3.4vw,48px) }
 @media (prefers-reduced-motion:no-preference) {
-  [data-view="chronicle"] article > * { transition: opacity .5s, translate .55s, border-color .4s }
-  [data-view="chronicle"] article:not(.reached) > * { opacity: .65; translate: 0 20px }
+  [data-view="chronicle"] .ready article > :not(.revealed):not(:focus-within) { opacity: 0 }
+  [data-view="chronicle"] .frame.revealed {
+    animation: photo-in .72s cubic-bezier(.2,.75,.24,1) backwards;
+  }
+  [data-view="chronicle"] .account.revealed > * {
+    animation: story-in .48s cubic-bezier(.16,.8,.3,1) var(--delay,60ms) backwards;
+  }
+  [data-view="chronicle"] .account.revealed a:focus { animation: none }
+  [data-view="chronicle"] .account h2 { --delay: 130ms }
+  [data-view="chronicle"] .account p { --delay: 205ms }
+  [data-view="chronicle"] .account a { --delay: 265ms }
+  [data-view="chronicle"] .account a:last-child { display: inline-block; --delay: 310ms }
+  [data-view="chronicle"] .reading-now::before { animation: marker-in .58s ease-out }
+}
+@media (min-width:761px) {
+  [data-view="chronicle"] article { --slide: 32px }
+  [data-view="chronicle"] article:nth-child(even) { --slide: -32px }
+}
+@keyframes photo-in {
+  from { opacity: 0; transform: translate(var(--slide,0px),32px) scale(.9) }
+  65% { opacity: 1; transform: translateY(-3px) scale(1.015) }
+  to { opacity: 1; transform: none }
+}
+@keyframes story-in {
+  from { opacity: 0; transform: translateY(24px) }
+  to { opacity: 1; transform: none }
+}
+@keyframes marker-in {
+  0% { scale: .75 }
+  45% { scale: 1.32; box-shadow: 0 0 0 14px #ffcc4230,0 0 32px #ffcc42aa }
+  100% { scale: 1 }
 }
 @media (min-width:761px) {
   [data-view="chronicle"] article:nth-child(even) .frame { grid-column: 1 }
