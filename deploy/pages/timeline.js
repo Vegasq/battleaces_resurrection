@@ -13,6 +13,10 @@ const hint = transport.querySelector("span");
 const touch = matchMedia("(pointer: coarse)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const last = scenes.length - 1;
+const view = document.querySelector("#view");
+const requested = new URL(location.href).searchParams.get("view");
+view.value = [...view.options].some(option => option.value === requested) ? requested : "classic";
+view.hidden = false;
 let list = false;
 let current = 0;
 let distance = 0;
@@ -27,7 +31,7 @@ stops.forEach((stop, i) => stop.onclick = () => jump(i));
 previous.onclick = () => jump(current - 1);
 next.onclick = () => jump(current + 1);
 document.addEventListener("keydown", event => {
-  if (!distance || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target === view || !distance || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key === "ArrowRight" && current < last) jump(current + 1);
   if (event.key === "ArrowLeft" && current > 0) jump(current - 1);
 });
@@ -51,6 +55,10 @@ function select(index) {
     if (i === index) stops[i].setAttribute("aria-current", "step");
     else stops[i].removeAttribute("aria-current");
   });
+  if (view.value === "reel") {
+    const stop = stops[index];
+    rail.scrollLeft = stop.offsetLeft - (rail.clientWidth - stop.offsetWidth) / 2;
+  }
   previous.disabled = index === 0;
   next.disabled = index === last;
   counter.textContent = String(index + 1).padStart(2, "0") + " / " + scenes.length;
@@ -64,10 +72,19 @@ function paint() {
   scheduled = false;
   if (!distance) {
     // Remember the story being read if rotation temporarily requires list view.
-    if (!list) {
+    if (!list || view.value === "chronicle") {
       const middle = innerHeight / 2;
       const index = scenes.findIndex(scene => scene.getBoundingClientRect().bottom > middle);
       current = index < 0 ? last : index;
+      if (view.value === "chronicle") {
+        const bounds = scenes[current].getBoundingClientRect();
+        const fraction = Math.min(1, Math.max(0, (middle - bounds.top) / bounds.height));
+        stage.style.setProperty("--read", (current + fraction) / scenes.length);
+        scenes.forEach((scene, i) => {
+          scene.classList.toggle("reached", i <= current);
+          scene.classList.toggle("reading-now", i === current);
+        });
+      }
     }
     return;
   }
@@ -83,12 +100,21 @@ function paint() {
     const t = Math.max(0, (Math.abs(delta) - .18) / .64);
     const shift = Math.sign(delta) * t;
     const frame = scene.querySelector(".frame");
-    // Adjacent frames share a moving diagonal edge.
-    const edge = (delta > 0 ? t : 1 - t) * 112;
-    const cut = edge + "% 0," + (edge - 12) + "% 100%";
-    frame.style.clipPath = delta > 0 ? "polygon(" + cut + ",100% 100%,100% 0)" :
-      "polygon(" + cut + ",0 100%,0 0)";
-    frame.querySelector("img").style.transform = "scale(" + (1 + t * .14) + ")";
+    if (view.value === "cinema") {
+      frame.style.opacity = delta > 0 ? 1 - t : 1;
+      frame.querySelector("img").style.transform = "scale(" + (1.06 - shift * .06) + ")";
+    } else if (view.value === "reel") {
+      const offset = 100 * t + "%";
+      frame.style.clipPath = shift > 0 ? "inset(0 0 0 " + offset + ")" : "inset(0 " + offset + " 0 0)";
+      frame.querySelector("img").style.transform = "translateX(" + shift * 100 + "%)";
+    } else {
+      // Adjacent frames share a moving diagonal edge.
+      const edge = (delta > 0 ? t : 1 - t) * 112;
+      const cut = edge + "% 0," + (edge - 12) + "% 100%";
+      frame.style.clipPath = delta > 0 ? "polygon(" + cut + ",100% 100%,100% 0)" :
+        "polygon(" + cut + ",0 100%,0 0)";
+      frame.querySelector("img").style.transform = "scale(" + (1 + t * .14) + ")";
+    }
     const account = scene.querySelector(".account");
     account.style.opacity = i === index ? 1 : 0;
     account.style.transform = "translateY(" + shift * 10 + "%)";
@@ -102,7 +128,8 @@ let measuredBar = 0;
 let initialized = false;
 
 function layout() {
-  const animate = !reduced.matches && !list;
+  const animate = !reduced.matches && !list && view.value !== "chronicle";
+  journey.dataset.view = view.value;
   // Clearing the timeline height before measuring clamps scrollY to the first
   // scene in WebKit. Keep it until the replacement layout is ready.
   const oldDistance = distance;
@@ -119,10 +146,14 @@ function layout() {
   });
 
   // Large text, short windows and landscape phones must never clip a story.
+  const cinema = view.value === "cinema";
+  const top = stage.querySelector(".chapter").getBoundingClientRect().bottom;
+  const bottom = transport.getBoundingClientRect().top;
   const fits = animate && scenes.every(scene => {
     const bounds = scene.getBoundingClientRect();
     return [...scene.children].every(child => {
       const rect = child.getBoundingClientRect();
+      if (cinema) return child.matches(".frame") || (rect.top >= top && rect.bottom <= bottom);
       return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
     });
   });
@@ -147,8 +178,32 @@ function layout() {
     paint();
   }
   initialized = true;
+  if (!distance) paint();
 }
 
+function prepareView() {
+  if (view.value === "reel" && !rail.querySelector("img")) {
+    stops.forEach((stop, i) => {
+      const thumb = scenes[i].querySelector("img").cloneNode();
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      stop.append(thumb);
+    });
+  }
+}
+view.onchange = () => {
+  const url = new URL(location.href);
+  url.searchParams.set("view", view.value);
+  history.replaceState(null, "", url);
+  const saved = current;
+  list = false;
+  prepareView();
+  layout();
+  if (distance) window.scrollTo(0, saved * distance);
+  else if (saved) scenes[saved].scrollIntoView({ block: "center" });
+  else window.scrollTo(0, 0);
+  paint();
+};
 mode.onclick = () => {
   list = !list;
   layout();
@@ -173,5 +228,6 @@ window.addEventListener("resize", () => {
   });
 });
 reduced.addEventListener("change", layout);
+prepareView();
 document.fonts.ready.then(layout);
 layout();

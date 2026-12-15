@@ -365,6 +365,12 @@ def timeline_page():
     <div class="stage wrap">
       <div class="chapter">
         <h1 class="edition"><span>Battle Aces</span> Timeline</h1>
+        <select hidden id="view" aria-label="Timeline style">
+          <option value="classic">Classic</option>
+          <option value="cinema">Cinema</option>
+          <option value="chronicle">Chronicle</option>
+          <option value="reel">Reel</option>
+        </select>
         <a class="analysis-link" href="players/index.html">Beta analysis →</a>
         <button hidden id="mode">List view</button>
       </div>

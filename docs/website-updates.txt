@@ -119,3 +119,11 @@ across tests. Never infer daily data from monthly aggregates. Check the
 chart at Day 1, Day 2 and Day 13, where only the first test continues.
 For April, 17:00 Pacific on April 16 converts to April 17 at 00:00 UTC.
 Keep source exports and test fixtures out of the published site.
+
+Timeline styles
+
+The selector updates the view query parameter without reloading. Use
+?view=classic, ?view=cinema, ?view=chronicle or ?view=reel to open a
+particular version. Classic is the default. All four use timeline.json.
+Check that switching styles keeps the current event, that the thumbnail
+strip follows Reel, and that Chronicle uses normal vertical scrolling.
