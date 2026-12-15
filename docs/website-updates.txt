@@ -100,3 +100,12 @@ Steam players from Steambase for Battle Aces (Beta), app 2820350. For the
 first beta use the higher of June and July 2024. The other tests fall in
 November 2024 and April 2025. These are monthly observations, so never
 add them together or use them to estimate unique participants.
+
+Mobile timeline regression check
+
+Open the timeline in portrait and jump to a late event. While moving
+forward and backward, show and hide the browser toolbar. A resize with
+unchanged stage dimensions must leave the scroll offset intact. Rotate
+to landscape and back. If the animation switches to the list, the same
+event must remain visible and resume in portrait. Also check both arrow
+buttons, switching views by hand, and the reduced-motion setting.

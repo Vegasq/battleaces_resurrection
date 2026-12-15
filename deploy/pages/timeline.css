@@ -29,6 +29,7 @@
 .playing .stage {
   position: sticky; top: var(--bar); height: calc(100svh - var(--bar)); overflow: clip; padding-block: 4svh;
   display: grid; grid-template-rows: auto 1fr auto;
+  width: 100%; padding-inline: max(7%, (100% - 1180px) / 2);
 }
 .playing article { position: absolute; inset: 0; border: 0; padding: 0 }
 .playing .frame { border-radius: 2px }
@@ -89,4 +90,36 @@ body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
 @media (max-width: 760px) {
   .account a.steam-peak { margin-bottom: 8px; font-size: 14px }
   .steam-peak strong { font-size: 26px }
+}
+
+/* Keep the indicator in the pinned stage so it leaves with the last story. */
+@media (max-width: 1020px) {
+  .playing .stage { padding-inline: 5.5% }
+}
+.playing .stage::before, .playing .stage::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 2;
+  inset: 0 5px 0 auto; width: 4px; background: #314758;
+}
+.playing .stage::after {
+  background: var(--gold); transform-origin: top; transform: scaleY(var(--progress, 0));
+  box-shadow: 0 0 9px #ffcc4255;
+}
+.controls span:not(.finished) {
+  display: flex; align-items: center; gap: 12px; color: var(--gold);
+}
+.controls span:not(.finished)::after {
+  content: ""; width: 9px; height: 9px; margin: 0 5px 6px 0;
+  border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(45deg); box-shadow: 4px 4px 0 -2px var(--ink), 6px 6px 0 -2px currentColor;
+  animation: scroll-hint 1.5s ease-in-out infinite;
+}
+@keyframes scroll-hint {
+  0%, 100% { translate: 0 -3px; opacity: .55 }
+  50% { translate: 0 3px; opacity: 1 }
+}
+@media (pointer: coarse) {
+  .controls span:not(.finished)::after { transform: rotate(225deg); margin-bottom: -6px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls span:not(.finished)::after { animation: none }
 }

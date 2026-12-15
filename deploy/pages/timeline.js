@@ -10,6 +10,7 @@ const previous = document.querySelector("#earlier");
 const next = document.querySelector("#later");
 const counter = transport.querySelector("strong");
 const hint = transport.querySelector("span");
+const touch = matchMedia("(pointer: coarse)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const last = scenes.length - 1;
 let list = false;
@@ -53,16 +54,25 @@ function select(index) {
   previous.disabled = index === 0;
   next.disabled = index === last;
   counter.textContent = String(index + 1).padStart(2, "0") + " / " + scenes.length;
-  hint.textContent = index === last ? "End of timeline" : "Scroll to explore ↓";
+  hint.classList.toggle("finished", index === last);
+  hint.textContent = index === last ? "End of timeline" : (touch.matches ? "Swipe up" : "Scroll down");
 }
 
 // The pinned stage follows native scroll position in either direction.
 // Hold each scene still near its stop, then move the layers at different rates.
 function paint() {
   scheduled = false;
-  if (!distance) return;
+  if (!distance) {
+    // Remember the story being read if rotation temporarily requires list view.
+    if (!list) {
+      const middle = innerHeight / 2;
+      const index = scenes.findIndex(scene => scene.getBoundingClientRect().bottom > middle);
+      current = index < 0 ? last : index;
+    }
+    return;
+  }
   const position = Math.max(0, Math.min(last, scrollY / distance));
-  rail.style.setProperty("--progress", position / last);
+  stage.style.setProperty("--progress", position / last);
   const index = Math.round(position);
   if (current !== index) select(index);
   scenes.forEach((scene, i) => {
@@ -85,11 +95,20 @@ function paint() {
   });
 }
 
+const header = document.querySelector("header");
+let measuredWidth = 0;
+let measuredHeight = 0;
+let measuredBar = 0;
+let initialized = false;
+
 function layout() {
   const animate = !reduced.matches && !list;
-  distance = 0;
-  journey.style.height = "";
-  journey.style.setProperty("--bar", document.querySelector("header").offsetHeight + "px");
+  // Clearing the timeline height before measuring clamps scrollY to the first
+  // scene in WebKit. Keep it until the replacement layout is ready.
+  const oldDistance = distance;
+  const position = oldDistance ? Math.max(0, scrollY / oldDistance) : current;
+  measuredBar = header.offsetHeight;
+  journey.style.setProperty("--bar", measuredBar + "px");
   journey.classList.toggle("playing", animate);
   transport.hidden = !animate;
   mode.hidden = reduced.matches;
@@ -98,38 +117,61 @@ function layout() {
     scene.hidden = scene.inert = false;
     scene.querySelectorAll("[style]").forEach(el => el.removeAttribute("style"));
   });
-  if (!animate) return;
+
   // Large text, short windows and landscape phones must never clip a story.
-  if (scenes.some(scene => {
+  const fits = animate && scenes.every(scene => {
     const bounds = scene.getBoundingClientRect();
-    return [...scene.children].some(child => {
+    return [...scene.children].every(child => {
       const rect = child.getBoundingClientRect();
-      return rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1;
+      return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
     });
-  })) {
+  });
+  if (!fits) {
+    distance = 0;
     journey.classList.remove("playing");
-    mode.hidden = transport.hidden = true;
-    return;
+    journey.style.height = "";
+    transport.hidden = true;
+    mode.hidden = !list;
+    if (oldDistance && scrollY > 0) {
+      scenes[current].scrollIntoView({ block: "center" });
+    }
+  } else {
+    measuredWidth = stage.offsetWidth;
+    measuredHeight = stage.offsetHeight;
+    distance = Math.round(measuredHeight * .85);
+    journey.style.height = measuredHeight + last * distance + "px";
+    if (initialized && distance !== oldDistance) {
+      window.scrollTo(0, Math.round(position * distance));
+    }
+    select(current);
+    paint();
   }
-  distance = Math.round(stage.offsetHeight * .85);
-  journey.style.height = stage.offsetHeight + last * distance + "px";
-  select(current);
-  paint();
+  initialized = true;
 }
+
 mode.onclick = () => {
-  const saved = current;
   list = !list;
   layout();
-  if (list) scenes[current].scrollIntoView({ block: "center" });
-  else window.scrollTo(0, saved * distance);
 };
 window.addEventListener("scroll", () => {
-  if (distance && !scheduled) {
+  if (!scheduled) {
     scheduled = true;
     requestAnimationFrame(paint);
   }
 }, { passive: true });
-window.addEventListener("resize", layout);
+
+// Mobile browser chrome can fire many resize events during one swipe.
+// The small-viewport stage usually stays the same size throughout.
+let resizeFrame;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    if (list || reduced.matches) return;
+    if (distance && stage.offsetWidth === measuredWidth &&
+        stage.offsetHeight === measuredHeight && header.offsetHeight === measuredBar) return;
+    layout();
+  });
+});
 reduced.addEventListener("change", layout);
 document.fonts.ready.then(layout);
 layout();
