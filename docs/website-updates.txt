@@ -6,10 +6,10 @@ the full list of changes in client_patch/installer/CHANGELOG.txt.
 
 Preparing the next article
 
-1. Edit deploy/pages/updates.json. Use the version "next" for a single
-   working draft. Keep the first feature for the headline, archive image
-   and link preview. Give each feature a short title, a player-facing
-   description and alt text that describes what the screenshot shows.
+1. Edit deploy/pages/updates.json. Use a three-part version without a v
+   prefix and omit the date for a draft. The first feature sets the headline,
+   archive image and link preview. Give each feature a short title, a short
+   description for players and alt text describing the screenshot.
 2. Capture the actual UI with a test profile and sample player names.
    Review the full image for names, addresses, IDs, paths and notifications.
    Export an optimized WebP without metadata under docs/media/updates/.
@@ -36,10 +36,18 @@ JavaScript disabled. Build again without --preview to check public output.
 
 Publishing
 
-Replace "next" with the final three-part stable version without a v prefix.
-Add the UTC publication date in YYYY-MM-DD format. Confirm the build labels
-and features match that release. Leave the earlier entries intact. A future
-version stays out of the site until the latest stable tag reaches it.
+Keep embargoed text and pictures local until publication. Include them
+in the release source when ready. The latest public stable tag must
+match an undated article exactly for it to appear on the site. The build
+uses its GitHub publication time. After release, save the UTC publication
+date in YYYY-MM-DD format in the entry to retain it in the archive when
+the next release goes live. Confirm the build labels and features.
+Until main also contains pages.yml, publish the article by pushing the
+catalog with its date and screenshots to release/0.5.1 after the stable
+release is public. Check the Player website run and the live archive.
+A release event alone is insufficient while the default branch lacks
+that workflow.
+
 The public workflow never passes --preview. The draft and its pictures
 are omitted from the Pages artifact. Source files on a public branch are
 still public, so use only publication-ready images.

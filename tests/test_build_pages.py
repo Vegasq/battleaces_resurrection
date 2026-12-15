@@ -97,16 +97,34 @@ class PagesTests(unittest.TestCase):
     def test_public_archive_only_contains_published_features_and_screenshots(self):
         public = site.update_files('v0.5.0', False)
         self.assertIn('updates/0.5.0/index.html', public)
-        self.assertNotIn('updates/next/index.html', public)
-        self.assertNotIn(b'next/index.html', public['updates/index.html'])
-        self.assertNotIn('updates/media/proving-grounds.webp', public)
         self.assertIn(b'/releases/tag/v0.5.0', public['updates/0.5.0/index.html'])
-        self.assertIn('href="updates/next/index.html"', site.render(current(), preview=True))
-        self.assertNotIn('updates/next/', site.render(current()))
+        self.assertEqual({name for name in public if name.endswith('/index.html')},
+                         {'updates/index.html', 'updates/0.4.0/index.html', 'updates/0.5.0/index.html'})
         earlier = site.update_files('v0.4.0', False)
         self.assertIn('updates/0.4.0/index.html', earlier)
         self.assertNotIn('updates/0.5.0/index.html', earlier)
         self.assertNotIn('updates/media/desert.webp', earlier)
+
+    def test_staged_article_requires_exact_stable_tag_and_publication_time(self):
+        first, second = site.updates_for('v0.5.0', False)
+        staged = dict(first, version='1.2.3')
+        del staged['date']
+        stamp = '2027-01-08T04:30:00Z'
+        with patch.object(site.json, 'loads', return_value=[second, staged]):
+            self.assertIn('href="updates/1.2.3/index.html"', site.render(current(), preview=True))
+            self.assertNotIn('updates/1.2.3/', site.render(current()))
+            for tag in ['v0.5.0', 'v1.2.4']:
+                hidden = site.update_files(tag, False, stamp)
+                self.assertNotIn(b'1.2.3', hidden['updates/index.html'])
+                self.assertNotIn('updates/1.2.3/index.html', hidden)
+                self.assertNotIn('updates/media/setup.webp', hidden)
+            live = site.update_files('v1.2.3', False, stamp)
+            self.assertIn(b'2027-01-08', live['updates/1.2.3/index.html'])
+            self.assertIn('updates/media/setup.webp', live)
+            self.assertIn('updates/1.2.3/index.html', site.render(dict(current(), published_at=stamp)))
+            for flag in ['draft', 'prerelease']:
+                with self.assertRaises(ValueError):
+                    site.render(dict(current(), published_at=stamp, **{flag: True}))
 
     def test_local_preview_gallery_and_reviewed_images(self):
         pages = site.update_files('v999.999.999', True)
@@ -116,7 +134,7 @@ class PagesTests(unittest.TestCase):
             html = pages['updates/'+key+'/index.html'].decode()
             self.assertIn((key+'/index.html').encode(), pages['updates/index.html'])
             self.assertEqual(html.count('data-shot '), len(item['features']))
-            self.assertEqual('noindex' in html, key == 'next')
+            self.assertEqual('noindex' in html, 'date' not in item)
             for feature in item['features']:
                 name = feature['image']+'.webp'
                 self.assertIn('href="../media/'+name+'"', html)

@@ -67,7 +67,7 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
 
 def render(release, *, preview=False):
     asset = stable_installer(release)
-    posts = updates_for(release['tag_name'], preview)
+    posts = updates_for(release['tag_name'], preview, release.get('published_at'))
     latest = 'updates/'+posts[0]['version']+'/index.html' if posts else 'updates/index.html'
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
     content = (html.replace('@@DOWNLOAD@@', asset['browser_download_url'])
@@ -79,7 +79,7 @@ def render(release, *, preview=False):
                 'players on Discord. Requires your copy of Battle Aces build 37822.', preview=preview)
 
 
-def updates_for(tag, preview):
+def updates_for(tag, preview, published_at=None):
     """Never include a draft or a future release in the public Pages artifact."""
     def version(value):
         if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
@@ -90,10 +90,12 @@ def updates_for(tag, preview):
     notes = {}
     for post in json.loads((SOURCE / 'updates.json').read_text(encoding='utf-8')):
         key = post['version']
-        if key == 'next':
-            if not preview:
-                continue
-        elif version(key) > current:
+        number = version(key)
+        # An undated article is staged. Only an exact public stable tag
+        # supplies its publication date. Skipping a version never reveals it.
+        if 'date' not in post and tag == 'v'+key and published_at:
+            post = dict(post, date=date.fromisoformat(published_at[:10]).isoformat())
+        if not preview and ('date' not in post or number > current):
             continue
         if key in notes or not post['features']:
             raise ValueError('Each release needs one article with at least one feature')
@@ -105,14 +107,12 @@ def updates_for(tag, preview):
                 raise ValueError('Each feature needs a unique screenshot, title, description and alt text')
             seen.add(name)
         notes[key] = post
-    draft = notes.pop('next', None)
-    stable = sorted(notes.values(), key=lambda p: version(p['version']), reverse=True)
-    return [draft, *stable] if draft else stable
+    return sorted(notes.values(), key=lambda p: version(p['version']), reverse=True)
 
 
 def update_label(post):
-    if post['version'] == 'next':
-        return '<span>Update preview</span>'
+    if 'date' not in post:
+        return f'<span>Version {post["version"]}</span> Preview'
     day = date.fromisoformat(post['date'])
     return (f'<span>Version {post["version"]}</span> '
             f'<time datetime="{day}">{day.strftime("%B")} {day.day}, {day.year}</time>')
@@ -145,8 +145,8 @@ def update_index(posts, preview):
 def update_article(post):
     key = post['version']
     features = post['features']
-    draft = key == 'next'
-    label = 'Preview' if draft else 'v'+key
+    draft = 'date' not in post
+    label = 'v'+key+(' Preview' if draft else '')
     title = features[0]['title']+' — Battle Aces Resurrection '+label
     sections = []
     for index, feature in enumerate(features):
@@ -194,8 +194,8 @@ def update_article(post):
                 image=f'updates/media/{features[0]["image"]}.webp', preview=draft)
 
 
-def update_files(tag, preview):
-    posts = updates_for(tag, preview)
+def update_files(tag, preview, published_at=None):
+    posts = updates_for(tag, preview, published_at)
     files = {'updates/index.html': update_index(posts, preview).encode('utf-8')}
     for post in posts:
         files[f'updates/{post["version"]}/index.html'] = update_article(post).encode('utf-8')
@@ -242,7 +242,7 @@ def build(release, output, installer, folder=None, *, preview=False):
         raise ValueError('Choose an empty output directory')
     images = {'battle-aces.ico': game_icon(installer, release)}
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
-    images.update(update_files(release['tag_name'], preview))
+    images.update(update_files(release['tag_name'], preview, release.get('published_at')))
     for name, data in images.items():
         (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
