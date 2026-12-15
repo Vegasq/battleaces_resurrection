@@ -1,0 +1,50 @@
+[
+  {
+    "version": "0.5.0",
+    "date": "2026-12-14",
+    "features": [
+      {
+        "image": "setup",
+        "title": "One installer for players and hosts",
+        "description": "Open the Client tab to patch your copy of Battle Aces. Once the patch is ready, the install button changes to Play. The launcher stays open while you’re in a match.",
+        "alt": "The 0.5.0 Windows installer with the Client tab selected and the changelog alongside the setup fields."
+      },
+      {
+        "image": "desert",
+        "title": "Try your deck on three maps",
+        "description": "In Edit Deck, choose Platform 17, Test Grid or Desert. On Desert, an AI teammate joins you against two opponents. Matchmaking keeps its usual maps.",
+        "alt": "Two allied bases on Desert at the start of a Try Deck match, with four armies shown along the bottom."
+      },
+      {
+        "image": "server-setup",
+        "title": "Set up your own server",
+        "description": "Switch to Server and choose an empty folder outside the game directory. Setup creates a separate host and a desktop shortcut to start it.",
+        "alt": "The Server tab shows separate game and server folders and the Install Server button."
+      }
+    ]
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-11-09",
+    "features": [
+      {
+        "image": "solo-ai",
+        "title": "Solo AI runs on your PC",
+        "description": "The public queue looks for human players for up to 30 seconds. If you’re the only one, the match runs on your PC. Try Deck starts locally right away.",
+        "alt": "An in-game view of a base and workers in a local 1v1 match against AI."
+      },
+      {
+        "image": "saved-server",
+        "title": "Keep your server address",
+        "description": "Leave the server IP saved in the installer. You can practice locally and return to online play without changing the address between matches.",
+        "alt": "The original client installer with its game folder, server IP and player name fields."
+      },
+      {
+        "image": "online-games",
+        "title": "Play together online",
+        "description": "Queue for 2vAI to find a human teammate. Games with other players stay on the server and appear in its match history. Solo games stay off that list.",
+        "alt": "The server dashboard lists online players, an active game and completed matches."
+      }
+    ]
+  }
+]

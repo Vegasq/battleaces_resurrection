@@ -1,5 +1,7 @@
 import hashlib
+import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -25,6 +27,18 @@ class PagesTests(unittest.TestCase):
         self.assertIn('be.sendsignal.cc', html)
         self.assertIn('build 37822', html)
         self.assertIn('https://discord.gg/WXCjxf4TXa', html)
+
+    def test_prefer_launcher_and_keep_legacy_downloads(self):
+        release = current()
+        legacy = release['assets'][0]
+        launcher = dict(legacy, name=legacy['name'].replace('Installer', 'Launcher'),
+                        browser_download_url=legacy['browser_download_url'].replace('Installer', 'Launcher'))
+        release['assets'].append(launcher)
+        self.assertIs(site.stable_installer(release), launcher)
+        self.assertEqual(site.render(release).count(launcher['browser_download_url']), 3)
+        launcher['state'] = 'new'
+        with self.assertRaises(ValueError):
+            site.render(release)
 
     def test_reject_unreleased_versions_and_unexpected_assets(self):
         for change in [dict(draft=True), dict(prerelease=True), dict(tag_name='v1.2.3-rc1'),
@@ -60,11 +74,19 @@ class PagesTests(unittest.TestCase):
             (root / 'private.txt').write_text('keep out')
             digest = hashlib.sha256(b'example').hexdigest()
             output = root / 'website'
-            with patch.object(site, 'ART', {'logo.png': ('image', 'unused', digest)}):
+            with patch.object(site, 'ART', {name: ('image', 'unused', digest) for name in site.ART}):
                 site.build(current(), output, root/'setup.exe', root)
                 self.assertEqual({p.name for p in output.iterdir()},
-                                 {'index.html', 'battle-aces.ico', 'logo.png', 'site.css', 'site.js'})
+                                 {'index.html', 'battle-aces.ico', 'logo.png', 'arena.jpg', 'battle.jpg', 'site.css', 'site.js',
+                                  'updates', 'updates.css', 'gallery.js'})
                 self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
+                for page in output.rglob('*.html'):
+                    html = page.read_text(encoding='utf-8')
+                    self.assertNotIn('@@', html)
+                    self.assertNotIn('/next/', html)
+                    for ref in re.findall(r'(?:href|src)="([^"#]+)', html):
+                        if not ref.startswith('https://'):
+                            self.assertTrue((page.parent / ref).is_file(), (page, ref))
                 with self.assertRaises(ValueError):
                     site.build(current(), output, root/'setup.exe', root)
                 (root / 'image').write_bytes(b'changed')
@@ -72,8 +94,70 @@ class PagesTests(unittest.TestCase):
                     site.build(current(), root / 'bad', root/'setup.exe', root)
                 self.assertFalse((root / 'bad').exists())
 
+    def test_public_archive_only_contains_published_features_and_screenshots(self):
+        public = site.update_files('v0.5.0', False)
+        self.assertIn('updates/0.5.0/index.html', public)
+        self.assertIn(b'/releases/tag/v0.5.0', public['updates/0.5.0/index.html'])
+        self.assertEqual({name for name in public if name.endswith('/index.html')},
+                         {'updates/index.html', 'updates/0.4.0/index.html', 'updates/0.5.0/index.html'})
+        earlier = site.update_files('v0.4.0', False)
+        self.assertIn('updates/0.4.0/index.html', earlier)
+        self.assertNotIn('updates/0.5.0/index.html', earlier)
+        self.assertNotIn('updates/media/desert.webp', earlier)
+
+    def test_staged_article_requires_exact_stable_tag_and_publication_time(self):
+        first, second = site.updates_for('v0.5.0', False)
+        staged = dict(first, version='1.2.3')
+        del staged['date']
+        stamp = '2027-01-08T04:30:00Z'
+        with patch.object(site.json, 'loads', return_value=[second, staged]):
+            self.assertIn('href="updates/1.2.3/index.html"', site.render(current(), preview=True))
+            self.assertNotIn('updates/1.2.3/', site.render(current()))
+            for tag in ['v0.5.0', 'v1.2.4']:
+                hidden = site.update_files(tag, False, stamp)
+                self.assertNotIn(b'1.2.3', hidden['updates/index.html'])
+                self.assertNotIn('updates/1.2.3/index.html', hidden)
+                self.assertNotIn('updates/media/setup.webp', hidden)
+            live = site.update_files('v1.2.3', False, stamp)
+            self.assertIn(b'2027-01-08', live['updates/1.2.3/index.html'])
+            self.assertIn('updates/media/setup.webp', live)
+            self.assertIn('updates/1.2.3/index.html', site.render(dict(current(), published_at=stamp)))
+            for flag in ['draft', 'prerelease']:
+                with self.assertRaises(ValueError):
+                    site.render(dict(current(), published_at=stamp, **{flag: True}))
+
+    def test_local_preview_gallery_and_reviewed_images(self):
+        pages = site.update_files('v999.999.999', True)
+        catalog = json.loads((site.SOURCE/'updates.json').read_text(encoding='utf-8'))
+        for item in catalog:
+            key = item['version']
+            html = pages['updates/'+key+'/index.html'].decode()
+            self.assertIn((key+'/index.html').encode(), pages['updates/index.html'])
+            self.assertEqual(html.count('data-shot '), len(item['features']))
+            self.assertEqual('noindex' in html, 'date' not in item)
+            for feature in item['features']:
+                name = feature['image']+'.webp'
+                self.assertIn('href="../media/'+name+'"', html)
+                self.assertIn('alt="'+site.escape(feature['alt'])+'"', html)
+                webp = pages['updates/media/'+name]
+                self.assertEqual(webp[8:12], b'WEBP')
+                self.assertTrue(inspect_content('docs/media/updates/'+name, webp+b'x'))
+
+    def test_untrusted_images_and_duplicate_releases_rejected(self):
+        post = site.updates_for('v0.5.0', False)[0]
+        with patch.object(site.json, 'loads', return_value=[post, post]):
+            with self.assertRaisesRegex(ValueError, 'one article'):
+                site.update_files('v0.5.0', False)
+        with patch.object(site.json, 'loads', return_value=[post]):
+            post['features'][0]['image'] = '../private'
+            with self.assertRaisesRegex(ValueError, 'unique screenshot'):
+                site.update_files('v0.5.0', False)
+            post['features'][0]['image'] = 'unreviewed'
+            with self.assertRaisesRegex(ValueError, 'Unreviewed screenshot'):
+                site.update_files('v0.5.0', False)
+
     def test_source_audit_allows_only_reviewed_site_paths(self):
-        for name in ['index.html', 'site.css', 'site.js']:
+        for name in ['index.html', 'layout.html', 'site.css', 'site.js', 'updates.css', 'gallery.js', 'updates.json']:
             path = 'deploy/pages/' + name
             self.assertFalse(inspect_content(path, (site.SOURCE / name).read_bytes()))
             self.assertTrue(inspect_content(path, b'MZbinary'))

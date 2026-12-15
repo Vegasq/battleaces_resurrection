@@ -4,8 +4,11 @@ on:
     branches: [release/0.5.1, main]
     paths:
       - 'deploy/pages/**'
+      - 'docs/media/updates/**'
       - 'tools/build_pages.py'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -17,21 +20,25 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build the public site with the latest stable installer
+      - name: Build the public site with the latest stable launcher
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $metadata = Join-Path $env:RUNNER_TEMP stable.json
           $installer = Join-Path $env:RUNNER_TEMP setup.exe
           gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" > $metadata
-          $tag = (Get-Content -Raw $metadata | ConvertFrom-Json).tag_name
+          $release = Get-Content -Raw $metadata | ConvertFrom-Json
+          $tag = $release.tag_name
           if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable tag' }
-          gh release download $tag -p 'BattleAces-Installer-*.exe' -O $installer
+          $name = "BattleAces-Launcher-$($tag.Substring(1)).exe"
+          if ($release.assets.name -cnotcontains $name) { $name = "BattleAces-Installer-$($tag.Substring(1)).exe" }
+          gh release download $tag -p $name -O $installer
           if ($LASTEXITCODE) { exit 1 }
           python -m tools.build_pages --release $metadata --installer $installer --output dist/pages
       - uses: actions/upload-pages-artifact@v4

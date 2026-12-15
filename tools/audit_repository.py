@@ -20,11 +20,21 @@ DOC_SCREENSHOTS = {
 DOC_MEDIA = {
     "docs/media/crabs-2026.gif": (11450491, "0a55bca8d973e006520c4621ad2a2cd1c3b87532d81b15ca953d8b6aff033b1f"),
     "docs/media/discord-server.webp": (14522, "20a8cc9fad8aa716d0f85c1782b0aab35ec22c95b53468a91779f9833e87ea83"),
+    "docs/media/updates/desert.webp": (243284, "74d9d9fad563eb9935d5e21d33becf2d99e58dba31abd17b702122c88ba29b8d"),
+    "docs/media/updates/online-games.webp": (57042, "5535a0da6bd7db96679f7fc64b1781c462e00bf0db002a3d348b18dbe330d090"),
+    "docs/media/updates/saved-server.webp": (24188, "abf1d2a245b13aa30fcc45bfc78aa863e6beb767c5c0ec87f0cea8cec3b457ed"),
+    "docs/media/updates/server-setup.webp": (87310, "232f3f92c2e84490cfc067534aa6866b8748fef3004fbf93abc0681f4478dd2a"),
+    "docs/media/updates/setup.webp": (84288, "6a487c9940198adefd16ae35d8159fb107232ec01e38175c943ec44b5635790f"),
+    "docs/media/updates/solo-ai.webp": (418914, "0ca7d8f7e020166a65ad2d83960ae4a242d1e0deec5e507b97f318299e271ba6"),
 }
 DEPLOY_SOURCES = {
     "tools/map_ui/index.html",
     "tools/map_ui/editor.css",
     "deploy/pages/index.html",
+    "deploy/pages/layout.html",
+    "deploy/pages/updates.json",
+    "deploy/pages/updates.css",
+    "deploy/pages/gallery.js",
     "deploy/pages/site.css",
     "deploy/pages/site.js",
     "deploy/linux/README.md",

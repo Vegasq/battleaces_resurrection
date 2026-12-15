@@ -22,7 +22,7 @@ copy.addEventListener("click", async () => {
 });
 
 // The HTML already has a verified download for browsers without JS or API access.
-// Refresh only for a stable release with the expected combined Windows installer.
+// Refresh only for a stable release with the expected Windows launcher or legacy installer.
 async function refreshRelease() {
   const repo = "Vegasq/battleaces_resurrection";
   const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest");
@@ -31,7 +31,9 @@ async function refreshRelease() {
   const tag = release.tag_name;
   if (release.draft !== false || release.prerelease !== false ||
       typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
-  const name = "BattleAces-Installer-" + tag.slice(1) + ".exe";
+  const launcher = "BattleAces-Launcher-" + tag.slice(1) + ".exe";
+  const name = release.assets.some(item => item.name === launcher)
+    ? launcher : "BattleAces-Installer-" + tag.slice(1) + ".exe";
   const base = "https://github.com/" + repo + "/releases/download/" + tag + "/";
   const asset = release.assets.find(item => item.name === name &&
     item.state === "uploaded" && item.browser_download_url === base + name);
