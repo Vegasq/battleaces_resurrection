@@ -139,16 +139,10 @@ internal sealed partial class Installer {
     void LayoutWindow() {
         SuspendLayout();
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.None; MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable; MaximizeBox = true;
         AutoScaleMode = AutoScaleMode.None; Font = Face(15);
         ClientSize = new Size(W,H); BackColor = Base; ForeColor = White;
         DoubleBuffered = true;
-        var minimize = new ActionButton(); var close = new ActionButton();
-        Place(minimize, "\u2014", 900,13,35,30); Place(close, "\u00d7", 941,13,37,30);
-        minimize.AccessibleName = "Minimize"; close.AccessibleName = "Close"; close.Danger = true;
-        minimize.TabIndex = 90; close.TabIndex = 91;
-        minimize.Click += delegate { WindowState = FormWindowState.Minimized; };
-        close.Click += delegate { Close(); };
         if (Combined) {
             Place(clientTab,"CLIENT",34,188,84,40);
             Place(serverTab,"SERVER",124,188,90,40);
@@ -204,7 +198,7 @@ internal sealed partial class Installer {
         progress.Visible = false; Controls.Add(progress);
         status.SetBounds(32,551,635,46); status.ForeColor = White;
         status.UseMnemonic = false; status.TextAlign = ContentAlignment.MiddleLeft;
-        status.Text = Server ? "Setup will create Start Server.exe and a desktop shortcut." :
+        status.Text = Server ? "The launcher will create Start Server.exe and a desktop shortcut." :
             "Choose the folder containing Battle Aces.exe.";
         Controls.Add(status);
         Place(reset,"RESET SELECTED DECK",34,599,202,34);
@@ -220,32 +214,28 @@ internal sealed partial class Installer {
         playerName.TabIndex = serverFolder.TabIndex = 9;
         address.TabIndex = destination.TabIndex = 10; check.TabIndex = 11;
         ShowProduct();
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        scale = Math.Min(1f,Math.Min((area.Width-12f)/W,(area.Height-12f)/H));
-        if (scale < 1) {
-            Scale(new SizeF(scale,scale));
-            foreach (Control c in Controls) {
-                c.Font = new Font(c.Font.FontFamily, c.Font.Size * scale, c.Font.Style, GraphicsUnit.Pixel);
-                if(c==practiceMenu || c==progressMenu)foreach(Control row in c.Controls)
-                    row.Font = new Font(row.Font.FontFamily, row.Font.Size * scale, row.Font.Style, GraphicsUnit.Pixel);
-            }
-        }
+        SetupResize();
         ResumeLayout();
     }
     protected override void OnPaint(PaintEventArgs e) {
         var g=e.Graphics;
+        float tall=extraHeight/scale;
+        int bannerWidth=(int)Math.Ceiling(ClientSize.Width/scale);
         g.ScaleTransform(scale,scale);
         g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-        using (var b = new SolidBrush(Side)) g.FillRectangle(b,584,Header,W-585,542-Header);
-        if (hero != null) g.DrawImage(hero,new Rectangle(0,0,W,Header),0,148,1920,336,GraphicsUnit.Pixel);
-        using (var glass = new LinearGradientBrush(new Rectangle(0,0,W+1,Header),Base,Color.Transparent,0f)) {
+
+        if (hero != null) {
+            float sourceHeight=1920f*Header/bannerWidth;
+            g.DrawImage(hero,new Rectangle(0,0,bannerWidth,Header),0,316-sourceHeight/2,1920,sourceHeight,GraphicsUnit.Pixel);
+        }
+        using (var glass = new LinearGradientBrush(new Rectangle(0,0,bannerWidth+1,Header),Base,Color.Transparent,0f)) {
             glass.InterpolationColors = new ColorBlend {
                 Colors = new [] {Base,Color.FromArgb(240,Base),Color.FromArgb(95,Base),Color.FromArgb(15,Base),Color.FromArgb(60,Base)},
                 Positions = new float[]{0f,.21f,.47f,.65f,1f}};
-            g.FillRectangle(glass,0,0,W,Header);
+            g.FillRectangle(glass,0,0,bannerWidth,Header);
         }
-        using (var shade = new LinearGradientBrush(new Rectangle(0,85,W,91),Color.Transparent,Color.FromArgb(235,Base),90f))
-            g.FillRectangle(shade,0,86,W,88);
+        using (var shade = new LinearGradientBrush(new Rectangle(0,85,bannerWidth,91),Color.Transparent,Color.FromArgb(235,Base),90f))
+            g.FillRectangle(shade,0,86,bannerWidth,88);
         if (logo != null) {
             // The supplied transparent Steam logo has space above the lettering.
             float factor = 298f/logo.Width;
@@ -256,10 +246,13 @@ internal sealed partial class Installer {
             g.FillRectangle(b,0,Header-2,285,3);
             for(int i=0;i<3;i++)g.FillRectangle(b,292+8*i,Header-2,4,3);
         }
+        g.ResetTransform();
+        g.ScaleTransform(horizontal,scale);
+        using(var b=new SolidBrush(Side))g.FillRectangle(b,584,Header,W-585,542+tall-Header);
         using(var p=new Pen(Line)) {
-            g.DrawRectangle(p,0,0,W-1,H-1);
-            g.DrawLine(p,315,Header-1,W-1,Header-1);
-            g.DrawLine(p,584,Header,584,542); g.DrawLine(p,1,542,W-1,542);
+            g.DrawRectangle(p,0,0,W-1,H-1+tall);
+            g.DrawLine(p,315*scale/horizontal,Header-1,W-1,Header-1);
+            g.DrawLine(p,584,Header,584,542+tall); g.DrawLine(p,1,542+tall,W-1,542+tall);
             g.DrawLine(p,34,228,556,228); g.DrawLine(p,614,228,962,228);
         }
         using (var b=new SolidBrush(Cyan)) {
@@ -305,6 +298,9 @@ internal sealed partial class Installer {
     }
     protected override void Dispose(bool disposing) {
         if (disposing) {
+            resizeReady=false;
+            foreach(var font in scaledFaces)font.Dispose();
+            scaledFaces.Clear();
             if (hero!=null) hero.Dispose(); if (logo!=null) logo.Dispose();
             updateTimer.Dispose(); timer.Dispose(); probeDelay.Dispose(); CancelProbe();
         }

@@ -26,6 +26,18 @@ class PagesTests(unittest.TestCase):
         self.assertIn('build 37822', html)
         self.assertIn('https://discord.gg/WXCjxf4TXa', html)
 
+    def test_prefer_launcher_and_keep_legacy_downloads(self):
+        release = current()
+        legacy = release['assets'][0]
+        launcher = dict(legacy, name=legacy['name'].replace('Installer', 'Launcher'),
+                        browser_download_url=legacy['browser_download_url'].replace('Installer', 'Launcher'))
+        release['assets'].append(launcher)
+        self.assertIs(site.stable_installer(release), launcher)
+        self.assertEqual(site.render(release).count(launcher['browser_download_url']), 3)
+        launcher['state'] = 'new'
+        with self.assertRaises(ValueError):
+            site.render(release)
+
     def test_reject_unreleased_versions_and_unexpected_assets(self):
         for change in [dict(draft=True), dict(prerelease=True), dict(tag_name='v1.2.3-rc1'),
                        dict(assets=[]), dict(assets=current()['assets'] * 2)]:

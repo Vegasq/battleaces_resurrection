@@ -34,7 +34,7 @@ class CombinedSetupTests(unittest.TestCase):
         from server.client_compatibility import PACKAGE_VERSION
         from tools.release_notes import release_notes
         body = release_notes()
-        self.assertIn('BattleAces-Installer-' + PACKAGE_VERSION + '.exe', body)
+        self.assertIn('BattleAces-Launcher-' + PACKAGE_VERSION + '.exe', body)
         self.assertIn('### Since ', body)
         text = '## 1.2\n\n### Since 1.1\n\n- **Play** Click Play.\n\n## 1.1\nOld change'
         self.assertNotIn('Old change', builder.current_changes(text, '1.2'))
@@ -80,7 +80,7 @@ class CombinedSetupTests(unittest.TestCase):
                 output = self.folder/'branded'
                 receipt = builder.build(output, self.client, server_payload=self.server, game_exe='fixture')
         self.assertEqual(receipt['icon_sha256'], digest)
-        self.assertEqual(original_reader(output/'Install Battle Aces.exe', 32512), icon)
+        self.assertEqual(original_reader(output/'Battle Aces Launcher.exe', 32512), icon)
         self.assertFalse((output/'setup.ico').exists())
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
@@ -96,7 +96,7 @@ class CombinedSetupTests(unittest.TestCase):
         subprocess.run([csc, '/nologo', '/target:exe', '/reference:System.Windows.Forms.dll',
                         '/reference:System.Drawing.dll', '/out:'+str(program),
                         Path(__file__).with_name('installer_releases.cs')], check=True, timeout=35)
-        subprocess.run([program, output/'Install Battle Aces.exe', expected], check=True, timeout=30)
+        subprocess.run([program, output/'Battle Aces Launcher.exe', expected], check=True, timeout=30)
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
     def test_one_launcher_across_renamed_copies_and_early_second_launch(self):
@@ -107,7 +107,24 @@ class CombinedSetupTests(unittest.TestCase):
         subprocess.run([csc, '/nologo', '/target:exe', '/reference:System.Windows.Forms.dll',
                         '/out:'+str(program), Path(__file__).with_name('installer_instance.cs')],
                        check=True, timeout=35)
-        subprocess.run([program, output/'Install Battle Aces.exe'], check=True, timeout=30)
+        subprocess.run([program, output/'Battle Aces Launcher.exe'], check=True, timeout=30)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
+    def test_launcher_copy_survives_download_removal_and_reinstall(self):
+        output = self.folder/'download'
+        builder.build(output, self.client, server_payload=self.server)
+        source = output/'Battle Aces Launcher.exe'
+        program = self.folder/'check.exe'
+        csc = Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+        subprocess.run([csc, '/nologo', '/target:exe', '/reference:Microsoft.CSharp.dll',
+                        '/out:'+str(program), Path(__file__).with_name('launcher_location.cs')],
+                       check=True, timeout=35)
+        game = self.folder/'Game copy'
+        subprocess.run([program, source, game], check=True, timeout=30)
+        target = Path((game/'installed.txt').read_text(encoding='utf-8-sig'))
+        self.assertEqual(target.read_bytes(), source.read_bytes())
+        source.unlink()
+        subprocess.run([program, target, game, 'reinstall'], check=True, timeout=30)
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
     def test_combined_tabs_defaults_and_values(self):
@@ -121,7 +138,7 @@ class CombinedSetupTests(unittest.TestCase):
         subprocess.run([csc,'/nologo','/target:exe','/reference:System.Windows.Forms.dll',
                         '/reference:System.Drawing.dll','/out:'+str(program),
                         Path(__file__).with_name('installer_tabs.cs')], check=True, timeout=35)
-        result = subprocess.run([program,output/'Install Battle Aces.exe','1.2-test'],
+        result = subprocess.run([program,output/'Battle Aces Launcher.exe','1.2-test'],
                                 timeout=25, check=True, capture_output=True)
         self.assertIn(b'PASS Client default', result.stdout)
 
@@ -160,6 +177,6 @@ class CombinedSetupTests(unittest.TestCase):
         for key in (*parts,'Battle Aces.exe','BattleAcesOffline.dll','play-test.fixture'):
             (game/key).write_bytes(b'fixture')
         (game/'Start Battle Aces.cmd').write_bytes(launcher_bytes(runtime.relative_to(game).as_posix()))
-        subprocess.run([program,output/'Install Battle Aces.exe',game], timeout=35,check=True)
+        subprocess.run([program,output/'Battle Aces Launcher.exe',game], timeout=35,check=True)
         self.assertEqual((game/'started.txt').read_text().splitlines(),
                          ['-I','-B','-m','tools.package_client','start','--config',str(config)])

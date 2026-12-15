@@ -11,8 +11,11 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+[assembly: AssemblyTitle("Battle Aces Launcher")]
+[assembly: AssemblyProduct("Battle Aces Resurrection Launcher")]
 // BA_RESURRECTION_NATIVE_INSTALLER_V1
 internal sealed partial class Installer : Form {
+    const string WindowTitle="Battle Aces Resurrection - Launcher";
     const string DefaultServerHost = "be.sendsignal.cc";
 #if SERVER_INSTALLER
     static readonly bool ServerOnly = true;
@@ -49,7 +52,7 @@ internal sealed partial class Installer : Form {
         Icon = gameIcon;
         Disposed += delegate { if (gameIcon != null) gameIcon.Dispose(); };
 #endif
-        Text = "Battle Aces Resurrection - Install";
+        Text = WindowTitle;
         LayoutWindow();
         address.MaxLength = 261;
         if (ServerOnly || Combined) {
@@ -103,7 +106,7 @@ internal sealed partial class Installer : Form {
             resetRequested = !Server && sender == reset;
             uninstallRequested = !Server && sender == uninstall;
             if (resetRequested && MessageBox.Show(this, "Close the game first. Restore the Starter deck with Crab and King Crab? Only the selected deck changes. Saved decks, cosmetics and options stay unchanged. A settings backup is kept.", "Reset selected deck", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the Resurrection launcher and helper? Saves, configuration, recovery backups and cached runtime will be kept.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (uninstallRequested && MessageBox.Show(this, "Close the game first. Restore the original game files and remove the patch? Keep the launcher for reinstallation, along with saves, settings and backups.", "Uninstall client patch", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             selectedGame = game.Text; selectedAddress = serverFolder.Text.Trim();
             if (!Server && !ParseEndpoint(address.Text,out selectedAddress,out selectedPort) &&
                 !resetRequested && !uninstallRequested) {
@@ -126,7 +129,7 @@ internal sealed partial class Installer : Form {
         reinstall.Click += begin; install.Click += begin; reset.Click += begin; uninstall.Click += begin;
         worker.DoWork += RunInstall;
         worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs e) {
-            timer.Stop(); Text = "Battle Aces Resurrection - Install"; progress.Visible = false;
+            timer.Stop(); Text = WindowTitle; progress.Visible = false;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = true;
             editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
             ScheduleProbe(500);
@@ -138,7 +141,7 @@ internal sealed partial class Installer : Form {
             else {
                 try {
                     DesktopShortcut.CreateOnDesktop((string)e.Result, Server);
-                    status.Text = Server ? "Installed. Battle Aces Server shortcut created on your desktop." : "Installed. Battle Aces Resurrection shortcut created on your desktop.";
+                    status.Text = Server ? "Installed. Battle Aces Server shortcut created on your desktop." : "Installed. Battle Aces Resurrection on your desktop opens the launcher.";
                 } catch (Exception error) {
                     status.Text = "Installed, but the desktop shortcut could not be created. Open the launcher in the installed folder.";
                     MessageBox.Show(this, error.Message, "Desktop shortcut unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -158,7 +161,7 @@ internal sealed partial class Installer : Form {
                 LayoutClient();
             }
         };
-        timer.Interval = 1000; timer.Tick += delegate { Text = "Battle Aces Resurrection - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };
+        timer.Interval = 1000; timer.Tick += delegate { Text = WindowTitle + " - Installing (" + (int)(DateTime.UtcNow-started).TotalSeconds + "s)"; };
         FormClosing += delegate(object sender, FormClosingEventArgs e) { if (worker.IsBusy) { e.Cancel = true; status.Text = "Please wait for installation to finish."; } };
         if (smokeReport != null) Shown += delegate {
             var close = new Timer(); close.Interval = 400;
@@ -415,19 +418,19 @@ internal sealed partial class Installer : Form {
             if (payload == null) {
                 if (Combined) throw new Exception("Missing setup package.");
                 if (File.Exists(Path.Combine(folder, "program", "runtime", "python.exe"))) return folder;
-                throw new Exception("Extract the complete installer ZIP, then run Install Battle Aces.exe.");
+                throw new Exception("Extract the full ZIP, then run Battle Aces Launcher.exe.");
             }
             string root = Path.Combine(Path.GetTempPath(), "BattleAces-Setup-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             using (var archive = new ZipArchive(payload, ZipArchiveMode.Read)) {
                 long total = 0;
-                if (archive.Entries.Count > 2048) throw new Exception("Invalid installer payload.");
+                if (archive.Entries.Count > 2048) throw new Exception("Invalid launcher payload.");
                 foreach (ZipArchiveEntry entry in archive.Entries) {
                     total += entry.Length;
                     if (!entry.FullName.StartsWith(PackageFolder(server) + "/",StringComparison.Ordinal) ||
-                        total > 128L*1024*1024 || entry.FullName.IndexOf('\\') >= 0) throw new Exception("Invalid installer payload.");
+                        total > 128L*1024*1024 || entry.FullName.IndexOf('\\') >= 0) throw new Exception("Invalid launcher payload.");
                     string path = Path.GetFullPath(Path.Combine(root, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || entry.FullName.IndexOf(':') >= 0) throw new Exception("Invalid installer payload path.");
+                    if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || entry.FullName.IndexOf(':') >= 0) throw new Exception("Invalid launcher payload path.");
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     using (Stream input = entry.Open()) using (Stream output = new FileStream(path, FileMode.CreateNew)) input.CopyTo(output);
                 }
@@ -464,8 +467,16 @@ internal sealed partial class Installer : Form {
                     throw new Exception(message);
                 }
             }
-            if (!resetRequested && !uninstallRequested)
-                args.Result = Path.Combine(Path.GetFullPath(Server ? selectedAddress : selectedGame), Server ? "Start Server.exe" : "Start Battle Aces.cmd");
+            if (!resetRequested && !uninstallRequested) {
+                if(Server)args.Result=Path.Combine(Path.GetFullPath(selectedAddress),"Start Server.exe");
+                else {
+                    try { args.Result=ClientLauncher.Publish(selectedGame,PackageDigest(false).Substring(0,20)); }
+                    catch(Exception error) {
+                        throw new IOException("The patch was installed but the launcher could not be saved. " +
+                            "Run Install / Update again to repair the shortcut. " + error.Message,error);
+                    }
+                }
+            }
         } finally { File.Delete(request); }
     }
 
@@ -592,6 +603,6 @@ internal sealed partial class Installer : Form {
                     form.Close();
                 } else Application.Run(form);
             }
-        } catch (Exception error) { MessageBox.Show(error.Message, "Battle Aces Setup", MessageBoxButtons.OK, MessageBoxIcon.Error); Environment.ExitCode = 1; }
+        } catch (Exception error) { MessageBox.Show(error.Message, WindowTitle, MessageBoxButtons.OK, MessageBoxIcon.Error); Environment.ExitCode = 1; }
     }
 }

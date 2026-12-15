@@ -226,7 +226,7 @@ def wrapper(product):
     if product == 'client':
         return ('@echo off\r\nsetlocal\r\n'
             'if "%~1"=="" (\r\n'
-            '  "%~dp0Install Battle Aces.exe"\r\n'
+            '  "%~dp0Battle Aces Launcher.exe"\r\n'
             '  exit /b\r\n)\r\n'
             '"%~dp0program\\runtime\\python.exe" -I -B -m tools.package_client %*\r\n'
             'exit /b %errorlevel%\r\n').encode('ascii')
@@ -271,7 +271,7 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
     else:helper_provenance['source']['dirty']=False
     helper_provenance_data=json_bytes(helper_provenance)
     launcher_data, launcher_receipt = read_server_launcher(server_launcher or ROOT/'build/server-launcher/Start Server.exe')
-    installer_data, installer_receipt = read_client_installer(client_installer or ROOT/'build/client-installer/Install Battle Aces.exe')
+    installer_data, installer_receipt = read_client_installer(client_installer or ROOT/'build/client-installer/Battle Aces Launcher.exe')
     crypto = None
     if certificate_tool is not None:
         from .build_certificate_tool import SOURCES
@@ -303,7 +303,7 @@ def build(runtime_zip, helper, output, *, allow_dirty=False, server_launcher=Non
                 unpack(map_id, data)
                 files['program/app/server/' + name] = data
         if product == 'client':
-            files['Install Battle Aces.exe'] = installer_data
+            files['Battle Aces Launcher.exe'] = installer_data
             files['program/installer/installer-build.json'] = installer_receipt
             files['Start Client.cmd'] = start_wrapper(product)
             files['Watch Replay.cmd'] = (b'@echo off\r\nsetlocal DisableDelayedExpansion\r\n'

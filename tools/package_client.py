@@ -137,7 +137,7 @@ def main(argv=None):
         # than a PATH executable; no profile, policy change or global Python.
         shell = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
         if args.command == 'configure':
-            return subprocess.run([str(PACKAGE/'Install Battle Aces.exe')], check=False).returncode
+            return subprocess.run([str(PACKAGE/'Battle Aces Launcher.exe')], check=False).returncode
         if args.command == 'configure-verified':
             script = PACKAGE / 'program/app/client_patch/launcher/Configure-Client.ps1'
             return subprocess.run([str(shell), '-NoProfile', '-STA', '-File', str(script),

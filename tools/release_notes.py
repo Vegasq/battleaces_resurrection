@@ -11,11 +11,11 @@ def release_notes():
     changes = current_changes(path.read_text(encoding='utf-8'), PACKAGE_VERSION)
     return f"""## Play on Windows
 
-Download **BattleAces-Installer-{PACKAGE_VERSION}.exe** from Assets below. You need Windows x64 and your own copy of Battle Aces build 37822. The game files are not included.
+Download **BattleAces-Launcher-{PACKAGE_VERSION}.exe** from Assets below. You need Windows x64 and your own copy of Battle Aces build 37822. The game files are not included.
 
 ### For players
 
-Close the game, open the installer and keep **Client** selected. Choose the folder containing `Battle Aces.exe` and select **Install / Update**. Updating the same folder preserves saves and player identity. Choose **Play** once setup verifies the patch.
+Close the game, open the launcher and keep **Client** selected. Choose the folder containing `Battle Aces.exe` and select **Install / Update**. Updating the same folder preserves saves and player identity. Choose **Play** once the launcher verifies the patch. The **Battle Aces Resurrection** desktop shortcut opens the copy installed with your game.
 
 Use `be.sendsignal.cc` to play on the community server. Leave the address blank for offline play.
 

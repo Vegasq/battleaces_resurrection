@@ -111,8 +111,12 @@ def install(package, request):
     identity = hashlib.sha256((package/'package-manifest.json').read_bytes()).hexdigest()[:20]
     relative = '.battleaces-resurrection/client-runtime/' + identity
     runtime = contained_path(game, relative)
-    if package == runtime or package.is_relative_to(runtime):
-        raise PackageError('Run the installer from its extracted package or standalone executable')
+    # The ZIP edition runs its own launcher from the verified runtime after
+    # installation. In that case the cache already exists and is reverified
+    # below. Never copy a source directory nested inside the destination.
+    if package.is_relative_to(runtime) and (package != runtime or
+            'Battle Aces Launcher.exe' not in inventory['files']):
+        raise PackageError('Run the launcher from its extracted package or standalone executable')
     script = launcher_bytes(relative)
     print('Preparing the local game launcher and runtime...', file=sys.stderr, flush=True)
     runtime.parent.mkdir(parents=True, exist_ok=True)
@@ -131,14 +135,14 @@ def install(package, request):
         except FileExistsError: verify(runtime, 'client')
     else:
         if verify(runtime, 'client') != inventory or (runtime/'package-manifest.json').read_bytes() != (package/'package-manifest.json').read_bytes():
-            raise PackageError('Cached client runtime differs from this installer')
+            raise PackageError('Cached client runtime differs from this launcher')
     print('Checking supported game files and installing the patch...', file=sys.stderr, flush=True)
     patch_game(game, helper=runtime/'program/client-helper/BattleAcesOffline.dll',
                community=True, cosmetics=True, progress=console_progress)
     print('Saving server settings and creating Start Battle Aces.cmd...', file=sys.stderr, flush=True)
     with rc_setup.configuration_lock(config.parent):
         if (config.read_bytes() if config.exists() else None) != before_config:
-            raise PackageError('Settings changed during installation; reopen the installer')
+            raise PackageError('Settings changed during installation. Reopen the launcher.')
         if (target.read_bytes() if target.exists() else None) != before_launcher:
             raise PackageError('Game launcher changed during installation; existing launcher was preserved')
         if (replay_target.read_bytes() if replay_target.exists() else None) != before_replay_launcher:

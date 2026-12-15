@@ -10,7 +10,8 @@
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
-- **Launcher** Opening the installer again brings back the existing window and keeps your current tab and installation progress.
+- **Windows launcher** Resize or maximize the window to see more settings and release notes. Opening it again brings back your existing window.
+- **Desktop shortcut** The Battle Aces Resurrection shortcut opens the launcher installed with your game. Choose Play or Play Offline. You can move or delete the original download.
 - **Client settings** After setup, Client opens Settings with your name and server on the right. Scroll through AI options or switch to Progression for the Battle Pass and rating reset. Use Install for the game folder, deck reset, reinstall and uninstall.
 - **Play Offline** Select Play Offline beside Play to skip matchmaking for one session. Your usual server stays saved.
 - **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. The original map loading screen is clear of rating overlays. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.

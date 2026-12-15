@@ -69,6 +69,26 @@ class PlayChecks {
             if(!field("changes").Visible || field("address").Visible || field("playerName").Visible)
                 throw new Exception("Changelog overlaps connection settings");
             click("toggleNotes");
+            if(form.FormBorderStyle!=FormBorderStyle.Sizable || !form.MaximizeBox || !form.Text.Contains("Launcher"))
+                throw new Exception("Launcher needs a resizable Windows frame");
+            var originalSize=form.ClientSize;
+            var originalBounds=field("practiceMenu").Bounds;
+            var originalPlay=primary.Bounds;
+            form.ClientSize=new System.Drawing.Size(1440,940);
+            Application.DoEvents();
+            if(field("practiceMenu").Width<=originalBounds.Width || field("practiceMenu").Height<=originalBounds.Height ||
+               primary.Top<=originalPlay.Top || field("offlinePlay").Right>=primary.Left ||
+               !form.ClientRectangle.Contains(primary.Bounds))throw new Exception("Play area did not expand");
+            click("progressionTab");click("installationTab");click("settingsTab");
+            form.ClientSize=new System.Drawing.Size(850,562);
+            Application.DoEvents();
+            if(!form.ClientRectangle.Contains(field("check").Bounds) ||
+               field("address").Right>=field("check").Left || primary.Top<=field("practiceMenu").Bottom)
+                throw new Exception("Compact controls overlap");
+            form.ClientSize=originalSize;
+            Application.DoEvents();
+            if(field("practiceMenu").Bounds!=originalBounds || primary.Bounds!=originalPlay)
+                throw new Exception("Bounds drifted after resize and tab switching");
             string host = field("address").Text, name = field("playerName").Text;
             field("address").Text = "edited.invalid"; expect("INSTALL / UPDATE");
             field("address").Text = host; expect("PLAY");

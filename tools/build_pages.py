@@ -29,7 +29,9 @@ def stable_installer(release):
     if (release['draft'] is not False or release['prerelease'] is not False or
             not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag)):
         raise ValueError('A public stable release is required')
-    name = f'BattleAces-Installer-{tag[1:]}.exe'
+    name = f'BattleAces-Launcher-{tag[1:]}.exe'
+    if not any(asset['name'] == name for asset in release['assets']):
+        name = f'BattleAces-Installer-{tag[1:]}.exe'  # Older stable releases.
     url = f'{RELEASES}/download/{tag}/{name}'
     files = [asset for asset in release['assets'] if asset['name'] == name]
     if (len(files) != 1 or files[0]['state'] != 'uploaded' or

@@ -20,16 +20,28 @@ internal static class DesktopShortcut {
         Member(value, name, BindingFlags.SetProperty, new object[] { item });
     }
 
-    // Only preview our existing local install. Never run or save the shortcut.
     internal static string CurrentGame(bool server = false) {
+        if(!server) {
+            var local=ClientLauncher.Owner(Assembly.GetExecutingAssembly().Location);
+            if(local!=null)return local;
+        }
+        return FromDirectory(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),server);
+    }
+
+    // Accept legacy game links too so upgrades preselect the existing folder.
+    internal static string FromDirectory(string directory,bool server) {
         object shell = null, link = null;
         try {
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Name(server));
+            string path = Path.Combine(directory, Name(server));
             if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return null;
             shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             link = Member(shell, "CreateShortcut", BindingFlags.InvokeMethod, new object[] { path });
             if ((string)Member(link, "Description", BindingFlags.GetProperty, null) != Marker(server)) return null;
             string file = (string)Member(link, "TargetPath", BindingFlags.GetProperty, null);
+            if(!server) {
+                var installed=ClientLauncher.Owner(file);
+                if(installed!=null)return installed;
+            }
             if (!Path.IsPathRooted(file) || file.StartsWith(@"\\") ||
                 !String.Equals(Path.GetFileName(file), server ? "Start Server.exe" : "Start Battle Aces.cmd", StringComparison.OrdinalIgnoreCase)) return null;
             string game = Path.GetDirectoryName(file);
@@ -64,8 +76,11 @@ internal static class DesktopShortcut {
                     throw new IOException("An unrelated desktop shortcut with the same name was preserved.");
             }
             Set(link, "TargetPath", launcher);
+            Set(link, "Arguments", "");
             Set(link, "WorkingDirectory", Path.GetDirectoryName(launcher));
-            Set(link, "IconLocation", Path.Combine(Path.GetDirectoryName(launcher), server ? "Start Server.exe" : "Battle Aces.exe") + ",0");
+            string icon=launcher.EndsWith(".cmd",StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(Path.GetDirectoryName(launcher),"Battle Aces.exe") : launcher;
+            Set(link, "IconLocation", icon + ",0");
             Set(link, "Description", Marker(server));
             Member(link, "Save", BindingFlags.InvokeMethod, null);
             if (!File.Exists(path)) throw new IOException("Windows did not save the desktop shortcut.");
@@ -76,7 +91,32 @@ internal static class DesktopShortcut {
         }
     }
 
+    // Retarget only the existing shortcut we recognize. Do not add a second
+    // shortcut or change a user-created editor link with a similar name.
+    internal static void RefreshEditor(string directory,string launcher) {
+        string path=Path.Combine(directory,"Battle Aces Map Editor.lnk");
+        if(!File.Exists(path) || (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)return;
+        object shell=null,link=null;
+        try {
+            shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            link=Member(shell,"CreateShortcut",BindingFlags.InvokeMethod,new object[]{path});
+            if((string)Member(link,"Description",BindingFlags.GetProperty,null)!="Open the Battle Aces Map Editor" ||
+                (string)Member(link,"Arguments",BindingFlags.GetProperty,null)!="--map-editor")return;
+            Set(link,"TargetPath",launcher);
+            Set(link,"WorkingDirectory",Path.GetDirectoryName(launcher));
+            Set(link,"IconLocation",launcher+",0");
+            Member(link,"Save",BindingFlags.InvokeMethod,null);
+        } finally {
+            if(link!=null)Marshal.FinalReleaseComObject(link);
+            if(shell!=null)Marshal.FinalReleaseComObject(shell);
+        }
+    }
+
     internal static string CreateOnDesktop(string launcher, bool server) {
-        return Create(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), launcher, server);
+        string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        string path=Create(desktop, launcher, server);
+        if(!server && Assembly.GetExecutingAssembly().GetManifestResourceInfo("BattleAces.MapEditor")!=null)
+            RefreshEditor(desktop,launcher);
+        return path;
     }
 }

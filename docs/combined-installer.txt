@@ -1,11 +1,26 @@
-WINDOWS SETUP, 0.5.1
+WINDOWS LAUNCHER, 0.5.1
 
-BattleAces-Installer-0.5.1.exe contains a client and server package.
-Client opens by default and checks the existing marked desktop shortcut
-for an installed game. Manual edits to the player name and address take
+BattleAces-Launcher-0.5.1.exe includes the client, server and Map Editor.
+Resize or maximize the window to expand settings and release notes.
+The Client tab first looks for its own game folder, then checks the
+existing marked desktop shortcut, including links to Start Battle Aces.cmd. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.
 Blank addresses mean offline play. An existing custom port is shown after
 the hostname. An address without a port uses 47623.
+
+LOCAL LAUNCHER
+After a successful client install or update the combined launcher writes
+a verified copy to .battleaces-resurrection/launcher/<build>/Battle Aces
+Launcher.exe in the game folder. The build directory uses the first 20
+hex digits of the executable SHA-256. Each update gets its own location.
+Reinstalling the same version reuses the matching file. The client ZIP
+uses its complete verified client-runtime/<build> directory instead.
+
+Battle Aces Resurrection.lnk targets that copy. Existing marked Map Editor
+links follow the same executable with --map-editor. Start Battle Aces.cmd
+still runs the game directly. Uninstall Patch restores the original game
+and leaves the launcher and shortcut available for reinstalling.
+The server shortcut still targets Start Server.exe.
 
 MAP EDITOR WINDOW
 Open Map Editor starts the same combined executable with --map-editor.
@@ -142,7 +157,7 @@ BUILD AND REVIEW
   For the release icon pass --game-exe with the path to Battle Aces.exe
   on both setup builds. The builder reads the nine original icon sizes
   from build 37822 as data, checks the icon digest and embeds the icon
-  in setup. Windows Explorer and the installer window use the same icon.
+  in the launcher. Windows Explorer and the launcher window use the same icon.
   Keep the original executable and icon files outside Git.
 
   Use --ui-smoke, --verify-payload, --verify-server-payload,

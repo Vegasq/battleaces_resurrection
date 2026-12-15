@@ -27,10 +27,6 @@ internal sealed partial class Installer {
             // Leave the event unhandled so it bubbles up to the scrolling panel.
         }
     }
-    void Box(Control c,int x,int y,int w,int h) {
-        c.SetBounds((int)Math.Round(x*scale),(int)Math.Round(y*scale),
-            (int)Math.Round(w*scale),(int)Math.Round(h*scale));
-    }
     void Option(Panel parent,Control c,string text,int x,int y,int w,int h,int order) {
         c.Text=text; c.TabIndex=order; c.Font=Face(c is Button?14:16,true);
         c.SetBounds(x,y,w,h); parent.Controls.Add(c);

@@ -8,16 +8,16 @@ Play Battle Aces against AI, find a match on the community server, or host games
 
 ## Install and play
 
-You need **Windows x64** and your own copy of **Battle Aces build 37822**. The installer includes the client patch, server and runtime. It does not include the game files. Keep an untouched backup of the game.
+You need **Windows x64** and your own copy of **Battle Aces build 37822**. The launcher includes the client patch, server and runtime. It does not include the game files. Keep an untouched backup of the game.
 
-1. Close the game. Under **Assets** on the [latest release](https://github.com/Vegasq/battleaces_resurrection/releases/latest), download the file named `BattleAces-Installer-<version>.exe`.
-2. Open the installer and keep **Client** selected. Choose a writable folder containing `Battle Aces.exe` and `GameAssembly.dll`.
+1. Close the game. Under **Assets** on the [latest release](https://github.com/Vegasq/battleaces_resurrection/releases/latest), download `BattleAces-Launcher-<version>.exe`. Earlier releases call it `BattleAces-Installer-<version>.exe`.
+2. Open the launcher and keep **Client** selected. Choose a writable folder containing `Battle Aces.exe` and `GameAssembly.dll`.
 3. Enter your player name. For online play, use **`be.sendsignal.cc`** in **Server Address**. If setup loads an old IP address, replace it with this hostname. Leave the field blank for offline play.
 4. Select **Install / Update**. Verification can take a few minutes. When **Play** appears, select it to launch.
 
 In **0.5.1**, Client opens **Settings** once the installed patch and configuration are verified. Scroll for AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. Your player name and server stay on the right, where **Changelog** opens the release notes.
 
-Next time, use **Play**, the **Battle Aces Resurrection** desktop shortcut or `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
+Starting with **0.5.1**, the **Battle Aces Resurrection** desktop shortcut opens the resizable launcher stored with your game. You can move or delete the original download. Choose **Play** or **Play Offline**. To skip the launcher, run `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
 
 <details>
 <summary>How to check your game build if verification fails</summary>
@@ -107,7 +107,7 @@ Solo 1v1, 2v2 and 2vAI on Auto share your rating with all-human 1v1, Custom 1v1 
 
 Everyone needs a patched client. Only the host needs to install a server.
 
-Open **Server** in the same installer. Choose your build 37822 game folder and a **separate empty folder** for the server, then select **Install Server**. Setup imports data from a temporary copy. Allow space for roughly one extra copy of the game. Installation leaves the source game untouched and the server stopped.
+Open **Server** in the same launcher. Choose your build 37822 game folder and a **separate empty folder** for the server, then select **Install Server**. Setup imports data from a temporary copy. Allow space for roughly one extra copy of the game. Installation leaves the source game untouched and the server stopped.
 
 ### Play on the same network
 
@@ -138,7 +138,7 @@ Open [the local dashboard](http://127.0.0.1:47624) on the host to see players, g
 
 ## Updates, replays and recovery
 
-- **Update** with the latest installer on the same game folder. **Download Update** appears when a newer stable release is available. Editing your name or address brings back **Install / Update**. Use **Reinstall** to apply a matching patch again.
+- **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Editing your name or address brings back **Install / Update**. Use **Reinstall** to apply a matching patch again.
 - **Watch a replay** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. Playback works offline.
 - **Reset Selected Deck** restores the Starter deck with Crab and King Crab. Your saved decks stay intact.
 - **Uninstall Patch** restores the original game files and keeps your saves. It cannot restore the original online services.

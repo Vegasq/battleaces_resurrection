@@ -60,6 +60,9 @@ class ReleaseChecks {
         object found = parse("0.5.0 (build abcd123)", json);
         Require(found != null);
         Require((string)stable.GetField("Download",Instance).GetValue(found)==repository+"download/v0.5.1/"+name);
+        const string launcher = "BattleAces-Launcher-0.5.1.exe";
+        var both=json.Replace("]}",",{\"name\":\""+launcher+"\",\"state\":\"uploaded\"}]}");
+        Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",both))==repository+"download/v0.5.1/"+launcher);
         Require(parse("0.5.1-rc4.2",json)!=null);
         Require(parse("0.5.1",json)==null && parse("0.6.0",json)==null);
         Require(parse("0.5.0",json.Replace("draft\":false","draft\":true"))==null);

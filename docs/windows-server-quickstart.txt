@@ -6,7 +6,7 @@ RC4.2 and later can answer the client installer's server check over the existing
 TLS game port. In RC open mode it reports the verified package version
 without signing in a player. Invite-only servers keep their original behavior.
 
-Open BattleAces-Installer-0.5.1.exe and select Server. For a new host,
+Open BattleAces-Launcher-0.5.1.exe and select Server. For a new host,
 choose an empty folder outside the game folder and select Install Server.
 You can also select an existing 0.5.0 or 0.5.1 server folder.
 

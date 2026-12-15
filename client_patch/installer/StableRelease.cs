@@ -32,15 +32,18 @@ internal sealed class StableRelease {
             // Construct only known GitHub destinations. Never run a downloaded file.
             string version = remote.Groups[1].Value;
             var assets = data["assets"] as System.Collections.IEnumerable;
+            StableRelease legacy=null;
             if (assets != null) foreach (var item in assets) {
                 var asset = item as Dictionary<string,object>;
                 if (asset == null || asset["state"] as string != "uploaded") continue;
                 string name = asset["name"] as string;
+                if (name == "BattleAces-Launcher-" + version + ".exe")
+                    return new StableRelease(version, Releases + "download/" + tag + "/" + name);
                 if (name == "BattleAces-Installer-" + version + ".exe" ||
                     name == "BattleAces-Client-Installer-" + version + ".exe")
-                    return new StableRelease(version, Releases + "download/" + tag + "/" + name);
+                    legacy=new StableRelease(version, Releases + "download/" + tag + "/" + name);
             }
-            return new StableRelease(version, page);
+            return legacy ?? new StableRelease(version, page);
         } catch (Exception) { return null; }
     }
 
@@ -98,7 +101,7 @@ internal sealed partial class Installer {
         try {
             Process.Start(new ProcessStartInfo(available.Download) { UseShellExecute = true });
         } catch (Exception) {
-            MessageBox.Show(this,"Open the project's GitHub Releases page to download the latest installer.",
+            MessageBox.Show(this,"Open the project's GitHub Releases page to download the latest launcher.",
                 "Could not open your browser",MessageBoxButtons.OK,MessageBoxIcon.Information);
         }
     }

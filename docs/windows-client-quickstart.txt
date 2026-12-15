@@ -1,14 +1,14 @@
-BATTLE ACES RESURRECTION 0.5.1 - NATIVE WINDOWS CLIENT INSTALLER
+BATTLE ACES RESURRECTION 0.5.1 - WINDOWS LAUNCHER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Run BattleAces-Installer-0.5.1.exe. Client is selected by default.
-After installation, click Play. When you reopen setup, Play appears if the
+Run BattleAces-Launcher-0.5.1.exe. Client is selected by default.
+After installation, click Play. When you reopen the launcher, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.
 The launcher stays open while you play. Closing it leaves the game running.
 When a newer stable release is public, select Download in the launcher to
-open the installer download in your browser. Updates are never automatic.
+open the launcher download in your browser. Updates are never automatic.
 For LAN play, paste the host's address into Server Address, including
 the port if supplied. If you are hosting, choose Use on This PC on the
 Server tab instead. Save with Install / Update and choose Play. To return
@@ -20,7 +20,7 @@ Reachable without a version. A failed check does not block installation.
 Leave the address blank for offline play. See CHANGELOG.txt for details.
 
 The 0.5.1 client works with the 0.5.0 server. On a home network, you can keep
-the public hostname in the installer. When the router reports its own public
+the public hostname in the launcher. When the router reports its own public
 address and a matching Battle Aces UPnP lease, the client checks the local
 server's TLS certificate against the public connection. A match lets it use
 the local address for the lobby and game while keeping your saved identity.
@@ -28,12 +28,12 @@ Settings shows the connected address in parentheses after the hostname.
 If the initial public connection fails, enter the host's LAN address directly.
 
 An outdated client shows a persistent top-center update warning.
-Download the latest client installer from GitHub Releases,close the game,and
+Download the latest launcher from GitHub Releases, close the game and
 use Install / Update on the same game folder. Saves and online identity are
 retained. Offline AI remains available while an update is required. A "Server
 update required" warning means the host also needs the matching update.
 
-The standalone installer includes both packages. Client and Server use
+The standalone launcher includes both packages. Client and Server use
 separate forms. Switching tabs keeps your edits. Ctrl+Tab switches tabs.
 Each installation extracts only the package you select. You do not need
 a separate Python install or any changes to PowerShell settings.
@@ -46,9 +46,11 @@ a separate Python install or any changes to PowerShell settings.
    when their game folder is selected. Choose your Player name;
    a fresh install suggests your cleaned Windows account name. Existing saved
    names are loaded automatically. Click Install / Update.
-3. Wait for the installed message,then close the installer.
-4. For later launches,use the Battle Aces Resurrection desktop shortcut or
-   double-click Start Battle Aces.cmd in the GAME folder.
+3. After installation, choose Play or Play Offline. Drag a window edge
+   or maximize the launcher for more room.
+4. Next time, open Battle Aces Resurrection on your desktop. This link
+   opens the launcher stored with the game. You can move or delete the
+   download. Start Battle Aces.cmd in the game folder starts play directly.
 The client starts fullscreen by default. To start it in a 960x540 window,
 close the game and set "fullscreen": false in
 .battleaces-resurrection/client-config.json. Set it back to true for fullscreen.
@@ -99,7 +101,7 @@ test launcher is required. Explicitly local AI remains local. Both human players
 need compatible scheduling clients and the same selected server. The client can
 gradually drain a deep queue of already-confirmed frames. Use the matching
 0.5.0-rc4 host to test compact server state.
-The installer preserves your saved address and player identity.
+The launcher preserves your saved address and player identity.
 
 Online movement and latency remain under evaluation. The remaining acceptance
 gates are in docs/REMAINING_DELIVERY_PLAN.txt.
@@ -117,20 +119,22 @@ invalid files are refused. The replay selection is not saved in client settings.
 Healthy explicit-file playback/Leave/normal Quit are qualified locally;Windows
 chooser and new refusal/Retry UI qualification remain pending for final acceptance.
 
-Close the game and select its folder in the installer for maintenance.
+Close the game and choose Client > Install in the launcher for maintenance.
 Reset Selected Deck saves a backup and restores the build 37822 Starter
 preset with Crab, Hunter, Ballista, Butterfly, Heavy Ballista, Bulwark,
 King Crab and Stinger. Saved decks, cosmetics, options and identity stay
 unchanged. Installing an update alone never resets your deck.
 Uninstall client patch restores verified original game files and removes
-the owned launcher/helper,keeping saves,config,recovery backups and cached runtime.
+the helper and game scripts. The launcher and shortcut remain available
+for reinstalling, along with saves, configuration, backups and cached runtime.
 Original services remain offline after uninstall. Updates preserve existing saves;
 copying an already patched game with its profiles also copies its selected deck.
 
 The game folder now contains its own verified Python/client runtime under
-.battleaces-resurrection/client-runtime/. The downloaded installer/extracted
-package is no longer needed for launching. Original game backups and personal
-decks/cosmetics remain under .battleaces-resurrection;keep that directory.
+.battleaces-resurrection/client-runtime/. The combined launcher is stored
+under .battleaces-resurrection/launcher/<build>/Battle Aces Launcher.exe.
+Keep .battleaces-resurrection with the game. It also holds your original
+game backups, personal decks and cosmetics.
 Advanced settings,including display_name and server_port,are editable in
 .battleaces-resurrection/client-config.json. Existing names/profiles are preserved
 on update. Default server port:47623. No CA,certificate name,fingerprint or invite.

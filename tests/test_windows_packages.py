@@ -43,7 +43,7 @@ class WindowsPackageTests(unittest.TestCase):
         self.launcher_receipt.write_text(json.dumps(dict(schema=1,launcher_sha256=builder.sha(executable),
             source_sha256={name:builder.sha(builder.source_file(name)) for name in builder.LAUNCHER_SOURCES},
             argument_tests_passed=True)))
-        self.client_installer=self.root/'Install Battle Aces.exe'
+        self.client_installer=self.root/'Battle Aces Launcher.exe'
         self.client_installer.write_bytes(b'MZ'+b'authored non-executable installer fixture '*40)
         from tools.build_client_installer import SOURCES
         (self.root/'installer-build.json').write_text(json.dumps(dict(schema=1,
@@ -255,7 +255,7 @@ class PackageDispatchTests(unittest.TestCase):
             run.return_value.returncode = 17
             self.assertEqual(package_client.main(['configure', '--config', 'personal config.json']), 17)
             argv = run.call_args.args[0]
-            self.assertEqual(argv,[str(package_client.PACKAGE/'Install Battle Aces.exe')])
+            self.assertEqual(argv,[str(package_client.PACKAGE/'Battle Aces Launcher.exe')])
             self.assertNotIn('-ExecutionPolicy', argv)
             self.assertFalse(run.call_args.kwargs.get('shell', False))
 
@@ -266,7 +266,7 @@ class PackageDispatchTests(unittest.TestCase):
             run.return_value.returncode = 0
             self.assertEqual(package_client.main(['start']), 0)
             launch.assert_not_called()
-            self.assertEqual(Path(run.call_args.args[0][0]).name, 'Install Battle Aces.exe')
+            self.assertEqual(Path(run.call_args.args[0][0]).name, 'Battle Aces Launcher.exe')
         with (mock.patch.object(package_server, 'verify'), mock.patch.object(Path, 'exists', return_value=False),
               mock.patch('server.rc_host.initialize') as initialize, mock.patch('server.host.main', return_value=0)):
             self.assertEqual(package_server.main(['check']), 0)

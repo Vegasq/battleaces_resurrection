@@ -18,7 +18,7 @@ RELEASES AND COMPATIBILITY
   release. The manifest names the exact source commit and package hashes.
   The build 37822 game files must come from the player's own installation.
 
-  The Windows installer bundles Client and Server. Version 0.5.1 adds LAN
+  The Windows launcher bundles Client and Server. Version 0.5.1 adds LAN
   hosting controls and custom client ports to the 0.5.0 launcher. The
   0.5.1 client can still join the 0.5.0 community server. See
   docs/combined-installer.txt and client_patch/installer/CHANGELOG.txt.
@@ -86,7 +86,7 @@ PLAYER WEBSITE
   .github/workflows/pages.yml builds an isolated GitHub Pages artifact
   on website changes to release/0.5.1 and main. The build verifies the
   three images against the press kit. It reads the game icon from the
-  verified public installer as data. Only the icon and a download link
+  verified public launcher as data. Only the icon and a download link
   go onto the website. Browser updates accept stable releases only.
 
   For a Windows PowerShell 7 preview, use an empty output folder from the
@@ -95,7 +95,10 @@ PLAYER WEBSITE
 
   New-Item -ItemType Directory -Force -Path dist
   gh api repos/Vegasq/battleaces_resurrection/releases/latest > dist/stable.json
-  gh release download -p 'BattleAces-Installer-*.exe' -O dist/setup.exe
+  $release = Get-Content -Raw dist/stable.json | ConvertFrom-Json
+  $name = "BattleAces-Launcher-$($release.tag_name.Substring(1)).exe"
+  if ($release.assets.name -cnotcontains $name) { $name = "BattleAces-Installer-$($release.tag_name.Substring(1)).exe" }
+  gh release download $release.tag_name -p $name -O dist/setup.exe
   python -m tools.build_pages --release dist/stable.json --installer dist/setup.exe --output dist/pages
   python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 

@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/PlayerName.cs',
-           'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
+           'client_patch/installer/WindowLayout.cs', 'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs', 'client_patch/installer/ClientSettings.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
@@ -19,7 +19,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'tools/map_editor.py', 'tools/map_template.py', 'tools/map_turtle.py', 'tools/map_temple.py',
            'tools/map_project.py', 'tools/map_ui/terrain.js', 'tools/map_ui/placement.js', 'tools/map_ui/rotation.js',
            'tools/map_ui/index.html', 'tools/map_ui/editor.css', 'tools/map_ui/editor.js', 'tools/map_ui/tracing.js', 'server/custom_maps.py',
-           'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
+           'client_patch/installer/ClientLauncher.cs', 'client_patch/installer/DesktopShortcut.cs', 'client_patch/installer/HostLauncher.cs',
            'client_patch/installer/HostSession.py', 'tools/build_client_installer.py')
 ART = {
     'library_hero.jpg': '690044b7e88a079bee04fb984eb35f21e885c6db21f104401ded93a7af70d60b',
@@ -164,7 +164,7 @@ def build(output, payload=None, *, server=False, art_dir=None, server_payload=No
     output.mkdir(parents=True, exist_ok=False)
     framework = Path(os.environ.get('SystemRoot', r'C:\Windows'))/'Microsoft.NET/Framework64/v4.0.30319'
     compiler = framework/'csc.exe'
-    target = output/('Install Battle Aces Server.exe' if server else 'Install Battle Aces.exe')
+    target = output/('Install Battle Aces Server.exe' if server else 'Battle Aces Launcher.exe')
     source_hashes = {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in SOURCES}
     arguments = [str(compiler), '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
                  '/warnaserror+', '/out:'+str(target)]
