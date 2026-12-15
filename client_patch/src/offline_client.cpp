@@ -439,6 +439,7 @@ static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
 #include "cosmetics_emote_match_smoke.cpp"
 #include "webview_probe.cpp"
 
+#include "startup_splash.cpp"
 #include "intro_loading.cpp"
 
 extern "C" __declspec(dllexport) void OfflineStartupReady(void* context,void* freshThreshold,void* reusedThreshold,void* initializer) {
@@ -450,6 +451,7 @@ extern "C" __declspec(dllexport) void OfflineStartupReady(void* context,void* fr
     ba_local::Root owner(initializer);
     ba::native<void(*)(void*,void*,void*,void*)>(0x3dfd180)(context,freshThreshold,reusedThreshold,nullptr);
     ba_startup_tasks::ready();
+    try {ba_splash::captureReady();} catch(...) {ba::log("Splash capture failed");}
     ba::log("Offline startup assets ready; original Start timing retained; releasing native intro gate");
     ba::native<void(*)(void*,void*)>(0x3dfced0)(owner.get(),nullptr);
 }

@@ -1,6 +1,37 @@
 STARTUP CINEMATIC, WINDOWS BUILD 37822
 2026-12-13, local client change
 
+Startup artwork in 0.5.1 (2026-12-14)
+  The Windows 37822 title is a single 3840 x 2160 sprite named
+  UI_Splash_UncappedLogo. The Closed Beta letters are part of that image.
+  OfflineStartupSplash forwards the RGameInit.Start call at RVA 0x3dfe865
+  to FlowController.SetFlowGraph (0x94c3f0) once with its original arguments.
+  On that same Unity thread it looks up the original Image under
+  /MainCanvas/SplashSlide_LightspeedLogo and checks the assigned sprite.
+  If the slide is missing or different it leaves the original startup alone.
+  Hidden server data export skips the subtitle.
+
+  A non-interactive RawImage child adds the Resurrection lettering and
+  backing. Its anchors are relative to the slide, including its aspect
+  constraints. The existing canvas owns input, fade and scene changes.
+  No replacement game texture ships in the patch. The installer checks the
+  helper export and version marker before writing. intro_loading_tests.cpp
+  checks the whole old lettering area, transparent edges and all 12 glyphs.
+
+  To inspect the rendered result on an owned test copy, add -splash-proof
+  to the muted -play-offline -practice-ai-smoke launch with a disposable
+  nativestest_ profile. Allow the background window to render from the
+  "Startup splash" log entry. If it stays hidden until readiness, Unity
+  can capture black. The game writes its frame at startup readiness under
+  Battle Aces_Data/investigation/runtime/splash-<pid>-ready.png. The
+  normal launcher does not request a capture.
+
+  The 1920 x 1080 check in local/cartography/ingame/splash05 shows the
+  title, replacement subtitle, studio credits and Click to Continue.
+  The menu capture and normal Quit followed. The muted check used
+  local/cartography/netbuild103/helper-build.json. It did not exercise
+  physical clicks or video audio.
+
 Current behavior (V2)
   A cinematic that is still active when the asset tasks finish continues
   playing until the original end-of-movie or skip callback releases it.

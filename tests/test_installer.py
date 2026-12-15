@@ -35,7 +35,7 @@ class InstallerTests(unittest.TestCase):
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_NATIVE_REPLAY_LONG_PATH_V2')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_SOLO_AI_HOST_V1')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_STARTUP_FAILURE_V1 OfflineStartupFailure\0')
-        self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_INTRO_PLAYBACK_V2 OfflineIntroReady\0 OfflineIntroRelease\0')
+        self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_INTRO_PLAYBACK_V2 OfflineIntroReady\0 OfflineIntroRelease\0 BA_RESURRECTION_SPLASH_V1 OfflineStartupSplash\0')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_ONLINE_PRESENTATION_V1 OfflinePresentAvailableSimFrame\0')
         self.bundles = AuthoredBundles(self.root)
         self.stack.enter_context(patch.object(bundle_loading, 'BUILD', self.bundles.build))
@@ -66,7 +66,7 @@ class InstallerTests(unittest.TestCase):
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_NATIVE_REPLAY_LONG_PATH_V2')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_SOLO_AI_HOST_V1')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_STARTUP_FAILURE_V1 OfflineStartupFailure\0')
-        self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_INTRO_PLAYBACK_V2 OfflineIntroReady\0 OfflineIntroRelease\0')
+        self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_INTRO_PLAYBACK_V2 OfflineIntroReady\0 OfflineIntroRelease\0 BA_RESURRECTION_SPLASH_V1 OfflineStartupSplash\0')
         self.helper.write_bytes(self.helper.read_bytes()+b' BA_RESURRECTION_ONLINE_PRESENTATION_V1 OfflinePresentAvailableSimFrame\0')
         installer.install(self.root, helper=self.helper)
         self.assertEqual((self.root / 'BattleAcesOffline.dll').read_bytes(), self.helper.read_bytes())
@@ -162,7 +162,8 @@ class InstallerTests(unittest.TestCase):
 
     def test_intro_requires_all_hooks_before_any_install_write(self):
         complete = self.helper.read_bytes()
-        for marker in (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0'):
+        for marker in (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0',
+                       b'BA_RESURRECTION_SPLASH_V1', b'OfflineStartupSplash\0'):
             with self.subTest(marker=marker):
                 self.helper.write_bytes(complete.replace(marker, b''))
                 with patch.object(installer, 'atomic_write') as write:

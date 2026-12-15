@@ -85,6 +85,8 @@ CALL_HOOKS = [
     {'name': 'OfflineMatchResultContinue', 'rva': 0x3d61142, 'offset': 0x3d5f742, 'before': 'e8092949fd'},
     # MapManager.InitMap.MoveNext calls Map.Init after loading the scene.
     {'name': 'OfflineInitSelectedMap', 'rva': 0x3dbc719, 'offset': 0x3dbad19, 'before': 'e822ceffff'},
+    # RGameInit.Start sets up the original title slide before the first frame.
+    {'name': 'OfflineStartupSplash', 'rva': 0x3dfe865, 'offset': 0x3dfce65, 'before': 'e886dbb4fc'},
     {'name': 'OfflineStartupReady', 'rva': 0x3dff36f, 'offset': 0x3dfd96f, 'before': 'e80cdeffff'},
     # TryToTransit.MoveNext, after its null check. Replace only the seven
     # bytes of cmp byte ptr [rdi+88h],0 with call + test al,al. Both the
@@ -348,8 +350,9 @@ def install(game_dir, *, helper=None, original_path=None, restore=False, dry_run
             (b'BA_RESURRECTION_STARTUP_FAILURE_V1', b'OfflineStartupFailure\0')):
         raise ValueError('Build the current helper with native startup failure handling before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
-            (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0')):
-        raise ValueError('Build the current helper with intro playback before installing this patch.')
+            (b'BA_RESURRECTION_INTRO_PLAYBACK_V2', b'OfflineIntroReady\0', b'OfflineIntroRelease\0',
+             b'BA_RESURRECTION_SPLASH_V1', b'OfflineStartupSplash\0')):
+        raise ValueError('Build the current helper with intro playback and the startup splash before installing this patch.')
     if helper_bytes is not None and any(marker not in helper_bytes for marker in
             (b'BA_RESURRECTION_ONLINE_PRESENTATION_V1', b'OfflinePresentAvailableSimFrame\0')):
         raise ValueError('Build the current helper with the online presentation hook before installing this patch.')

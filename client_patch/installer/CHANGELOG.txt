@@ -9,6 +9,7 @@
 - **Map tools** Mirror bases across the center when you move a spawn, rotate workers or add an expansion. Use Copy half to preview and apply a 180-degree rotation.
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
+- **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
 - **Launcher** Opening the installer again brings back the existing window and keeps your current tab and installation progress.
 - **Play Offline** Use the arrow next to Play to skip matchmaking and play local AI immediately. Your usual server stays saved.
 - **Leagues and MMR** See your league and rating on the play buttons, then check both sides and your point change after a match. The original map loading screen is clear of rating overlays. Local solo 1v1, 2v2 and 2vAI share one rating starting at 1,000.
