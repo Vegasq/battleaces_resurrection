@@ -19,6 +19,9 @@ history/2026-10-24/ with exact hashes in manifest.json. See history/README.txt.
 Focused evidence files were not renamed because tools and retained reports
 depend on their paths. Top-level reference documents are indexed below.
 
+PLAYER WEBSITE
+  website-updates.txt - screenshot selection, release articles and local preview
+
 OFFLINE PLAY AND CUSTOM MAPS
   offline-ai-ladder.txt - leagues, Proving Grounds, solo and network MMR
   battle-pass.txt - Season One XP, cosmetic rewards and Unlock All

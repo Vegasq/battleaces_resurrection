@@ -1,0 +1,51 @@
+PLAYER WEBSITE UPDATES
+
+Each release gets one article at /updates/<version>/ and an entry on
+/updates/. The home page links directly to the newest article. Keep
+the full list of changes in client_patch/installer/CHANGELOG.txt.
+
+Preparing the next article
+
+1. Edit deploy/pages/updates.json. Use the version "next" for a single
+   working draft. Keep the first feature for the headline, archive image
+   and link preview. Give each feature a short title, a player-facing
+   description and alt text that describes what the screenshot shows.
+2. Capture the actual UI with a test profile and sample player names.
+   Review the full image for names, addresses, IDs, paths and notifications.
+   Export an optimized WebP without metadata under docs/media/updates/.
+   Keep raw captures, private settings and game assets out of the checkout.
+   Use a distinct filename for new images so historical articles stay intact.
+3. Set image to the filename without .webp. Use lowercase letters, digits
+   and single hyphens. After visual review record the exact filename, byte
+   length and SHA-256 in DOC_MEDIA in tools/audit_repository.py. The page
+   builder only copies reviewed images referenced by included articles.
+
+Local checks
+
+Use the public stable release metadata and installer from the Player
+website workflow. With the files staged in an ignored local folder, run
+
+python -m tools.build_pages --release local/stable.json --installer local/stable.exe --output local/site-preview --preview
+python -m unittest tests.test_build_pages tests.test_repository_audit
+
+Choose an empty output folder. The optional --art-dir takes the Steam
+Store Art directory from the press kit. Open the generated index.html
+directly and follow What’s new. Check the screenshots, descriptions,
+keyboard navigation and mobile layout. The gallery links also work with
+JavaScript disabled. Build again without --preview to check public output.
+
+Publishing
+
+Replace "next" with the final three-part stable version without a v prefix.
+Add the UTC publication date in YYYY-MM-DD format. Confirm the build labels
+and features match that release. Leave the earlier entries intact. A future
+version stays out of the site until the latest stable tag reaches it.
+The public workflow never passes --preview. The draft and its pictures
+are omitted from the Pages artifact. Source files on a public branch are
+still public, so use only publication-ready images.
+
+The 0.4.0 installer and dashboard pictures come from docs/screenshots.
+The 0.5.0 setup pictures use the published Windows installer. Gameplay
+pictures illustrate the modes on a private test installation. The preview
+uses sample replay names and an editor demonstration drawn for the article.
+The demonstration is not distributed as a playable map.

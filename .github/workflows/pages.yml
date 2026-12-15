@@ -4,8 +4,11 @@ on:
     branches: [release/0.5.1, main]
     paths:
       - 'deploy/pages/**'
+      - 'docs/media/updates/**'
       - 'tools/build_pages.py'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

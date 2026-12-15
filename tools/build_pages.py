@@ -1,4 +1,6 @@
 """Build the public landing page from reviewed sources and a stable GitHub release."""
+from datetime import date
+from html import escape
 import argparse
 import hashlib
 import json
@@ -7,9 +9,11 @@ import re
 import shutil
 from urllib.request import urlopen
 
+from tools.audit_repository import DOC_MEDIA, inspect_content
 from tools.build_client_installer import GAME_ICON_SHA256, icon_group
 
-SOURCE = Path(__file__).resolve().parents[1] / 'deploy/pages'
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / 'deploy/pages'
 RELEASES = 'https://github.com/Vegasq/battleaces_resurrection/releases'
 STEAM = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/'
 # Steam Store Art filenames and original sources from the local press kit MANIFEST.csv.
@@ -41,12 +45,170 @@ def stable_installer(release):
     return files[0]
 
 
-def render(release):
+def page(content, title, description, *, route='', image='battle.jpg', preview=False):
+    root = '../' * route.count('/')
+    if route:
+        extras = f'  <link rel="stylesheet" href="{root}updates.css">'
+        if 'data-gallery' in content:
+            extras += f'\n  <script defer src="{root}gallery.js"></script>'
+    else:
+        extras = ('  <link rel="preload" href="battle.jpg" as="image" fetchpriority="high">\n'
+                  '  <script defer src="site.js"></script>')
+    if preview:
+        extras += '\n  <meta name="robots" content="noindex">'
+    layout = (SOURCE / 'layout.html').read_text(encoding='utf-8')
+    fields = dict(TITLE=escape(title), DESCRIPTION=escape(description), ROUTE=route,
+                  IMAGE=image, ROOT=root, HOME=root+'index.html' if route else '',
+                  TOP=root+'index.html' if route else '#top',
+                  EXTRAS=extras, ACTIVE=' aria-current="page"' if route else '',
+                  CONTENT=content.rstrip())
+    return re.sub(r'@@([A-Z]+)@@', lambda m: fields[m[1]], layout)
+
+
+def render(release, *, preview=False):
     asset = stable_installer(release)
+    posts = updates_for(release['tag_name'], preview)
+    latest = 'updates/'+posts[0]['version']+'/index.html' if posts else 'updates/index.html'
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
-    return (html.replace('@@DOWNLOAD@@', asset['browser_download_url'])
-            .replace('@@VERSION@@', release['tag_name'])
-            .replace('@@SIZE@@', f"{asset['size'] / 1e6:.1f} MB"))
+    content = (html.replace('@@DOWNLOAD@@', asset['browser_download_url'])
+               .replace('@@VERSION@@', release['tag_name'])
+               .replace('@@LATEST_STORY@@', latest)
+               .replace('@@SIZE@@', f"{asset['size'] / 1e6:.1f} MB"))
+    return page(content, 'Battle Aces Resurrection — Community patch for Windows',
+                'Download the Battle Aces community patch, install it on Windows, and find '
+                'players on Discord. Requires your copy of Battle Aces build 37822.', preview=preview)
+
+
+def updates_for(tag, preview):
+    """Never include a draft or a future release in the public Pages artifact."""
+    def version(value):
+        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', value):
+            raise ValueError('Invalid update version')
+        return tuple(map(int, value.split('.')))
+
+    current = version(tag[1:])
+    notes = {}
+    for post in json.loads((SOURCE / 'updates.json').read_text(encoding='utf-8')):
+        key = post['version']
+        if key == 'next':
+            if not preview:
+                continue
+        elif version(key) > current:
+            continue
+        if key in notes or not post['features']:
+            raise ValueError('Each release needs one article with at least one feature')
+        seen = set()
+        for feature in post['features']:
+            name = feature['image']
+            if (not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', name) or name in seen or
+                    not all(feature[k].strip() for k in ('title', 'alt', 'description'))):
+                raise ValueError('Each feature needs a unique screenshot, title, description and alt text')
+            seen.add(name)
+        notes[key] = post
+    draft = notes.pop('next', None)
+    stable = sorted(notes.values(), key=lambda p: version(p['version']), reverse=True)
+    return [draft, *stable] if draft else stable
+
+
+def update_label(post):
+    if post['version'] == 'next':
+        return '<span>Update preview</span>'
+    day = date.fromisoformat(post['date'])
+    return (f'<span>Version {post["version"]}</span> '
+            f'<time datetime="{day}">{day.strftime("%B")} {day.day}, {day.year}</time>')
+
+
+def update_index(posts, preview):
+    items = []
+    for post in posts:
+        first = post['features'][0]
+        items.append(f"""
+    <li><a class="story" href="{post['version']}/index.html">
+      <img src="media/{first['image']}.webp" alt="">
+      <div>
+        <p class="edition">{update_label(post)}</p>
+        <h2>{escape(first['title'])}</h2>
+        <p class="summary">{escape(first['description'])}</p>
+        <span class="read">Read update <span aria-hidden="true">→</span></span>
+      </div>
+    </a></li>""")
+    content = f"""  <main id="main" class="wrap archive">
+    <h1>Game updates</h1>
+    <ol>{''.join(items)}</ol>
+    <a class="history" href="{RELEASES}">All releases on GitHub ↗</a>
+  </main>"""
+    return page(content, 'Game updates — Battle Aces Resurrection',
+                'Explore the changes in each Battle Aces Resurrection release with screenshots and short guides.',
+                route='updates/', preview=preview)
+
+
+def update_article(post):
+    key = post['version']
+    features = post['features']
+    draft = key == 'next'
+    label = 'Preview' if draft else 'v'+key
+    title = features[0]['title']+' — Battle Aces Resurrection '+label
+    sections = []
+    for index, feature in enumerate(features):
+        image, heading = feature['image'], 'h2' if index else 'h1'
+        priority = 'loading="lazy"' if index else 'fetchpriority="high"'
+        text = escape(feature['title'])
+        sections.append(f"""
+      <section id="{image}" aria-labelledby="{image}-title" class="{'feature' if index else 'lead'}">
+        <a class="still" data-shot href="../media/{image}.webp" aria-label="Enlarge screenshot for {text}">
+          <img src="../media/{image}.webp" alt="{escape(feature['alt'])}" {priority}>
+          <span aria-hidden="true">⛶</span>
+        </a>
+        <div>
+          {'' if index else '<p class="edition">'+update_label(post)+'</p>'}
+          <{heading} id="{image}-title">{text}</{heading}>
+          <p class="summary">{escape(feature['description'])}</p>
+        </div>
+      </section>""")
+    action = ('<a href="https://discord.gg/WXCjxf4TXa">Discuss on Discord ↗</a>' if draft else
+              f'<a href="{RELEASES}/tag/v{key}">Full release notes on GitHub ↗</a>')
+    content = f"""  <main id="main" class="wrap article">
+    <a class="back" href="../index.html">← All updates</a>
+    <article data-gallery>
+      {sections[0]}
+      <div class="features">{''.join(sections[1:])}</div>
+    </article>
+    <div class="finish">
+      <a class="button gold" href="../../index.html#install">Get the stable patch</a>
+      {action}
+    </div>
+  </main>
+  <dialog aria-labelledby="shot-title">
+    <div class="viewer">
+      <div class="tools"><strong id="shot-title" aria-live="polite"></strong>
+        <button type="button" id="close" aria-label="Close screenshot" autofocus>×</button></div>
+      <img id="full" alt="">
+      <div class="tools">
+        <button type="button" id="prev" aria-label="Previous screenshot">←</button>
+        <a id="original">Full size ↗</a>
+        <button type="button" id="next" aria-label="Next screenshot">→</button>
+      </div>
+    </div>
+  </dialog>"""
+    return page(content, title, features[0]['description'], route=f'updates/{key}/',
+                image=f'updates/media/{features[0]["image"]}.webp', preview=draft)
+
+
+def update_files(tag, preview):
+    posts = updates_for(tag, preview)
+    files = {'updates/index.html': update_index(posts, preview).encode('utf-8')}
+    for post in posts:
+        files[f'updates/{post["version"]}/index.html'] = update_article(post).encode('utf-8')
+        for feature in post['features']:
+            name = feature['image']+'.webp'
+            path = 'docs/media/updates/'+name
+            if path not in DOC_MEDIA or (ROOT / path).is_symlink():
+                raise ValueError('Unreviewed screenshot '+name)
+            content = (ROOT / path).read_bytes()
+            if inspect_content(path, content):
+                raise ValueError('Screenshot changed after review: '+name)
+            files['updates/media/'+name] = content
+    return files
 
 
 def game_icon(installer, release):
@@ -73,17 +235,18 @@ def artwork(local, remote, digest, folder):
     return data
 
 
-def build(release, output, installer, folder=None):
-    html = render(release)
+def build(release, output, installer, folder=None, *, preview=False):
+    html = render(release, preview=preview)
     # Never upload the checkout, press kit, release JSON or unrelated local files.
     if output.exists() and any(output.iterdir()):
         raise ValueError('Choose an empty output directory')
     images = {'battle-aces.ico': game_icon(installer, release)}
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
-    output.mkdir(parents=True, exist_ok=True)
+    images.update(update_files(release['tag_name'], preview))
     for name, data in images.items():
+        (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
-    for name in ('site.css', 'site.js'):
+    for name in ('site.css', 'site.js', 'updates.css', 'gallery.js'):
         shutil.copyfile(SOURCE / name, output / name)
     (output / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 
@@ -94,5 +257,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--installer', required=True, type=Path, help='Stable setup containing the game icon')
     parser.add_argument('--art-dir', type=Path, help='Use the local Steam Store Art folder instead of the CDN')
+    parser.add_argument('--preview', action='store_true', help='Include the unpublished next update locally')
     args = parser.parse_args()
-    build(json.loads(args.release.read_text(encoding='utf-8-sig')), args.output, args.installer, args.art_dir)
+    build(json.loads(args.release.read_text(encoding='utf-8-sig')), args.output, args.installer, args.art_dir, preview=args.preview)
