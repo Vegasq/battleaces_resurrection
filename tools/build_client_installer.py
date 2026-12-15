@@ -15,6 +15,7 @@ SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/Player
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs', 'client_patch/installer/ClientSettings.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',
+           'client_patch/installer/ReplayInfo.cs', 'client_patch/installer/Replays.cs',
            'client_patch/installer/EditorWindow.cs', 'tools/map_ui/desktop.js',
            'tools/map_editor.py', 'tools/map_template.py', 'tools/map_turtle.py', 'tools/map_temple.py',
            'tools/map_project.py', 'tools/map_ui/terrain.js', 'tools/map_ui/placement.js', 'tools/map_ui/rotation.js',

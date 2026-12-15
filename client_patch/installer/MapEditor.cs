@@ -5,7 +5,6 @@ using System.IO;
 using System.Windows.Forms;
 
 internal sealed partial class Installer {
-    bool Editor;
     readonly ActionButton editorTab = new ActionButton(), openEditor = new ActionButton();
     readonly List<Control> editorFields = new List<Control>(), gameFields = new List<Control>();
 
@@ -14,7 +13,7 @@ internal sealed partial class Installer {
         editorTab.AccessibleRole = AccessibleRole.PageTab;
         editorTab.TabIndex = 2;
         editorTab.Font = Face(16,true);
-        editorTab.Click += delegate { SwitchEditor(); };
+        editorTab.Click += delegate { SwitchTab(LauncherTab.Editor); };
         int start = Controls.Count;
         Caption("OFFLINE WORKSPACE",34,250,510,22,Cyan,14,true);
         Caption("Edit a map",32,277,510,47,White,32,true);
@@ -65,14 +64,4 @@ internal sealed partial class Installer {
         return path;
     }
 
-    void SwitchEditor() {
-        if (!Combined || Editor || worker.IsBusy || launching) return;
-        if (!Server && !ResolveAiEdits())return;
-        if (Server) SwitchTab(false);
-        probeDelay.Stop(); CancelProbe(); ++inspection;
-        Editor = true;
-        SuspendLayout();
-        try { ShowProduct(); }
-        finally { ResumeLayout(); Invalidate(true); }
-    }
 }

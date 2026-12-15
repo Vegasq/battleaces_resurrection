@@ -141,7 +141,7 @@ internal sealed partial class Installer {
         };
         useHost.Click += delegate {
             if (hostStateValue!=HostState.Running || launching) return;
-            SwitchTab(false);
+            SwitchTab(LauncherTab.Client);
             if (Server) return;
             address.Text=activeEndpoint;
             if (!ReadyToPlay()) status.Text="Select Install / Update to save this server address.";

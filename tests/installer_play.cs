@@ -117,6 +117,14 @@ class PlayChecks {
             string passFile=Path.Combine(passFolder,"battle-pass-1.txt");
             string preference=Path.Combine(passFolder,"profile-view.txt");
             var profile=(CheckBox)field("profileView");
+            var developer=(CheckBox)field("developerMenu");
+            string developerFile=Path.Combine(passFolder,"developer-menu.txt");
+            if(developer.Checked || !developer.Enabled || File.Exists(developerFile) ||
+                !developer.AccessibleDescription.Contains("FPS"))
+                throw new Exception("Developer menu must require opt-in and explain its controls");
+            developer.Checked=true;
+            if(File.ReadAllText(developerFile)!="1\n" || File.Exists(preference))
+                throw new Exception("Developer tools must save independently of profile access");
             if(profile.Checked || !profile.Enabled || File.Exists(preference) ||
                 !profile.AccessibleDescription.Contains("Match History"))
                 throw new Exception("Profile must require explicit opt-in and explain history access");
@@ -126,11 +134,17 @@ class PlayChecks {
                 throw new Exception("Enabling the profile must save only the preference");
             click("editorTab");click("clientTab");expect("PLAY");
             if(!profile.Checked)throw new Exception("Profile setting lost on reload");
+            if(!developer.Checked)throw new Exception("Developer menu setting lost on reload");
             using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
                 profile.Checked=false;
                 if(!profile.Checked || File.ReadAllText(preference)!="1\n")
                     throw new Exception("Profile change ignored the game lock");
+                developer.Checked=false;
+                if(!developer.Checked || File.ReadAllText(developerFile)!="1\n")
+                    throw new Exception("Developer menu change ignored the game lock");
             }
+            developer.Checked=false;
+            if(File.ReadAllText(developerFile)!="0\n")throw new Exception("Developer menu did not turn off");
             profile.Checked=false;
             if(File.ReadAllText(preference)!="0\n")throw new Exception("Profile did not turn back off");
             File.WriteAllText(preference,"broken");
@@ -284,6 +298,39 @@ class PlayChecks {
                 File.WriteAllText(ended,"quit");
                 expect("PLAY");
             };
+            click("replayTab");
+            Wait(()=>field("refreshReplay").Enabled);
+            var list=(ListBox)field("replayList");
+            if(!list.Visible || list.Items.Count!=3 || !field("watchReplay").Enabled ||
+                field("playerName").Visible || field("install").Visible || field("practiceMenu").Visible ||
+                field("firstTeam").Text!="A & C" || field("secondTeam").Text!="B & D" ||
+                !field("replayMode").Text.Contains("2 v AI") || !field("replayMode").Text.Contains("1:05"))
+                throw new Exception("Wrong replay library or decoded details. "+field("replayStatus").Text);
+            int selection=list.SelectedIndex;
+            for(int i=0;i<list.Items.Count;i++){
+                list.SelectedIndex=i;
+                if(field("watchReplay").Enabled!=(i==selection))throw new Exception("Invalid recording enabled");
+            }
+            list.SelectedIndex=selection;
+            string replayPath=Path.Combine(passFolder,"AutoSaveReplays","A & C vs B and D.rep");
+            string startedReplay=Path.Combine(game,"started.txt");
+            click("watchReplay");
+            Wait(()=>File.Exists(startedReplay) && field("watchReplay").Text=="IN GAME");
+            var argsReplay=File.ReadAllLines(startedReplay);
+            if(argsReplay.Length!=10 || argsReplay[7]!="--offline" || argsReplay[8]!="--replay" ||
+               argsReplay[9]!=replayPath || field("clientTab").Enabled || field("watchReplay").Enabled)
+                throw new Exception("Watch must start the exact file offline and prevent duplicate launches");
+            File.WriteAllText(Path.Combine(game,"end.txt"),"quit");
+            Wait(()=>field("watchReplay").Enabled);
+            if(list.SelectedIndex!=selection)throw new Exception("Lost replay selection after return");
+            File.Delete(startedReplay);
+            File.Move(replayPath,replayPath+".moved");
+            click("watchReplay"); Wait(()=>field("refreshReplay").Enabled);
+            if(list.Items.Count!=2 || field("watchReplay").Enabled || File.Exists(startedReplay))
+                throw new Exception("Removed recording launched");
+            File.Move(replayPath+".moved",replayPath);
+            click("refreshReplay");Wait(()=>field("watchReplay").Enabled || list.Items.Count==3);
+            click("clientTab");expect("PLAY");
             launchPractice("offlinePlay",true);
             launchPractice("install",false);
             File.Delete(Path.Combine(game,"end.txt"));

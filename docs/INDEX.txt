@@ -411,6 +411,7 @@ LIFECYCLE,STORAGE,REPLAY AND STARTUP
   native-quit-gate-wait.txt
   native-quit.txt
   native-replay-validation.txt
+  replay-browser.md - 0.5.1 browser, developer tools and available original controllers
   native-settings-atomic.txt
   native-settings-notice.txt
   nvidia-shutdown.txt

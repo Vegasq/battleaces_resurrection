@@ -5,7 +5,8 @@ using System.Windows.Forms;
 internal sealed partial class Installer {
     enum ClientSection { Settings, Progression, Install }
     ClientSection section;
-    bool dashboard, showingNotes, readingOptions, savedProfileView;
+    bool dashboard, showingNotes, readingOptions;
+    readonly CheckBox developerMenu=new CheckBox();
     bool aiAvailable, savedGrounds;
     int savedTarget;
 
@@ -48,7 +49,7 @@ internal sealed partial class Installer {
         Place(settingsTab,"SETTINGS",34,240,161,36);
         Place(progressionTab,"PROGRESSION",202,240,186,36);
         Place(installationTab,"INSTALL",395,240,161,36);
-        int index=3;
+        int index=4;
         foreach(var tab in new[]{settingsTab,progressionTab,installationTab}) {
             tab.AccessibleRole=AccessibleRole.PageTab; tab.TabIndex=index++;
         }
@@ -81,18 +82,8 @@ internal sealed partial class Installer {
         experimental.SetBounds(325,0,170,27); practiceMenu.Controls.Add(experimental);
         profileView.AccessibleDescription=Hint(practiceMenu,
             "Open your profile and Match History from your portrait. This saves immediately. Matches are recorded even when the view is off.",29,46).Text;
-        profileView.CheckedChanged+=delegate {
-            if(readingOptions || installed==null)return;
-            try {
-                SaveProfileView(installed,profileView.Checked);
-                savedProfileView=profileView.Checked;
-                status.Text=savedProfileView?"Profile and Match History enabled for the next launch.":
-                    "Profile hidden. Match history will still be recorded.";
-            } catch(Exception e) {
-                readingOptions=true; profileView.Checked=savedProfileView; readingOptions=false;
-                status.Text=e is System.IO.IOException?"Close the game to change profile access.":"Could not save profile access.";
-            }
-        };
+        ConnectMenuOption(profileView,"profile-view.txt","Profile and Match History enabled for the next launch.",
+            "Profile hidden. Match history will still be recorded.");
         Divider(practiceMenu,81);
         Option(practiceMenu,practiceAuto,"Automatic AI rating",0,92,250,27,1);
         practiceRating.SetBounds(255,92,240,27);practiceRating.Font=Face(15,true);
@@ -114,6 +105,12 @@ internal sealed partial class Installer {
         Hint(practiceMenu,"",250,46,groundsHelp);
         Option(practiceMenu,practiceSave,"SAVE AI SETTINGS",0,305,220,40,4);
         Option(practiceMenu,discardAi,"DISCARD",230,305,132,40,5);
+        Divider(practiceMenu,360);
+        Option(practiceMenu,developerMenu,"Enable developer menu",0,370,490,27,6);
+        developerMenu.AccessibleDescription=Hint(practiceMenu,
+            "Show Developer on the main menu for live FPS, frame time, connection details and replay loading. Saved immediately for the next launch.",400,60).Text;
+        ConnectMenuOption(developerMenu,"developer-menu.txt","Developer menu enabled for the next launch.",
+            "Developer menu hidden for the next launch. Replays remain available.");
         practiceAuto.CheckedChanged+=delegate{UpdatePracticeTarget();};
         practiceGrounds.CheckedChanged+=delegate{UpdatePracticeTarget();};
         practiceFixed.ValueChanged+=delegate{UpdatePracticeTarget();};
@@ -147,7 +144,7 @@ internal sealed partial class Installer {
     // A verified client and the setup form share their fields. Move the same
     // controls rather than duplicating the saved name, endpoint or probe.
     void LayoutClient() {
-        bool client=!Server && !Editor;
+        bool client=!Server && !Workspace;
         bool home=dashboard && client;
         bool setup=home && section==ClientSection.Install;
         bool notes=client && (!home || showingNotes);
@@ -161,7 +158,7 @@ internal sealed partial class Installer {
                     section==ClientSection.Progression?progressionTab:installationTab);
                 tab.AccessibleName=tab.Text+(tab.SelectedTab?", selected":"");tab.Invalidate();
             }
-            foreach(var field in gameFields)field.Visible=!Editor && (!home || setup);
+            foreach(var field in gameFields)field.Visible=!Workspace && (!home || setup);
             foreach(var field in clientFields)field.Visible=identity;
             practiceMenu.Visible=home && section==ClientSection.Settings;
             progressMenu.Visible=home && section==ClientSection.Progression;
@@ -206,16 +203,32 @@ internal sealed partial class Installer {
         } finally { ResumeLayout(); Invalidate(); }
     }
 
+    void ConnectMenuOption(CheckBox box,string name,string enabled,string disabled) {
+        box.Tag=name;
+        box.CheckedChanged+=delegate {
+            if(readingOptions || installed==null)return;
+            try {
+                SaveMenuOption(installed,name,box.Checked);
+                status.Text=box.Checked?enabled:disabled;
+            } catch(Exception e) {
+                readingOptions=true; box.Checked=!box.Checked; readingOptions=false;
+                status.Text=e is System.IO.IOException?"Close the game to change this setting.":"Could not save this setting.";
+            }
+        };
+    }
+
     void LoadClientSettings() {
         readingOptions=true;
         try {
-            profileView.Enabled=false;
-            savedProfileView=ReadProfileView(installed);
-            profileView.Checked=savedProfileView;
-            profileView.Enabled=true;
-        } catch(Exception) {
-            savedProfileView=profileView.Checked=false;
-            status.Text="Profile view is off. Could not read the preference.";
+            foreach(var box in new[]{profileView,developerMenu}) {
+                try {
+                    box.Checked=ReadMenuOption(installed,(string)box.Tag);
+                    box.Enabled=true;
+                } catch(Exception) {
+                    box.Checked=box.Enabled=false;
+                    status.Text="Could not read the setting for "+box.Text+".";
+                }
+            }
         } finally { readingOptions=false; }
         LoadAi(); LoadSeason();
     }

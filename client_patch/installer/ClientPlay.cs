@@ -122,7 +122,7 @@ internal sealed partial class Installer {
     }
 
     void UpdateAction() {
-        if(Editor || Server || changingTab || launching || worker.IsBusy || !install.Enabled)return;
+        if(Workspace || Server || changingTab || launching || worker.IsBusy || !install.Enabled)return;
         bool ready=ReadyToPlay();
         install.Text=ready?"PLAY":"INSTALL / UPDATE";
         dashboard=installed!=null;
@@ -142,7 +142,7 @@ internal sealed partial class Installer {
         int current = ++inspection;
         installed = null;
         reinstall.Visible = false;
-        if (Editor || Server) return;
+        if (Workspace || Server) return;
         string folder = game.Text;
         if (!HasGame() || !File.Exists(Path.Combine(folder, "Start Battle Aces.cmd"))) {
             install.Enabled = true;
@@ -161,7 +161,7 @@ internal sealed partial class Installer {
     }
 
     void FinishInspection(int current, InstalledClient match, bool play, bool deckReset, bool offline) {
-        if (IsDisposed || Disposing || current != inspection || Editor || Server || worker.IsBusy) return;
+        if (IsDisposed || Disposing || current != inspection || Workspace || Server || worker.IsBusy) return;
         if(match!=null && (!dashboard || !play)) {
             section=ClientSection.Settings;
             showingNotes=false;
@@ -180,16 +180,20 @@ internal sealed partial class Installer {
             status.Text = "The installation or settings changed. Check them before you play.";
             return;
         }
+        LaunchClient(match, offline ? " --offline" : "");
+    }
+
+    void LaunchClient(InstalledClient match, string arguments) {
         launching = true;
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         LayoutClient();
         install.Text = "STARTING...";
         game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
-        editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = false;
+        replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = false;
         var start = new ProcessStartInfo(match.Start.FileName) {
             WorkingDirectory=match.Start.WorkingDirectory, UseShellExecute=match.Start.UseShellExecute,
             CreateNoWindow=match.Start.CreateNoWindow,
-            Arguments=match.Start.Arguments+(offline?" --offline":"")
+            Arguments=match.Start.Arguments+arguments
         };
         Task.Run(() => {
             bool success = false;
@@ -199,6 +203,10 @@ internal sealed partial class Installer {
                         if (IsDisposed || Disposing) return;
                         install.Text = "IN GAME";
                         status.Text = "Game running. You can close this launcher without ending the game.";
+                        if (Replays) {
+                            watchReplay.Text = "IN GAME";
+                            replayStatus.Text = "Use Options > Leave Replay to return to the game menu. Quit the game to watch another match.";
+                        }
                     });
                     // The existing client process follows the game through normal exit.
                     process.WaitForExit();
@@ -209,9 +217,11 @@ internal sealed partial class Installer {
                 if (IsDisposed || Disposing) return;
                 launching = false;
                 game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = true;
-                editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = true;
+                replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = true;
                 install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = true;
-                if (success) {
+                if (Replays) {
+                    RefreshReplays(success ? null : "Could not play this replay. Close any running game and try again.");
+                } else if (success) {
                     playerNameEdited = serverAddressEdited = false;
                     RefreshPlayerName(); RefreshServerAddress();
                     RefreshClient();

@@ -125,14 +125,17 @@ internal sealed partial class Installer {
     void ShowProduct() {
         dashboard=showingNotes=false;
         foreach (var field in editorFields) field.Visible = Editor;
-        status.Visible = install.Visible = !Editor;
+        status.Visible = install.Visible = !Workspace;
+        foreach (var field in replayFields) field.Visible = Replays;
+        replayTab.SelectedTab = Replays;
+        replayTab.AccessibleName = Replays ? "Replays, selected" : "Replays";
         editorTab.SelectedTab = Editor;
         editorTab.AccessibleName = Editor ? "Map Editor, selected" : "Map Editor";
         foreach (var field in hostFields) field.Visible = Server;
-        panelTitle.Text = Editor ? "EDITOR TIPS" : Server ? "LAN SETTINGS" : "CHANGELOG";
+        panelTitle.Text = Replays ? "MATCH DETAILS" : Editor ? "EDITOR TIPS" : Server ? "LAN SETTINGS" : "CHANGELOG";
         install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
-        clientTab.SelectedTab = !Server && !Editor; serverTab.SelectedTab = Server;
-        clientTab.AccessibleName = (Server || Editor) ? "Client" : "Client, selected";
+        clientTab.SelectedTab = !Server && !Workspace; serverTab.SelectedTab = Server;
+        clientTab.AccessibleName = (Server || Workspace) ? "Client" : "Client, selected";
         serverTab.AccessibleName = Server ? "Server, selected" : "Server";
         LayoutClient();
     }
@@ -143,16 +146,16 @@ internal sealed partial class Installer {
         AutoScaleMode = AutoScaleMode.None; Font = Face(15);
         ClientSize = new Size(W,H); BackColor = Base; ForeColor = White;
         DoubleBuffered = true;
-        if (Combined) {
+        if (!ServerOnly) {
             Place(clientTab,"CLIENT",34,188,84,40);
-            Place(serverTab,"SERVER",124,188,90,40);
+            if (Combined) Place(serverTab,"SERVER",124,188,90,40);
             clientTab.AccessibleRole = serverTab.AccessibleRole = AccessibleRole.PageTab;
             clientTab.TabIndex = 0; serverTab.TabIndex = 1;
             clientTab.Font = serverTab.Font = Face(16,true);
-            clientTab.Click += delegate { SwitchTab(false); };
-            serverTab.Click += delegate { SwitchTab(true); };
-        } else Caption(Server ? "SERVER SETUP" : "CLIENT SETUP", 32,190,184,34,White,23,true);
-        version = Caption(PackageBuildLabel(Server),Combined?347:254,192,Combined?211:304,32,Cyan,14,false,true);
+            clientTab.Click += delegate { SwitchTab(LauncherTab.Client); };
+            serverTab.Click += delegate { SwitchTab(LauncherTab.Server); };
+        } else Caption("SERVER SETUP", 32,190,184,34,White,23,true);
+        version = Caption(PackageBuildLabel(Server),Combined?449:254,185,Combined?111:304,42,Cyan,14,false,true);
         version.AutoEllipsis = true;
         int firstGame = Controls.Count;
         gameTitle=Entry(game,"GAME FOLDER",243,396); Place(browse,"BROWSE",442,267,114,40);
@@ -210,6 +213,7 @@ internal sealed partial class Installer {
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
         SetupClientSections();
         if (Combined) LayoutEditor();
+        if (!ServerOnly) LayoutReplays();
         game.TabIndex = 7; browse.TabIndex = 8;
         playerName.TabIndex = serverFolder.TabIndex = 9;
         address.TabIndex = destination.TabIndex = 10; check.TabIndex = 11;
@@ -259,7 +263,7 @@ internal sealed partial class Installer {
             if (!Combined) g.FillRectangle(b,34,227,56,2);
             g.FillRectangle(b,614,227,56,2);
         }
-        if (Editor) return;
+        if (Workspace) return;
         if(dashboard && !Server) {
             if(section==ClientSection.Install)DrawEntry(g,game,314,396);
             if(!showingNotes) {

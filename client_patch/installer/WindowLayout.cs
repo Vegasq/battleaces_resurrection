@@ -48,7 +48,7 @@ internal sealed partial class Installer {
         int h=(int)Math.Round(r.Height*scale);
         if(!row) {
             if(r.Y>=540)y+=extraHeight;
-            else if(c==changes || c==practiceMenu || c==progressMenu)h+=extraHeight;
+            else if(c==changes || c==practiceMenu || c==progressMenu || c==replayList)h+=extraHeight;
         }
         int x=(int)Math.Round(r.X*horizontal);
         c.SetBounds(x,y,(int)Math.Round(r.Right*horizontal)-x,h);

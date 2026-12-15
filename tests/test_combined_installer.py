@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+import zlib
 from unittest import mock
 
 from tools import build_client_installer as builder
@@ -177,6 +178,29 @@ class CombinedSetupTests(unittest.TestCase):
         for key in (*parts,'Battle Aces.exe','BattleAcesOffline.dll','play-test.fixture'):
             (game/key).write_bytes(b'fixture')
         (game/'Start Battle Aces.cmd').write_bytes(launcher_bytes(runtime.relative_to(game).as_posix()))
+        # Authored wire fixtures. Never run a game or use a real recording.
+        from server.protobuf_wire import field_bytes as blob, field_uint as number
+        def recording(version):
+            config = b''
+            for i, name in enumerate(('A', 'B', 'C', 'D')):
+                player = blob(1, blob(2, name.encode()))
+                config += blob(2, number(1, i) + blob(2, player) + number(4, i % 2))
+            config += blob(4, blob(2, b'RGame2v2.unity')) + blob(33, blob(1, version)) + number(36, 5)
+            frames = b''.join(blob(2, number(1, i)) for i in range(1300))
+            data = blob(1, blob(1, config) + blob(2, b'setup')) + frames
+            compressor = zlib.compressobj(wbits=-15)
+            return compressor.compress(data) + compressor.flush()
+        library = state/'profiles/offline_test/AutoSaveReplays'
+        library.mkdir(parents=True)
+        (library/'incomplete.rep').write_bytes(b'\x07')
+        (library/'other build.rep').write_bytes(recording(b'37700'))
+        selected = library/'A & C vs B and D.rep'
+        selected.write_bytes(recording(b'37822'))
+        (library/'notes.txt').write_bytes(b'unrelated')
+        other = state/'profiles/default/AutoSaveReplays'
+        other.mkdir(parents=True)
+        (other/'wrong profile.rep').write_bytes(selected.read_bytes())
         subprocess.run([program,output/'Battle Aces Launcher.exe',game], timeout=35,check=True)
+        self.assertEqual(selected.read_bytes(), recording(b'37822'))
         self.assertEqual((game/'started.txt').read_text().splitlines(),
                          ['-I','-B','-m','tools.package_client','start','--config',str(config)])

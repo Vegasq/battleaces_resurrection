@@ -106,11 +106,13 @@ The launcher preserves your saved address and player identity.
 Online movement and latency remain under evaluation. The remaining acceptance
 gates are in docs/REMAINING_DELIVERY_PLAN.txt.
 
-WATCH A SAVED REPLAY (included since rc1.7)
-After installing the current client,close any running game
-and double-click Watch Replay.cmd in the GAME folder. Choose a complete .rep file
-on a local drive. A server is not needed. Use the original in-game replay controls;
-Options -> Leave Replay returns to the menu. Cancel in the file chooser returns
+WATCH A SAVED REPLAY
+Choose Replays below Friends on the main menu. Use Next and Previous
+to browse saved matches and Watch to start playback. Options > Leave
+Replay returns to the main menu. Load Replay File opens a local .rep file.
+From the launcher, select Replays, choose a match and click Watch to
+start offline. Watch Replay.cmd in the game folder also remains available.
+Neither the player profile screen nor a server is required. Cancel in the file chooser returns
 without loading. If the file cannot be opened,Retry chooses another file and
 Cancel returns to the menu. Selected files are read without editing them.
 Advanced:Start Battle Aces.cmd --replay "C:\Replays\match.rep" opens that file.
@@ -118,6 +120,10 @@ Files must be nonempty,at most64MiB,and decode within256MiB. Missing,locked or
 invalid files are refused. The replay selection is not saved in client settings.
 Healthy explicit-file playback/Leave/normal Quit are qualified locally;Windows
 chooser and new refusal/Retry UI qualification remain pending for final acceptance.
+
+To see live menu FPS, frame time and connection information, close the game,
+scroll down in Client > Settings and check Enable developer menu. Start the
+game again and select Developer below Replays. The setting defaults to off.
 
 Close the game and choose Client > Install in the launcher for maintenance.
 Reset Selected Deck saves a backup and restores the build 37822 Starter

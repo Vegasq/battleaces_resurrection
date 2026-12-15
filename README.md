@@ -138,8 +138,14 @@ Open [the local dashboard](http://127.0.0.1:47624) on the host to see players, g
 
 ## Updates, replays and recovery
 
+In the **0.5.1 preview**, choose **Replays** below **Friends** on the main menu. Browse your saved matches by date, teams, mode and duration. Select **Watch**, then **Options → Leave Replay** to return and watch another match. **Load Replay File** opens a local recording from another folder.
+
+You can also open the launcher's **Replays** tab, select a match and choose **Watch**. This starts the game offline for that session. The launcher uses the selected client's local profile. Unreadable and empty recordings are disabled. Neither route requires the experimental player profile.
+
+For diagnostics, scroll down in **Client → Settings** and check **Enable developer menu** with the game closed. The next launch adds **Developer** below **Replays**. It shows client and game builds, profile, replay count, connection status, FPS and frame time. This optional panel uses the game's controls and restores local replay loading. It does not enable the original development build's full toolset.
+
 - **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Editing your name or address brings back **Install / Update**. Use **Reinstall** to apply a matching patch again.
-- **Watch a replay** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. Playback works offline.
+- **Watch a replay on 0.5.0** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. This shortcut also works in 0.5.1.
 - **Reset Selected Deck** restores the Starter deck with Crab and King Crab. Your saved decks stay intact.
 - **Uninstall Patch** restores the original game files and keeps your saves. It cannot restore the original online services.
 

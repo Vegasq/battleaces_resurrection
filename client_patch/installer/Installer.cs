@@ -23,7 +23,12 @@ internal sealed partial class Installer : Form {
     static readonly bool ServerOnly = false;
 #endif
     static readonly bool Combined = Assembly.GetExecutingAssembly().GetManifestResourceInfo("BattleAces.Server.zip") != null;
-    bool Server = ServerOnly;
+    enum LauncherTab { Client, Server, Editor, Replays }
+    LauncherTab currentTab = ServerOnly ? LauncherTab.Server : LauncherTab.Client;
+    bool Server { get { return currentTab == LauncherTab.Server; } }
+    bool Editor { get { return currentTab == LauncherTab.Editor; } }
+    bool Replays { get { return currentTab == LauncherTab.Replays; } }
+    bool Workspace { get { return Editor || Replays; } }
     static string PackageFolder(bool server) { return server ? "battleaces-server-win64" : "battleaces-client-win64"; }
     static Stream OpenPackage(bool server) {
         return Assembly.GetExecutingAssembly().GetManifestResourceStream(server && Combined ? "BattleAces.Server.zip" : "BattleAces.Payload.zip");
@@ -98,7 +103,7 @@ internal sealed partial class Installer : Form {
             }
         };
         EventHandler begin = delegate(object sender, EventArgs e) {
-            if (Editor || worker.IsBusy || launching) return;
+            if (Workspace || worker.IsBusy || launching) return;
             if (Server && HandleHostAction()) return;
             if (sender == install && ReadyToPlay()) { StartClient(false); return; }
             if (!Server && !ResolveAiEdits())return;
@@ -119,7 +124,7 @@ internal sealed partial class Installer : Form {
             if (Server && selectedAddress.Length == 0) { status.Text = "Choose an empty folder for the server."; return; }
             selectedPlayerName = playerName.Text;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = false;
-            editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = check.Enabled = false;
+            replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = check.Enabled = false;
             probeDelay.Stop(); CancelProbe();
             progress.Visible = true; started = DateTime.UtcNow; timer.Start();
             status.Text = "Preparing installation..."; worker.RunWorkerAsync();
@@ -131,7 +136,7 @@ internal sealed partial class Installer : Form {
         worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs e) {
             timer.Stop(); Text = WindowTitle; progress.Visible = false;
             game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = install.Enabled = reset.Enabled = uninstall.Enabled = true;
-            editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
+            replayTab.Enabled = editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = serverFolder.Enabled = destination.Enabled = true;
             ScheduleProbe(500);
             if (e.Error != null) {
                 status.Text = e.Error.Message;
@@ -185,47 +190,41 @@ internal sealed partial class Installer : Form {
         };
     }
 
-    void SwitchTab(bool server) {
-        if (!Combined || worker.IsBusy || launching) return;
-        if (Editor) {
-            Editor = false;
-            if (!server) {
-                ShowProduct(); RefreshClient(); ScheduleProbe(250); Invalidate(true);
-                return;
-            }
-        }
-        if (server == Server || (!Server && !ResolveAiEdits())) return;
+    void SwitchTab(LauncherTab next) {
+        if (currentTab == next || ServerOnly || worker.IsBusy || launching) return;
+        if (!Combined && (next == LauncherTab.Editor || next == LauncherTab.Server)) return;
+        if (!ResolveAiEdits()) return;
         probeDelay.Stop(); CancelProbe();
+        ++inspection;
+        installed = null;
         SuspendLayout();
         changingTab = true;
         try {
-            if (server) {
-                ++inspection;
-                installed = null;
-                reinstall.Visible = false;
+            if (next == LauncherTab.Server) {
                 clientGame = game.Text; clientMessage = status.Text;
                 game.Text = serverGame ?? clientGame;
                 status.Text = serverMessage ?? "Choose an empty destination outside your game folder.";
-            } else {
+            } else if (Server) {
                 game.Enabled = browse.Enabled = true;
                 serverGame = game.Text; serverMessage = status.Text;
                 game.Text = clientGame; status.Text = clientMessage;
             }
-            Server = server;
+            currentTab = next;
             ShowProduct();
             version.Text = PackageBuildLabel(Server);
-            if (!Server) ScheduleProbe(250);
+            if (next == LauncherTab.Client) ScheduleProbe(250);
         } finally {
             changingTab = false;
             install.Enabled = true;
             if (Server) InspectHost();
-            else RefreshClient();
+            else if (Replays) RefreshReplays();
+            else if (!Editor) RefreshClient();
             ResumeLayout();
             Invalidate(true);
         }
     }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData) {
-        if(dashboard && !Editor && !Server) {
+        if(dashboard && currentTab == LauncherTab.Client) {
             if(keyData==Keys.Escape && showingNotes) {
                 showingNotes=false;LayoutClient();toggleNotes.Focus();
                 return true;
@@ -238,11 +237,13 @@ internal sealed partial class Installer : Form {
                 return true;
             }
         }
-        if (Combined && !worker.IsBusy && (keyData == (Keys.Control|Keys.Tab) ||
+        if (!ServerOnly && !worker.IsBusy && (keyData == (Keys.Control|Keys.Tab) ||
             keyData == (Keys.Control|Keys.Shift|Keys.Tab))) {
-            int tab = ((Editor ? 2 : Server ? 1 : 0) + ((keyData & Keys.Shift) == 0 ? 1 : 2)) % 3;
-            if (tab == 2) SwitchEditor(); else SwitchTab(tab == 1);
-            (Editor ? editorTab : Server ? serverTab : clientTab).Focus();
+            var tabs = new[]{clientTab,serverTab,editorTab,replayTab};
+            int step = (keyData & Keys.Shift) == 0 ? 1 : tabs.Length-1;
+            SwitchTab(Combined ? (LauncherTab)(((int)currentTab+step)%tabs.Length) :
+                      Replays ? LauncherTab.Client : LauncherTab.Replays);
+            tabs[(int)currentTab].Focus();
             return true;
         }
         return base.ProcessCmdKey(ref msg,keyData);
@@ -292,7 +293,7 @@ internal sealed partial class Installer : Form {
         Invalidate();
     }
     void ScheduleProbe(int milliseconds) {
-        if (Editor || Server || !probesEnabled) return;
+        if (Workspace || Server || !probesEnabled) return;
         probeDelay.Stop(); CancelProbe();
         check.Enabled = false;
         if (String.IsNullOrWhiteSpace(address.Text)) { ShowResult(new ServerCheck("Offline play")); return; }
@@ -304,7 +305,7 @@ internal sealed partial class Installer : Form {
     async void RunProbe() {
         probeDelay.Stop();
         string host; int port;
-        if (Editor || Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
+        if (Workspace || Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
         host = ServerCheck.Normalize(host);
         using (var request = new System.Threading.CancellationTokenSource()) {
             activeProbe = request;
@@ -593,11 +594,11 @@ internal sealed partial class Installer : Form {
             }
             using (var form = new Installer(smoke)) {
                 if (preview) {
-                    if (args[0] == "--render-server-preview") form.SwitchTab(true);
+                    if (args[0] == "--render-server-preview") form.SwitchTab(LauncherTab.Server);
                     form.game.Text = @"D:\Battle Aces"; form.serverFolder.Text = @"D:\Battle Aces Server"; form.address.Text = "";
                     if (!form.Server) form.playerName.Text = "Commander";
                     if (!form.Server) { form.check.Enabled = false; form.ShowResult(new ServerCheck("Offline play")); }
-                    if (args[0] == "--render-editor-preview") form.SwitchEditor();
+                    if (args[0] == "--render-editor-preview") form.SwitchTab(LauncherTab.Editor);
                     form.Show(); form.Refresh();
                     using (var bitmap = new Bitmap(form.Width, form.Height)) { form.DrawToBitmap(bitmap, new Rectangle(0,0,form.Width,form.Height)); bitmap.Save(args[1]); }
                     form.Close();

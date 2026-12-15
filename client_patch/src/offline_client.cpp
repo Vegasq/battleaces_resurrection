@@ -33,6 +33,7 @@ namespace ba_match_search {static void update(void*);static void joining(void*);
 namespace ba_native_replay_playback {static bool enabled();static void* prepare(void*,void*);static void observe();}
 namespace ba_replay_menu {static void update(void*);static bool canInspect();}
 namespace ba_replay_entry {static bool update(void*);}
+namespace ba_library {static void exercise();}
 namespace ba_replay_runtime {static void update(void*);}
 namespace ba_replay_binding {static void observe();}
 namespace ba_webview_probe {static void update(void*);}
@@ -326,6 +327,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
         else if(lan())lanFrontUpdate(front);
         if(unified())ba_rating::updateUI(front);
         if(unified())ba_pass::updateUI(front);
+        if(unified() && flag(L"-replay-browser-proof"))ba_library::exercise();
         ba_replay_menu::update(front);
         ba_cosmetics::update(front);
         ba_match_search::update(front);
@@ -413,6 +415,10 @@ namespace ba_ace {
 static void leaveMenu();
 static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
 }
+namespace ba_library {
+static void leave();
+static void menu(ba::Obj,ba::Obj,ULONGLONG);
+}
 #include "battle_pass_ui.cpp"
 #include "public_results.cpp"
 #include "proving_grounds_ui.cpp"
@@ -429,6 +435,7 @@ static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
 #include "cosmetics_unlock.cpp"
 #include "cosmetics_persistence.cpp"
 #include "ace_ui.cpp"
+#include "replay_browser.cpp"
 #include "cosmetics_loadout.cpp"
 #include "cosmetics_ui_smoke.cpp"
 #include "cosmetics_equip_smoke.cpp"

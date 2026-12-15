@@ -262,6 +262,7 @@ static void menu(Obj front,Obj main,ULONGLONG now) {
     else menuView->shown=menuView->first=0;
     ba_contracts::menu(root.get(),menuView->contractDay);
     ba_ace::menu(front,main,root.get(),now);
+    ba_library::menu(front,main,now);
     exercise(main,vm,now);
 }
 // The post-game controller reads its own ServiceManager when entering
@@ -404,6 +405,7 @@ static void updateUI(Obj front) {
             return;
         }
         if(menuView) {
+            ba_library::leave();
             ba_ace::leaveMenu();
             menuView.reset();
         }
