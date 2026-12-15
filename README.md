@@ -15,9 +15,9 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 3. Enter your player name. For online play, use **`be.sendsignal.cc`** in **Server Address**. If setup loads an old IP address, replace it with this hostname. Leave the field blank for offline play.
 4. Select **Install / Update**. Verification can take a few minutes. When **Play** appears, select it to launch.
 
-In **0.5.1**, Client opens **Settings** once the installed patch and configuration are verified. Scroll for AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. Your player name and server stay on the right, where **Changelog** opens the release notes.
+In **0.6.0**, Client opens **Settings** once the installed patch and configuration are verified. Scroll for AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. Your player name and server stay on the right, where **Changelog** opens the release notes.
 
-Starting with **0.5.1**, the **Battle Aces Resurrection** desktop shortcut opens the resizable launcher stored with your game. You can move or delete the original download. Choose **Play** or **Play Offline**. To skip the launcher, run `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
+Starting with **0.6.0**, the **Battle Aces Resurrection** desktop shortcut opens the resizable launcher stored with your game. You can move or delete the original download. Choose **Play** or **Play Offline**. To skip the launcher, run `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
 
 <details>
 <summary>How to check your game build if verification fails</summary>
@@ -36,7 +36,7 @@ The installer also checks the other game files. If any are missing or from a dif
 
 ## Choose a match
 
-In the **0.5.1 preview**, new profiles start in **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
+In the **0.6.0 preview**, new profiles start in **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
 
 Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
 
@@ -49,7 +49,7 @@ Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search
 
 You can keep the community address saved for solo play. By default, matches with only one human run locally and stay out of server match history. Matches with other players run on the host.
 
-### Make a practice map in 0.5.1
+### Make a practice map in 0.6.0
 
 1. In the launcher, select **Map Editor**, then **Open Map Editor**. Paint on the empty grass field, choose **New map** to set a size, or open a saved map with **Ctrl+O**.
 2. Click a terrain tile and drag. Trees block ground units. Grass and dunes are walkable. Choose **Off** under **Symmetry** to paint only one spot. Hold Shift while painting to restore the original terrain.
@@ -61,7 +61,7 @@ You can keep the community address saved for solo play. By default, matches with
 
 Local practice maps use simplified scenery, one starting base per player and up to four expansions each. **Custom 1v1** uses Platform 17. Your saved maps stay local to Try Deck, which also works offline.
 
-### Player profile, Aces and daily rewards in 0.5.1
+### Player profile, Aces and daily rewards in 0.6.0
 
 The experimental profile screen is off by default. With the game closed, check **Client → Settings → Enable player profile**. That choice saves immediately and takes effect on the next launch, including from the desktop shortcut. Turning it off hides Match History and Ace selection. The game keeps recording results and granting daily rewards.
 
@@ -71,7 +71,7 @@ Select any of the seven Aces to preview their portrait, banner and signature dec
 
 On each of your first seven login days you earn one cosmetic automatically. The day changes at midnight UTC. Missed days don’t break the track. Select **Daily Rewards** on your profile to review the items, then equip them in **Cosmetics**.
 
-### Season One Battle Pass in 0.5.1
+### Season One Battle Pass in 0.6.0
 
 Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. Select **Continue** on Match Results to see the XP you earned and your progress toward the next reward. Check **Contracts** on the right of the main menu for today’s goals.
 
@@ -83,7 +83,7 @@ Everyone gets the same two daily tasks at **00:00 UTC**. A new seasonal task app
 
 Select **Continue** on Match Results to see your progress. Completed tasks automatically award **Contract XP**. It advances Warpath and permanently unlocks units. Wasp unlocks at 500 Contract XP, then another unit unlocks every 1,000. Open **Warpath** to see your next unit. Your points and units carry over when the tasks rotate or you reset the cosmetic pass. [Contract rules and calendar](docs/battle-pass.txt)
 
-### Leagues, MMR and Proving Grounds in 0.5.1
+### Leagues, MMR and Proving Grounds in 0.6.0
 
 Open **Client → Settings** in the launcher to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
 
@@ -111,12 +111,12 @@ Open **Server** in the same launcher. Choose your build 37822 game folder and a 
 
 ### Play on the same network
 
-**Check the version shown in the launcher.** The LAN controls on this branch require **0.5.1 or later**. If the latest release is still 0.5.0, use its [standalone server](#run-a-standalone-server). The 0.5.1 launcher can also open an existing 0.5.0 server folder.
+**Check the version shown in the launcher.** The LAN controls on this branch require **0.6.0 or later**. If the latest release is still 0.5.0, use its [standalone server](#run-a-standalone-server). The 0.6.0 launcher can also open an existing 0.5.0 server folder.
 
 1. In **Server**, select the Ethernet or Wi-Fi address shared with the other PCs. **This PC only** is for testing on one machine.
 2. Choose the game port and **Max Rooms**. The default is TCP `47623`. If it is busy, the launcher suggests another port.
 3. Select **Start Server**. When it shows **Online**, choose **Copy Address** and send the address to the other players.
-4. On each joining PC, paste the whole address into **Client → Server Address**. To enter a custom port here, use launcher 0.5.1 or later. On the host, **Use on This PC** fills in the address for you.
+4. On each joining PC, paste the whole address into **Client → Server Address**. To enter a custom port here, use launcher 0.6.0 or later. On the host, **Use on This PC** fills in the address for you.
 5. Choose **Install / Update** to save the address, then **Play**. Keep the hosting launcher open or minimized. Choose **Stop Server** when finished.
 
 LAN sessions disable UPnP and the dashboard. The launcher leaves existing firewall and router rules unchanged. To return to the community server, save `be.sendsignal.cc` on the Client tab again.
@@ -138,14 +138,14 @@ Open [the local dashboard](http://127.0.0.1:47624) on the host to see players, g
 
 ## Updates, replays and recovery
 
-In the **0.5.1 preview**, choose **Replays** below **Friends** on the main menu. Browse your saved matches by date, teams, mode and duration. Select **Watch**, then **Options → Leave Replay** to return and watch another match. **Load Replay File** opens a local recording from another folder.
+In the **0.6.0 preview**, choose **Replays** below **Friends** on the main menu. Browse your saved matches by date, teams, mode and duration. Select **Watch**, then **Options → Leave Replay** to return and watch another match. **Load Replay File** opens a local recording from another folder.
 
 You can also open the launcher's **Replays** tab, select a match and choose **Watch**. This starts the game offline for that session. The launcher uses the selected client's local profile. Unreadable and empty recordings are disabled. Neither route requires the experimental player profile.
 
 For diagnostics, scroll down in **Client → Settings** and check **Enable developer menu** with the game closed. The next launch adds **Developer** below **Replays**. It shows client and game builds, profile, replay count, connection status, FPS and frame time. This optional panel uses the game's controls and restores local replay loading. It does not enable the original development build's full toolset.
 
 - **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Editing your name or address brings back **Install / Update**. Use **Reinstall** to apply a matching patch again.
-- **Watch a replay on 0.5.0** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. This shortcut also works in 0.5.1.
+- **Watch a replay on 0.5.0** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. This shortcut also works in 0.6.0.
 - **Reset Selected Deck** restores the Starter deck with Crab and King Crab. Your saved decks stay intact.
 - **Uninstall Patch** restores the original game files and keeps your saves. It cannot restore the original online services.
 

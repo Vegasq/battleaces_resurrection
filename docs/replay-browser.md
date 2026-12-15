@@ -1,4 +1,4 @@
-# Replays and developer tools in 0.5.1
+# Replays and developer tools in 0.6.0
 
 Open **Replays** below **Friends** on the main menu. The newest five recordings appear first. Click a match or **Watch**. Choose **Options → Leave Replay** to return to the menu and pick another match. **Load Replay File** opens the original file selection route for recordings stored elsewhere.
 

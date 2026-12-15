@@ -54,30 +54,30 @@ class ReleaseChecks {
         Func<string,string,object> parse = (label,body) =>
             stable.GetMethod("Parse",Static).Invoke(null,new object[]{"Version "+label,body});
         const string repository = "https://github.com/Vegasq/battleaces_resurrection/releases/";
-        const string name = "BattleAces-Installer-0.5.1.exe";
-        string json = "{\"tag_name\":\"v0.5.1\",\"draft\":false,\"prerelease\":false,\"published_at\":\"2026-12-01\","+
-            "\"html_url\":\""+repository+"tag/v0.5.1\",\"assets\":[{\"name\":\""+name+"\",\"state\":\"uploaded\"}]}";
+        const string name = "BattleAces-Installer-0.6.0.exe";
+        string json = "{\"tag_name\":\"v0.6.0\",\"draft\":false,\"prerelease\":false,\"published_at\":\"2026-12-01\","+
+            "\"html_url\":\""+repository+"tag/v0.6.0\",\"assets\":[{\"name\":\""+name+"\",\"state\":\"uploaded\"}]}";
         object found = parse("0.5.0 (build abcd123)", json);
         Require(found != null);
-        Require((string)stable.GetField("Download",Instance).GetValue(found)==repository+"download/v0.5.1/"+name);
-        const string launcher = "BattleAces-Launcher-0.5.1.exe";
+        Require((string)stable.GetField("Download",Instance).GetValue(found)==repository+"download/v0.6.0/"+name);
+        const string launcher = "BattleAces-Launcher-0.6.0.exe";
         var both=json.Replace("]}",",{\"name\":\""+launcher+"\",\"state\":\"uploaded\"}]}");
-        Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",both))==repository+"download/v0.5.1/"+launcher);
-        Require(parse("0.5.1-rc4.2",json)!=null);
-        Require(parse("0.5.1",json)==null && parse("0.6.0",json)==null);
+        Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",both))==repository+"download/v0.6.0/"+launcher);
+        Require(parse("0.6.0-rc4.2",json)!=null);
+        Require(parse("0.6.0",json)==null && parse("0.6.1",json)==null);
         Require(parse("0.5.0",json.Replace("draft\":false","draft\":true"))==null);
         Require(parse("0.5.0",json.Replace("prerelease\":false","prerelease\":true"))==null);
-        Require(parse("0.5.0",json.Replace("v0.5.1","v0.5.1-rc1"))==null);
+        Require(parse("0.5.0",json.Replace("v0.6.0","v0.6.0-rc1"))==null);
         Require(parse("0.5.0",json.Replace("github.com","invalid.example"))==null);
         Require(parse("0.5.0","bad json")==null && parse("unavailable",json)==null);
-        Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",json.Replace(name,"other.exe")))==repository+"tag/v0.5.1");
+        Require((string)stable.GetField("Download",Instance).GetValue(parse("0.5.0",json.Replace(name,"other.exe")))==repository+"tag/v0.6.0");
         using (var form = (Form)Activator.CreateInstance(type,Instance,null,new object[]{null,false},null)) {
             form.Opacity=0; form.ShowInTaskbar=false; form.Show(); Application.DoEvents();
             var button=(Button)type.GetField("update",Instance).GetValue(form);
             Require(!button.Visible);
             var set=type.GetMethod("SetUpdate",Instance);
             set.Invoke(form,new[]{found});
-            Require(button.Visible && button.Enabled && button.Text.Contains("0.5.1"));
+            Require(button.Visible && button.Enabled && button.Text.Contains("0.6.0"));
             CheckButtonBackgrounds(form);
             CheckCorners(button);
             CheckCorners((Button)type.GetField("install",Instance).GetValue(form));

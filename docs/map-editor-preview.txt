@@ -1,7 +1,7 @@
 OFFLINE MAP EDITOR PREVIEW
 Build 37822, 2026-12-14
 
-In the combined 0.5.1 launcher, select Map Editor > Open Map Editor.
+In the combined 0.6.0 launcher, select Map Editor > Open Map Editor.
 The editor runs in its own Windows window and stays open independently
 of the launcher. Ctrl+O opens a saved .bamap or JSON file. Ctrl+S saves
 the current file. Ctrl+Shift+S creates a JSON project with Save As.

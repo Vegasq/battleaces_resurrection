@@ -1,5 +1,5 @@
 PUBLIC MATCH RESULTS AND CONTINUE
-0.5.1 amendment, 2026-12-14
+0.6.0 amendment, 2026-12-14
 The result response still has no service rewards. Continue now routes
 matches with earned Season One XP to the original QuestProgress and
 Battlepass screens. A solo Proving Grounds win opens its reward first.

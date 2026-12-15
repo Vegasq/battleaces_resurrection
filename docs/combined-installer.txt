@@ -1,6 +1,6 @@
-WINDOWS LAUNCHER, 0.5.1
+WINDOWS LAUNCHER, 0.6.0
 
-BattleAces-Launcher-0.5.1.exe includes Client, Server, Map Editor and Replays.
+BattleAces-Launcher-0.6.0.exe includes Client, Server, Map Editor and Replays.
 Drag the banner to move the window. Double-click the banner to maximize
 or restore it. Drag any edge or corner to resize. The top-right buttons
 minimize, maximize or restore, and close the launcher.
@@ -60,7 +60,7 @@ The package hash is checked before use. The launcher embeds both managed
 bindings, the x64 loader, LICENSE.txt and NOTICE.txt. Support files live
 under LocalAppData / BattleAcesResurrection / Map Editor.
 
-PLAY OPTIONS ON THE 0.5.1 BRANCH
+PLAY OPTIONS IN 0.6.0
 Client shows setup until it verifies the installed patch and configuration.
 After verification, Settings opens by default. Scroll Settings and Progression
 with the wheel or use Page Up and Page Down while focused in a section.

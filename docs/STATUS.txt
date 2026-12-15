@@ -1,3 +1,9 @@
+2026-12-14 PLAYER WEBSITE AND NEXT VERSION
+The next launcher and server packages are 0.6.0 on release/0.5.1.
+Pages deployment fb942c8 publishes the 0.4.0 and 0.5.0 stories. Keep
+the 0.6.0 article and its seven pictures local until the stable release.
+See website-updates.txt for the release steps. Wire revision stays at 1.
+
 2026-12-14 RETIRED EXAMPLE MAPS
 The launcher editor opens on a blank grid and keeps the old import bases
 for saved files. Custom 1v1 uses Platform 17. The muted private run under

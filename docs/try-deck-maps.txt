@@ -27,7 +27,7 @@ through native Results, Continue, and Quit. The standard-map smoke invoked
 Try Deck during the editor transition and verified the default map entry.
 See local/try-deck-maps-run01/verification-reviewed.json for all three cases.
 
-0.5.1 MAP LIST VISIBILITY
+0.6.0 MAP LIST VISIBILITY
 
 The Edit Deck screen uses a world-space canvas. Its unit models can cover
 the top of a tall popup even when the game's raycaster hits the right row.

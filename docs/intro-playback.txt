@@ -1,7 +1,7 @@
 STARTUP CINEMATIC, WINDOWS BUILD 37822
 2026-12-13, local client change
 
-Startup artwork in 0.5.1 (2026-12-14)
+Startup artwork in 0.6.0 (2026-12-14)
   The Windows 37822 title is a single 3840 x 2160 sprite named
   UI_Splash_UncappedLogo. The Closed Beta letters are part of that image.
   OfflineStartupSplash forwards the RGameInit.Start call at RVA 0x3dfe865

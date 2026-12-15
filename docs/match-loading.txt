@@ -1,5 +1,5 @@
 MATCH START FEEDBACK
-0.5.1, 2026-12-14
+0.6.0, 2026-12-14
 All ladder starts now use the original JoiningGameSignal and UILoadingScreen.
 The screen has mode, tips and waiting status, with no rating fields. Do not
 add a ratings panel. Keep update and failure notices independent. The earlier

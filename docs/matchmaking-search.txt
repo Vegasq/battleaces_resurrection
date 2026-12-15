@@ -1,5 +1,5 @@
 ORIGINAL PUBLIC MATCHMAKING PRESENTATION - BUILD37822
-Proving Grounds in 0.5.1
+Proving Grounds in 0.6.0
 The local 1v1 opponent is chosen immediately. Use this same notification,
 timer, Cancel action and JoiningGameSignal for map preparation. A presentation
 ticket does not enqueue a public match. All accepted ladder games use the

@@ -1,5 +1,5 @@
 INSTALLED COSMETICS - BUILD37822 CONTRACT
-0.5.1 update, 2026-12-14. The 20 Season One cosmetics now follow earned
+0.6.0 update, 2026-12-14. The 20 Season One cosmetics now follow earned
 tiers unless Unlock All is selected. All 107 items remain in the catalog.
 See battle-pass.txt for inventory rules and the launcher override. The
 all-owned picker evidence below describes the earlier unrestricted case.
