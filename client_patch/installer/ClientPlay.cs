@@ -23,17 +23,6 @@ internal sealed partial class Installer {
     int inspection;
     bool launching;
     readonly ActionButton reinstall = new ActionButton();
-    readonly ActionButton practiceChevron = new ActionButton(), offlinePlay = new ActionButton(), onlinePlay = new ActionButton(), practiceSave = new ActionButton(), practiceReset = new ActionButton();
-    readonly Panel practiceMenu = new Panel();
-    readonly ActionButton seasonUnlock = new ActionButton(), seasonReset = new ActionButton();
-    readonly Label seasonLevel = new Label();
-    bool seasonAll, confirmingSeasonReset;
-    readonly Label practiceRating = new Label(), practiceTargetLabel = new Label(), practiceHelp = new Label();
-    readonly CheckBox practiceAuto = new CheckBox(), practiceGrounds = new CheckBox();
-    int provingWins;
-    readonly NumericUpDown practiceFixed = new NumericUpDown();
-    bool practiceMenuOpen;
-
     static string Digest(Stream input) {
         using (var sha = new SHA256CryptoServiceProvider())
             return BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "").ToLowerInvariant();
@@ -92,6 +81,9 @@ internal sealed partial class Installer {
             string saved = Field(settings,"game_directory") as string;
             if (saved == null || !String.Equals(Path.GetFullPath(saved).TrimEnd(Path.DirectorySeparatorChar),
                 root,StringComparison.OrdinalIgnoreCase)) return null;
+            int port=(int)(Field(settings,"server_port") ?? 47623);
+            if(String.IsNullOrWhiteSpace(Field(settings,"display_name") as string) ||
+               !(Field(settings,"server_host") is string) || port<1 || port>65535)return null;
             var patch = ReadState(Path.Combine(state,"patch-manifest.json"),131072);
             string helper = Field(Field(files, "program/client-helper/BattleAcesOffline.dll") as Dictionary<string,object>, "sha256") as string;
             if (helper == null || helper != Field(patch,"helper_sha256") as string ||
@@ -110,7 +102,7 @@ internal sealed partial class Installer {
             return new InstalledClient {
                 Host = Field(settings,"server_host") as string, Name = Field(settings,"display_name") as string,
                 StateDirectory = state, Profile = Field(settings,"local_profile") as string ?? "default",
-                Port = (int)(Field(settings,"server_port") ?? 47623),
+                Port = port,
                 Start = new ProcessStartInfo(Path.Combine(runtime,@"program\runtime\python.exe")) {
                     WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
                     Arguments = "-I -B -m tools.package_client start --config " + Quote(config)
@@ -124,18 +116,21 @@ internal sealed partial class Installer {
             && playerName.Text == installed.Name;
     }
 
+    void StartClient(bool offline) {
+        if(!ReadyToPlay() || worker.IsBusy || launching || !install.Enabled || !ResolveAiEdits())return;
+        RefreshClient(true,false,offline);
+    }
+
     void UpdateAction() {
-        if (Editor || Server || changingTab || launching || worker.IsBusy || !install.Enabled) { HidePracticeOptions(); return; }
-        bool ready = ReadyToPlay();
-        install.Text = ready ? "PLAY" : "INSTALL / UPDATE";
-        install.SetBounds(695,565,ready?218:267,60);
-        practiceChevron.Visible=ready;
-        practiceChevron.Enabled=ready;
-        if (!ready) HidePracticeMenu();
-        else if (practiceMenuOpen) ShowPracticeMenu();
-        reinstall.Visible = ready;
-        if (installed != null) status.Text = ready ? "Your patch is up to date. Ready to play." :
-            "Install / Update will save your changes before you play.";
+        if(Editor || Server || changingTab || launching || worker.IsBusy || !install.Enabled)return;
+        bool ready=ReadyToPlay();
+        install.Text=ready?"PLAY":"INSTALL / UPDATE";
+        dashboard=installed!=null;
+        LayoutClient();
+        if(dashboard)status.Text=ready
+            ? (String.IsNullOrEmpty(installed.Host)?"Ready for offline play. Add a server to play online.":
+               "Ready to play. Play Offline skips the server for one session.")
+            : "Install / Update saves your new player name and server address.";
     }
 
     void OnForm(Action action) {
@@ -147,7 +142,6 @@ internal sealed partial class Installer {
         int current = ++inspection;
         installed = null;
         reinstall.Visible = false;
-        HidePracticeOptions();
         if (Editor || Server) return;
         string folder = game.Text;
         if (!HasGame() || !File.Exists(Path.Combine(folder, "Start Battle Aces.cmd"))) {
@@ -157,6 +151,7 @@ internal sealed partial class Installer {
             return;
         }
         install.Enabled = false;
+        LayoutClient();
         install.Text = play ? "STARTING..." : "CHECKING...";
         status.Text = play ? "Checking the client before launch..." : "Checking the installed patch...";
         Task.Run(() => {
@@ -167,9 +162,15 @@ internal sealed partial class Installer {
 
     void FinishInspection(int current, InstalledClient match, bool play, bool deckReset, bool offline) {
         if (IsDisposed || Disposing || current != inspection || Editor || Server || worker.IsBusy) return;
+        if(match!=null && (!dashboard || !play)) {
+            section=ClientSection.Settings;
+            showingNotes=false;
+            practiceMenu.AutoScrollPosition=progressMenu.AutoScrollPosition=Point.Empty;
+        }
         installed = match;
         install.Enabled = true;
         UpdateAction();
+        if (match!=null)LoadClientSettings();
         if (!play) {
             if (deckReset) status.Text = "Starter deck restored with Crab and King Crab.";
             else if (match == null) status.Text = "Install / Update to use this version of the patch.";
@@ -180,8 +181,8 @@ internal sealed partial class Installer {
             return;
         }
         launching = true;
-        HidePracticeOptions();
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
+        LayoutClient();
         install.Text = "STARTING...";
         game.Enabled = address.Enabled = playerName.Enabled = browse.Enabled = false;
         editorTab.Enabled = clientTab.Enabled = serverTab.Enabled = false;
@@ -223,51 +224,9 @@ internal sealed partial class Installer {
         });
     }
 
-    void SetupPracticeMenu() {
-        practiceChevron.Text=""; practiceChevron.AccessibleName="Practice options";
-        practiceChevron.TabIndex=19; practiceChevron.Primary=true; practiceChevron.SmallChevron=true;
-        practiceChevron.SetBounds(920,565,42,60); practiceChevron.Visible=false; Controls.Add(practiceChevron);
-        practiceChevron.Click += delegate { if (!practiceChevron.Enabled) return; practiceMenuOpen=!practiceMenuOpen; if(practiceMenuOpen)ShowPracticeMenu();else HidePracticeMenu(); };
-        practiceMenu.SetBounds(614,239,354,289); practiceMenu.BackColor=Side; practiceMenu.Visible=false;
-        Controls.Add(practiceMenu);
-        MouseDown += delegate { HidePracticeMenu(); };
-        foreach (Control control in Controls) {
-            if (control != practiceChevron && control != practiceMenu)
-                control.MouseDown += delegate { HidePracticeMenu(); };
-        }
-        practiceRating.SetBounds(0,52,349,27); practiceRating.ForeColor=Cyan; practiceRating.Font=Face(17,true);
-        practiceRating.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceRating);
-        onlinePlay.Text="PLAY ONLINE"; offlinePlay.Text="PLAY OFFLINE";
-        onlinePlay.SetBounds(0,6,167,44); offlinePlay.SetBounds(181,6,167,44);
-        foreach(var button in new[]{onlinePlay,offlinePlay}) { button.Font=Face(15,true); practiceMenu.Controls.Add(button); }
-        onlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true); };
-        offlinePlay.Click += delegate { HidePracticeMenu(); if(ReadyToPlay())RefreshClient(true,false,true); };
-        practiceTargetLabel.SetBounds(0,80,94,30); practiceTargetLabel.Text="AI TARGET";
-        practiceTargetLabel.ForeColor=Muted; practiceTargetLabel.Font=Face(13,true); practiceTargetLabel.TextAlign=ContentAlignment.MiddleLeft;
-        practiceMenu.Controls.Add(practiceTargetLabel);
-        practiceAuto.Text="Auto"; practiceAuto.AccessibleName="Auto AI rating"; practiceAuto.SetBounds(102,80,101,30);
-        practiceAuto.ForeColor=White; practiceAuto.BackColor=Side; practiceAuto.Checked=true; practiceMenu.Controls.Add(practiceAuto);
-        practiceFixed.Minimum=0; practiceFixed.Maximum=2000; practiceFixed.SetBounds(211,82,137,26);
-        practiceFixed.BackColor=Input; practiceFixed.ForeColor=White; practiceFixed.Font=Face(14,true);
-        practiceFixed.BorderStyle=BorderStyle.FixedSingle; practiceFixed.TextAlign=HorizontalAlignment.Center;
-        practiceFixed.AccessibleName="Fixed AI rating"; practiceMenu.Controls.Add(practiceFixed);
-        practiceAuto.CheckedChanged += delegate { UpdatePracticeTarget(); };
-        practiceGrounds.SetBounds(0,110,349,25); practiceGrounds.ForeColor=White;
-        practiceGrounds.BackColor=Side; practiceGrounds.Font=Face(14,true);
-        practiceGrounds.CheckedChanged += delegate { UpdatePracticeTarget(); };
-        practiceMenu.Controls.Add(practiceGrounds);
-        practiceHelp.SetBounds(0,135,349,40);
-        practiceHelp.ForeColor=Muted; practiceHelp.Font=Face(14); practiceHelp.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(practiceHelp);
-        practiceSave.Text="SAVE"; practiceSave.AccessibleName="Save AI target";
-        practiceSave.SetBounds(0,180,167,38); practiceSave.Font=Face(14,true); practiceMenu.Controls.Add(practiceSave);
-        practiceReset.Text="RESET RATING"; practiceReset.AccessibleName="Reset AI rating"; practiceReset.Danger=true;
-        practiceReset.SetBounds(181,180,167,38); practiceReset.Font=Face(14,true); practiceMenu.Controls.Add(practiceReset);
-        seasonLevel.SetBounds(0,221,349,26); seasonLevel.ForeColor=Cyan; seasonLevel.Font=Face(13,true);
-        seasonLevel.TextAlign=ContentAlignment.MiddleLeft; practiceMenu.Controls.Add(seasonLevel);
-        seasonUnlock.SetBounds(0,248,167,38); seasonUnlock.Font=Face(14,true); practiceMenu.Controls.Add(seasonUnlock);
-        seasonReset.SetBounds(181,248,167,38); seasonReset.Font=Face(14,true); practiceMenu.Controls.Add(seasonReset);
+    void ConnectProgressActions() {
         seasonReset.Click += delegate {
-            if(installed==null || launching || !ReadyToPlay())return;
+            if(installed==null || launching || worker.IsBusy)return;
             // Leave Cancel under the pointer so a double click cannot erase XP.
             if(confirmingSeasonReset) {
                 try { RefreshSeason(); }
@@ -276,6 +235,7 @@ internal sealed partial class Installer {
             }
             confirmingSeasonReset=true;
             seasonLevel.Text="Clear Battle Pass XP and relock all 20 rewards?";
+            progressMenu.AutoScrollPosition=Point.Empty;
             seasonLevel.ForeColor=Color.Salmon;
             seasonUnlock.Text="CONFIRM RESET";
             seasonUnlock.AccessibleName="Confirm Battle Pass reset and turn off Unlock All";
@@ -285,7 +245,7 @@ internal sealed partial class Installer {
             seasonReset.Danger=false;
         };
         seasonUnlock.Click += delegate {
-            if(installed==null || launching || !ReadyToPlay())return;
+            if(installed==null || launching || worker.IsBusy)return;
             bool resetPass=confirmingSeasonReset;
             try {
                 SaveSeason(installed,!seasonAll,resetPass);
@@ -297,25 +257,15 @@ internal sealed partial class Installer {
               catch(Exception e) { status.Text="Could not save Battle Pass settings. "+e.Message; }
         };
         practiceSave.Click += delegate {
-            if(installed==null)return;
-            try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value,practiceGrounds.Checked); RefreshPracticeProfile(); status.Text="Play options saved."; }
+            if(installed==null || !AiEdited())return;
+            try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value,practiceGrounds.Checked); LoadAi(); status.Text="AI settings saved."; }
             catch(Exception e) { status.Text="Could not save the local AI target: "+e.Message; }
         };
         practiceReset.Click += delegate {
-            if(installed==null || MessageBox.Show(this,"Reset your shared AI and multiplayer MMR to 0, restart Proving Grounds at 0/5 wins and return to Auto?","Reset rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-            try { ResetAiRating(installed); RefreshPracticeProfile(); status.Text="Rating reset to 0. Proving Grounds restarted at 0/5 wins."; }
+            if(installed==null || !ResolveAiEdits() || MessageBox.Show(this,"Reset your shared AI and multiplayer MMR to 0, restart Proving Grounds at 0/5 wins and return to Auto?","Reset rating",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            try { ResetAiRating(installed); LoadAi(); status.Text="Rating reset to 0. Proving Grounds restarted at 0/5 wins."; }
             catch(Exception e) { status.Text="Could not reset the local AI rating: "+e.Message; }
         };
-    }
-    void UpdatePracticeTarget() {
-        practiceFixed.Enabled=!practiceAuto.Checked;
-        practiceGrounds.Enabled=practiceAuto.Checked;
-        practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
-        practiceHelp.Text=practiceAuto.Checked
-            ? (practiceGrounds.Checked ? "1v1 starts immediately. Five wins unlock 2v2 and 2vAI."
-                : (provingWins<5 ? "Saving opens team modes. You keep your MMR and Contract XP."
-                    : "Auto matches AI strength to your MMR. Human matches share the same rating."))
-            : "Fixed AI pauses solo MMR and Proving Grounds. Human matches still count.";
     }
     void RefreshSeason() {
         confirmingSeasonReset=false;
@@ -335,29 +285,4 @@ internal sealed partial class Installer {
         seasonUnlock.AccessibleName=seasonAll?"Use earned Battle Pass cosmetics":"Unlock all cosmetics and keep earning XP";
         seasonUnlock.Enabled=seasonReset.Enabled=true;
     }
-    void RefreshPracticeProfile() {
-        if(installed==null)return;
-        int[] data=ReadAiProfile(installed);
-        int rating=data[0],target=data[1]; provingWins=data[2];
-        string[] leagues={"Iron","Bronze","Silver","Gold","Platinum","Emerald","Diamond","Legend"};
-        practiceRating.Text=leagues[Math.Min(7,rating/250)]+"    "+rating+" MMR";
-        practiceGrounds.Checked=provingWins<5;
-        practiceAuto.Checked=target<0; practiceFixed.Value=target<0?rating:target; UpdatePracticeTarget();
-    }
-    void ShowPracticeMenu() {
-        if(Server || !ReadyToPlay() || launching || worker.IsBusy || !install.Enabled) { HidePracticeMenu(); return; }
-        try { RefreshSeason(); }
-        catch(Exception e) { status.Text="Could not read Battle Pass. "+e.Message; }
-        try { RefreshPracticeProfile(); }
-        catch(Exception e) { practiceRating.Text="Rating unavailable"; status.Text="Could not read local profile. "+e.Message; }
-        changes.Visible=false;
-        panelTitle.Text="PLAY OPTIONS";
-        practiceMenu.BringToFront(); practiceMenu.Visible=true;
-    }
-    void HidePracticeMenu() {
-        practiceMenuOpen=false;
-        practiceMenu.Visible=false;
-        if (!Editor && !Server && changes!=null) { changes.Visible=true; panelTitle.Text="CHANGELOG"; }
-    }
-    void HidePracticeOptions() { HidePracticeMenu(); practiceChevron.Visible=false; practiceChevron.Enabled=false; if(install!=null)install.SetBounds(695,565,267,60); }
 }

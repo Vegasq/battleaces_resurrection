@@ -14,9 +14,16 @@ static auto& gifts=*new std::array<Gift,days>();
 static Profile profile;
 static Logins logins;
 static bool loaded=false,profileReady=false,loginReady=false,newDay=false;
+// This is only a presentation preference. Keep recording results and
+// granting daily items even when the experimental screen is disabled.
+static bool profileViewEnabled=false;
 static void load() {
     if(loaded)return;
     loaded=true;
+    try {
+        auto flag=ba_pass::readProgress<4>(file(ba_native_settings::prepareSession(),L"profile-view.txt"));
+        profileViewEnabled=flag && *flag=="1\n";
+    } catch(const std::exception& e){ba::log("Profile view disabled: %s",e.what());}
     try {
         auto data=ba_pass::readProgress<2048>(file(ba_native_settings::prepareSession(),L"player-profile.txt"));
         if(data)profile=parseProfile(*data);

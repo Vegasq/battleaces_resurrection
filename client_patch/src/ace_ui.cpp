@@ -353,6 +353,7 @@ static void history(Obj screen) {
     visible(container.get(),true);
 }
 static auto& open=*new std::unique_ptr<Click>();
+static auto& disabledPortrait=*new std::unique_ptr<Root>();
 static auto& choices=*new std::unique_ptr<Choices>();
 static auto& dialogue=*new std::unique_ptr<Root>();
 // The game pools the main menu and disables ProfileButton on reuse.
@@ -361,6 +362,7 @@ static void leaveMenu() {
     dialogue.reset();
     choices.reset();
     open.reset();
+    disabledPortrait.reset();
 }
 static void present(Obj main) {
     if(dialogue || !loginReady)return;
@@ -374,21 +376,29 @@ static void present(Obj main) {
 static void run(Obj front,Obj main,Obj root,ULONGLONG now) {
     static int generation=0;
     const int key=ba_pass::menuView->key;
-    if(!open || generation!=key || !ba_practice_maps::alive(open->control.get())) {
+    Obj bound=open?open->control.get():disabledPortrait?disabledPortrait->get():nullptr;
+    if(!bound || generation!=key || !ba_practice_maps::alive(bound)) {
         leaveMenu();
         generation=key;
         Root b(button(main,"LeftMenus/ProfileButton"));require(b.get(),"profile button");
-        setValue(b.get(),"set_interactable",true);
-        open=std::make_unique<Click>(b.get());
+        setValue(b.get(),"set_interactable",profileViewEnabled);
+        if(profileViewEnabled)open=std::make_unique<Click>(b.get());
+        else disabledPortrait=std::make_unique<Root>(b.get());
+        ba::log("Profile view: enabled=%d listener=%d selectable=%d",profileViewEnabled,int(bool(open)),ui::selectable(b.get()));
+    } else if(disabledPortrait && ui::selectable(bound)) {
+        // A pooled menu may enable its controls again after another screen.
+        setValue(bound,"set_interactable",false);
     }
     if(dialogue) {
         if(ba_practice_maps::alive(dialogue->get()) && ba_rating::initialized(dialogue->get()))return;
         dialogue.reset();
     }
-    const bool click=open->pressed();
-    Root tr(ui::findChild(root,"UIMenuCanvas/PlayerProfileScreen(Clone)"));
+    // No click listener, profile navigation or binding when the view is off.
+    if(!open && !newDay)return;
+    const bool click=open && open->pressed();
+    Root tr(open?ui::findChild(root,"UIMenuCanvas/PlayerProfileScreen(Clone)"):nullptr);
     Root screen(tr.get()?ui::component(tr.get(),"Uncapped.UI","UISelfPlayerProfile"):nullptr);
-    if(!ba_rating::initialized(screen.get())) {
+    if(!open || !ba_rating::initialized(screen.get())) {
         choices.reset();
         if(click) {travel();return;}
         static const auto began=now;
@@ -396,7 +406,7 @@ static void run(Obj front,Obj main,Obj root,ULONGLONG now) {
             ba::flag(L"-dedicated-rematch-smoke") || ba::flag(L"-community-match-host-smoke") ||
             ba::flag(L"-community-match-guest-smoke") || ba::flag(L"-native-quit-smoke");
         if(newDay && now-began>=900 && (!automated || (ba_rating::proof() && ba::flag(L"-ace-proof"))) &&
-           ui::selectable(open->control.get()) && ba_client::nativeIdle(front) &&
+           (open?ui::selectable(open->control.get()):ui::active(main)) && ba_client::nativeIdle(front) &&
            ba::get<int>(front,"_matchmakingStatus")!=5) {
             Root popup(ba::get<Obj>(ba::owner,"<UIPopupController>k__BackingField"));
             Root stack(ba::get<Obj>(ba::owner,"<NavigationStack>k__BackingField"));
@@ -505,7 +515,7 @@ static void menu(Obj front,Obj main,Obj root,ULONGLONG now) {
     if(now<retry)return;
     try {
         run(front,main,root,now);
-        if(ba_rating::proof()) {
+        if(profileViewEnabled && ba_rating::proof()) {
             exercise(now);
             exerciseReturn(main,now);
         }

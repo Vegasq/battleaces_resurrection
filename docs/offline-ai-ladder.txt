@@ -3,18 +3,18 @@ Build 37822, Resurrection 0.5.1 branch, 2026-12-14
 
 Using the launcher
 
-  Install the matching patch. Open the arrow beside Play. The right panel
+  Install the matching patch. The launcher's Client > Settings section
   shows the local rating for the selected installation's active profile.
   Play Offline skips the public queue and the saved endpoint for this run.
   During Proving Grounds, only 1v1 is enabled among the three match buttons.
   Outside the series, each button starts a local game with AI in Play Offline.
-  Play Online and the main Play button use the saved settings again.
+  Play uses the saved settings again.
   The launcher's own server probe and update check are independent of the
   game session. A reachable launcher status can coexist with offline play.
 
-  Auto starts at 1000 MMR. To practice, clear Auto, enter a target from
-  0 to 2000 and select Save. It remains fixed until you change it. To
-  resume the ladder, check Auto and Save. Reset Rating asks for confirmation,
+  Automatic AI rating starts at 1000 MMR. To practice, clear it, enter a
+  target from 0 to 2000 and select Save AI Settings. To resume the ladder,
+  check it and save again. Progression > Reset Rating asks for confirmation,
   sets your score to zero, restarts the series at 0/5 and restores Auto.
   Close the game before saving
   these settings. The native profile lock protects an active game.
@@ -108,7 +108,7 @@ Proving Grounds
   remain separate. A loss repeats the opponent.
   The fifth win restores the normal buttons and matchmaking. Fixed AI
   pauses the series and uses the normal mode choices. On an existing profile
-  enable Proving Grounds and Save in Play options to start at zero wins
+  enable Proving Grounds under Settings and save to start at zero wins
   without losing MMR. Clearing the check and saving ends the series.
 
   The installed mode 1 definitions select profiles 7, 10, 11, 57, 61 for

@@ -22,25 +22,35 @@ bindings, the x64 loader, LICENSE.txt and NOTICE.txt. Support files live
 under LocalAppData / BattleAcesResurrection / Map Editor.
 
 PLAY OPTIONS ON THE 0.5.1 BRANCH
-Once the matching client is installed, click the arrow beside Play.
+Client shows setup until it verifies the installed patch and configuration.
+After verification, Settings opens by default. Scroll Settings and Progression
+with the wheel or use Page Up and Page Down while focused in a section.
+Install contains the game folder, deck reset, reinstall and uninstall.
+The right panel keeps the player name and server together. Changelog shows
+release notes. Connection or Escape returns to the name and server.
 Play Offline starts one local session without changing the saved server.
-Play Online follows the usual Play path. Close the panel with Escape or the
-arrow. Auto adjusts local solo opponents after completed wins and losses.
-Clear Auto, enter a fixed target and Save for unranked AI practice.
+Play uses the saved settings.
+
+Settings offers Enable player profile, off by default. Check it to open
+the experimental profile and Match History from the in-game portrait.
+The setting saves immediately for the next launch. The game still records
+results and awards daily cosmetics when the screen is disabled.
+Automatic AI rating adjusts local solo opponents after wins and losses.
+Clear it, enter a fixed target and select Save AI Settings for practice.
 Proving Grounds starts or resumes a five-win solo 1v1 series on Auto.
 All-human matches on updated hosts use the same MMR even in fixed AI mode.
 Reset Rating asks for confirmation, restarts the series at 0/5 and sets
-the shared score to zero with Auto enabled. To keep your rating, use
-Start Series on the in-game Proving Grounds screen. See offline-ai-ladder.txt.
+the shared score to zero with Auto enabled. To keep your rating, enable
+Proving Grounds under Settings and save. See offline-ai-ladder.txt.
 
-Battle Pass shows your earned level and XP toward the next cosmetic.
+Under Progression, Battle Pass shows your level and XP toward the next cosmetic.
 Unlock All immediately makes all season cosmetics available for the next
 launch. Use Earned switches back. Both actions preserve earned XP.
 Reset Pass followed by Confirm Reset clears Battle Pass XP and turns
 off Unlock All for this profile. MMR and Proving Grounds are unaffected.
-The pass buttons work independently of Save. See battle-pass.txt.
+The pass buttons work independently of Save AI Settings. See battle-pass.txt.
 
-Click either tab or press Ctrl+Tab. On the first switch, Server suggests
+Select a product tab or press Ctrl+Tab. On the first switch, Server suggests
 the game folder from Client. Edits on either tab are then independent.
 For a new server, select the source game and a separate empty destination.
 It imports data in an isolated copy, without audio or a wait for the movie.

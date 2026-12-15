@@ -15,6 +15,8 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The i
 3. Enter your player name. For online play, use **`be.sendsignal.cc`** in **Server Address**. If setup loads an old IP address, replace it with this hostname. Leave the field blank for offline play.
 4. Select **Install / Update**. Verification can take a few minutes. When **Play** appears, select it to launch.
 
+In **0.5.1**, Client opens **Settings** once the installed patch and configuration are verified. Scroll for AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. Your player name and server stay on the right, where **Changelog** opens the release notes.
+
 Next time, use **Play**, the **Battle Aces Resurrection** desktop shortcut or `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
 
 <details>
@@ -36,7 +38,7 @@ The installer also checks the other game files. If any are missing or from a dif
 
 In the **0.5.1 preview**, new profiles start in **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
 
-Outside Proving Grounds, use **Play ▾ → Play Offline** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
+Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
 
 | Mode | What to expect |
 | --- | --- |
@@ -61,7 +63,9 @@ Local practice maps use simplified scenery, one starting base per player and up 
 
 ### Player profile, Aces and daily rewards in 0.5.1
 
-Select your portrait in the upper left of the main menu. **Summary** shows your selected deck, shared rating, wins, completed matches and Warpath levels. **Match History** shows the five most recent results with both teams’ decks. Counts and history start with this update and stay on this PC.
+The experimental profile screen is off by default. With the game closed, check **Client → Settings → Enable player profile**. That choice saves immediately and takes effect on the next launch, including from the desktop shortcut. Turning it off hides Match History and Ace selection. The game keeps recording results and granting daily rewards.
+
+With the screen enabled, select your portrait in the upper left of the main menu. **Summary** shows your selected deck, shared rating, wins, completed matches and Warpath levels. **Match History** shows the five most recent results with both teams’ decks. Counts and history start with this update and stay on this PC.
 
 Select any of the seven Aces to preview their portrait, banner and signature deck. **Equip Ace** applies the portrait, banner and army paint together. **Use Deck** separately replaces your selected deck. A required pass level or **Deck Locked** means you still need cosmetics or units. Select the same Ace again to return to your own loadout.
 
@@ -71,7 +75,7 @@ On each of your first seven login days you earn one cosmetic automatically. The 
 
 Select **Warpath** below your portrait to open the original Battle Pass screen. Use the arrows to browse all 20 rewards and select a tile to preview it. Completed matches earn 90 XP a minute, up to 900 XP per match. Every 5,500 XP earns a cosmetic you can equip in **Cosmetics**. Both original tracks are available in one local season. Select **Continue** on Match Results to see the XP you earned and your progress toward the next reward. Check **Contracts** on the right of the main menu for today’s goals.
 
-To use all the cosmetics immediately, close the game and choose **Play ▾ → Unlock All** in the launcher. XP keeps accumulating. Choose **Use Earned** to keep your progress, or **Reset Pass → Confirm Reset** to start at zero and lock all 20 rewards again. Your MMR and Proving Grounds progress stay intact. [Battle Pass details](docs/battle-pass.txt)
+To use all the cosmetics immediately, close the game and choose **Client → Progression → Unlock All** in the launcher. XP keeps accumulating. Choose **Use Earned** to keep your progress, or **Reset Pass → Confirm Reset** to start at zero and lock all 20 rewards again. Your MMR and Proving Grounds progress stay intact. [Battle Pass details](docs/battle-pass.txt)
 
 ### Daily and Seasonal Contracts
 
@@ -81,18 +85,18 @@ Select **Continue** on Match Results to see your progress. Completed tasks autom
 
 ### Leagues, MMR and Proving Grounds in 0.5.1
 
-Open the arrow next to **Play** to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
+Open **Client → Settings** in the launcher to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
 
-Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Play ▾ → Auto → Proving Grounds → Save** in the launcher. Your MMR stays the same.
+Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Client → Settings → Automatic AI rating → Proving Grounds → Save AI Settings** in the launcher. Your MMR stays the same.
 
-Choose **1v1** from either **Play** or **Play Offline**. Your next Proving Grounds opponent loads on your PC without a player search. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Your fifth win opens **2v2** and **2vAI** and restores normal matchmaking. Players who already graduated before Contracts keep their full roster. The launcher’s **Unlock All** applies to cosmetics. To leave the series early, clear **Proving Grounds** in Play options and save.
+Choose **1v1** from either **Play** or **Play Offline**. Your next Proving Grounds opponent loads on your PC without a player search. The first four wins unlock **Guardian Shield**, **Airship**, **Bulwark** and **Recall** in order. Your fifth win opens **2v2** and **2vAI** and restores normal matchmaking. Players who already graduated before Contracts keep their full roster. The launcher’s **Unlock All** applies to cosmetics. To leave the series early, clear **Proving Grounds** in **Client → Settings** and select **Save AI Settings**.
 
 During the series you play with a temporary deck. Shade and Stinger are in free rotation to fill the two remaining slots alongside the six free units. You can edit the deck for this session. When the series ends, Shade and Stinger stay available. Your previous deck returns if all its units are unlocked.
 
 Solo 1v1, 2v2 and 2vAI on Auto share your rating with all-human 1v1, Custom 1v1 and 2v2. Online scoring requires an updated host and all players on updated clients. Each PC saves its own rating and reports it on the honor system. The host relays these scores. Matchmaking still uses the existing queue.
 
-- For unranked practice, clear **Auto**, enter **0–2,000** and select **Save**. To return to the ladder, check **Auto** and save again.
-- **Reset Rating** sets the shared rating to zero, restarts Proving Grounds at 0/5 and turns Auto back on. Fixed AI practice leaves human matchmaking rated.
+- For unranked practice, clear **Automatic AI rating**, enter **0–2,000** and select **Save AI Settings**. To return to the ladder, check **Automatic AI rating** and save again.
+- **Client → Progression → Reset Rating** sets the shared rating to zero, restarts Proving Grounds at 0/5 and turns Auto back on. Fixed AI practice leaves human matchmaking rated.
 - **Try Deck** keeps its own difficulty in **Settings → General**. Try Deck, replays, server-hosted bots and aborted games never change your rating.
 
 **Check** in the launcher shows reachability, version and ping on supported servers. In the game, open **Settings** to see your installed build and current connection. **Local AI** means the match is running on your PC.

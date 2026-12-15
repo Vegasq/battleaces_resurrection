@@ -64,15 +64,15 @@ installed client build. Use its connection label to confirm whether a server
 connection is active.
 
 SOLO AI HOSTING AND PUBLIC MATCHMAKING
-In 0.5.1, choose the arrow beside Play and select Play Offline to bypass
+In 0.5.1, select Play Offline beside Play to bypass
 the queue. The next ordinary launch uses your saved server and host choice.
 Local solo 1v1, 2v2 and 2vAI share one rating per profile. Auto starts at
 1000 MMR and selects the nearest 50-point opponent between 0 and 2000.
 Completed wins raise your rating and losses lower it, within these limits.
-Both ratings appear while loading. To practice without changing your rating,
-clear Auto, choose a fixed opponent rating and Save. Check Auto and Save to
-resume. Reset Rating sets your rating to 0 and restores Auto. Try Deck and
-server-hosted games are separate.
+Under Client > Settings, clear Automatic AI rating and choose a fixed
+opponent rating for practice. Select Save AI Settings. Check it again and
+save to resume. Progression > Reset Rating sets your rating to 0 and
+restores Auto. Try Deck has its own difficulty setting.
 
 During Proving Grounds, 1v1 loads the next local opponent immediately with
 either Play or Play Offline. Five wins unlock 2v2 and 2vAI and restore

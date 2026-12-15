@@ -67,6 +67,7 @@ internal sealed partial class Installer {
 
     void SwitchEditor() {
         if (!Combined || Editor || worker.IsBusy || launching) return;
+        if (!Server && !ResolveAiEdits())return;
         if (Server) SwitchTab(false);
         probeDelay.Stop(); CancelProbe(); ++inspection;
         Editor = true;

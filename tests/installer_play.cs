@@ -6,6 +6,13 @@ using System.Threading;
 using System.Windows.Forms;
 
 class PlayChecks {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern IntPtr SendMessage(IntPtr window,int message,IntPtr wParam,IntPtr lParam);
+    static void WheelDown(Control control) {
+        SendMessage(control.Handle,0x020A,(IntPtr)(-120 << 16),IntPtr.Zero);
+        Application.DoEvents();
+    }
+
     static void Wait(Func<bool> ready) {
         var timer = Stopwatch.StartNew();
         while (!ready()) {
@@ -39,14 +46,29 @@ class PlayChecks {
             Action<string> expect = text => {
                 ++step;
                 Wait(() => primary.Enabled);
-                if (primary.Text != text || field("reinstall").Visible != (text == "PLAY"))
+                if (primary.Text != text)
                     throw new Exception("Step "+step+" expected "+text+", got "+primary.Text+" and "+field("status").Text);
-                if (field("practiceChevron").Visible != (text == "PLAY"))
-                    throw new Exception("Practice chevron visibility mismatch at step " + step);
+                if (field("offlinePlay").Visible != (text == "PLAY"))
+                    throw new Exception("Offline launch visibility mismatch at step " + step);
             };
             expect("INSTALL / UPDATE");
+            if(field("settingsTab").Visible || !field("game").Visible || !field("changes").Visible)
+                throw new Exception("First run must show setup and release notes");
             field("game").Text = game;
             expect("PLAY");
+            if (!field("practiceMenu").Visible || !field("settingsTab").Visible || field("game").Visible ||
+                field("uninstall").Visible || field("reinstall").Visible || field("reset").Visible ||
+                field("changes").Visible || !field("address").Visible || !field("connection").Visible)
+                throw new Exception("Installed clients must open Settings with the connection controls");
+            click("installationTab");
+            if (!field("game").Visible || !field("uninstall").Visible || !field("reinstall").Visible ||
+                !field("reset").Visible || field("practiceMenu").Visible || !field("address").Visible)
+                throw new Exception("Installation and recovery controls not reachable");
+            click("settingsTab");
+            click("toggleNotes");
+            if(!field("changes").Visible || field("address").Visible || field("playerName").Visible)
+                throw new Exception("Changelog overlaps connection settings");
+            click("toggleNotes");
             string host = field("address").Text, name = field("playerName").Text;
             field("address").Text = "edited.invalid"; expect("INSTALL / UPDATE");
             field("address").Text = host; expect("PLAY");
@@ -68,12 +90,58 @@ class PlayChecks {
             if ((int)invokeProfile("ReadAiRating", new object[]{initialClient}) != 1000 ||
                 (int)invokeProfile("ReadAiTarget", new object[]{initialClient}) != -1)
                 throw new Exception("Synthetic AI profile did not use its documented defaults");
-            click("practiceChevron");
             if (!field("practiceMenu").Visible || field("changes").Visible ||
-                field("panelTitle").Text!="PLAY OPTIONS" || !field("practiceRating").Text.Contains("1000"))
+                !field("practiceRating").Text.Contains("1000"))
                 throw new Exception("AI rating was not shown in the practice options");
             string passFolder=(string)invokeProfile("AiDirectory",new object[]{initialClient,true});
             string passFile=Path.Combine(passFolder,"battle-pass-1.txt");
+            string preference=Path.Combine(passFolder,"profile-view.txt");
+            var profile=(CheckBox)field("profileView");
+            if(profile.Checked || !profile.Enabled || File.Exists(preference) ||
+                !profile.AccessibleDescription.Contains("Match History"))
+                throw new Exception("Profile must require explicit opt-in and explain history access");
+            profile.Checked=true;
+            if(File.ReadAllText(preference)!="1\n" || File.Exists(passFile) ||
+                File.Exists(Path.Combine(passFolder,"ai-ladder.txt")))
+                throw new Exception("Enabling the profile must save only the preference");
+            click("editorTab");click("clientTab");expect("PLAY");
+            if(!profile.Checked)throw new Exception("Profile setting lost on reload");
+            using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
+                profile.Checked=false;
+                if(!profile.Checked || File.ReadAllText(preference)!="1\n")
+                    throw new Exception("Profile change ignored the game lock");
+            }
+            profile.Checked=false;
+            if(File.ReadAllText(preference)!="0\n")throw new Exception("Profile did not turn back off");
+            File.WriteAllText(preference,"broken");
+            click("serverTab");click("clientTab");expect("PLAY");
+            if(profile.Checked || profile.Enabled || File.ReadAllText(preference)!="broken")
+                throw new Exception("Malformed preference must stay disabled and untouched");
+            File.Delete(preference);
+            click("serverTab");click("clientTab");expect("PLAY");
+            if(!profile.Enabled || profile.Checked)throw new Exception("Missing profile preference");
+            Action<string,string> scroll=(key,last)=>{
+                var panel=(Panel)field(key);
+                Application.DoEvents();
+                if(!panel.Visible || !panel.AutoScroll || !panel.VerticalScroll.Visible || panel.HorizontalScroll.Visible)
+                    throw new Exception("Missing vertical scrolling on "+key);
+                var tab=field(key=="practiceMenu"?"settingsTab":"progressionTab");
+                tab.Focus();
+                panel.AutoScrollPosition=System.Drawing.Point.Empty;
+                WheelDown(panel);
+                if(panel.AutoScrollPosition.Y>=0)throw new Exception("Wheel did not scroll "+key);
+                panel.AutoScrollPosition=System.Drawing.Point.Empty;
+                var page=Message.Create(tab.Handle,0x0100,(IntPtr)Keys.PageDown,IntPtr.Zero);
+                if(!tab.PreProcessMessage(ref page))throw new Exception("Page Down not handled on "+key);
+                Application.DoEvents();
+                if(!panel.ClientRectangle.Contains(field(last).Bounds) || panel.AutoScrollPosition.Y>=0)
+                    throw new Exception("Cannot reach "+last);
+                page=Message.Create(tab.Handle,0x0100,(IntPtr)Keys.PageUp,IntPtr.Zero);
+                if(!tab.PreProcessMessage(ref page) || panel.AutoScrollPosition.Y!=0)
+                    throw new Exception("Page Up did not return to the top on "+key);
+            };
+            scroll("practiceMenu","practiceSave");
+            click("progressionTab");scroll("progressMenu","practiceReset");
             if(field("seasonUnlock").Text!="UNLOCK ALL" || !field("seasonLevel").Text.Contains("0/20"))
                 throw new Exception("Fresh Battle Pass should start in earned mode");
             // Another game may have exited since the panel was opened.
@@ -95,16 +163,24 @@ class PlayChecks {
             click("seasonUnlock");
             if(File.ReadAllText(passFile)!="110001 1 -\n")throw new Exception("Damaged season overwritten");
             File.WriteAllText(passFile,"5520 0 "+match+"\n");
-            click("practiceChevron");
-            if (field("practiceMenu").Visible || !field("changes").Visible || field("panelTitle").Text!="CHANGELOG")
-                throw new Exception("Closing Play options did not restore the changelog");
-            click("practiceChevron");
+            click("settingsTab");
+            ((CheckBox)field("practiceAuto")).Checked=false;
+            click("install");
+            if(!field("practiceSave").Enabled || !field("install").Enabled ||
+               File.Exists(Path.Combine(game,"started.txt")))throw new Exception("Unsaved AI settings dropped");
+            click("discardAi");
+            if (!((CheckBox)field("practiceAuto")).Checked)throw new Exception("Discard did not restore automatic AI");
             ((CheckBox)field("practiceAuto")).Checked=false;
             var grounds=(CheckBox)field("practiceGrounds");
             if (!grounds.Checked || grounds.Enabled || !grounds.Text.Contains("0 / 5") ||
                 !field("practiceRating").Text.Contains("Platinum"))
                 throw new Exception("New player placement options or starting league are incorrect");
-            ((NumericUpDown)field("practiceFixed")).Value=1375;
+            var number=(NumericUpDown)field("practiceFixed");
+            number.Value=1375;
+            ((Panel)field("practiceMenu")).AutoScrollPosition=System.Drawing.Point.Empty;
+            WheelDown(number);
+            if(number.Value!=1375 || ((Panel)field("practiceMenu")).AutoScrollPosition.Y>=0)
+                throw new Exception("Scrolling over a number must scroll the options and leave it unchanged");
             click("practiceSave");
             var reloadedClient = inspect.Invoke(null, new object[]{game});
             if ((int)invokeProfile("ReadAiTarget", new object[]{reloadedClient}) != 1375)
@@ -123,10 +199,11 @@ class PlayChecks {
                 throw new Exception("Replaying Proving Grounds must retain the rating");
             string ladderFile=Path.Combine(passFolder,"ai-ladder.txt");
             string ladderBefore=File.ReadAllText(ladderFile);
+            click("progressionTab");
             click("seasonUnlock");
             if (field("seasonReset").Text!="RESET PASS" || !field("seasonReset").Visible ||
                 field("seasonReset").Bounds.IntersectsWith(field("seasonUnlock").Bounds) ||
-                !field("practiceMenu").ClientRectangle.Contains(field("seasonReset").Bounds))
+                !field("progressMenu").ClientRectangle.Contains(field("seasonReset").Bounds))
                 throw new Exception("Reset Pass must fit beside Unlock All");
             click("seasonReset");
             if (field("seasonUnlock").Text!="CONFIRM RESET" || field("seasonReset").Text!="CANCEL" ||
@@ -136,8 +213,8 @@ class PlayChecks {
             if (field("seasonUnlock").Text!="USE EARNED" || File.ReadAllText(passFile)!="5520 1 "+match+"\n")
                 throw new Exception("Cancel changed season progress");
             click("seasonReset");
-            click("practiceChevron");
-            click("practiceChevron");
+            click("settingsTab");
+            click("progressionTab");
             if (field("seasonUnlock").Text!="USE EARNED")throw new Exception("Hidden panel retained confirmation");
             using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
                 click("seasonReset");
@@ -145,8 +222,8 @@ class PlayChecks {
                 if(File.ReadAllText(passFile)!="5520 1 "+match+"\n")
                     throw new Exception("Reset ignored active game lock");
             }
-            click("practiceChevron");
-            click("practiceChevron");
+            click("settingsTab");
+            click("progressionTab");
             click("seasonReset");
             click("seasonUnlock");
             if(File.ReadAllText(passFile)!="0 0 -\n" || field("seasonUnlock").Text!="UNLOCK ALL" ||
@@ -173,9 +250,9 @@ class PlayChecks {
                 byte[] savedSettings = File.ReadAllBytes(settings);
                 if (File.Exists(started)) File.Delete(started);
                 if (File.Exists(ended)) File.Delete(ended);
-                if (!field("practiceMenu").Visible) click("practiceChevron");
-                if (!field("practiceMenu").Visible || !field("offlinePlay").Visible || !field("onlinePlay").Visible)
-                    throw new Exception("Practice options menu did not expose both launch actions");
+                if (!field("offlinePlay").Visible || !field("install").Visible ||
+                    field("install").Bounds.IntersectsWith(field("offlinePlay").Bounds))
+                    throw new Exception("Both launch actions should be accessible without a menu");
                 click(key);
                 Wait(() => primary.Text=="IN GAME" && File.Exists(started));
                 var launched = File.ReadAllLines(started);
@@ -188,7 +265,7 @@ class PlayChecks {
                 expect("PLAY");
             };
             launchPractice("offlinePlay",true);
-            launchPractice("onlinePlay",false);
+            launchPractice("install",false);
             File.Delete(Path.Combine(game,"end.txt"));
             if (File.Exists(Path.Combine(game,"started.txt"))) File.Delete(Path.Combine(game,"started.txt"));
             foreach (string file in new [] {"BattleAcesOffline.dll","GameAssembly.dll","Start Battle Aces.cmd"}) {

@@ -21,7 +21,7 @@ Playing
   cosmetic track ends at 110,000 XP. It has no automatic reset or expiry.
   Contract bonuses stack on top of the match award until that cap.
 
-  Open the arrow beside Play in the launcher. The bottom row shows the
+  In the launcher, open Client > Progression. The first row shows the
   earned level and XP within that level. Close the game before changing
   access. Unlock All makes all cosmetics available at the next launch.
   Earning continues normally. Use Earned restores the earned-only rule
@@ -33,10 +33,26 @@ Playing
   To replay the season, choose Reset Pass and then Confirm Reset. This
   sets XP to zero, clears the last match ID and turns off Unlock All.
   All 20 rewards start locked on the next launch. MMR, Proving Grounds,
-  saved cosmetic choices and other profiles stay intact. Cancel or close
-  Play options to leave the pass unchanged.
+  saved cosmetic choices and other profiles stay intact. Select Cancel
+  or leave Progression to keep the pass unchanged.
 
 Player profiles, Aces and daily rewards
+
+  Enable player profile in Client > Settings before launching the game.
+  This experimental screen is off by default. The launcher publishes
+  profile-view.txt under the active profile lock. Only ASCII 1 followed
+  by LF enables the view. Missing, invalid or unreadable data disables it.
+  The profile button stays inactive without a click listener, including
+  after a match. Results, daily claims and Warpath are independent.
+  Match History and Ace selection require the screen to be enabled.
+
+  The muted netbuild104 check under local/cartography/ingame used private
+  profiles. profileSettings08 recorded one diagnostic 1v1 win with no
+  preference file. There was no portrait listener on either menu visit.
+  profileSettings09 loaded a copy of that history with access enabled.
+  The History capture shows the same result and both decks. The underlying
+  menu is still visible through parts of the screen. This check covers the
+  preference and saved result only. Both runs exited through native Quit.
 
   Select the portrait on the main menu. The profile uses the current
   player name, equipped portrait and banner, selected deck, earned season

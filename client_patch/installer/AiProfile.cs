@@ -21,6 +21,30 @@ internal sealed partial class Installer {
         return folder;
     }
 
+    // Shared by both Play paths and the normal game shortcut. Missing is off.
+    static bool ReadProfileView(InstalledClient client) {
+        string path=Path.Combine(AiDirectory(client,false),"profile-view.txt");
+        try {
+            var info=new FileInfo(path);
+            if(info.Length!=2 || (info.Attributes & FileAttributes.ReparsePoint)!=0)
+                throw new InvalidDataException("Invalid profile view preference.");
+            using(var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete)) {
+                int value=input.ReadByte();
+                if((value=='0'||value=='1') && input.ReadByte()=='\n' && input.ReadByte()==-1)return value=='1';
+                throw new InvalidDataException("Invalid profile view preference.");
+            }
+        } catch(FileNotFoundException) { return false; }
+          catch(DirectoryNotFoundException) { return false; }
+    }
+
+    static void SaveProfileView(InstalledClient client,bool enabled) {
+        string folder=AiDirectory(client,true);
+        using(var lease=LockProfile(folder)) {
+            ReadProfileView(client); // Refuse malformed records and redirects.
+            PublishProfile(Path.Combine(folder,"profile-view.txt"),Encoding.ASCII.GetBytes(enabled?"1\n":"0\n"));
+        }
+    }
+
     static int[] ReadAiProfile(InstalledClient client) {
         string file = Path.Combine(AiDirectory(client, false), "ai-ladder.txt");
         try {

@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 internal sealed class ActionButton : Button {
-    internal bool Primary, Danger, SelectedTab, SmallChevron;
+    internal bool Primary, Danger, SelectedTab;
     bool hovering, pressed;
     internal ActionButton() {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -60,10 +60,7 @@ internal sealed class ActionButton : Button {
         if (Enabled && SelectedTab) using (var b = new SolidBrush(Color.FromArgb(109,208,250)))
             g.FillRectangle(b, 1, Height-3, Width-8, 3);
         var area = ClientRectangle;
-        if (SmallChevron) {
-            using (var brush=new SolidBrush(ink))
-                g.FillPolygon(brush,new[]{new Point(Width/2-6,Height/2-2),new Point(Width/2+6,Height/2-2),new Point(Width/2,Height/2+4)});
-        } else if (Primary) {
+        if (Primary) {
             area.Width -= 24;
             using (var brush = new SolidBrush(ink)) for (int i = 0; i < 2; ++i) {
                 int x = Width - 37 + i*8, y = Height/2;
@@ -117,31 +114,27 @@ internal sealed partial class Installer {
         button.Text = text; button.Font = Face(button.Primary ? 18 : 14,true);
         button.SetBounds(x,y,w,h); Controls.Add(button);
     }
-    void Entry(TextBox box, string text, int y, int width) {
-        Caption(text,32,y,224,20,Muted,14,true);
+    Label Entry(TextBox box, string text, int y, int width) {
+        var caption=Caption(text,32,y,224,20,Muted,14,true);
         box.AccessibleName = text;
         box.Font = Face(16); box.BackColor = Input; box.ForeColor = White; box.BorderStyle = BorderStyle.None;
         box.SetBounds(46,y+34,width-24,24); Controls.Add(box);
         box.Enter += delegate { Invalidate(); }; box.Leave += delegate { Invalidate(); };
+        return caption;
     }
     void ShowProduct() {
-        HidePracticeOptions();
-        foreach (var field in clientFields) field.Visible = !Server && !Editor;
-        foreach (var field in gameFields) field.Visible = !Editor;
+        dashboard=showingNotes=false;
         foreach (var field in editorFields) field.Visible = Editor;
         status.Visible = install.Visible = !Editor;
-        if (Editor) reinstall.Visible = false;
         editorTab.SelectedTab = Editor;
         editorTab.AccessibleName = Editor ? "Map Editor, selected" : "Map Editor";
         foreach (var field in hostFields) field.Visible = Server;
-        if (changes != null) changes.Visible = !Server && !Editor;
         panelTitle.Text = Editor ? "EDITOR TIPS" : Server ? "LAN SETTINGS" : "CHANGELOG";
-        reset.Visible = uninstall.Visible = !Server && !Editor;
-        practiceChevron.Visible = false;
         install.Text = Server ? "INSTALL SERVER" : "INSTALL / UPDATE";
         clientTab.SelectedTab = !Server && !Editor; serverTab.SelectedTab = Server;
         clientTab.AccessibleName = (Server || Editor) ? "Client" : "Client, selected";
         serverTab.AccessibleName = Server ? "Server, selected" : "Server";
+        LayoutClient();
     }
     void LayoutWindow() {
         SuspendLayout();
@@ -168,14 +161,14 @@ internal sealed partial class Installer {
         version = Caption(PackageBuildLabel(Server),Combined?347:254,192,Combined?211:304,32,Cyan,14,false,true);
         version.AutoEllipsis = true;
         int firstGame = Controls.Count;
-        Entry(game,"GAME FOLDER",243,396); Place(browse,"BROWSE",442,267,114,40);
+        gameTitle=Entry(game,"GAME FOLDER",243,396); Place(browse,"BROWSE",442,267,114,40);
         for (int i=firstGame; i<Controls.Count; i++) gameFields.Add(Controls[i]);
         int start = Controls.Count;
         if (!ServerOnly) {
-            Entry(playerName,"PLAYER NAME",326,522);
-            Caption("1\u201332 characters",300,326,256,20,Muted,13,false,true);
-            Entry(address,"SERVER ADDRESS",409,396);
-            Caption("IP or host[:port]   /   Blank for offline",263,409,293,20,Muted,13,false,true);
+            nameTitle=Entry(playerName,"PLAYER NAME",326,522);
+            nameHint=Caption("1\u201332 characters",300,326,256,20,Muted,13,false,true);
+            addressTitle=Entry(address,"SERVER ADDRESS",409,396);
+            addressHint=Caption("IP or host[:port]   /   Blank for offline",263,409,293,20,Muted,13,false,true);
             Place(check,"CHECK",442,433,114,40);
             check.AccessibleName = "Check server status";
             connection.SetBounds(53,486,122,30); remoteVersion.SetBounds(181,486,246,30); latency.SetBounds(435,486,121,30);
@@ -221,18 +214,21 @@ internal sealed partial class Installer {
         reinstall.Visible = false; reinstall.TabIndex = 23;
         install.Primary = true; Place(install,Server ? "INSTALL SERVER" : "INSTALL / UPDATE",695,565,267,60);
         install.TabIndex = 20; reset.TabIndex = 21; uninstall.TabIndex = 22;
-        SetupPracticeMenu();
+        SetupClientSections();
         if (Combined) LayoutEditor();
-        game.TabIndex = 3; browse.TabIndex = 4;
-        playerName.TabIndex = serverFolder.TabIndex = 5;
-        address.TabIndex = destination.TabIndex = 6; check.TabIndex = 7;
+        game.TabIndex = 7; browse.TabIndex = 8;
+        playerName.TabIndex = serverFolder.TabIndex = 9;
+        address.TabIndex = destination.TabIndex = 10; check.TabIndex = 11;
         ShowProduct();
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
         scale = Math.Min(1f,Math.Min((area.Width-12f)/W,(area.Height-12f)/H));
         if (scale < 1) {
             Scale(new SizeF(scale,scale));
-            foreach (Control c in Controls)
+            foreach (Control c in Controls) {
                 c.Font = new Font(c.Font.FontFamily, c.Font.Size * scale, c.Font.Style, GraphicsUnit.Pixel);
+                if(c==practiceMenu || c==progressMenu)foreach(Control row in c.Controls)
+                    row.Font = new Font(row.Font.FontFamily, row.Font.Size * scale, row.Font.Style, GraphicsUnit.Pixel);
+            }
         }
         ResumeLayout();
     }
@@ -271,6 +267,17 @@ internal sealed partial class Installer {
             g.FillRectangle(b,614,227,56,2);
         }
         if (Editor) return;
+        if(dashboard && !Server) {
+            if(section==ClientSection.Install)DrawEntry(g,game,314,396);
+            if(!showingNotes) {
+                DrawEntry(g,playerName,267,350,614);
+                DrawEntry(g,address,367,245,614);
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                using(var brush=new SolidBrush(connection.ForeColor))g.FillEllipse(brush,614,476,9,9);
+            }
+            base.OnPaint(e);
+            return;
+        }
         DrawEntry(g,game,267,396);
         DrawEntry(g,Server ? serverFolder : address,Server ? 350 : 433,396);
         if (Server) {
@@ -285,9 +292,9 @@ internal sealed partial class Installer {
         }
         base.OnPaint(e);
     }
-    void DrawEntry(Graphics g, TextBox box, int y, int w) {
-        using (var brush=new SolidBrush(Input)) g.FillRectangle(brush,34,y,w,40);
-        using (var pen=new Pen(box.Focused ? Cyan : Color.FromArgb(54,85,105))) g.DrawRectangle(pen,34,y,w-1,39);
+    void DrawEntry(Graphics g, TextBox box, int y, int w, int x=34) {
+        using (var brush=new SolidBrush(Input)) g.FillRectangle(brush,x,y,w,40);
+        using (var pen=new Pen(box.Focused ? Cyan : Color.FromArgb(54,85,105))) g.DrawRectangle(pen,x,y,w-1,39);
     }
     protected override void WndProc(ref Message m) {
         base.WndProc(ref m);
