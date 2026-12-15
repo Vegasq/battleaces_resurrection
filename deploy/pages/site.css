@@ -100,8 +100,8 @@ h2 { font: italic 800 clamp(36px,3.6vw,52px)/1 var(--display); letter-spacing: .
 .requires { color: var(--text); margin-top: 14px }
 .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(30px,4vw,66px); margin: 36px 0 0; padding: 0; list-style: none }
 .steps li { counter-increment: step; min-width: 0 }
-h3 { display: flex; align-items: center; gap: 15px; font: 700 clamp(23px,2vw,30px)/1.1 var(--display); text-transform: uppercase; letter-spacing: .2px }
-h3::before { content: counter(step,decimal-leading-zero); font: italic 800 1.35em/1 var(--display); color: var(--gold) }
+.steps h3 { display: flex; align-items: center; gap: 15px; font: 700 clamp(23px,2vw,30px)/1.1 var(--display); text-transform: uppercase; letter-spacing: .2px }
+.steps h3::before { content: counter(step,decimal-leading-zero); font: italic 800 1.35em/1 var(--display); color: var(--gold) }
 .steps p, .banner p, details p { color: var(--text); margin-top: 14px; line-height: 1.55 }
 .server { width: fit-content; background: #050f1a; border: 1px solid #365367; padding-left: 14px; margin-top: 18px; font-size: 16px }
 code { font: .94em Consolas, monospace; overflow-wrap: anywhere }
@@ -151,7 +151,7 @@ footer a { color: #e3edf6; text-decoration: none }
   .hero::after { background: linear-gradient(90deg,#071421f5 0%, #071421bc 42%, transparent 87%),linear-gradient(0deg,#081421c4, transparent 45%) }
   .button { font-size: 20px; min-height: 55px; padding-inline: 21px }
   .steps { gap: 24px }
-  h3 { gap: 10px }
+  .steps h3 { gap: 10px }
   .steps p { font-size: 17px }
   .faq { grid-template-columns: 22% 1fr }
   footer .wrap { flex-direction: column; text-align: center }
@@ -161,8 +161,8 @@ footer a { color: #e3edf6; text-decoration: none }
   .highlight p { font-size: 17px }
   .steps { grid-template-columns: 1fr; margin-top: 30px; gap: 28px }
   .steps li { position: relative; padding-left: 55px }
-  h3 { font-size: 26px }
-  h3::before { position: absolute; left: 0; top: -3px }
+  .steps h3 { font-size: 26px }
+  .steps h3::before { position: absolute; left: 0; top: -3px }
   .steps p { margin-top: 8px }
   .faq { grid-template-columns: 1fr; gap: 30px; padding-block: 48px 65px }
   .guide { padding-block: 44px 54px }
@@ -216,3 +216,12 @@ footer a { color: #e3edf6; text-decoration: none }
   footer .wrap div { gap: 16px }
 }
 @media (prefers-reduced-motion: reduce) { .button { transition: none } }
+
+/* Keep the full navigation reachable when the brand and links no longer fit. */
+.nav, .nav nav { flex-wrap: wrap }
+@media (max-width: 550px) {
+  .nav { justify-content: center; flex-direction: column; padding-top: 9px }
+  .nav nav { justify-content: center; gap: 0 18px; font-size: 16px }
+  .nav .faq-link { display: flex }
+  .nav .how { display: none }
+}

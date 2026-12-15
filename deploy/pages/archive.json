@@ -1,0 +1,738 @@
+[
+  {
+    "section": "Art",
+    "id": "models",
+    "label": "3D artwork",
+    "items": [
+      {
+        "title": "Nautiloid",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/EzDBO8?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/088/703/604/large/chadwick-dusenbery-chadwick-dusenbery-layout-at-2048-vid.jpg?1748969751"
+      },
+      {
+        "title": "Recall Crab",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/6LDYV5?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/video_clips/images/088/703/068/large/chadwick-dusenbery-thumb.jpg?1748969172"
+      },
+      {
+        "title": "Sniper",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/lDgDD5?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/video_clips/images/088/281/564/large/chadwick-dusenbery-thumb.jpg?1747876154"
+      },
+      {
+        "title": "King Crab",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/oJXAJk?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/088/075/130/large/chadwick-dusenbery-chadwick-dusenbery-kingcrab-goodbye.jpg?1747376478"
+      },
+      {
+        "title": "Senkaishu Core and Expansion",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/1NGrVK?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/007/489/large/chadwick-dusenbery-chadwick-dusenbery-senkaishu-core.jpg?1749764963"
+      },
+      {
+        "title": "Corona Elite Core and Expansion",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/x3xw5Y?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/040/809/large/chadwick-dusenbery-chadwick-dusenbery-corona-ccse-ready-3.jpg?1749855110"
+      },
+      {
+        "title": "Crab",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/zxPY3w?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/007/789/large/chadwick-dusenbery-chadwick-dusenbery-crab-front-page2.jpg?1749765685"
+      },
+      {
+        "title": "Knight",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/6L5g85?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/video_clips/images/088/073/621/large/chadwick-dusenbery-thumb.jpg?1747370937"
+      },
+      {
+        "title": "Crossbow",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/a0yBQL?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/040/161/large/chadwick-dusenbery-chadwick-dusenbery-layout-at-2048-front-page-4.jpg?1749852748"
+      },
+      {
+        "title": "Bulwark",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/rlJ8G5?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/video_clips/images/088/070/012/large/chadwick-dusenbery-thumb.jpg?1747357832"
+      },
+      {
+        "title": "Valkyrie",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/x3ZmYW?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/040/351/large/chadwick-dusenbery-chadwick-dusenbery-valkyrie-layout-at-2048-front-page-2.jpg?1749853425"
+      },
+      {
+        "title": "Falcon",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/3EvqrA?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/089/040/553/large/chadwick-dusenbery-chadwick-dusenbery-falcon-front-page-2.jpg?1749854084"
+      },
+      {
+        "title": "Fortified Mortar",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/bgZg6m?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/089/040/842/large/chadwick-dusenbery-chadwick-dusenbery-fortifiedmortar-final-good-bye-2048-2.jpg?1749855292"
+      },
+      {
+        "title": "Heavy Air Turret and Ground Turret",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/eRlawP?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/080/077/267/large/chadwick-dusenbery-chadwick-dusenbery-heavyturret-5.jpg?1726603956"
+      },
+      {
+        "title": "Stinger",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/vbDand?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/080/502/978/large/chadwick-dusenbery-chadwick-dusenbery-stinger-layout-at-2048-front-page.jpg?1727750644"
+      },
+      {
+        "title": "Heavy Ballista",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/Bky6b9?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/083/116/844/large/chadwick-dusenbery-chadwick-dusenbery-heavy-ballista-front-page.jpg?1734815154"
+      },
+      {
+        "title": "Ballista",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/P6Xror?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/083/116/771/large/chadwick-dusenbery-chadwick-dusenbery-ballista-2.jpg?1734814933"
+      },
+      {
+        "title": "Airship",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/obrzmO?album_id=13461871",
+        "image": "https://cdnb.artstation.com/p/assets/covers/images/080/303/051/large/chadwick-dusenbery-chadwick-dusenbery-airship-front.jpg?1727218078"
+      },
+      {
+        "title": "Game Showcase",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/5WEBoO?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/088/320/150/large/chadwick-dusenbery-chadwick-dusenbery-game-explain.jpg?1747970197"
+      },
+      {
+        "title": "Bomber Toy Statue",
+        "credit": "Chadwick Dusenbery",
+        "url": "https://chadwed.artstation.com/projects/eRVJaG?album_id=13461871",
+        "image": "https://cdna.artstation.com/p/assets/covers/images/091/758/896/large/chadwick-dusenbery-chadwick-dusenbery-bomber-toy-1.jpg?1757696288"
+      }
+    ]
+  },
+  {
+    "section": "Art",
+    "id": "screenshots",
+    "gallery": true,
+    "label": "Screenshots",
+    "items": [
+      {
+        "title": "Clash at the ridge",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/58148ee360d2bae50ded65ac2e6b5e41878eef26/ss_58148ee360d2bae50ded65ac2e6b5e41878eef26.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/58148ee360d2bae50ded65ac2e6b5e41878eef26/ss_58148ee360d2bae50ded65ac2e6b5e41878eef26.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Defending the platform",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/217ade9ee81806d66f14305ac82e276fc678596c/ss_217ade9ee81806d66f14305ac82e276fc678596c.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/217ade9ee81806d66f14305ac82e276fc678596c/ss_217ade9ee81806d66f14305ac82e276fc678596c.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Closing in on the core",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/979cf55f56920250e25f3e332d55adc73966d756/ss_979cf55f56920250e25f3e332d55adc73966d756.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/979cf55f56920250e25f3e332d55adc73966d756/ss_979cf55f56920250e25f3e332d55adc73966d756.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Explosion on Mars",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_3e6bcb6cb3abfe8ab4be3018465f361c17530177.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_3e6bcb6cb3abfe8ab4be3018465f361c17530177.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Map selection",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_d7cf7a8f87f7132ebcad071b081eb0f4b0144fe5.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_d7cf7a8f87f7132ebcad071b081eb0f4b0144fe5.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Match countdown",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_16a3da88fe87bad65e23d3ddb8a8ebbf5b7ef866.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_16a3da88fe87bad65e23d3ddb8a8ebbf5b7ef866.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "The mining outpost",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b05763974fc7a24bfbf0ca2c3b334f41d2235a5.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b05763974fc7a24bfbf0ca2c3b334f41d2235a5.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Unit deck",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_7637c9a25c32de360d948b9c35e172266e2005fa.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_7637c9a25c32de360d948b9c35e172266e2005fa.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Crossfire",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_8e6802cd586ce0e27bc80beea90ec6af3f16a6a1.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_8e6802cd586ce0e27bc80beea90ec6af3f16a6a1.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Ace cosmetics",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b700f281977e4bf2f17e2bf411917dc236e3621.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b700f281977e4bf2f17e2bf411917dc236e3621.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Breaking the line",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_e3a87ab06bdb3bb77d688281c282d4c4695d383a.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_e3a87ab06bdb3bb77d688281c282d4c4695d383a.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Warpath rewards",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_697c65d08d8ea959bc15787253eb81a94734bbac.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_697c65d08d8ea959bc15787253eb81a94734bbac.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Comparing decks",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_ada9fbe2e00b710104f7db0f03a3bcd077211182.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_ada9fbe2e00b710104f7db0f03a3bcd077211182.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Assault on the platform",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/f12f9c6e294f14ce3160a714917ed153951457fd/ss_f12f9c6e294f14ce3160a714917ed153951457fd.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/f12f9c6e294f14ce3160a714917ed153951457fd/ss_f12f9c6e294f14ce3160a714917ed153951457fd.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "Reinforcements arrive",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/e38aee417d6923c670ff7d484ccd20222c218887/ss_e38aee417d6923c670ff7d484ccd20222c218887.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/e38aee417d6923c670ff7d484ccd20222c218887/ss_e38aee417d6923c670ff7d484ccd20222c218887.1920x1080.jpg?t=1767191153"
+      },
+      {
+        "title": "The final strike",
+        "credit": "Uncapped Games",
+        "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/93c95768cac9714616bb5acae42a4ff76107638c/ss_93c95768cac9714616bb5acae42a4ff76107638c.1920x1080.jpg?t=1767191153",
+        "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/93c95768cac9714616bb5acae42a4ff76107638c/ss_93c95768cac9714616bb5acae42a4ff76107638c.1920x1080.jpg?t=1767191153"
+      }
+    ]
+  },
+  {
+    "section": "Art",
+    "id": "wallpapers",
+    "gallery": true,
+    "label": "Wallpapers",
+    "items": [
+      {
+        "title": "Heavy Union Alliance · 3840 × 2160",
+        "credit": "Luke Mancini",
+        "url": "https://clan.fastly.steamstatic.com/images/45050828/b8b7b952d9caf6fd31f9c1fb42b0a71a0a878ce2.jpg",
+        "image": "https://clan.fastly.steamstatic.com/images/45050828/b8b7b952d9caf6fd31f9c1fb42b0a71a0a878ce2.jpg"
+      },
+      {
+        "title": "Heavy Union Alliance · 2048 × 2048",
+        "credit": "Luke Mancini",
+        "url": "https://clan.fastly.steamstatic.com/images/45050828/c22a794b1c6120c2b21361493b6317a82220fd2f.jpg",
+        "image": "https://clan.fastly.steamstatic.com/images/45050828/c22a794b1c6120c2b21361493b6317a82220fd2f.jpg"
+      },
+      {
+        "title": "Heavy Union Alliance · 3440 × 1440",
+        "credit": "Luke Mancini",
+        "url": "https://clan.fastly.steamstatic.com/images/45050828/c5e92f20a0560303afba721f30951f74a3681569.jpg",
+        "image": "https://clan.fastly.steamstatic.com/images/45050828/c5e92f20a0560303afba721f30951f74a3681569.jpg"
+      },
+      {
+        "title": "Heavy Union Alliance · 1290 × 2796",
+        "credit": "Luke Mancini",
+        "url": "https://clan.fastly.steamstatic.com/images/45050828/7320f019bd55661e1dcca6859b3af437da00904e.jpg",
+        "image": "https://clan.fastly.steamstatic.com/images/45050828/7320f019bd55661e1dcca6859b3af437da00904e.jpg"
+      },
+      {
+        "title": "Heavy Union Alliance · 1440 × 2560",
+        "credit": "Luke Mancini",
+        "url": "https://clan.fastly.steamstatic.com/images/45050828/f7cd6d24dd024ba3110f9ae3a65a9c3a5fed0245.jpg",
+        "image": "https://clan.fastly.steamstatic.com/images/45050828/f7cd6d24dd024ba3110f9ae3a65a9c3a5fed0245.jpg"
+      }
+    ]
+  },
+  {
+    "section": "Articles",
+    "id": "press",
+    "label": "Press coverage",
+    "items": [
+      {
+        "title": "Announcement press release",
+        "credit": "gamespress.com",
+        "url": "https://www.gamespress.com/en-US/The-Future-of-Strategy-Draws-Near-Battle-Aces-Enters-Next-Beta-Phase-o"
+      },
+      {
+        "title": "Battle Aces deckbuilding RTS hands-on preview",
+        "credit": "pcgamer.com",
+        "url": "https://www.pcgamer.com/games/rts/battle-aces-deckbuilding-rts-hands-on-preview/"
+      },
+      {
+        "title": "Battle Aces was born from a rejected StarCraft 2 expansion pitch",
+        "credit": "digitaltrends.com",
+        "url": "https://www.digitaltrends.com/gaming/battle-aces-interview-closed-beta-2/"
+      },
+      {
+        "title": "StarCraft veteran’s Battle Aces wants to make RTS fun for everyone",
+        "credit": "videogameschronicle.com",
+        "url": "https://www.videogameschronicle.com/features/starcraft-veterans-battle-aces-wants-to-make-real-time-strategy-fun-for-everyone/"
+      },
+      {
+        "title": "Battle Aces canceled",
+        "credit": "gematsu.com",
+        "url": "https://www.gematsu.com/2025/05/battle-aces-canceled"
+      },
+      {
+        "title": "Uncapped Games shows off new gameplay for Battle Aces RTS",
+        "credit": "gamesbeat.com",
+        "url": "https://gamesbeat.com/uncapped-games-shows-off-gameplay-for-battle-aces-rts/"
+      },
+      {
+        "title": "New StarCraft rival designing an approachable RTS with 10-minute games",
+        "credit": "pcgamesn.com",
+        "url": "https://www.pcgamesn.com/battle-aces/summer-game-fest-interview"
+      },
+      {
+        "title": "High-speed RTS Battle Aces reveals new units for next beta",
+        "credit": "pcgamesn.com",
+        "url": "https://www.pcgamesn.com/battle-aces/beta-april-new-units"
+      },
+      {
+        "title": "Rapid-fire RTS game Battle Aces is no more as studio ends development",
+        "credit": "pcgamesn.com",
+        "url": "https://www.pcgamesn.com/battle-aces/shut-down-rts-game"
+      },
+      {
+        "title": "Strap Yourself in for The Line’s “Battle Aces” Game Trailer",
+        "credit": "stashmedia.tv",
+        "url": "https://www.stashmedia.tv/strap-yourself-in-for-the-lines-battle-aces-game-trailer/"
+      },
+      {
+        "title": "[인터뷰] 스타2 개발자들이 찾은 신세대 RTS에 대한 답, '배틀 에이스' | 웹진 인벤",
+        "credit": "inven.co.kr",
+        "url": "https://www.inven.co.kr/webzine/news/?news=300642"
+      },
+      {
+        "title": "《Battle Aces》游民试玩：真正的“短平快”RTS？ _ 游民星空 GamerSky.com",
+        "credit": "gamersky.com",
+        "url": "https://www.gamersky.com/news/202504/1919569.shtml"
+      },
+      {
+        "title": "《Battle Aces》试玩报告：简化的玩法，不缩水的体验_3DM专栏",
+        "credit": "3dmgame.com",
+        "url": "https://www.3dmgame.com/original/3745340.html"
+      },
+      {
+        "title": "Se parece tanto a StarCraft que podría ser hasta su copia más descarada, pero Battle Aces quiere ser mucho más",
+        "credit": "3djuegospc.com",
+        "url": "https://www.3djuegospc.com/estrategia/battle-acces-puede-ser-sustituto-starcraft-que-deseamos-hace-anos"
+      },
+      {
+        "title": "Battle Aces Preview: Simplicity stands out in this fast-paced RTS - Gamereactor",
+        "credit": "gamereactor.eu",
+        "url": "https://www.gamereactor.eu/battle-aces-preview-simplicity-stands-out-in-this-fast-paced-rts-1451143/"
+      },
+      {
+        "title": "Battle Aces Preview: Poised to be a Multiplayer Hit",
+        "credit": "cgmagonline.com",
+        "url": "https://www.cgmagonline.com/articles/previews/battle-aces-multiplayer-hit/"
+      },
+      {
+        "title": "Cancelación de videojuego Battle Aces, un momento triste para la industria",
+        "credit": "peninsula360press.com",
+        "url": "https://peninsula360press.com/es_mx/cancelacion-de-videojuego-battle-aces/"
+      },
+      {
+        "title": "Battle Aces: strategia free to play tra droni e assi del volo",
+        "credit": "everyeye.it",
+        "url": "https://www.everyeye.it/articoli/provato-battle-aces-strategia-free-play-droni-assi-volo-64775.html"
+      },
+      {
+        "title": "Battle Aces - David Kim 2024 Interview | Beta Phase 2 - LT3",
+        "credit": "lt3.tv",
+        "url": "https://www.lt3.tv/interviews/battle-aces-david-kim-2024-interview/"
+      },
+      {
+        "title": "E4 Remake: Battle Aces wants to be StarCraft 2 but better and more streamlined",
+        "credit": "shacknews.com",
+        "url": "https://www.shacknews.com/article/140392/e4-remake-battle-aces-developer-interview"
+      }
+    ]
+  },
+  {
+    "section": "Articles",
+    "id": "development",
+    "label": "Developer posts",
+    "items": [
+      {
+        "title": "Art Spotlight — The Kraken",
+        "credit": "Luke Mancini",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1e1170f/art_spotlight_the_kraken/"
+      },
+      {
+        "title": "The first game units",
+        "credit": "Michael Cuevas",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1dj1z56/the_first_game_units/"
+      },
+      {
+        "title": "Battle Aces Environments Pt1",
+        "credit": "Gavin Glenn-McDowell",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1dpx346/battle_aces_environments_pt1/"
+      },
+      {
+        "title": "Behind the Scenes: Concept Art for the Battle Aces Environments",
+        "credit": "David Harrington",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1dqpuwa/behind_the_scenes_concept_art_for_the_battle_aces/"
+      },
+      {
+        "title": "Concept Designing the Bulwark",
+        "credit": "David Harrington",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1e512pe/concept_designing_the_bulwark/"
+      },
+      {
+        "title": "Dev Update: Mars 2v2 Map Art Improvements",
+        "credit": "Gavin Glenn-McDowell",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1gi0bak/dev_update_mars_2v2_map_art_improvements/"
+      },
+      {
+        "title": "1v1 Map Art Update — Platform 17",
+        "credit": "Gavin Glenn-McDowell and Bryan Marony",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jgsiuq/1v1_map_art_update_platform_17/"
+      },
+      {
+        "title": "Dev Blog: Fog of War · Part 1",
+        "credit": "Ben Bickle",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jm7cbz/dev_blog_fog_of_war/"
+      },
+      {
+        "title": "Dev Blog: Fog of War · Part 2",
+        "credit": "Ben Bickle",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jm7p88/dev_blog_fog_of_war_part_2/"
+      },
+      {
+        "title": "Dev Blog: Animation",
+        "credit": "Kevin Spangler and Michael Cuevas",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1k2ihdy/dev_blog_animation/"
+      },
+      {
+        "title": "Unit Evolution: From Concept to Combat",
+        "credit": "Official Battle Aces team; concept by Luke Mancini",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1iz02cq/unit_evolution_from_concept_to_combat/"
+      },
+      {
+        "title": "Uncapped Games team AMA",
+        "credit": "Uncapped Games team",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1e06thf/ama_were_the_uncapped_games_team/"
+      },
+      {
+        "title": "Development of Battle Aces Has Ended",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1ktvuky/important_announcement_about_battle_aces/"
+      },
+      {
+        "title": "Senkaishu Limited Wallpapers",
+        "credit": "Luke Mancini",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1kbu9k7/senkaishu_limited_wallpapers/"
+      },
+      {
+        "title": "The Battle Aces Beta is over. Thank you! (Corona Central Systems wallpaper)",
+        "credit": "Luke Mancini",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1ka2uvu/the_battle_aces_beta_is_over_thank_you/"
+      },
+      {
+        "title": "New Unit: Guardian Shield",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jwbhb6/"
+      },
+      {
+        "title": "New Unit: Blaster",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jur6px/"
+      },
+      {
+        "title": "Final Beta Stats",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1kdjxwr/final_beta_stats/"
+      },
+      {
+        "title": "Pixels to Plastic · The Gunbot Model Kit",
+        "credit": "Ben Bickle",
+        "url": "https://benbickle.com/2025/09/08/pixels-to-plastic-the-gunbot-model-kit/"
+      }
+    ]
+  },
+  {
+    "section": "Articles",
+    "id": "lore",
+    "label": "Lore",
+    "items": [
+      {
+        "title": "Lore Spotlight #1 - Ace Death",
+        "credit": "Gavin Glenn-McDowell",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1jlglxu/lore_spotlight_1_ace_death/"
+      },
+      {
+        "title": "Lore Spotlight - Who are the most powerful people in this universe?",
+        "credit": "Gavin Glenn-McDowell",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1k30eux/lore_spotlight_who_are_the_most_powerful_people/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Corona Central Systems",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1f4ywza/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Senkaishu Limited",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1eox5lh/"
+      },
+      {
+        "title": "Manufacturer Spotlight: North Performance",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1ek5oyw/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Ghosts of Venus",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1f0ztoh/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Far Horizon Collective",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1eulssv/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Iron and Sons",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1farmd5/"
+      },
+      {
+        "title": "Manufacturer Spotlight: Heavy Union Alliance",
+        "credit": "PlayBattleAces / Uncapped Games",
+        "url": "https://www.reddit.com/r/BattleAces/comments/1fk9dvi/"
+      }
+    ]
+  },
+  {
+    "section": "Articles",
+    "id": "news",
+    "label": "Steam news",
+    "items": [
+      {
+        "title": "Development of Battle Aces Has Ended",
+        "credit": "2025-05-23 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/537728712831927491"
+      },
+      {
+        "title": "The Battle Aces Beta is LIVE!",
+        "credit": "2025-04-17 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/537725541533352068"
+      },
+      {
+        "title": "The Next Battle Aces Beta Begins April 16th",
+        "credit": "2025-03-31 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/537723639306388948"
+      },
+      {
+        "title": "Looking Back & Moving Forward",
+        "credit": "2024-12-23 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/537714929594008367"
+      },
+      {
+        "title": "The Current Beta is Officially Over!",
+        "credit": "2024-11-18 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/6467826493922738428"
+      },
+      {
+        "title": "21,600 War Credits Granted to All Beta Players",
+        "credit": "2024-11-13 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4491872066625077252"
+      },
+      {
+        "title": "The Battle Aces Beta is LIVE!",
+        "credit": "2024-11-07 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4474982933237596296"
+      },
+      {
+        "title": "New Features Highlight",
+        "credit": "2024-11-04 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851452"
+      },
+      {
+        "title": "New Unit: Gargantua",
+        "credit": "2024-11-03 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851419"
+      },
+      {
+        "title": "Introducing the Warpath",
+        "credit": "2024-10-31 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851225"
+      },
+      {
+        "title": "Master the Battlefield with 2vAI Mode",
+        "credit": "2024-10-24 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4513262258492538964"
+      },
+      {
+        "title": "The Future of Strategy Awaits – Battle Aces Beta Begins November 7th!",
+        "credit": "2024-10-07 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4691152540828223040"
+      },
+      {
+        "title": "Battle Aces: State of the Game",
+        "credit": "2024-07-26 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4336487728962000721"
+      },
+      {
+        "title": "Sign Up for the Battle Aces Beta: Targeted to begin June 25th!",
+        "credit": "2024-06-19 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/5956653982595328532"
+      },
+      {
+        "title": "Introducing Battle Aces: Uncapped Games' vision of the future for RTS",
+        "credit": "2024-06-07 · Uncapped Games",
+        "url": "https://steamcommunity.com/games/2682180/announcements/detail/4177731402332341294"
+      }
+    ]
+  },
+  {
+    "section": "Videos",
+    "id": "channel",
+    "label": "Battle Aces channel",
+    "items": [
+      {
+        "title": "Highlights From the Beta",
+        "credit": "2025-05-10 · YouTube",
+        "url": "https://www.youtube.com/watch?v=1KqlVNWaI9M",
+        "image": "https://i.ytimg.com/vi/1KqlVNWaI9M/hqdefault.jpg"
+      },
+      {
+        "title": "New Unit: Guardian Shield",
+        "credit": "2025-04-10 · YouTube Shorts",
+        "url": "https://www.youtube.com/shorts/-Il35IAoqew",
+        "image": "https://i.ytimg.com/vi/-Il35IAoqew/hqdefault.jpg"
+      },
+      {
+        "title": "New Unit: Guardian Shield",
+        "credit": "2025-04-10 · YouTube",
+        "url": "https://www.youtube.com/watch?v=l4yOpeeCDls",
+        "image": "https://i.ytimg.com/vi/l4yOpeeCDls/hqdefault.jpg"
+      },
+      {
+        "title": "New Unit: Blaster",
+        "credit": "2025-04-08 · YouTube",
+        "url": "https://www.youtube.com/watch?v=wYWLov67BU0",
+        "image": "https://i.ytimg.com/vi/wYWLov67BU0/hqdefault.jpg"
+      },
+      {
+        "title": "New Unit: Shade",
+        "credit": "2025-04-05 · YouTube",
+        "url": "https://www.youtube.com/watch?v=ph6HbROmks8",
+        "image": "https://i.ytimg.com/vi/ph6HbROmks8/hqdefault.jpg"
+      },
+      {
+        "title": "New Unit Reveal: Advanced Mortar",
+        "credit": "2025-04-03 · YouTube",
+        "url": "https://www.youtube.com/watch?v=MXXkr3k_CBo",
+        "image": "https://i.ytimg.com/vi/MXXkr3k_CBo/hqdefault.jpg"
+      },
+      {
+        "title": "The Upcoming Beta",
+        "credit": "2025-03-31 · YouTube Shorts",
+        "url": "https://www.youtube.com/shorts/Qur4K4h57Sw",
+        "image": "https://i.ytimg.com/vi/Qur4K4h57Sw/hqdefault.jpg"
+      },
+      {
+        "title": "The Upcoming Beta",
+        "credit": "2025-03-31 · YouTube",
+        "url": "https://www.youtube.com/watch?v=BnXkARDXVLg",
+        "image": "https://i.ytimg.com/vi/BnXkARDXVLg/hqdefault.jpg"
+      },
+      {
+        "title": "Platform 17 1v1 Map Update",
+        "credit": "2025-03-22 · YouTube",
+        "url": "https://www.youtube.com/watch?v=9-1fcNjlpCo",
+        "image": "https://i.ytimg.com/vi/9-1fcNjlpCo/hqdefault.jpg"
+      },
+      {
+        "title": "Unit Evolution: From Concept to Combat",
+        "credit": "2025-02-26 · YouTube",
+        "url": "https://www.youtube.com/watch?v=knZ-AKntBdI",
+        "image": "https://i.ytimg.com/vi/knZ-AKntBdI/hqdefault.jpg"
+      },
+      {
+        "title": "Creator Spotlight",
+        "credit": "2025-02-01 · YouTube",
+        "url": "https://www.youtube.com/watch?v=_mKOL5_0j4w",
+        "image": "https://i.ytimg.com/vi/_mKOL5_0j4w/hqdefault.jpg"
+      },
+      {
+        "title": "Your Feedback Impacts Battle Aces",
+        "credit": "2025-01-23 · YouTube",
+        "url": "https://www.youtube.com/watch?v=de7beLRQmSc",
+        "image": "https://i.ytimg.com/vi/de7beLRQmSc/hqdefault.jpg"
+      },
+      {
+        "title": "Looking Back At Our Milestones",
+        "credit": "2025-01-18 · YouTube",
+        "url": "https://www.youtube.com/watch?v=1m6Fm6mQr5w",
+        "image": "https://i.ytimg.com/vi/1m6Fm6mQr5w/hqdefault.jpg"
+      },
+      {
+        "title": "Early Worker Concept",
+        "credit": "2024-12-21 · YouTube Shorts",
+        "url": "https://www.youtube.com/shorts/VIwNJjTlWDQ",
+        "image": "https://i.ytimg.com/vi/VIwNJjTlWDQ/hqdefault.jpg"
+      },
+      {
+        "title": "Atomic Shift",
+        "credit": "2024-11-28 · YouTube",
+        "url": "https://www.youtube.com/watch?v=ENt8lA6R3T0",
+        "image": "https://i.ytimg.com/vi/ENt8lA6R3T0/hqdefault.jpg"
+      }
+    ]
+  },
+  {
+    "section": "Videos",
+    "id": "cinematic",
+    "label": "Cinematic",
+    "items": [
+      {
+        "title": "ACE pre-battle animation breakdown",
+        "credit": "THE LINE",
+        "url": "https://www.linkedin.com/posts/the-line-studio_battleaces-uncappedgames-animationbreakdown-activity-7211745258601107457-pfhi"
+      },
+      {
+        "title": "The Kraken is unleashed — storyboard breakdown",
+        "credit": "THE LINE",
+        "url": "https://www.linkedin.com/posts/the-line-studio_battleaces-uncappedgames-storyboard-activity-7216048584306110464-bjXb"
+      },
+      {
+        "title": "Battle Aces cinematic production page",
+        "credit": "THE LINE",
+        "url": "https://thelinestudio.com/work/battle-aces"
+      },
+      {
+        "title": "BATTLE ACES: Uncapped Games | THE LINE",
+        "credit": "THE LINE",
+        "url": "https://www.youtube.com/watch?v=EJkxHgLWoc0"
+      }
+    ]
+  }
+]

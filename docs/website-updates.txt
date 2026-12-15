@@ -68,3 +68,20 @@ pictures illustrate the modes on a private test installation. The preview
 uses the 0.6.0 launcher with sample profile, server activity, replays and
 LAN adapter. The editor demonstration was drawn for the article and is
 not distributed as a playable map.
+
+Archive
+
+Edit deploy/pages/archive.json to add collections or entries. Each group
+has a section (top tab), a label (subtab), a unique lowercase id used in
+shareable links such as archive/index.html#lore, and an items array.
+The first group for each section opens when its tab is selected. Keep
+existing ids stable. Each entry needs title, credit and an HTTPS url.
+An optional HTTPS image supplies the preview. Set gallery to true on a
+group of full-size pictures with matching image and url fields to use
+the keyboard viewer. Other cards link directly to their sources.
+
+The first selection comes from the press kit manifest and historical
+archive catalogs. Use public links and attribution only. Keep raw media,
+article snapshots, private paths and PDFs out of the repository. Check
+preview images in a browser, including on narrow screens. With scripts
+disabled all categories should remain accessible as anchor links.

@@ -48,10 +48,27 @@ def stable_installer(release):
     return files[0]
 
 
+VIEWER = """  <dialog aria-labelledby="shot-title">
+    <div class="viewer">
+      <div class="tools"><strong id="shot-title" aria-live="polite"></strong>
+        <button type="button" id="close" aria-label="Close image" autofocus>×</button></div>
+      <img id="full" referrerpolicy="no-referrer" alt="">
+      <div class="tools">
+        <button type="button" id="prev" aria-label="Previous image">←</button>
+        <a id="original">Full size ↗</a>
+        <button type="button" id="next" aria-label="Next image">→</button>
+      </div>
+    </div>
+  </dialog>"""
+
+
 def page(content, title, description, *, route='', image='battle.jpg', preview=False):
     root = '../' * route.count('/')
     if route:
         extras = f'  <link rel="stylesheet" href="{root}updates.css">'
+        if route == 'archive/':
+            extras += f'\n  <link rel="stylesheet" href="{root}archive.css">'
+            extras += f'\n  <script defer src="{root}archive.js"></script>'
         if 'data-gallery' in content:
             extras += f'\n  <script defer src="{root}gallery.js"></script>'
     else:
@@ -63,7 +80,8 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
     fields = dict(TITLE=escape(title), DESCRIPTION=escape(description), ROUTE=route,
                   IMAGE=image, ROOT=root, HOME=root+'index.html' if route else '',
                   TOP=root+'index.html' if route else '#top',
-                  EXTRAS=extras, ACTIVE=' aria-current="page"' if route else '',
+                  EXTRAS=extras, ACTIVE=' aria-current="page"' if route.startswith('updates/') else '',
+                  ARCHIVE=' aria-current="page"' if route == 'archive/' else '',
                   CONTENT=content.rstrip())
     return re.sub(r'@@([A-Z]+)@@', lambda m: fields[m[1]], layout)
 
@@ -208,18 +226,7 @@ def update_article(post):
       {action}
     </div>
   </main>
-  <dialog aria-labelledby="shot-title">
-    <div class="viewer">
-      <div class="tools"><strong id="shot-title" aria-live="polite"></strong>
-        <button type="button" id="close" aria-label="Close screenshot" autofocus>×</button></div>
-      <img id="full" alt="">
-      <div class="tools">
-        <button type="button" id="prev" aria-label="Previous screenshot">←</button>
-        <a id="original">Full size ↗</a>
-        <button type="button" id="next" aria-label="Next screenshot">→</button>
-      </div>
-    </div>
-  </dialog>"""
+{VIEWER}"""
     return page(content, title, features[0]['description'], route=f'updates/{key}/',
                 image=f'updates/media/{features[0]["image"]}.webp', preview=draft)
 
@@ -240,6 +247,59 @@ def update_files(tag, preview, published_at=None):
                 raise ValueError('Screenshot changed after review: '+name)
             files['updates/media/'+name] = content
     return files
+
+
+def archive_card(item, gallery):
+    title, credit, url = (escape(item[key]) for key in ('title', 'credit', 'url'))
+    if not url.startswith('https://') or not item.get('image', url).startswith('https://'):
+        raise ValueError('Archive links require HTTPS')
+    image = ''
+    if 'image' in item:
+        image = (f'<img loading="lazy" referrerpolicy="no-referrer" '
+                 f'src="{escape(item["image"])}" alt="">')
+    shot = ' data-shot' if gallery else ''
+    return (f'<li><a href="{url}"{shot}>{image}<div><h3>{title}</h3>'
+            f'<span>{credit}</span></div></a></li>')
+
+
+def archive_page():
+    groups = json.loads((SOURCE / 'archive.json').read_text(encoding='utf-8'))
+    sections = {}
+    links, panels = [], []
+    for group in groups:
+        key = group['id']
+        if not re.fullmatch('[a-z][a-z0-9-]*', key) or key in sections:
+            raise ValueError('Invalid or duplicate archive ID')
+        section, label = escape(group['section']), escape(group['label'])
+        if section not in sections.values():
+            links.append(f'<a href="#{key}" data-section="{section}">{section}</a>')
+        sections[key] = section
+        gallery = group.get('gallery', False)
+        cards = ''.join(archive_card(item, gallery) for item in group['items'])
+        marker = ' data-gallery' if gallery else ''
+        panels.append(f'<section id="{key}" data-section="{section}"{marker}>'
+                      f'<h2>{label}</h2><ul>{cards}</ul></section>')
+    filters = ''.join(f'<a href="#{g["id"]}" data-section="{sections[g["id"]]}">'
+                      f'{escape(g["label"])} <span>{len(g["items"])}</span></a>' for g in groups)
+    content = f"""  <main id="main" class="collection">
+    <div class="mast"><div class="wrap">
+      <p class="edition"><span>Battle Aces</span> 2024 – 2025</p>
+      <h1>Archive</h1>
+    </div></div>
+    <div class="wrap">
+      <div class="shelf">
+        <nav aria-label="Collections">{''.join(links)}</nav>
+        <input type="search" aria-label="Search the archive" placeholder="Search the archive" hidden>
+      </div>
+      <nav class="filters" aria-label="Categories">{filters}</nav>
+      <p role="status" hidden></p>
+      {''.join(panels)}
+    </div>
+  </main>
+{VIEWER}"""
+    return page(content, 'Archive | Battle Aces Resurrection',
+                'Explore Battle Aces artwork, developer posts, press coverage and videos.',
+                route='archive/')
 
 
 def game_icon(installer, release):
@@ -273,11 +333,12 @@ def build(release, output, installer, folder=None, *, preview=False):
         raise ValueError('Choose an empty output directory')
     images = {'battle-aces.ico': game_icon(installer, release)}
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
+    images['archive/index.html'] = archive_page().encode('utf-8')
     images.update(update_files(release['tag_name'], preview, release.get('published_at')))
     for name, data in images.items():
         (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
-    for name in ('site.css', 'site.js', 'updates.css', 'gallery.js'):
+    for name in ('site.css', 'site.js', 'updates.css', 'gallery.js', 'archive.css', 'archive.js'):
         shutil.copyfile(SOURCE / name, output / name)
     (output / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 

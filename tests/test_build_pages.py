@@ -26,6 +26,29 @@ def published(version, kind):
 
 
 class PagesTests(unittest.TestCase):
+    def test_archive_navigation_and_content(self):
+        html = site.archive_page()
+        self.assertIn('href="../archive/index.html" aria-current="page"', html)
+        self.assertNotIn('href="../updates/index.html" aria-current', html)
+        groups = json.loads((site.SOURCE / 'archive.json').read_text(encoding='utf-8'))
+        for group in groups:
+            key = group['id']
+            self.assertIn(f'href="#{key}"', html)
+            self.assertEqual(html.count(f'<section id="{key}"'), 1)
+            self.assertTrue(group['items'])
+            if group.get('gallery'):
+                for item in group['items']:
+                    self.assertEqual(item['url'], item['image'])
+        self.assertEqual(html.count('<li>'), sum(len(g['items']) for g in groups))
+        self.assertIn('archive.js', html)
+        self.assertIn('gallery.js', html)
+
+    def test_archive_card_escapes_text_and_requires_https(self):
+        item = dict(title='<test>', credit='A & B', url='https://example.org/')
+        self.assertIn('&lt;test&gt;', site.archive_card(item, False))
+        with self.assertRaises(ValueError):
+            site.archive_card(dict(item, image='file:///private'), False)
+
     def test_install_guide_and_links_match_the_public_executable(self):
         legacy = site.render(published('0.5.0', 'Installer'))
         self.assertIn('Install / Update', legacy)
@@ -131,7 +154,7 @@ class PagesTests(unittest.TestCase):
                 site.build(current(), output, root/'setup.exe', root)
                 self.assertEqual({p.name for p in output.iterdir()},
                                  {'index.html', 'battle-aces.ico', 'logo.png', 'arena.jpg', 'battle.jpg', 'site.css', 'site.js',
-                                  'updates', 'updates.css', 'gallery.js'})
+                                  'updates', 'updates.css', 'gallery.js', 'archive', 'archive.css', 'archive.js'})
                 self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
                 for page in output.rglob('*.html'):
                     html = page.read_text(encoding='utf-8')
