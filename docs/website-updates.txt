@@ -109,3 +109,13 @@ unchanged stage dimensions must leave the scroll offset intact. Rotate
 to landscape and back. If the animation switches to the list, the same
 event must remain visible and resume in portrait. Also check both arrow
 buttons, switching views by hand, and the reduced-motion setting.
+
+Daily beta comparison
+
+The report at timeline/players/#daily reads local CSVs in the browser.
+It expects UTC DateTime and Players fields. Supply the three betas
+together or one full history CSV. Compare the same sampling interval
+across tests. Never infer daily data from monthly aggregates. Check the
+chart at Day 1, Day 2 and Day 13, where only the first test continues.
+For April, 17:00 Pacific on April 16 converts to April 17 at 00:00 UTC.
+Keep source exports and test fixtures out of the published site.

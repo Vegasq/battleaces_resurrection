@@ -44,6 +44,8 @@ class PagesTests(unittest.TestCase):
         report = site.player_report(site.timeline_events())
         self.assertIn('href="players/index.html"', site.timeline_page())
         self.assertNotIn('timeline.js', report)
+        self.assertIn('src="../../players.js"', report)
+        self.assertIn('id="daily"', report)
         self.assertEqual(re.findall(r'</i>([0-9]+)</div>', report),
                          ['406', '637', '281', '443', '238', '441', '288', '598'])
         self.assertEqual(report.count('<small>Beta 1</small>'), 2)
@@ -178,7 +180,7 @@ class PagesTests(unittest.TestCase):
                 self.assertEqual({p.name for p in output.iterdir()},
                                  {'index.html', 'battle-aces.ico', 'logo.png', 'arena.jpg', 'battle.jpg', 'site.css', 'site.js',
                                   'updates', 'updates.css', 'gallery.js', 'archive', 'archive.css', 'archive.js',
-                                    'timeline', 'timeline.css', 'timeline.js', 'players.css'})
+                                    'timeline', 'timeline.css', 'timeline.js', 'players.css', 'players.js'})
                 self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
                 for page in output.rglob('*.html'):
                     html = page.read_text(encoding='utf-8')

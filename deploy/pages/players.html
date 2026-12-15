@@ -18,6 +18,30 @@
         <p>Both bars use the same scale, starting at zero. June and July belong to the same beta. The gaps between tests have no observations here.</p>
         <p><a href="https://steambase.io/games/battle-aces-beta/steam-charts">Steambase monthly data for Battle Aces (Beta) ↗</a> · <a href="https://steamdb.info/app/2820350/charts/">SteamDB confirms the June peak ↗</a></p>
       </figure>
+      <section id="daily" hidden aria-labelledby="daily-title">
+        <h2 id="daily-title">Compare the betas by day</h2>
+        <p>Import daily counts to line up all three tests from opening day. Each point shows the highest reported concurrent player count for that UTC date.</p>
+        <details open>
+          <summary>Import SteamDB data</summary>
+          <p>Choose one or more daily or hourly CSVs from the <a href="https://steamdb.info/app/2820350/charts/">Battle Aces (Beta) player chart ↗</a>. Full history requires sign-in. Files stay in your browser.</p>
+          <label>Choose CSV files <input id="exports" type="file" accept=".csv,text/csv" multiple></label>
+          <p>Use DateTime and Players columns. Include June 25–July 15 and November 7–18, 2024, plus April 17–28, 2025 (UTC).</p>
+        </details>
+        <p id="daily-error" role="alert"></p>
+        <div id="comparison" hidden>
+          <label>Show <select id="metric">
+            <option value="0">Concurrent players</option>
+            <option value="1">Percent of Day 1</option>
+            <option value="2">Percent of Day 2</option>
+          </select></label>
+          <div id="plot"></div>
+          <label for="cursor" id="chosen">Day 1</label>
+          <input id="cursor" type="range" min="1" max="21" value="1" aria-label="Day of test">
+          <div id="values" aria-live="polite"></div>
+          <p>Move the slider or tap the chart to compare days. A value of 70% means the peak fell 30% from the selected baseline. The chart cannot identify returning players.</p>
+          <p>Hollow markers indicate partial days. June and November opened partway through Day 1. April opened at midnight UTC on April 17 (April 16 Pacific). Day 2 gives a full-day baseline. Gaps mean missing data.</p>
+        </div>
+      </section>
       <div class="reading">
         <h2>Where the numbers fell</h2>
         <p>The clearest decline came <strong>during the first beta</strong>. From June to July, average concurrency fell from 406 to 281, down 31%. The peak fell almost as much. But June covers only the opening days after the <a href="https://www.reddit.com/r/BattleAces/comments/1dnu4xf/">June 25 launch</a>, while July includes the rest of the test through <a href="https://www.reddit.com/r/BattleAces/comments/1du2k5s/">July 15</a>. A launch rush could explain part of that gap.</p>

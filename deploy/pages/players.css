@@ -36,3 +36,22 @@
   .report th:first-child { width: 32% }
   .report td { width: 34% }
 }
+#daily { margin-top: 32px; padding: clamp(16px,3vw,36px); border: 1px solid var(--rule); background: #0b1e2e }
+#daily p { color: var(--text); margin-block: 12px; font-size: 16px }
+#daily details { border-top: 1px solid var(--rule); margin-block: 18px }
+#daily summary { color: var(--gold); padding: 14px 0; font-size: 20px; cursor: pointer }
+#daily input, #daily select { font: inherit; max-width: 100%; accent-color: var(--gold) }
+#daily input::file-selector-button, #daily select { padding: 8px; background: #15344a; color: white; border: 1px solid #456882; cursor: pointer }
+#daily #daily-error { color: #ffbda7 }
+#plot { margin-block: 16px; cursor: crosshair; touch-action: pan-y }
+#plot svg { display: block; width: 100%; height: auto; stroke: none; fill: var(--text); font: 14px Arial,sans-serif }
+#chosen { display: block; color: var(--gold); font-weight: 700 }
+#cursor { display: block; margin: 0; width: 100%; height: 40px; cursor: pointer }
+#values { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px }
+#values div { border-top: 3px solid; padding-top: 8px; font-family: var(--display); text-transform: uppercase }
+#values strong { display: block; font-size: 24px }
+#values small { font-size: 14px }
+@media (max-width: 560px) {
+  #values { gap: 6px; font-size: 15px }
+  #values strong { font-size: 19px }
+}

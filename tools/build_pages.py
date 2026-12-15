@@ -68,6 +68,7 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
         extras = f'  <link rel="stylesheet" href="{root}updates.css">'
         if route == 'timeline/players/':
             extras += f'\n  <link rel="stylesheet" href="{root}players.css">'
+            extras += f'\n  <script defer src="{root}players.js"></script>'
         if route in ('archive/', 'timeline/'):
             section = route.rstrip('/')
             extras += f'\n  <link rel="stylesheet" href="{root}{section}.css">'
@@ -425,7 +426,7 @@ def build(release, output, installer, folder=None, *, preview=False):
         (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
     for name in ('site.css', 'site.js', 'updates.css', 'gallery.js', 'archive.css', 'archive.js',
-                 'timeline.css', 'timeline.js', 'players.css'):
+                 'timeline.css', 'timeline.js', 'players.css', 'players.js'):
         shutil.copyfile(SOURCE / name, output / name)
     (output / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 
