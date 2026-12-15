@@ -219,9 +219,10 @@ footer a { color: #e3edf6; text-decoration: none }
 
 /* Keep the full navigation reachable when the brand and links no longer fit. */
 .nav, .nav nav { flex-wrap: wrap }
-@media (max-width: 550px) {
+@media (max-width: 1060px) { .nav .repo { display: none } }
+@media (max-width: 810px) { .nav .faq-link { display: none } }
+@media (max-width: 650px) {
   .nav { justify-content: center; flex-direction: column; padding-top: 9px }
-  .nav nav { justify-content: center; gap: 0 18px; font-size: 16px }
-  .nav .faq-link { display: flex }
+  .nav nav { justify-content: center; gap: 0 clamp(10px,4vw,22px); font-size: 16px }
   .nav .how { display: none }
 }

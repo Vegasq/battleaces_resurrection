@@ -1,0 +1,83 @@
+.journey {
+  background: radial-gradient(ellipse at 75% 45%, #22465a, transparent 60%), #071421;
+  background-attachment: fixed;
+}
+.stage { padding-block: 36px }
+.chapter, .controls { display: flex; align-items: center; gap: 18px }
+.chapter { justify-content: space-between }
+.chapter h1 { margin: 0; width: auto }
+.journey button { background: transparent; border: none; padding: 0 }
+#mode, .controls span, .account a {
+  color: var(--blue); font: 700 17px/1.2 var(--display); text-transform: uppercase;
+  letter-spacing: 1px; text-decoration: none;
+}
+#mode:hover, .account a:hover { color: white; text-decoration: underline }
+.moments { position: relative }
+.journey article {
+  display: grid; grid-template-columns: 41% 54%; align-items: center;
+  justify-content: space-between; padding-block: 48px; border-bottom: 1px solid var(--rule);
+}
+.frame {
+  grid-column: 2; grid-row: 1; overflow: hidden; clip-path: var(--cut);
+  background: #071421 url("battle.jpg") center / cover; aspect-ratio: 16/9;
+}
+.frame img { display: block; width: 100%; height: 100%; object-fit: contain; background: #050d16 }
+.account { grid-column: 1; grid-row: 1 }
+.account time { display: block; font: italic 700 clamp(24px,2.4vw,36px)/1 var(--display); text-transform: uppercase; color: var(--gold) }
+.account h2 { display: block; margin: 16px 0; font-size: clamp(38px,4.6vw,72px); text-wrap: balance }
+.account p { color: #d3e0ec; font-size: clamp(17px,1.45vw,21px); margin-bottom: 20px; text-wrap: pretty }
+.playing .stage {
+  position: sticky; top: var(--bar); height: calc(100svh - var(--bar)); overflow: clip; padding-block: 4svh;
+  display: grid; grid-template-rows: auto 1fr auto;
+}
+.playing article { position: absolute; inset: 0; border: 0; padding: 0 }
+.playing .frame { border-radius: 2px }
+.playing .frame img { will-change: transform }
+.track { display: flex; position: relative; height: 44px; align-items: center; margin-bottom: 10px }
+.track::before, .track::after {
+  content: ""; position: absolute; left: var(--inset); right: var(--inset); height: 2px;
+  background: #446174; pointer-events: none;
+}
+.track::after { background: var(--gold); transform-origin: left; transform: scaleX(var(--progress)) }
+.track button { flex: 1; height: 100%; z-index: 1; display: grid; place-items: center }
+.track button::before {
+  content: ""; width: 9px; height: 9px; transform: rotate(45deg); background: #608299;
+  border: 3px solid #091926; transition: background .2s, transform .2s;
+}
+.track .passed::before { background: var(--gold) }
+.track [aria-current]::before, .track button:hover::before {
+  background: var(--gold); transform: rotate(45deg) scale(1.25);
+  outline: 1px solid var(--gold); box-shadow: 0 0 20px #fcc44366;
+}
+.controls button { border: 1px solid #507087; font-size: 24px; width: 46px; height: 42px }
+.controls button:hover { color: var(--gold); border-color: currentColor }
+.controls button:disabled { opacity: .35; cursor: default }
+.controls strong { font: 700 20px var(--display); letter-spacing: 1px }
+.controls span { margin-left: auto; color: var(--text) }
+@media (max-width: 760px) {
+  .journey article { grid-template-columns: 100%; gap: 22px; align-content: center }
+  .frame { grid-column: 1; width: min(100%,52svh); justify-self: center }
+  .account { grid-row: 2 }
+  .account time { font-size: 22px }
+  .account h2 { margin: 9px 0; font-size: clamp(32px,8.4vw,44px) }
+  .account p { font-size: 16px; line-height: 1.4; margin-bottom: 10px }
+  .playing .stage { padding-block: 2svh }
+  .chapter h1, #mode, .controls span { font-size: 14px }
+  .track { margin-bottom: 2px }
+  .track button::before { width: 6px; height: 6px; border-width: 2px }
+  .controls { gap: 10px }
+}
+.journey [hidden] { display: none }
+body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
+.playing .moments { min-height: 0 }
+.playing article[inert] { pointer-events: none }
+@media (max-width: 760px) {
+  .playing .frame { width: min(100%,44svh) }
+  .playing article { gap: 14px }
+}
+#event-2024-04-18 img, #event-2024-12-23 img { scale: 1.18; transform-origin: top center }
+@media (max-width: 760px) and (max-height: 720px) {
+  .playing .frame { width: min(100%,35svh) }
+  .playing .account h2 { font-size: 28px }
+  .playing .account p { font-size: 15px }
+}

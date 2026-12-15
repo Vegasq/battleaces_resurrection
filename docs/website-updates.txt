@@ -85,3 +85,12 @@ archive catalogs. Use public links and attribution only. Keep raw media,
 article snapshots, private paths and PDFs out of the repository. Check
 preview images in a browser, including on narrow screens. With scripts
 disabled all categories should remain accessible as anchor links.
+
+Timeline
+
+Add dated milestones to deploy/pages/timeline.json in ascending date
+order. Include an HTTPS source, an illustrative image, alt text and a
+short account of the event. Keep the copy short enough for phone screens.
+The page switches to a list when a story cannot fit, when reduced motion
+is requested, or when scripts are disabled. Test scrolling both ways,
+jumping along the line and reading the source for each new milestone.

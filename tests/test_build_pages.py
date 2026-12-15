@@ -26,6 +26,16 @@ def published(version, kind):
 
 
 class PagesTests(unittest.TestCase):
+    def test_timeline_sources_and_navigation(self):
+        html = site.timeline_page()
+        self.assertIn('href="../timeline/index.html" aria-current="page"', html)
+        dates = re.findall(r'<time datetime="([^"]+)"', html)
+        self.assertEqual(sorted(set(dates)), dates)
+        self.assertEqual(dates[-1], '2025-05-23')
+        self.assertEqual(len(dates), html.count('View original source'))
+        self.assertEqual(len(dates), html.count('<article id="event-'))
+        self.assertIn('timeline.js', html)
+
     def test_archive_navigation_and_content(self):
         html = site.archive_page()
         self.assertIn('href="../archive/index.html" aria-current="page"', html)
@@ -154,7 +164,8 @@ class PagesTests(unittest.TestCase):
                 site.build(current(), output, root/'setup.exe', root)
                 self.assertEqual({p.name for p in output.iterdir()},
                                  {'index.html', 'battle-aces.ico', 'logo.png', 'arena.jpg', 'battle.jpg', 'site.css', 'site.js',
-                                  'updates', 'updates.css', 'gallery.js', 'archive', 'archive.css', 'archive.js'})
+                                  'updates', 'updates.css', 'gallery.js', 'archive', 'archive.css', 'archive.js',
+                                    'timeline', 'timeline.css', 'timeline.js'})
                 self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
                 for page in output.rglob('*.html'):
                     html = page.read_text(encoding='utf-8')

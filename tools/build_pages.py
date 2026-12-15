@@ -66,9 +66,10 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
     root = '../' * route.count('/')
     if route:
         extras = f'  <link rel="stylesheet" href="{root}updates.css">'
-        if route == 'archive/':
-            extras += f'\n  <link rel="stylesheet" href="{root}archive.css">'
-            extras += f'\n  <script defer src="{root}archive.js"></script>'
+        if route in ('archive/', 'timeline/'):
+            section = route.rstrip('/')
+            extras += f'\n  <link rel="stylesheet" href="{root}{section}.css">'
+            extras += f'\n  <script defer src="{root}{section}.js"></script>'
         if 'data-gallery' in content:
             extras += f'\n  <script defer src="{root}gallery.js"></script>'
     else:
@@ -82,6 +83,7 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
                   TOP=root+'index.html' if route else '#top',
                   EXTRAS=extras, ACTIVE=' aria-current="page"' if route.startswith('updates/') else '',
                   ARCHIVE=' aria-current="page"' if route == 'archive/' else '',
+                  TIMELINE=' aria-current="page"' if route == 'timeline/' else '',
                   CONTENT=content.rstrip())
     return re.sub(r'@@([A-Z]+)@@', lambda m: fields[m[1]], layout)
 
@@ -302,6 +304,54 @@ def archive_page():
                 route='archive/')
 
 
+def timeline_page():
+    events = json.loads((SOURCE / 'timeline.json').read_text(encoding='utf-8'))
+    scenes, stops = [], []
+    previous = date.min
+    for index, event in enumerate(events):
+        when = date.fromisoformat(event['date'])
+        if when <= previous or not all(event[key].startswith('https://') for key in ('source', 'image')):
+            raise ValueError('Expected chronological timeline events with HTTPS links')
+        previous = when
+        title, body, source, image, alt = (escape(event[key]) for key in
+                                           ('title', 'body', 'source', 'image', 'alt'))
+        label = f'{when:%B} {when.day}, {when.year}'
+        stops.append(f'<button aria-label="{label} — {title}" title="{label} — {title}"></button>')
+        loading = 'fetchpriority="high"' if index == 0 else 'loading="lazy"'
+        scenes.append(f"""      <article id="event-{when}">
+        <div class="frame"><img src="{image}" alt="{alt}" referrerpolicy="no-referrer" {loading}></div>
+        <div class="account">
+          <time datetime="{when}">{label}</time>
+          <h2>{title}</h2>
+          <p>{body}</p>
+          <a href="{source}">View original source ↗</a>
+        </div>
+      </article>""")
+    content = f"""  <main id="main" class="journey">
+    <div class="stage wrap">
+      <div class="chapter">
+        <h1 class="edition"><span>Battle Aces</span> Timeline</h1>
+        <button hidden id="mode">List view</button>
+      </div>
+      <div class="moments">
+{chr(10).join(scenes)}
+      </div>
+      <div class="transport" hidden>
+        <div class="track">{''.join(stops)}</div>
+        <div class="controls">
+          <button id="earlier" aria-label="Previous event">←</button>
+          <strong aria-live="polite"></strong>
+          <button id="later" aria-label="Next event">→</button>
+          <span>Scroll to explore ↓</span>
+        </div>
+      </div>
+    </div>
+  </main>"""
+    return page(content, 'Battle Aces timeline | Resurrection',
+                'From the first public documentary to the last beta and cancellation, explore the history of Battle Aces.',
+                route='timeline/')
+
+
 def game_icon(installer, release):
     """Read the original multi-size game icon as data, without running setup."""
     asset = stable_installer(release)
@@ -333,12 +383,14 @@ def build(release, output, installer, folder=None, *, preview=False):
         raise ValueError('Choose an empty output directory')
     images = {'battle-aces.ico': game_icon(installer, release)}
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
+    images['timeline/index.html'] = timeline_page().encode('utf-8')
     images['archive/index.html'] = archive_page().encode('utf-8')
     images.update(update_files(release['tag_name'], preview, release.get('published_at')))
     for name, data in images.items():
         (output / name).parent.mkdir(parents=True, exist_ok=True)
         (output / name).write_bytes(data)
-    for name in ('site.css', 'site.js', 'updates.css', 'gallery.js', 'archive.css', 'archive.js'):
+    for name in ('site.css', 'site.js', 'updates.css', 'gallery.js', 'archive.css', 'archive.js',
+                 'timeline.css', 'timeline.js'):
         shutil.copyfile(SOURCE / name, output / name)
     (output / 'index.html').write_text(html, encoding='utf-8', newline='\n')
 
