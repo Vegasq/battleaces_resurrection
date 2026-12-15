@@ -52,7 +52,13 @@ class TestTabs {
        if(field("game").Text!=host || field("serverFolder").Text!=destination)throw new Exception("Server values changed");
       }
       click("clientTab");verify(false);
-      form.Close();
+      FormClosingEventHandler cancelClose=(sender,e)=>e.Cancel=true;
+      form.FormClosing+=cancelClose;
+      click("closeWindow");
+      if(!form.Visible || form.IsDisposed)throw new Exception("Close button ignored a pending operation");
+      form.FormClosing-=cancelClose;
+      click("closeWindow");
+      if(!form.IsDisposed)throw new Exception("Close button failed");
     }
     Console.WriteLine("PASS Client default, product labels, controls, independent fields and repeated tab switches");
   }

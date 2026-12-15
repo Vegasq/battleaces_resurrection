@@ -10,7 +10,7 @@
 - **Practice maps** Choose Save for Try Deck to play your map against the AI. Trees grow on grass and still block movement. Hovering over the minimap shows the current layout.
 - **Try Deck** Choose TempleMap, Turtle Rock or a local .bamap file from Documents / Battle Aces / Maps. The map list opens in front of the unit previews.
 - **Startup screen** The original Battle Aces artwork now reads Resurrection in place of Closed Beta.
-- **Windows launcher** Resize or maximize the window to see more settings and release notes. Opening it again brings back your existing window.
+- **Windows launcher** The banner now has its own window controls. Drag it to move the launcher or double-click to maximize and restore. Opening the launcher again brings back your existing window.
 - **Replays** Browse saved matches by date, players, mode and duration from the main menu or launcher. Choose Watch for the original playback controls. Leave Replay returns to the game menu so you can watch another match.
 - **Developer menu** Enable it in Client settings to see live menu FPS, frame time, connection status, builds and local replay count. It starts turned off.
 - **Desktop shortcut** The Battle Aces Resurrection shortcut opens the launcher installed with your game. Choose Play or Play Offline. You can move or delete the original download.

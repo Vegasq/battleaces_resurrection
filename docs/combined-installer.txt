@@ -1,7 +1,9 @@
 WINDOWS LAUNCHER, 0.5.1
 
 BattleAces-Launcher-0.5.1.exe includes Client, Server, Map Editor and Replays.
-Resize or maximize the window to expand settings and release notes.
+Drag the banner to move the window. Double-click the banner to maximize
+or restore it. Drag any edge or corner to resize. The top-right buttons
+minimize, maximize or restore, and close the launcher.
 The Client tab first looks for its own game folder, then checks the
 existing marked desktop shortcut, including links to Start Battle Aces.cmd. Manual edits to the player name and address take
 precedence over saved values. A fresh client defaults to be.sendsignal.cc.

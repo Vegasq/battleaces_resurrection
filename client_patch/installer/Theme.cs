@@ -7,6 +7,8 @@ using System.Reflection;
 using System.Windows.Forms;
 
 internal sealed class ActionButton : Button {
+    internal enum WindowIcon { None, Minimize, Maximize, Restore, Close }
+    internal WindowIcon Glyph;
     internal bool Primary, Danger, SelectedTab;
     bool hovering, pressed;
     internal ActionButton() {
@@ -44,6 +46,12 @@ internal sealed class ActionButton : Button {
         Color top = Primary ? (active ? Color.FromArgb(255,233,126) : Color.FromArgb(255,209,68)) :
                     (active ? Color.FromArgb(46,94,119) : Color.FromArgb(31,58,77));
         Color bottom = Primary ? Color.FromArgb(241,161,29) : Color.FromArgb(13,29,41);
+        if (Glyph!=WindowIcon.None) {
+            bool close=Glyph==WindowIcon.Close;
+            top=active ? (close?Color.FromArgb(183,55,55):Color.FromArgb(32,108,146)) : Color.FromArgb(21,46,64);
+            bottom=active && close ? Color.FromArgb(106,28,37) : Installer.Base;
+            border=active ? (close?Color.Salmon:Installer.Cyan) : Color.FromArgb(96,143,167);
+        }
         if (SelectedTab) {
             top = Color.FromArgb(37,107,143); bottom = Color.FromArgb(20,54,80);
             border = Color.FromArgb(116,214,255);
@@ -68,11 +76,36 @@ internal sealed class ActionButton : Button {
                     new Point(x+4,y+7),new Point(x,y+7),new Point(x+5,y)});
             }
         }
-        TextRenderer.DrawText(g, Text, Font, area, ink, TextFormatFlags.HorizontalCenter |
+        if(Glyph!=WindowIcon.None)DrawWindowIcon(g,ink);
+        else TextRenderer.DrawText(g, Text, Font, area, ink, TextFormatFlags.HorizontalCenter |
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         if (Enabled && Focused && ShowFocusCues && Width > 14 && Height > 14) {
             using (var focus = new Pen(Primary ? Installer.Base : Installer.Cyan))
                 g.DrawPolygon(focus, Outline(3));
+        }
+    }
+    void DrawWindowIcon(Graphics g,Color ink) {
+        int x=Width/2, y=Height/2+(pressed?1:0);
+        int r=Math.Max(5,(int)Math.Round(Height*.17));
+        using(var pen=new Pen(ink,Math.Max(2f,Height/18f))) {
+            switch(Glyph) {
+                case WindowIcon.Minimize:
+                    g.DrawLine(pen,x-r,y+r-1,x+r,y+r-1);
+                    break;
+                case WindowIcon.Maximize:
+                    g.DrawRectangle(pen,x-r,y-r,2*r,2*r);
+                    break;
+                case WindowIcon.Restore:
+                    int offset=Math.Max(3,r/2);
+                    g.DrawRectangle(pen,x-r,y-r+offset,2*r-offset,2*r-offset);
+                    g.DrawLines(pen,new[]{new Point(x-r+offset,y-r+offset),new Point(x-r+offset,y-r),
+                        new Point(x+r,y-r),new Point(x+r,y+r-offset),new Point(x+r-offset,y+r-offset)});
+                    break;
+                case WindowIcon.Close:
+                    g.DrawLine(pen,x-r,y-r,x+r,y+r);
+                    g.DrawLine(pen,x-r,y+r,x+r,y-r);
+                    break;
+            }
         }
     }
 }
@@ -142,9 +175,9 @@ internal sealed partial class Installer {
     void LayoutWindow() {
         SuspendLayout();
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.Sizable; MaximizeBox = true;
+        FormBorderStyle = FormBorderStyle.None;
         AutoScaleMode = AutoScaleMode.None; Font = Face(15);
-        ClientSize = new Size(W,H); BackColor = Base; ForeColor = White;
+        Size = new Size(W,H); BackColor = Base; ForeColor = White;
         DoubleBuffered = true;
         if (!ServerOnly) {
             Place(clientTab,"CLIENT",34,188,84,40);
@@ -214,6 +247,7 @@ internal sealed partial class Installer {
         SetupClientSections();
         if (Combined) LayoutEditor();
         if (!ServerOnly) LayoutReplays();
+        SetupWindowButtons();
         game.TabIndex = 7; browse.TabIndex = 8;
         playerName.TabIndex = serverFolder.TabIndex = 9;
         address.TabIndex = destination.TabIndex = 10; check.TabIndex = 11;
@@ -293,16 +327,10 @@ internal sealed partial class Installer {
         using (var brush=new SolidBrush(Input)) g.FillRectangle(brush,x,y,w,40);
         using (var pen=new Pen(box.Focused ? Cyan : Color.FromArgb(54,85,105))) g.DrawRectangle(pen,x,y,w-1,39);
     }
-    protected override void WndProc(ref Message m) {
-        base.WndProc(ref m);
-        if (m.Msg==0x84 && (int)m.Result==1) {
-            var point=PointToClient(new Point(unchecked((int)m.LParam.ToInt64())));
-            if (point.Y < Header*scale) m.Result=(IntPtr)2;
-        }
-    }
     protected override void Dispose(bool disposing) {
         if (disposing) {
             resizeReady=false;
+            windowHints.Dispose();
             foreach(var font in scaledFaces)font.Dispose();
             scaledFaces.Clear();
             if (hero!=null) hero.Dispose(); if (logo!=null) logo.Dispose();

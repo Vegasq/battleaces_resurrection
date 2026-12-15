@@ -46,8 +46,9 @@ a separate Python install or any changes to PowerShell settings.
    when their game folder is selected. Choose your Player name;
    a fresh install suggests your cleaned Windows account name. Existing saved
    names are loaded automatically. Click Install / Update.
-3. After installation, choose Play or Play Offline. Drag a window edge
-   or maximize the launcher for more room.
+3. After installation, choose Play or Play Offline. Drag the banner to move
+   the launcher, double-click it to maximize or restore, or drag an edge
+   to resize.
 4. Next time, open Battle Aces Resurrection on your desktop. This link
    opens the launcher stored with the game. You can move or delete the
    download. Start Battle Aces.cmd in the game folder starts play directly.

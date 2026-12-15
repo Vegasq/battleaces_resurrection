@@ -8,9 +8,62 @@ using System.Windows.Forms;
 class PlayChecks {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr window,int message,IntPtr wParam,IntPtr lParam);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern int GetWindowLong(IntPtr window,int index);
     static void WheelDown(Control control) {
         SendMessage(control.Handle,0x020A,(IntPtr)(-120 << 16),IntPtr.Zero);
         Application.DoEvents();
+    }
+
+    static void CheckFrame(Form form, Func<string,Control> field, Action<string> click) {
+        const int WS_CAPTION=0xc00000, WS_THICKFRAME=0x40000;
+        int style=GetWindowLong(form.Handle,-16);
+        if((style&(WS_CAPTION|WS_THICKFRAME))!=WS_THICKFRAME)
+            throw new Exception("Expected a resizable launcher without a title bar, style "+style.ToString("X"));
+        if (form.FormBorderStyle!=FormBorderStyle.None || !form.Text.Contains("Launcher") ||
+            form.RectangleToScreen(form.ClientRectangle)!=form.Bounds)
+            throw new Exception("The launcher must fill the whole window without system chrome");
+        var original=form.Bounds;
+        Action<int,int,int> hit=(x,y,expected)=>{
+            var p=form.PointToScreen(new System.Drawing.Point(x,y));
+            var result=SendMessage(form.Handle,0x84,IntPtr.Zero,(IntPtr)((p.X&0xffff)|(p.Y<<16)));
+            if(result!=(IntPtr)expected)throw new Exception("Hit test at "+x+","+y+" expected "+expected+", got "+result);
+        };
+        int w=form.Width, h=form.Height;
+        hit(1,h/2,10); hit(w-1,h/2,11); hit(w/2,1,12); hit(1,1,13); hit(w-1,1,14);
+        hit(w/2,h-1,15); hit(1,h-1,16); hit(w-1,h-1,17);
+        hit(w/2,48,2); hit(w/2,h/2,1);
+        int right=w;
+        foreach(string name in new[]{"Close","Maximize","Minimize"}) {
+            var button=field(name.ToLowerInvariant()+"Window");
+            if(!button.Visible || !button.Enabled || button.AccessibleName!=name ||
+               !form.ClientRectangle.Contains(button.Bounds) || button.Right>=right)
+                throw new Exception("Invalid window button "+name);
+            right=button.Left;
+            hit(button.Left+button.Width/2,button.Top+button.Height/2,1);
+        }
+        var work=Screen.FromControl(form).WorkingArea;
+        click("maximizeWindow"); Application.DoEvents();
+        if(form.WindowState!=FormWindowState.Maximized || form.Bounds!=work ||
+           field("maximizeWindow").AccessibleName!="Restore")
+            throw new Exception("Maximize failed "+form.Bounds+" vs "+work+" "+field("maximizeWindow").AccessibleName);
+        hit(1,1,2);
+        SendMessage(form.Handle,0xA3,(IntPtr)2,IntPtr.Zero);
+        Application.DoEvents();
+        if(form.WindowState!=FormWindowState.Normal || form.Bounds!=original ||
+           field("maximizeWindow").AccessibleName!="Maximize")
+            throw new Exception("Banner double-click did not restore "+original+" vs "+form.Bounds);
+        SendMessage(form.Handle,0xA3,(IntPtr)2,IntPtr.Zero);
+        Application.DoEvents();
+        if(form.WindowState!=FormWindowState.Maximized)throw new Exception("Banner double-click did not maximize");
+        click("maximizeWindow"); Application.DoEvents();
+        if(form.WindowState!=FormWindowState.Normal || form.Bounds!=original)
+            throw new Exception("Restore button failed to recover the original bounds");
+        click("minimizeWindow"); Application.DoEvents();
+        if(form.WindowState!=FormWindowState.Minimized) throw new Exception("Minimize failed");
+        form.WindowState=FormWindowState.Normal; Application.DoEvents();
+        if(form.Bounds!=original)throw new Exception("Minimize and restore changed the window bounds to "+form.Bounds);
+        if((GetWindowLong(form.Handle,-16)&WS_THICKFRAME)==0)throw new Exception("Restore lost window resizing");
     }
 
     static void Wait(Func<bool> ready) {
@@ -69,8 +122,7 @@ class PlayChecks {
             if(!field("changes").Visible || field("address").Visible || field("playerName").Visible)
                 throw new Exception("Changelog overlaps connection settings");
             click("toggleNotes");
-            if(form.FormBorderStyle!=FormBorderStyle.Sizable || !form.MaximizeBox || !form.Text.Contains("Launcher"))
-                throw new Exception("Launcher needs a resizable Windows frame");
+            CheckFrame(form,field,click);
             var originalSize=form.ClientSize;
             var originalBounds=field("practiceMenu").Bounds;
             var originalPlay=primary.Bounds;
@@ -82,6 +134,7 @@ class PlayChecks {
             click("progressionTab");click("installationTab");click("settingsTab");
             form.ClientSize=new System.Drawing.Size(850,562);
             Application.DoEvents();
+            CheckFrame(form,field,click);
             if(!form.ClientRectangle.Contains(field("check").Bounds) ||
                field("address").Right>=field("check").Left || primary.Top<=field("practiceMenu").Bottom)
                 throw new Exception("Compact controls overlap");

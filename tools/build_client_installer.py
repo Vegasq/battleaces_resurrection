@@ -11,7 +11,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ('client_patch/installer/Installer.cs', 'client_patch/installer/PlayerName.cs',
-           'client_patch/installer/WindowLayout.cs', 'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
+           'client_patch/installer/WindowLayout.cs', 'client_patch/installer/LauncherFrame.cs',
+           'client_patch/installer/Theme.cs', 'client_patch/installer/ServerCheck.cs',
            'client_patch/installer/CHANGELOG.txt', 'client_patch/installer/ClientPlay.cs', 'client_patch/installer/ClientSettings.cs',
            'client_patch/installer/StableRelease.cs', 'client_patch/installer/ReleaseLog.cs',
            'client_patch/installer/AiProfile.cs', 'client_patch/installer/MapEditor.cs',

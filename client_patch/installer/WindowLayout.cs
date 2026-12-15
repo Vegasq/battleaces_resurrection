@@ -15,12 +15,12 @@ internal sealed partial class Installer {
 
     void SetupResize() {
         var area=Screen.FromPoint(Cursor.Position).WorkingArea;
-        var frame=SizeFromClientSize(new Size(0,0));
-        int width=Math.Min(W,Math.Max(640,area.Width-frame.Width-12));
-        int height=Math.Min(H,Math.Max(430,area.Height-frame.Height-12));
-        MinimumSize=SizeFromClientSize(new Size(Math.Min(width,850),Math.Min(height,562)));
-        ClientSize=new Size(width,height);
+        int width=Math.Min(W,Math.Max(640,area.Width-12));
+        int height=Math.Min(H,Math.Max(430,area.Height-12));
+        MinimumSize=new Size(Math.Min(width,850),Math.Min(height,562));
+        Size=new Size(width,height);
         foreach(Control control in Controls) {
+            if(control==minimizeWindow || control==maximizeWindow || control==closeWindow)continue;
             design[control]=control.Bounds;
             faces[control]=control.Font;
             if(control==practiceMenu || control==progressMenu)foreach(Control row in control.Controls) {
@@ -94,6 +94,7 @@ internal sealed partial class Installer {
             extraHeight=ClientSize.Height-(int)Math.Round(H*scale);
             ResizeFaces();
             foreach(var pair in design)Fit(pair.Key,pair.Value);
+            ArrangeWindowButtons();
         } finally {
             for(int i=0;i<lists.Length;i++) {
                 var panel=lists[i];
