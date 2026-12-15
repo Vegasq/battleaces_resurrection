@@ -68,8 +68,10 @@ class AdsCallerTests(unittest.TestCase):
         node = shutil.which('node')
         if not node:
             self.skipTest('Node is required for executable observer controls')
+        # Allow for cold Node startup on Windows runners. The VM still limits
+        # execution of the observer source to one second.
         result = subprocess.run([node,'-e',HARNESS],input=json.dumps(dict(source=build_source(self.config),config=self.config,mode=mode,calls=calls)),
-                                text=True,capture_output=True,check=True,timeout=5)
+                                text=True,capture_output=True,check=True,timeout=30)
         return json.loads(result.stdout)
 
     def test_owned_configuration_and_audit_conflicts_reject(self):
