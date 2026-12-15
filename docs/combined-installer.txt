@@ -152,7 +152,10 @@ RELEASE CHANGELOG
 
 SERVER CHECK
   Opening the client tab, changing the address or pressing Check starts
-  a one-shot check. Edits are debounced and supersede earlier replies.
+  a check. Edits are debounced and supersede earlier replies.
+  Hosts supporting activity refresh once a minute while the server row
+  is visible. Only positive counts appear. Each total is independent.
+  Failed checks and changes of address clear previous totals.
   A blank address stops checks. A failed check never blocks installation.
   Ping times one request and reply after the TCP and TLS handshake. It
   covers the selected endpoint, including any relay, and excludes login,
@@ -161,9 +164,13 @@ SERVER CHECK
   indicator does not establish server identity or prove login will work.
 
   On the regular game port, send a length-prefixed packet with kind 78,
-  ASCII BAR, byte 1 and an eight-byte nonce. A public RC host answers
-  once with kind 79, the same tag and nonce, and its ASCII package version
-  from the verified manifest. This shares existing TLS admission limits
+  ASCII BAR, byte 2 and an eight-byte nonce. A public RC host answers
+  once with kind 79, the same tag and nonce, two little-endian uint32
+  counts (online players, active matches) and its ASCII package version.
+  The original byte 1 request still gets its original version-only reply.
+  A fixed legacy rejection of byte 2 triggers one retry with byte 1.
+  See server-activity.txt for the website and count definitions.
+  This shares existing TLS admission limits
   and ends before player identity, HELLO, profile access or matchmaking.
   No new listener or firewall rule is required. Invite mode is unchanged.
   Older RC hosts reply with a legacy rejection and can log an authentication

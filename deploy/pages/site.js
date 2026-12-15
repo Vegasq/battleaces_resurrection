@@ -44,3 +44,46 @@ async function refreshRelease() {
 }
 
 refreshRelease().catch(() => { /* Keep the static release links. */ });
+
+// The relay serves one cached public snapshot for all visitors. Never fetch
+// a roster or dashboard, and remove stale counts if the host stops reporting.
+const activity = document.getElementById("activity");
+function activityText(data) {
+  const parts = [];
+  if (Number.isSafeInteger(data.players) && data.players > 0)
+    parts.push(data.players + (data.players === 1 ? " player online" : " players online"));
+  if (Number.isSafeInteger(data.matches) && data.matches > 0)
+    parts.push(data.matches + (data.matches === 1 ? " active match" : " active matches"));
+  return parts.join(" · ");
+}
+
+let activityTimer, pending;
+async function refreshActivity() {
+  clearTimeout(activityTimer);
+  if (pending) pending.abort();
+  if (document.hidden) {
+    activity.hidden = true;
+    return;
+  }
+  const request = pending = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 5000);
+  let text = "";
+  try {
+    const response = await fetch("https://be.sendsignal.cc/activity.json", {
+      signal: request.signal, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer"
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const age = Date.now() / 1000 - data.updated;
+      if (Number.isSafeInteger(data.updated) && age >= -60 && age < 90) text = activityText(data);
+    }
+  } catch { /* The download and Discord links work independently. */ }
+  clearTimeout(timeout);
+  if (pending !== request || document.hidden) return;
+  pending = null;
+  activity.textContent = text;
+  activity.hidden = !text;
+  activityTimer = setTimeout(refreshActivity, 30000);
+}
+document.addEventListener("visibilitychange", refreshActivity);
+refreshActivity();

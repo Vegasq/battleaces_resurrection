@@ -90,6 +90,9 @@ internal sealed partial class Installer : Form {
         }
         if (!Server && interactive) {
             probeDelay.Tick += delegate { RunProbe(); };
+            activityRefresh.Tick += delegate {
+                if (connection.Visible && WindowState != FormWindowState.Minimized) RunProbe();
+            };
             Shown += delegate {
                 string previous = DesktopShortcut.CurrentGame();
                 if (previous != null && game.Text.Length == 0) game.Text = previous;
@@ -263,6 +266,7 @@ internal sealed partial class Installer : Form {
     }
 
     readonly Timer probeDelay = new Timer();
+    readonly Timer activityRefresh = new Timer { Interval = 60000 };
     System.Threading.CancellationTokenSource activeProbe;
     bool probesEnabled;
     int selectedPort;
@@ -295,6 +299,7 @@ internal sealed partial class Installer : Form {
         return ServerCheck.Normalize(host) != null;
     }
     void CancelProbe() {
+        activityRefresh.Stop();
         if (activeProbe != null) { activeProbe.Cancel(); activeProbe = null; }
     }
     void ShowResult(ServerCheck result) {
@@ -311,6 +316,7 @@ internal sealed partial class Installer : Form {
                 status.Text = PlayHint();
         }
         connection.Text = result.State;
+        activity.Text = result.Activity;
         connection.ForeColor = result.State == "Online" ? Color.FromArgb(92,230,178) :
             result.State == "Checking..." ? Cyan : result.State == "Offline play" ? Muted : Gold;
         latency.Text = result.Ping < 0 ? "" : "Ping  " + result.Ping + " ms";
@@ -336,6 +342,7 @@ internal sealed partial class Installer : Form {
         probeDelay.Interval = milliseconds; probeDelay.Start();
     }
     async void RunProbe() {
+        activityRefresh.Stop();
         probeDelay.Stop();
         string host; int port;
         if (Workspace || Server || worker.IsBusy || !ParseEndpoint(address.Text,out host,out port) || host.Length == 0) return;
@@ -347,7 +354,11 @@ internal sealed partial class Installer : Form {
             try {
                 var winner = await System.Threading.Tasks.Task.WhenAny(query, System.Threading.Tasks.Task.Delay(5000,token));
                 if (activeProbe != request || IsDisposed) return;
-                if (winner == query) ShowResult(await query);
+                if (winner == query) {
+                    var result = await query;
+                    ShowResult(result);
+                    if (result.Players >= 0) activityRefresh.Start();
+                }
                 else { request.Cancel(); ShowResult(new ServerCheck("Unreachable")); }
             } catch (Exception) {
                 if (activeProbe == request && !IsDisposed) ShowResult(new ServerCheck("Unavailable"));

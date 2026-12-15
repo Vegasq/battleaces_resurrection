@@ -266,10 +266,42 @@ class AdmissionTests(unittest.IsolatedAsyncioTestCase):
         player = await a.authenticate_client(reader, writer, self.store.token, rc_open=True)
         self.assertEqual(player, a.rc_player_id(self.store.token))
 
+    async def test_public_activity_is_aggregate_only_without_a_dashboard(self):
+        await self.gate.close()
+        self.gate = a.AdmissionController(None, rc_open=True, package_version='0.6.0')
+        port = await self.start_coordinator()
+        server = self.coordinator
+
+        async def check(players, matches):
+            reader, writer = await self.connect(port)
+            query = b'BAR\x02' + secrets.token_bytes(8)
+            writer.write(p.encode(78, query))
+            expected = query + struct.pack('<II', players, matches) + b'0.6.0'
+            self.assertEqual(await p.receive(reader), (79, expected))
+            self.assertEqual(await asyncio.wait_for(reader.read(), 2), b'')
+            await self.wait_until(lambda: len(server.peers) == players)
+            self.assertEqual(self.gate.pending, 0)
+
+        await check(0, 0)
+        reader, writer = await self.connect(port)
+        player = await a.authenticate_client(reader, writer, self.store.token, rc_open=True)
+        writer.write(p.encode(c.HELLO, c.hello(player, 'Community Player')))
+        self.assertEqual((await p.receive(reader))[0], c.WELCOME)
+        await check(1, 0)
+        states = ('lobby', 'preparing', 'loading', 'running', 'completed', 'closed')
+        rooms = {state: SimpleNamespace(state=state) for state in states}
+        with mock.patch.object(server, 'rooms', rooms):
+            await check(1, 3)
+        await tls.close_tls_stream(writer)
+        await self.wait_until(lambda: not server.community.directory_rows)
+        await check(0, 0)
+
     async def test_status_requires_valid_tag_size_and_public_rc_mode(self):
-        reader, writer = await self.connect(await self.start_coordinator())
-        writer.write(p.encode(78, b'BAR\x01' + bytes(8)))
-        self.assertEqual((await p.receive(reader))[0], p.ERROR)
+        port = await self.start_coordinator()
+        for tag in (b'BAR\x01', b'BAR\x02'):
+            reader, writer = await self.connect(port)
+            writer.write(p.encode(78, tag + bytes(8)))
+            self.assertEqual((await p.receive(reader))[0], p.ERROR)
         self.assertEqual(self.store.calls, 0)
         with self.assertRaises(ValueError):
             a.AdmissionController(None, rc_open=True, package_version='invalid\n')

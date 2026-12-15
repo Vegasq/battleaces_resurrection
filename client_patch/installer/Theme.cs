@@ -121,7 +121,7 @@ internal sealed partial class Installer {
     readonly ActionButton check = new ActionButton(), destination = new ActionButton();
     readonly ActionButton clientTab = new ActionButton(), serverTab = new ActionButton();
     readonly List<Control> clientFields = new List<Control>(), hostFields = new List<Control>();
-    readonly Label connection = new Label(), latency = new Label(), remoteVersion = new Label();
+    readonly Label connection = new Label(), latency = new Label(), remoteVersion = new Label(), activity = new Label();
     readonly Image hero = Artwork("library_hero.jpg"), logo = Artwork("logo.png");
     ReleaseLog changes;
     Label version, panelTitle;
@@ -210,6 +210,10 @@ internal sealed partial class Installer {
                 cell.AutoEllipsis = true; cell.TextAlign = cell == latency ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
                 Controls.Add(cell);
             }
+            activity.SetBounds(53,514,503,23);
+            activity.Font = Face(15,true); activity.ForeColor = Cyan; activity.BackColor = Base;
+            activity.TextAlign = ContentAlignment.MiddleLeft;
+            Controls.Add(activity);
             check.Click += delegate { ScheduleProbe(1); };
             address.TextChanged += delegate { ScheduleProbe(750); };
             for (int i=start; i<Controls.Count; i++) clientFields.Add(Controls[i]);
@@ -349,7 +353,7 @@ internal sealed partial class Installer {
             foreach(var font in scaledFaces)font.Dispose();
             scaledFaces.Clear();
             if (hero!=null) hero.Dispose(); if (logo!=null) logo.Dispose();
-            updateTimer.Dispose(); timer.Dispose(); probeDelay.Dispose(); CancelProbe();
+            updateTimer.Dispose(); timer.Dispose(); probeDelay.Dispose(); CancelProbe(); activityRefresh.Dispose();
         }
         base.Dispose(disposing);
     }

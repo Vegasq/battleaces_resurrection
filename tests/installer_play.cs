@@ -258,7 +258,20 @@ class PlayChecks {
                 type.GetMethod("ShowResult",flags).Invoke(form,new[]{result});
             };
             var different=Activator.CreateInstance(probeType,flags,null,new object[]{"Online","0.5.0",83},null);
+            Action<int,int,string> counts=(players,matches,expected)=>{
+                var result=Activator.CreateInstance(probeType,flags,null,new object[]{"Online","0.5.0",83,players,matches},null);
+                type.GetMethod("ShowResult",flags).Invoke(form,new[]{result});
+                if (!field("activity").Visible || field("activity").Text!=expected ||
+                    !field("remoteVersion").Text.Contains("Client 1.2-test") || !field("latency").Text.Contains("83 ms"))
+                    throw new Exception("Activity row: "+field("activity").Text+" expected "+expected);
+            };
+            counts(1,0,"1 player");
+            counts(12,3,"12 players   \u00b7   3 active matches");
+            counts(0,1,"1 active match");
+            counts(0,0,"");
+            counts(2,0,"2 players");
             type.GetMethod("ShowResult",flags).Invoke(form,new[]{different});
+            if(field("activity").Text!="")throw new Exception("Stale counts after a legacy response");
             if(!field("remoteVersion").Text.Contains("Client 1.2-test") || !field("remoteVersion").Text.Contains("Server 0.5.0") ||
                !primary.Enabled || !field("offlinePlay").Visible || !field("offlinePlay").Enabled)
                 throw new Exception("Version mismatch must show both versions and keep Play Offline available");

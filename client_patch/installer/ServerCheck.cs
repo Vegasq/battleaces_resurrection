@@ -16,8 +16,19 @@ using System.Threading;
 internal sealed class ServerCheck {
     internal readonly string State, Version;
     internal readonly int Ping;
-    internal ServerCheck(string state, string version = "", int ping = -1) {
-        State = state; Version = version; Ping = ping;
+    internal readonly int Players, Matches;
+    internal ServerCheck(string state, string version = "", int ping = -1)
+        : this(state, version, ping, -1, -1) {}
+    internal ServerCheck(string state, string version, int ping, int players, int matches) {
+        State = state; Version = version; Ping = ping; Players = players; Matches = matches;
+    }
+    internal string Activity {
+        get {
+            if (State != "Online") return "";
+            string players = Players > 0 ? Players + (Players == 1 ? " player" : " players") : "";
+            string matches = Matches > 0 ? Matches + (Matches == 1 ? " active match" : " active matches") : "";
+            return players + (players.Length > 0 && matches.Length > 0 ? "   \u00b7   " : "") + matches;
+        }
     }
     internal static string Normalize(string text) {
         var host = text.Trim();
@@ -64,6 +75,12 @@ internal sealed class ServerCheck {
     }
 
     internal static ServerCheck Probe(string host, int port, CancellationToken stop) {
+        var result = Query(host, port, stop, 2);
+        // Only the fixed legacy rejection warrants a second connection.
+        return result.State == "Reachable" ? Query(host, port, stop, 1) : result;
+    }
+
+    static ServerCheck Query(string host, int port, CancellationToken stop, byte revision) {
         try {
             using (var client = Connect(host, port, stop))
             using (stop.Register(client.Close)) {
@@ -72,25 +89,29 @@ internal sealed class ServerCheck {
                 client.ReceiveTimeout = client.SendTimeout = 4000;
                 using (var stream = new SslStream(client.GetStream(), false, delegate { return true; })) {
                     stream.AuthenticateAsClient(host, null, SslProtocols.Tls12, false);
-                    // Little-endian body size, status opcode, BAR v1 and eight random bytes.
-                    byte[] query = {13,0,0,0,78,66,65,82,1,0,0,0,0,0,0,0,0};
+                    // Little-endian body size, status opcode, BAR revision and eight random bytes.
+                    byte[] query = {13,0,0,0,78,66,65,82,revision,0,0,0,0,0,0,0,0};
                     byte[] nonce = new byte[8];
                     using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(nonce);
                     Buffer.BlockCopy(nonce, 0, query, 9, 8);
                     var clock = Stopwatch.StartNew();
                     stream.Write(query, 0, query.Length);
                     int size = BitConverter.ToInt32(Read(stream, 4), 0);
-                    if (size < 14 || size > 77) return new ServerCheck("Unavailable");
+                    int versionOffset = revision == 2 ? 21 : 13;
+                    if (size < 14 || size > versionOffset + 64) return new ServerCheck("Unavailable");
                     var response = Read(stream, size);
                     int ping = Math.Max(1, (int)Math.Round(clock.Elapsed.TotalMilliseconds));
                     // Older RC servers return their fixed protocol rejection to unknown preludes.
                     if (response[0] == 255 && Encoding.ASCII.GetString(response, 1, size-1) == "authentication failed")
                         return new ServerCheck("Reachable", "", ping);
-                    if (response[0] != 79) return new ServerCheck("Unavailable");
+                    if (response[0] != 79 || size <= versionOffset) return new ServerCheck("Unavailable");
                     for (int i = 1; i <= 12; i++) if (response[i] != query[i+4]) return new ServerCheck("Unavailable");
-                    string version = Encoding.ASCII.GetString(response, 13, size-13);
+                    string version = Encoding.ASCII.GetString(response, versionOffset, size-versionOffset);
                     if (!Regex.IsMatch(version, @"\A[A-Za-z0-9][A-Za-z0-9.+-]{0,63}\z")) return new ServerCheck("Unavailable");
-                    return new ServerCheck("Online", version, ping);
+                    if (revision == 1) return new ServerCheck("Online", version, ping);
+                    int players = BitConverter.ToInt32(response, 13), matches = BitConverter.ToInt32(response, 17);
+                    if (players < 0 || matches < 0) return new ServerCheck("Unavailable");
+                    return new ServerCheck("Online", version, ping, players, matches);
                 }
             }
         } catch (Exception error) {

@@ -85,6 +85,8 @@ h1 { max-width: 465px; line-height: 1 }
 .meta a:hover { text-decoration: underline }
 .meta a::before, .meta a::after { content: ""; background: #adc3d4; width: 3px; height: 3px; border-radius: 50% }
 .meta .news-link::after { display: none }
+#activity { margin-top: 12px; color: var(--blue); font-size: 16px; font-weight: 600 }
+#activity::before { content: ""; display: inline-block; margin-right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #5ce6b2; vertical-align: 2px }
 .meta { flex-wrap: wrap }
 
 .guide { padding-block: 58px 65px; position: relative }

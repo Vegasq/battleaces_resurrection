@@ -208,6 +208,13 @@ internal sealed partial class Installer {
     void LaunchClient(InstalledClient match, string arguments) {
         launching = true;
         probeDelay.Stop();
+        // Keep live activity fresh while the launcher is visible during online play.
+        // Offline launches and replays must not start new background checks.
+        if (arguments.Length != 0) {
+            CancelProbe();
+            check.Enabled = true;
+            activity.Text = "";
+        }
         install.Enabled = reset.Enabled = uninstall.Enabled = reinstall.Enabled = false;
         LayoutClient();
         install.Text = "STARTING...";

@@ -219,6 +219,7 @@ internal sealed partial class Installer {
                 Box(addressTitle,34,402,202,20);Box(addressHint,240,402,316,20);
                 Box(address,46,436,351,24);Box(serverList,412,426,42,40);Box(check,464,426,92,40);
                 Box(connection,51,478,122,29);Box(remoteVersion,171,478,282,29);Box(latency,453,478,103,29);
+                Box(activity,51,505,505,24);
                 Box(reset,34,373,210,40);Box(reinstall,34,426,210,40);Box(uninstall,34,479,210,40);
                 Box(status,34,554,477,79);Box(install,712,565,250,60);
             } else {
@@ -229,6 +230,7 @@ internal sealed partial class Installer {
                 Box(addressTitle,32,409,224,20);Box(addressHint,263,409,293,20);
                 Box(address,46,443,334,24);Box(serverList,392,433,40,40);Box(check,442,433,114,40);
                 Box(connection,53,486,122,30);Box(remoteVersion,181,486,246,30);Box(latency,435,486,121,30);
+                Box(activity,53,514,503,23);
                 Box(reset,34,599,202,34);Box(uninstall,248,599,174,34);
                 Box(status,32,551,635,46);Box(install,695,565,267,60);
             }

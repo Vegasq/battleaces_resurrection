@@ -24,6 +24,7 @@ AUTH_RC = 21
 MAX_AUTH_BODY = 128
 STATUS_QUERY, STATUS_REPLY = 78, 79
 STATUS_TAG = b'BAR\x01'
+ACTIVITY_TAG = b'BAR\x02'
 
 
 class StatusReplied(Exception):
@@ -65,6 +66,7 @@ class AdmissionController:
         if not isinstance(package_version, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.+-]{0,63}', package_version):
             raise ValueError('invalid public package version')
         self.package_version = package_version
+        self.activity_counts = None
         if not 0 < timeout <= 30 or type(max_pending) is not int or not 1 <= max_pending <= 256:
             raise ValueError("invalid admission deadline or capacity")
         if (type(burst) is not int or not 1 <= burst <= 64 or not 0 < attempts_per_second <= 10
@@ -116,8 +118,14 @@ class AdmissionController:
             # This single reply shares the existing TLS, rate and concurrency limits.
             # A nonce links the timed reply to this request. No identity is created.
             if (self.rc_open and not self.closing and kind == STATUS_QUERY and
-                    len(payload) == len(STATUS_TAG) + 8 and payload.startswith(STATUS_TAG)):
-                writer.write(p.encode(STATUS_REPLY, payload + self.package_version.encode('ascii')))
+                    len(payload) == len(STATUS_TAG) + 8 and payload.startswith((STATUS_TAG, ACTIVITY_TAG))):
+                # Keep the original reply byte-for-byte for existing launchers.
+                counts = b''
+                if payload.startswith(ACTIVITY_TAG):
+                    if self.activity_counts is None:
+                        raise AdmissionError("protocol")
+                    counts = struct.pack('<II', *self.activity_counts())
+                writer.write(p.encode(STATUS_REPLY, payload + counts + self.package_version.encode('ascii')))
                 await asyncio.wait_for(writer.drain(), max(0.0, deadline - asyncio.get_running_loop().time()))
                 raise StatusReplied()
             if kind != (AUTH_RC if self.rc_open else AUTH) or len(payload) != 49 or payload[:2] != struct.pack("<H", AUTH_VERSION):

@@ -852,6 +852,14 @@ class DedicatedServer:
             raise ValueError("TLS and authenticated admission must be configured together")
         self.tls_context, self.admission = tls_context, admission
         self.community = Community(self)
+        if admission is not None:
+            admission.activity_counts = self.activity_counts
+
+    def activity_counts(self):
+        # The live directory excludes bots and unauthenticated connections.
+        # Count match workers in the same phases as the optional dashboard.
+        return (len(self.community.directory_rows),
+                sum(room.state in ('preparing', 'loading', 'running') for room in self.rooms.values()))
 
     def room_count(self):
         # A custom lobby reserves its capacity before it owns a match worker.
