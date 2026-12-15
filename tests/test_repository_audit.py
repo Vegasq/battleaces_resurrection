@@ -11,6 +11,19 @@ from tools.audit_repository import inspect_content
 
 
 class PublicationAuditTests(unittest.TestCase):
+    def test_portal_sources_require_exact_paths_and_safe_content(self):
+        root = Path(__file__).resolve().parents[1]
+        for section, extensions in (('archive', 'css js json'), ('players', 'css html js'),
+                                    ('timeline', 'css js json')):
+            for extension in extensions.split():
+                name = f'deploy/pages/{section}.{extension}'
+                with self.subTest(path=name):
+                    self.assertEqual(inspect_content(name, (root / name).read_bytes()), [])
+                    self.assertIn('binary or archive content', inspect_content(name, b'MZpayload'))
+                    self.assertIn('GitHub credential', inspect_content(name, b'ghp_' + b'a' * 30))
+                    self.assertIn('not an allowed source/documentation path',
+                                  inspect_content(f'deploy/pages/private.{extension}', b'text'))
+
     def test_named_map_and_replay_sources_keep_normal_content_checks(self):
         root = Path(__file__).resolve().parents[1]
         for name in ('docs/map-engineering.md', 'docs/replay-browser.md', 'tests/map_editor_sites.cjs'):
