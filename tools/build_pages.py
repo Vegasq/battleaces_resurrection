@@ -14,7 +14,10 @@ from tools.build_client_installer import GAME_ICON_SHA256, icon_group
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'deploy/pages'
-RELEASES = 'https://github.com/Vegasq/battleaces_resurrection/releases'
+REPO = 'https://github.com/Vegasq/battleaces_resurrection'
+RELEASES = REPO + '/releases'
+# The README in the 0.5.0 tag still points to 0.4.0 downloads and a retired host.
+LEGACY_GUIDE = '462f7e976bb6f8761371e2b9f9ddcd0317a18ec0'
 STEAM = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/'
 # Steam Store Art filenames and original sources from the local press kit MANIFEST.csv.
 ART = {
@@ -67,11 +70,26 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
 
 def render(release, *, preview=False):
     asset = stable_installer(release)
-    posts = updates_for(release['tag_name'], preview, release.get('published_at'))
+    tag = release['tag_name']
+    launcher = asset['name'].startswith('BattleAces-Launcher-')
+    guide = tag if launcher else LEGACY_GUIDE
+    posts = updates_for(tag, preview, release.get('published_at'))
     latest = 'updates/'+posts[0]['version']+'/index.html' if posts else 'updates/index.html'
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
+    # Only ship the instructions for the executable behind the download button.
+    sections = {'launcher': launcher, 'installer': not launcher, 'highlight': launcher and posts}
+    html = re.sub(r'<!-- (launcher|installer|highlight) -->(.*?)<!-- end -->',
+                  lambda m: m[2] if sections[m[1]] else '', html, flags=re.S)
+    if sections['highlight']:
+        lead = posts[0]['features'][0]
+        html = (html.replace('@@STORY_VERSION@@', posts[0]['version'])
+                .replace('@@COVER@@', lead['image'])
+                .replace('@@HEADLINE@@', escape(lead['title']))
+                .replace('@@SUMMARY@@', escape(lead['description'])))
     content = (html.replace('@@DOWNLOAD@@', asset['browser_download_url'])
-               .replace('@@VERSION@@', release['tag_name'])
+               .replace('@@VERSION@@', tag)
+               .replace('@@GUIDE@@', f'{REPO}/blob/{guide}/README.md')
+               .replace('@@RELEASE@@', f'{RELEASES}/tag/{tag}')
                .replace('@@LATEST_STORY@@', latest)
                .replace('@@SIZE@@', f"{asset['size'] / 1e6:.1f} MB"))
     return page(content, 'Battle Aces Resurrection — Community patch for Windows',
@@ -103,13 +121,16 @@ def updates_for(tag, preview, published_at=None, *, include_unlisted=False):
                 continue
         if key in notes or not post['features']:
             raise ValueError('Each release needs one article with at least one feature')
-        seen = set()
+        seen, anchors = set(), set()
         for feature in post['features']:
             name = feature['image']
-            if (not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', name) or name in seen or
+            anchor = feature.get('anchor', name)
+            if (not all(re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', value) for value in (name, anchor))
+                    or name in seen or anchor in anchors or
                     not all(feature[k].strip() for k in ('title', 'alt', 'description'))):
                 raise ValueError('Each feature needs a unique screenshot, title, description and alt text')
             seen.add(name)
+            anchors.add(anchor)
         notes[key] = post
     return sorted(notes.values(), key=lambda p: version(p['version']), reverse=True)
 
@@ -155,22 +176,27 @@ def update_article(post):
     sections = []
     for index, feature in enumerate(features):
         image, heading = feature['image'], 'h2' if index else 'h1'
+        anchor = feature.get('anchor', image)
         priority = 'loading="lazy"' if index else 'fetchpriority="high"'
         text = escape(feature['title'])
         sections.append(f"""
-      <section id="{image}" aria-labelledby="{image}-title" class="{'feature' if index else 'lead'}">
+      <section id="{anchor}" aria-labelledby="{anchor}-title" class="{'feature' if index else 'lead'}">
         <a class="still" data-shot href="../media/{image}.webp" aria-label="Enlarge screenshot for {text}">
           <img src="../media/{image}.webp" alt="{escape(feature['alt'])}" {priority}>
           <span aria-hidden="true">⛶</span>
         </a>
         <div>
           {'' if index else '<p class="edition">'+update_label(post)+'</p>'}
-          <{heading} id="{image}-title">{text}</{heading}>
+          <{heading} id="{anchor}-title">{text}</{heading}>
           <p class="summary">{escape(feature['description'])}</p>
         </div>
       </section>""")
     action = ('<a href="https://discord.gg/WXCjxf4TXa">Discuss on Discord ↗</a>' if draft else
               f'<a href="{RELEASES}/tag/v{key}">Full release notes on GitHub ↗</a>')
+    primary = '<a class="button gold" href="../../index.html#install">Get the stable patch</a>'
+    if draft and post.get('prerelease') is True:
+        primary = (f'<a class="button gold" href="{RELEASES}/tag/v{key}">View {key} prerelease ↗</a>'
+                   '<p class="summary">These screenshots show work in progress. The downloadable build may differ.</p>')
     content = f"""  <main id="main" class="wrap article">
     <a class="back" href="../index.html">← All updates</a>
     <article data-gallery>
@@ -178,7 +204,7 @@ def update_article(post):
       <div class="features">{''.join(sections[1:])}</div>
     </article>
     <div class="finish">
-      <a class="button gold" href="../../index.html#install">Get the stable patch</a>
+      {primary}
       {action}
     </div>
   </main>

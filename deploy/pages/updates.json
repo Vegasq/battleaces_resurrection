@@ -2,17 +2,19 @@
   {
     "version": "0.6.0",
     "unlisted": true,
+    "prerelease": true,
     "features": [
       {
-        "image": "progression",
+        "image": "main-menu-060",
+        "anchor": "progression",
         "title": "Player progression returns",
-        "description": "Your league and MMR are back on the play screen. Earn Warpath cosmetics, collect daily login bonuses and unlock team modes in Proving Grounds.",
-        "alt": "League badges showing 1,000 MMR above the three play modes, with Warpath and Proving Grounds on the left and Contracts on the right."
+        "description": "Climb the leagues, earn Warpath cosmetics and collect seven daily login rewards. Matches and contracts now pay War Credits, so you can choose which units to unlock next.",
+        "alt": "The main menu shows 1,000 MMR on each mode, a balance of 300 War Credits, two daily contracts and three wins in Proving Grounds."
       },
       {
         "image": "ratings",
         "title": "Leagues and MMR",
-        "description": "New players start at 1,000 MMR. Check your gains and losses on Match Results. Once the host and all players update, all-human matches count toward the same local rating as solo games on Auto.",
+        "description": "Start at 1,000 MMR and see your rating change after each match. Solo games on Auto and matches between human players share a rating on your PC. For online points, everyone including the host needs the update.",
         "alt": "A 1v1 victory screen shows both decks and a gain of 32 rating points."
       },
       {
@@ -24,7 +26,7 @@
       {
         "image": "daily-rewards",
         "title": "Seven daily login bonuses",
-        "description": "Your first login each day earns a cosmetic, from an avatar on day one to a Core skin on day seven. A new day starts at midnight UTC. Skip a day and pick up where you left off.",
+        "description": "Earn a cosmetic on each of your first seven login days, from an avatar to a Core skin. The day resets at midnight UTC. Miss a day and you’ll pick up where you left off.",
         "alt": "The seven Daily Rewards slots with the first avatar claimed and a Core skin waiting on day seven."
       },
       {
@@ -34,15 +36,41 @@
         "alt": "Proving Grounds shows two wins and a preview of the Bulwark reward."
       },
       {
-        "image": "contracts",
+        "image": "contract-rewards",
+        "anchor": "contracts",
         "title": "Daily and seasonal contracts",
-        "description": "Each daily contract pays 500 XP and 100 War Credits. A new seasonal goal arrives every Monday. XP advances Warpath. Spend your credits in Unit Blueprints to choose which unit to unlock next.",
-        "alt": "Two daily contracts track matches won and units built, with XP rewards for each."
+        "description": "Everyone gets the same two daily goals at midnight UTC. Each pays 500 Warpath XP and 100 War Credits. A new seasonal goal arrives each Monday. You have until the end of the four-week season to finish it.",
+        "alt": "The Contracts results screen shows a completed daily goal and a seasonal goal, with 741 War Credits and 3,726 XP earned in total."
       },
       {
-        "image": "replays-060",
+        "image": "war-credits",
+        "title": "Spend your War Credits",
+        "description": "A new wallet starts with 300 credits. That’s enough to buy a Gunbot. Earn another 100 and you can afford a Wasp instead. Select a locked unit in Unit Blueprints or Unit Deck, then click its price to review and confirm the purchase.",
+        "alt": "The Wasp blueprint shows the unit model, its stats, a 400-credit price button and a matching balance in the top right."
+      },
+      {
+        "image": "profile-060",
+        "title": "Profile and match history",
+        "description": "The experimental profile is off by default. Before launching, select Enable player profile in Client → Settings. Open your portrait in the game to see your stats, then choose Match History to compare both teams’ decks from your last five games.",
+        "alt": "The profile Summary shows the selected deck, shared Platinum rating, wins and games played, with Match History beside Summary."
+      },
+      {
+        "image": "ace-selection",
+        "title": "Choose from seven Aces",
+        "description": "Select an Ace in your profile to preview their banner, portrait and signature deck. Equip Ace changes your look and army paint. Use Deck is separate, so you can keep playing your own lineup while you earn the missing units.",
+        "alt": "Aether selected from seven Aces, with her portrait, banner and locked signature deck."
+      },
+      {
+        "image": "play-060",
+        "title": "Ready to play",
+        "description": "Your desktop shortcut now opens the launcher. Client → Play shows your league, Warpath progress, ping and activity on supported servers. Play Offline skips the server for one session. For future signed releases, choose Update To in the banner to update and restart.",
+        "alt": "The launcher’s Play tab shows a sample Emerald profile with 1,384 MMR, Warpath tier six, 12 players online and three active matches."
+      },
+      {
+        "image": "replay-library-060",
+        "anchor": "replays-060",
         "title": "Watch your matches",
-        "description": "Open Replays in the game or launcher. Find a match by opponent, date or duration, then select Watch to replay it offline.",
+        "description": "Open Replays in the launcher or below Friends in the game. Find a match by opponent, date or duration and select Watch to replay it offline. Choose Options → Leave Replay to watch another.",
         "alt": "The launcher’s Replays tab lists saved games and shows the selected match beside the Watch button."
       },
       {
@@ -52,9 +80,10 @@
         "alt": "A practice map in the editor with four islands linked by crossings, worker fields and a central shrine."
       },
       {
-        "image": "hosting-060",
+        "image": "lan-060",
+        "anchor": "hosting-060",
         "title": "Host a LAN game",
-        "description": "In the launcher’s Server tab, choose the network you share with your friends. Start the server and copy its address so everyone can join.",
+        "description": "On the Server tab, choose your shared network and install the server. Select Start Server, then Copy Address. Friends can paste it into Client → Play and select Save Changes. Keep the host launcher open during the game.",
         "alt": "Server setup in the launcher with controls for the network adapter, game port and room limit."
       }
     ]

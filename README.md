@@ -2,7 +2,7 @@
 
 Play Battle Aces against AI, find a match on the community server, or host games with friends. This unofficial project provides a reversible Windows patch and a game server in one launcher.
 
-**[Download and install](https://battleaces.c0ffee.dev/)** · [Latest Windows release](https://github.com/Vegasq/battleaces_resurrection/releases/latest) · [Host a game](#host-a-game)
+**[Download and install](https://battleaces.c0ffee.dev/#install)** · [Latest Windows release](https://github.com/Vegasq/battleaces_resurrection/releases/latest) · [Game updates](https://battleaces.c0ffee.dev/updates/) · [Host a game](#host-a-game)
 
 <a href="https://discord.gg/WXCjxf4TXa"><img src="docs/media/discord-server.webp" alt="Discord" width="28" height="28"></a> [Join the Battle Aces Resurrection Discord](https://discord.gg/WXCjxf4TXa) to find players, arrange matches and get help.
 
@@ -15,11 +15,15 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 3. Enter your player name. For online play, choose **`be.sendsignal.cc`** from the **Server Address** dropdown. Leave the field blank for offline play.
 4. Select **Install** for a new patch or **Update** for an older installation. Verification can take a few minutes. When **Play** appears, select it to launch.
 
-For future signed releases, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
+**Upgrading from 0.5.0 or an early 0.6.0 test build?** Download the stable launcher once it’s available and choose your existing game folder. A new build with the same version number won’t trigger an automatic update.
+
+For future signed releases, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game and stop any server running in that launcher first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
 
 Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. If versions differ, both appear beside the connection status. **Play Offline** starts one session with your saved player settings even if the server is down.
 
 **Settings** has AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. **Changelog** has the release notes.
+
+![Client Play tab showing a sample Emerald profile, Warpath progress, server activity and Play Offline](docs/media/updates/play-060.webp)
 
 Starting with **0.6.0**, the **Battle Aces Resurrection** desktop shortcut opens the resizable launcher stored with your game. You can move or delete the original download. Choose **Play** or **Play Offline**. To skip the launcher, run `Start Battle Aces.cmd` in the game folder. You can close the launcher while playing unless it is also hosting your LAN game.
 
@@ -40,7 +44,7 @@ The installer also checks the other game files. If any are missing or from a dif
 
 ## Choose a match
 
-In the **0.6.0 preview**, new profiles start in **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
+Starting in **0.6.0**, new profiles enter **Proving Grounds**. Select **1v1** to face the next bot immediately. Team modes unlock after five wins. Try Deck and Custom remain available.
 
 Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search and start a solo match from the 1v1, 2v2 or 2vAI button. The next regular **Play** uses your saved server again.
 
@@ -95,7 +99,7 @@ Select a locked unit in **Unit Blueprints** on the right of the main menu, or ch
 
 ### Leagues, MMR and Proving Grounds in 0.6.0
 
-Open **Client → Settings** in the launcher to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
+Open **Client → Play** in the launcher to see your league and MMR. New profiles start at **1,000 MMR**. Your play buttons show your rating. Match results show both sides and how many points you gained or lost.
 
 Open **Proving Grounds** below your portrait to preview rewards. Use **Back** to return to the menu. New profiles enter automatically. To replay on a returning profile, choose **Client → Settings → Automatic AI rating → Proving Grounds → Save AI Settings** in the launcher. Your MMR stays the same.
 
@@ -121,7 +125,9 @@ Open **Server** in the same launcher. Choose your build 37822 game folder and a 
 
 ### Play on the same network
 
-**Check the version shown in the launcher.** The LAN controls on this branch require **0.6.0 or later**. If the latest release is still 0.5.0, use its [standalone server](#run-a-standalone-server). The 0.6.0 launcher can also open an existing 0.5.0 server folder.
+The LAN controls require **0.6.0 or later**. On 0.5.0, use the [standalone server](#run-a-standalone-server). The 0.6.0 launcher can also open an existing 0.5.0 server folder.
+
+![Server tab with a sample Ethernet adapter, game port and room limit](docs/media/updates/lan-060.webp)
 
 1. In **Server**, select the Ethernet or Wi-Fi address shared with the other PCs. **This PC only** is for testing on one machine.
 2. Choose the game port and **Max Rooms**. The default is TCP `47623`. If it is busy, the launcher suggests another port.
@@ -148,13 +154,15 @@ Open [the local dashboard](http://127.0.0.1:47624) on the host to see players, g
 
 ## Updates, replays and recovery
 
-In the **0.6.0 preview**, choose **Replays** below **Friends** on the main menu. Browse your saved matches by date, teams, mode and duration. Select **Watch**, then **Options → Leave Replay** to return and watch another match. **Load Replay File** opens a local recording from another folder.
+Starting in **0.6.0**, choose **Replays** below **Friends** on the main menu. Browse your saved matches by date, teams, mode and duration. Select **Watch**, then **Options → Leave Replay** to return and watch another match. **Load Replay File** opens a local recording from another folder.
 
 You can also open the launcher's **Replays** tab, select a match and choose **Watch**. This starts the game offline for that session. The launcher uses the selected client's local profile. Unreadable and empty recordings are disabled. Neither route requires the experimental player profile.
 
 For diagnostics, scroll down in **Client → Settings** and check **Enable developer menu** with the game closed. The next launch adds **Developer** below **Replays**. It shows client and game builds, profile, replay count, connection status, FPS and frame time. This optional panel uses the game's controls and restores local replay loading. It does not enable the original development build's full toolset.
 
-- **Update** with the latest launcher on the same game folder. **Download Update** appears when a newer stable release is available. Use **Reinstall** to apply a matching patch again.
+![Replays tab with five sample recordings, match details and the Watch button](docs/media/updates/replay-library-060.webp)
+
+- **Update To** installs a newer signed release from the launcher banner. If the launcher offers a browser download, open the downloaded launcher and choose the same game folder. Use **Reinstall** to apply a matching patch again.
 - **Watch a replay on 0.5.0** by closing the game and opening `Watch Replay.cmd` in the game folder. Choose a local `.rep` file. This shortcut also works in 0.6.0.
 - **Reset Selected Deck** restores the Starter deck with Crab and King Crab. Your saved decks stay intact.
 - **Uninstall Patch** restores the original game files and keeps your saves. It cannot restore the original online services.

@@ -21,8 +21,8 @@ copy.addEventListener("click", async () => {
   timer = setTimeout(() => { feedback.textContent = "Copy"; }, 2500);
 });
 
-// The HTML already has a verified download for browsers without JS or API access.
-// Refresh only for a stable release with the expected Windows launcher or legacy installer.
+// A cached page can outlive a release. Keep its verified download, guide and
+// article together, and offer a newer stable build separately during rollout.
 async function refreshRelease() {
   const repo = "Vegasq/battleaces_resurrection";
   const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest");
@@ -31,6 +31,10 @@ async function refreshRelease() {
   const tag = release.tag_name;
   if (release.draft !== false || release.prerelease !== false ||
       typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag)) return;
+  const current = document.querySelector("[data-release]").textContent.slice(1).split(".").map(Number);
+  const next = tag.slice(1).split(".").map(Number);
+  const changed = next.findIndex((part, i) => part !== current[i]);
+  if (changed < 0 || next[changed] < current[changed]) return;
   const launcher = "BattleAces-Launcher-" + tag.slice(1) + ".exe";
   const name = release.assets.some(item => item.name === launcher)
     ? launcher : "BattleAces-Installer-" + tag.slice(1) + ".exe";
@@ -38,9 +42,10 @@ async function refreshRelease() {
   const asset = release.assets.find(item => item.name === name &&
     item.state === "uploaded" && item.browser_download_url === base + name);
   if (!asset || !Number.isSafeInteger(asset.size) || asset.size < 1) return;
-  document.querySelectorAll("[data-download]").forEach(link => link.href = base + name);
-  document.querySelector("[data-release]").textContent = tag;
-  document.querySelector("[data-size]").textContent = (asset.size / 1e6).toFixed(1) + " MB";
+  const link = document.getElementById("new-release");
+  link.href = base + name;
+  link.textContent = "New release available · Download " + tag + " ↗";
+  link.hidden = false;
 }
 
 refreshRelease().catch(() => { /* Keep the static release links. */ });
@@ -85,5 +90,7 @@ async function refreshActivity() {
   activity.hidden = !text;
   activityTimer = setTimeout(refreshActivity, 30000);
 }
-document.addEventListener("visibilitychange", refreshActivity);
-refreshActivity();
+if (activity) {
+  document.addEventListener("visibilitychange", refreshActivity);
+  refreshActivity();
+}

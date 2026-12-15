@@ -8,7 +8,7 @@ on:
       - 'tools/build_pages.py'
       - '.github/workflows/pages.yml'
   release:
-    types: [published]
+    types: [published, released]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # A promoted prerelease tag can predate the merged website changes.
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
           persist-credentials: false
       - name: Build the public site with the latest stable launcher
         env:

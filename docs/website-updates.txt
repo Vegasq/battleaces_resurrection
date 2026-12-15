@@ -9,7 +9,8 @@ Preparing the next article
 1. Edit deploy/pages/updates.json. Use a three-part version without a v
    prefix and omit the date for a draft. The first feature sets the headline,
    archive image and link preview. Give each feature a short title, a short
-   description for players and alt text describing the screenshot.
+   description for players and alt text describing the screenshot. Use
+   "anchor" to keep an existing section URL when replacing its picture.
 2. Capture the actual UI with a test profile and sample player names.
    Review the full image for names, addresses, IDs, paths and notifications.
    Export an optimized WebP without metadata under docs/media/updates/.
@@ -42,16 +43,28 @@ article and its pictures are omitted. To share a preview, add
 and the screenshots, marks the article Preview and requests no indexing.
 There is no link from the archive or home page. Anyone can share the URL.
 The source repository is public, so only commit reviewed material.
+Set "prerelease": true only when a public test build exists on GitHub.
+This links the preview article to that tag. The home page still follows
+releases/latest and only the launcher version requests server activity.
+
+Before promoting 0.6.0, follow launcher-updates.txt for the final EXE,
+manifest, detached signature and checksums. The earlier test build does
+not contain the signed updater. Keep the release tag aligned with the
+shipped source. Merge the website changes before publishing the stable
+release. Confirm that releases/latest returns the intended stable tag.
+Check the Player website run and the live links. If the release event
+didn't run the current workflow, dispatch Player website from the merged
+branch. The workflow always verifies the actual stable download.
 
 A matching stable tag and publication timestamp turn the preview into
 a listed article in that build. After publication, remove the unlisted
-flag and save the GitHub UTC publication date as YYYY-MM-DD to keep the
-entry in the archive. Push the catalog to release/0.5.1 and confirm the
-Player website workflow and live links. A release event alone is
-insufficient while the default branch lacks that workflow.
+and prerelease flags and save the GitHub UTC publication date as YYYY-MM-DD
+to keep the entry in the archive. Check the home page, download links,
+FAQ, update list and direct article URL after the Pages deployment.
 
 The 0.4.0 installer and dashboard pictures come from docs/screenshots.
 The 0.5.0 setup pictures use the published Windows installer. Gameplay
 pictures illustrate the modes on a private test installation. The preview
-uses sample replay names, a sample LAN adapter and an editor demonstration
-drawn for the article. The demonstration is not distributed as a playable map.
+uses the 0.6.0 launcher with sample profile, server activity, replays and
+LAN adapter. The editor demonstration was drawn for the article and is
+not distributed as a playable map.

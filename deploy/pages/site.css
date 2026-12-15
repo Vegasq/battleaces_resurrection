@@ -63,7 +63,7 @@ h1 { max-width: 465px; line-height: 1 }
 }
 .subtitle::before, .subtitle::after { content: ""; height: 2px; background: currentColor; flex: 1 }
 .subtitle::after { margin-left: -.32em }
-.intro p { margin: 28px 0; max-width: 460px; font-size: clamp(19px,1.5vw,22px); line-height: 1.43; text-shadow: 0 2px 6px #071323 }
+.intro p { margin: 28px 0; max-width: 460px; font-size: clamp(19px,1.5vw,22px); line-height: 1.43; text-shadow: 0 2px 6px #071323; text-wrap: balance }
 .actions { display: flex; flex-wrap: wrap; gap: 14px }
 .button {
   justify-content: center; gap: 11px; padding: 0 27px; min-height: 58px; position: relative;
@@ -86,6 +86,7 @@ h1 { max-width: 465px; line-height: 1 }
 .meta a::before, .meta a::after { content: ""; background: #adc3d4; width: 3px; height: 3px; border-radius: 50% }
 .meta .news-link::after { display: none }
 #activity { margin-top: 12px; color: var(--blue); font-size: 16px; font-weight: 600 }
+#new-release:not([hidden]) { display: inline-block; margin-top: 12px; font-weight: 600 }
 #activity::before { content: ""; display: inline-block; margin-right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #5ce6b2; vertical-align: 2px }
 .meta { flex-wrap: wrap }
 
@@ -108,6 +109,18 @@ code { font: .94em Consolas, monospace; overflow-wrap: anywhere }
 .server button { gap: 6px; min-height: 42px; color: var(--blue); background: #122739; border: 0; border-left: 1px solid #365367; font-size: 15px; font-weight: 600; padding-inline: 12px }
 .server button:hover { background: #1c3e57 }
 .server button:focus-visible { outline-offset: -3px }
+
+.highlight a {
+  display: grid; grid-template-columns: 43fr 57fr; align-items: center; gap: clamp(28px,4vw,62px);
+  padding-block: 48px; border-top: 1px solid var(--rule); text-decoration: none;
+}
+.highlight img { width: 100%; aspect-ratio: 16/9; object-fit: contain; clip-path: var(--cut) }
+.highlight div > span, .highlight strong { font: 700 19px/1.25 var(--display); text-transform: uppercase; letter-spacing: 1px }
+.highlight div > span { color: var(--gold) }
+.highlight h2 { margin-top: 10px; font-size: clamp(34px,3.1vw,46px); color: white; text-wrap: balance }
+.highlight p { color: var(--text); margin-block: 14px 18px; max-width: 56ch; text-wrap: pretty }
+.highlight strong { color: var(--blue) }
+.highlight a:hover strong { color: var(--gold) }
 
 .banner {
   padding: clamp(38px,4vw,65px);
@@ -144,6 +157,8 @@ footer a { color: #e3edf6; text-decoration: none }
   footer .wrap { flex-direction: column; text-align: center }
 }
 @media (max-width: 800px) {
+  .highlight a { grid-template-columns: 1fr; padding-block: 36px; gap: 22px }
+  .highlight p { font-size: 17px }
   .steps { grid-template-columns: 1fr; margin-top: 30px; gap: 28px }
   .steps li { position: relative; padding-left: 55px }
   h3 { font-size: 26px }
@@ -186,12 +201,14 @@ footer a { color: #e3edf6; text-decoration: none }
   .meta .news-link::before { display: none }
   footer .wrap div { flex-wrap: wrap; justify-content: center }
 }
+@media (max-width: 480px) {
+  .actions { flex-direction: column; align-items: stretch }
+  .actions .button { width: 100% }
+}
 @media (max-width: 380px) {
   .brand { font-size: 14px; gap: 4px }
   .brand img { width: 30px }
   nav { gap: 10px; font-size: 13px }
-  .actions { flex-direction: column; align-items: stretch }
-  .actions .button { width: 100% }
   .steps li { padding-left: 44px }
   .server { padding-left: 9px; font-size: 14px }
   .server code { margin-right: 9px }

@@ -17,7 +17,50 @@ def current():
              browser_download_url=site.RELEASES + '/download/v1.2.3/' + name)])
 
 
+def published(version, kind):
+    tag = 'v' + version
+    name = f'BattleAces-{kind}-{version}.exe'
+    return dict(tag_name=tag, draft=False, prerelease=False, published_at='2026-12-15T17:00:00Z',
+                assets=[dict(name=name, state='uploaded', size=31208960,
+                             browser_download_url=f'{site.RELEASES}/download/{tag}/{name}')])
+
+
 class PagesTests(unittest.TestCase):
+    def test_install_guide_and_links_match_the_public_executable(self):
+        legacy = site.render(published('0.5.0', 'Installer'))
+        self.assertIn('Install / Update', legacy)
+        self.assertIn('BattleAces-Installer-0.5.0.exe', legacy)
+        self.assertIn(f'/blob/{site.LEGACY_GUIDE}/README.md#host-a-game', legacy)
+        self.assertIn('/releases/tag/v0.5.0', legacy)
+        self.assertIn('updates/0.5.0/index.html', legacy)
+        for text in ['0.6.0', 'id="activity"', 'Play Offline', 'Update To', '@@', '<!-- launcher -->']:
+            self.assertNotIn(text, legacy)
+
+        release = published('0.6.0', 'Launcher')
+        home = site.render(release)
+        self.assertEqual(home.count(release['assets'][0]['browser_download_url']), 3)
+        for text in ['id="activity"', 'Play Offline', 'Update To', '/releases/tag/v0.6.0',
+                     '/blob/v0.6.0/README.md#install-and-play', '/blob/v0.6.0/README.md#host-a-game',
+                     'updates/0.6.0/index.html', 'What’s new in 0.6.0']:
+            self.assertIn(text, home)
+        for text in ['Install / Update', 'BattleAces-Installer', '@@', '<!-- installer -->']:
+            self.assertNotIn(text, home)
+        files = site.update_files(release['tag_name'], False, release['published_at'])
+        for ref in re.findall(r'(?:href|src)="(updates/[^"]+)"', home):
+            self.assertIn(ref, files)
+
+    def test_prerelease_links_and_feature_bookmarks_survive_publication(self):
+        post = 'updates/0.6.0/index.html'
+        preview = site.update_files('v0.5.0', False)[post].decode()
+        public = site.update_files('v0.6.0', False, '2026-12-15T17:00:00Z')[post].decode()
+        self.assertIn('View 0.6.0 prerelease', preview)
+        self.assertNotIn('prerelease', public)
+        self.assertIn('Get the stable patch', public)
+        for article in (preview, public):
+            self.assertIn('/releases/tag/v0.6.0', article)
+            for anchor in ['progression', 'contracts', 'replays-060', 'hosting-060', 'play-060']:
+                self.assertIn(f'<section id="{anchor}"', article)
+
     def test_static_links_work_without_javascript(self):
         release = current()
         html = site.render(release)
@@ -168,6 +211,11 @@ class PagesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'one article'):
                 site.update_files('v0.5.0', False)
         with patch.object(site.json, 'loads', return_value=[post]):
+            for invalid in ['" bad', post['features'][1]['image']]:
+                post['features'][0]['anchor'] = invalid
+                with self.assertRaisesRegex(ValueError, 'unique screenshot'):
+                    site.update_files('v0.5.0', False)
+            del post['features'][0]['anchor']
             post['features'][0]['image'] = '../private'
             with self.assertRaisesRegex(ValueError, 'unique screenshot'):
                 site.update_files('v0.5.0', False)
