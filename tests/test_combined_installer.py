@@ -99,6 +99,17 @@ class CombinedSetupTests(unittest.TestCase):
         subprocess.run([program, output/'Install Battle Aces.exe', expected], check=True, timeout=30)
 
     @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
+    def test_one_launcher_across_renamed_copies_and_early_second_launch(self):
+        output = self.folder/'single-launcher'
+        builder.build(output, self.client, server_payload=self.server)
+        program = self.folder/'instance.exe'
+        csc = Path(os.environ['SystemRoot'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+        subprocess.run([csc, '/nologo', '/target:exe', '/reference:System.Windows.Forms.dll',
+                        '/out:'+str(program), Path(__file__).with_name('installer_instance.cs')],
+                       check=True, timeout=35)
+        subprocess.run([program, output/'Install Battle Aces.exe'], check=True, timeout=30)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows Forms')
     def test_combined_tabs_defaults_and_values(self):
         output = self.folder/'combined'
         receipt = builder.build(output, self.client, server_payload=self.server)

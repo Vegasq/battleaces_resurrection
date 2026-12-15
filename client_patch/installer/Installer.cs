@@ -457,6 +457,38 @@ internal sealed partial class Installer : Form {
         } finally { File.Delete(request); }
     }
 
+    // Use one name for every filename, build and copy in this Windows session.
+    // Creating the event elects the owner atomically. A second launch during
+    // construction leaves a pending signal until the first window is shown.
+    const string LauncherEvent = @"Local\BattleAcesResurrection.Installer.Show";
+    static void RunLauncher(string name, Func<Form> create) {
+        bool owner;
+        using (var show = new System.Threading.EventWaitHandle(false,
+                System.Threading.EventResetMode.AutoReset, name, out owner)) {
+            if (!owner) {
+                show.Set();
+                return;
+            }
+            using (var form = create()) {
+                System.Threading.RegisteredWaitHandle listener = null;
+                form.Shown += delegate {
+                    listener = System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate {
+                        try {
+                            form.BeginInvoke((Action)delegate {
+                                if (form.IsDisposed || form.Disposing) return;
+                                if (form.WindowState == FormWindowState.Minimized)
+                                    form.WindowState = FormWindowState.Normal;
+                                form.Activate();
+                            });
+                        } catch (InvalidOperationException) { /* The window closed during activation. */ }
+                    }, null, System.Threading.Timeout.Infinite, false);
+                };
+                try { Application.Run(form); }
+                finally { if (listener != null) listener.Unregister(null); }
+            }
+        }
+    }
+
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         try {
@@ -530,8 +562,14 @@ internal sealed partial class Installer : Form {
                 return;
             }
             string smoke = args.Length == 2 && args[0] == "--ui-smoke" ? args[1] : null;
-            using (var form = new Installer(smoke, args.Length == 0)) {
-                if (args.Length == 2 && (args[0] == "--render-preview" || args[0] == "--render-server-preview" || args[0] == "--render-editor-preview")) {
+            bool preview = args.Length == 2 && (args[0] == "--render-preview" ||
+                args[0] == "--render-server-preview" || args[0] == "--render-editor-preview");
+            if (smoke == null && !preview) {
+                RunLauncher(LauncherEvent, () => new Installer(null, args.Length == 0));
+                return;
+            }
+            using (var form = new Installer(smoke)) {
+                if (preview) {
                     if (args[0] == "--render-server-preview") form.SwitchTab(true);
                     form.game.Text = @"D:\Battle Aces"; form.serverFolder.Text = @"D:\Battle Aces Server"; form.address.Text = "";
                     if (!form.Server) form.playerName.Text = "Commander";
