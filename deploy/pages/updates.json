@@ -1,8 +1,7 @@
 [
   {
     "version": "0.6.0",
-    "unlisted": true,
-    "prerelease": true,
+    "date": "2026-12-15",
     "features": [
       {
         "image": "main-menu-060",

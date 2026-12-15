@@ -6,13 +6,12 @@ Muted private checks covered both purchase paths, insufficient funds,
 reload and a match with two completed Contracts. See battle-pass.txt for
 the local prices, payout rules and checks. Wire revision stays at 1.
 
-2026-12-15 PLAYER WEBSITE AND NEXT VERSION
-The next launcher and server packages are 0.6.0 on release/0.5.1.
-The archive lists 0.4.0 and 0.5.0. The 0.6.0 article has 13 screenshots
-and stays available by direct link at /updates/0.6.0/ until release.
-The public 0.5.0 installer and a simulated 0.6.0 stable release using the
-local launcher were checked separately. The release assets on GitHub
-still need the final build and signature before promotion.
+2026-12-15 PLAYER WEBSITE AND 0.6.0 RELEASE
+Merged PR #3 at 78b71f5 and published v0.6.0 as the latest stable release.
+The signed manifest identifies c6ef766 as the launcher build source.
+Subsequent release changes cover the website, notes, tests and docs.
+All five files downloaded from the stable release match the staged bytes.
+The 0.6.0 article has 13 screenshots and a permanent archive entry.
 See website-updates.txt for the release steps. Wire revision stays at 1.
 
 2026-12-14 RETIRED EXAMPLE MAPS
