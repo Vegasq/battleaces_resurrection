@@ -413,6 +413,10 @@ namespace ba_ace {
 static void leaveMenu();
 static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);
 }
+namespace ba_credits {
+static void leave();
+static void menu(ba::Obj,ba::Obj,ULONGLONG);
+}
 namespace ba_library {
 static void leave();
 static void menu(ba::Obj,ba::Obj,ULONGLONG);
@@ -433,6 +437,7 @@ static void menu(ba::Obj,ba::Obj,ULONGLONG);
 #include "cosmetics_unlock.cpp"
 #include "cosmetics_persistence.cpp"
 #include "ace_ui.cpp"
+#include "war_credits_ui.cpp"
 #include "replay_browser.cpp"
 #include "cosmetics_loadout.cpp"
 #include "cosmetics_ui_smoke.cpp"

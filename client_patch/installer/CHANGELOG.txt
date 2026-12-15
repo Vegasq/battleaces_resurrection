@@ -21,7 +21,8 @@
 - **Player profile** The experimental profile screen is off by default. To open Match History and Ace selection from your portrait, check Enable player profile in Client → Settings before launch. Recent results and daily rewards keep updating while it’s off.
 - **Seven Aces** Preview each Ace, equip their portrait, banner and army paint together, or choose their signature deck. Existing cosmetic and unit locks apply.
 - **Daily Rewards** Earn a cosmetic on each of seven login days. Review the track from your profile. You can skip days without losing progress.
-- **Daily and Seasonal Contracts** Complete two daily tasks and a new weekly task in the original Contracts panel. Everyone gets the same UTC calendar. Contract XP advances Warpath and permanently unlocks units, starting with Wasp at 500 XP.
+- **Daily and Seasonal Contracts** Complete two daily tasks and a new weekly task in the original Contracts panel. Everyone gets the same UTC calendar. Contract XP advances Warpath.
+- **War Credits** Buy units in Unit Blueprints or Unit Deck. Start with 300 credits and earn more from matches and Contracts. Select a locked unit to review its price before buying. Your previous unlocks carry over.
 - **Season One Battle Pass** Open Warpath below your portrait to browse and preview all 20 cosmetics on the original game screen. After a match, select Continue to see your XP and reward progress on the original Warpath screens. In the launcher, open Client → Progression. Unlock All keeps XP counting. Use Earned keeps your progress. Reset Pass clears XP and locks all 20 rewards again.
 - **Practice at your pace** Choose a fixed AI rating from 0 to 2,000 without changing your score, or reset your ladder to zero. Try Deck keeps its own difficulty.
 - **Host a LAN game** Open Server in the launcher to install a new host or select an existing 0.5.0 server folder. Choose Start Server when you're ready to play.

@@ -63,11 +63,41 @@ static void bindLists(Obj vm,Obj mgr) {
         ba_match_loading::setObject(list.get(),"set_Model",ba::get<Obj>(mgr,i?"_weeklyQuests":"_dailyQuests"));
     }
 }
+// The offline inventory has no exchange definitions. Present the local
+// payout in the shipped quest row beside its XP reward.
+static void prices(Obj source,bool compact=false) {
+    Root rows(ba_pass::children(source,"QuestItemVM"));
+    for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+        Obj row=ba_catalog::arrayAt(rows.get(),i);
+        if(!ba_rating::initialized(row))continue;
+        int xp=ba::get<int>(row,"_xpReward");
+        if(xp!=500 && xp!=3200 && xp!=4500)continue;
+        const int amount=contractCredits(xp);
+        if(ba::get<int>(row,"_scReward")==amount)continue;
+        ba_rating::show(row,"_scReward","set_ScReward",amount);
+        // The compact seasonal row shrinks 640 to an ellipsis beside the
+        // icon. Keep the prefab's text size and let it fill the right inset.
+        if(!compact || xp==500)continue;
+        Root labels(ba_pass::children(row,"TextMeshProUGUI","TMPro"));
+        for(size_t j=0;j<ba_catalog::length(labels.get());++j) {
+            Obj field=ba_catalog::arrayAt(labels.get(),j);
+            if(ba_practice_settings_ui::objectName(field)!="SCText")continue;
+            const float size=ba_catalog::unbox<float>(ba::call(field,"get_fontSizeMax"));
+            ba_match_loading::setValue(field,"set_enableAutoSizing",false);
+            ba_match_loading::setValue(field,"set_fontSize",size);
+            ba_match_loading::setValue(field,"set_alignment",0x201);
+            ba_match_loading::setValue(field,"set_enableWordWrapping",false);
+            ba_match_loading::setValue(field,"set_overflowMode",0);
+        }
+    }
+}
 static void menu(Obj root,int& shownDay) {
     if(!ready)return;
     const auto now=utcSeconds();
     current.roll(int(now/86400));
     const bool changed=shownDay!=current.day;
+    static uint64_t rewardsAt=0;
+    if(rewardsAt!=now){prices(root,true);rewardsAt=now;}
     static uint64_t minute=0;
     if(!changed && minute==now/60)return;
     Root vm(ba_pass::childVM(root,"QuestMainMenuVM"));
@@ -109,17 +139,13 @@ static void result(Obj vm) {
     ba::set<uint64_t>(record.get(),"MatchTotalXpReward",ba_pass::matchXP+bonus);
     ba_match_loading::setObject(vm,"set_Model",record.get());
 }
-static std::string unlocks() {
-    const int gained=current.count()-previous.count();
-    if(!ready || current.legacy || !bonus || gained<=0)return {};
-    std::string title=std::string(units[previous.count()].name)+" unlocked";
-    if(gained>1)title+=" +"+std::to_string(gained-1)+" more";
-    return title;
+static std::string earnings() {
+    if(!ready || !creditsEarned)return {};
+    return "+"+std::to_string(creditsEarned)+" War Credits";
 }
 static std::string summary() {
     if(!ready)return {};
-    const int count=current.count();
-    if(count==totalUnits)return "All contract units unlocked";
-    return std::to_string(current.points)+" / "+std::to_string(threshold(count))+" XP\n"+units[count].name;
+    return std::to_string(current.balance)+" War Credits\n"+
+        (current.owned==fullRoster?"All units owned":"Choose a unit in your deck");
 }
 }

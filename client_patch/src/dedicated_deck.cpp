@@ -56,7 +56,8 @@ static Obj selectedProto(Obj front) {
 // The offline inventory fallback normally reports every unit as owned.
 // Restrict only the local AccountService unit query. Free units continue
 // to use the game's independent Free flag. No inventory data is written.
-static std::atomic<int> seriesLimit{ba_ai_ladder::graduation},earnedUnits{ba_contracts::totalUnits};
+static std::atomic<int> seriesLimit{ba_ai_ladder::graduation};
+static std::atomic<uint64_t> earnedUnits{ba_contracts::fullRoster};
 extern "C" __declspec(dllexport) bool OfflineSeriesUnit(uint32_t key,Obj method) {
     ba::init();
     return ba_contracts::allows(seriesLimit.load(),earnedUnits.load(),key) &&
@@ -74,9 +75,9 @@ static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
     // protocol require eight distinct units. The six free definitions lack
     // an advanced starforge and one flex slot. Use the game's rotation for
     // two loaners throughout the series. Neither is a blueprint reward.
-    const int count=ba_contracts::roster(wins);
+    const auto owned=ba_contracts::roster(wins);
     // Mask 0x10 grants VIP access to every unit. Team buttons use series wins.
-    const bool vip=wins==graduation && count==ba_contracts::totalUnits;
+    const bool vip=wins==graduation && owned==ba_contracts::fullRoster;
     const uint64_t after=(before & ~UINT64_C(0x1f))|(vip?0x1f:0x0f);
     Root rotation(ba::make("Uncapped","FreeUnitRotationRuntime"));
     if(wins<graduation) {
@@ -86,7 +87,7 @@ static uint64_t applyRoster(Obj ownerAccount,Obj profile,int wins) {
         }
     }
     ba::set<Obj>(ownerAccount,"_freeUnitRotation",rotation.get());
-    earnedUnits.store(count);
+    earnedUnits.store(owned);
     seriesLimit.store(wins);
     ba::set<uint64_t>(data,"featureFlags_",after);
     Obj changed=ba::get<Obj>(ownerAccount,"OnFeatureFlagsUpdated");
@@ -189,7 +190,7 @@ static void initializeSelection(Obj front,Obj savedDeck) {
     appliedWins=wins;
     void* fromArgs[]={savedDeck};
     Root stored(savedDeck?ba::invoke(ba::find_class("Uncapped","Deck"),nullptr,"FromProto",1,fromArgs):nullptr);
-    if(savedDeck && earnedUnits.load()!=ba_contracts::totalUnits && !usable(stored.get(),data.get(),ownerAccount))
+    if(savedDeck && earnedUnits.load()!=ba_contracts::fullRoster && !usable(stored.get(),data.get(),ownerAccount))
         savedDeck=nullptr;
     Root runtime(savedDeck?stored.get():selected(ownerAccount));
     void* abilityArgs[]={data.get(),ownerAccount};ba::call(runtime.get(),"AutoAssignAbilities",2,abilityArgs);

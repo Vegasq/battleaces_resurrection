@@ -6,22 +6,23 @@ using ba::Obj;
 using ba_local::Root;
 static Book current,previous;
 static bool ready=false,failed=false;
-static int bonus=0;
-static int roster(int wins) {
-    if(!ba::unified())return totalUnits;
+static int bonus=0,creditsEarned=0;
+static uint64_t roster(int wins) {
+    if(!ba::unified())return fullRoster;
     if(!ready && !failed)try {
         auto& session=ba_native_settings::prepareSession();
-        current=read(session,utcDay(),wins==ba_ai_ladder::graduation);
+        bool persist=false;
+        current=read(session,utcDay(),wins==ba_ai_ladder::graduation,&persist);
         // Enroll before win five, even if the player exits via Play options.
-        if(current.last=="-")write(session,current);
+        if(persist)write(session,current);
         ready=true;
         ba::log("Contracts loaded: day=%d points=%d previousGraduate=%d",current.day,current.points,current.legacy);
     }catch(const std::exception& e) {
         failed=true;
         ba::log("Contracts file retained, progression unavailable: %s",e.what());
     }
-    if(!ready || current.legacy)return wins==ba_ai_ladder::graduation?totalUnits:0;
-    return current.count();
+    if(!ready)return wins==ba_ai_ladder::graduation?fullRoster:0;
+    return current.owned;
 }
 // Read once at the completed result, on the Unity thread. Aggregate only
 // playable UnitTable IDs. TotalUnitsProduced also counts the starting base,
@@ -55,8 +56,17 @@ static Score stats(Obj sim,unsigned winner) {
         return {score.won,0,0};
     }
 }
-static void complete(const std::string& id,Obj sim,unsigned winner) {
-    bonus=0;
+static bool purchase(int index) {
+    if(!ready)return false;
+    auto next=current;
+    if(!next.purchase(index))return false;
+    write(ba_native_settings::prepareSession(),next);
+    current=std::move(next);
+    ba::log("War Credits purchase: unit=%u cost=%d balance=%d",units[index].id,units[index].price,current.balance);
+    return true;
+}
+static void complete(const std::string& id,Obj sim,unsigned winner,int frames) {
+    bonus=creditsEarned=0;
     previous=current;
     if(!ready || !sim || current.last==id)return;
     try {
@@ -65,12 +75,13 @@ static void complete(const std::string& id,Obj sim,unsigned winner) {
         previous.roll(today);
         auto next=previous;
         const auto score=stats(sim,winner);
-        const auto awarded=next.credit(today,id,score);
+        const auto awarded=next.credit(today,id,score,frames);
         write(ba_native_settings::prepareSession(),next);
         current=std::move(next);
         bonus=awarded;
-        ba::log("Contracts result: day=%d win=%d built=%d kills=%d bonus=%d total=%d units=%d",
-            today,score.won,score.built,score.killed,bonus,current.points,current.count());
+        creditsEarned=current.balance-previous.balance;
+        ba::log("Contracts result: day=%d win=%d built=%d kills=%d bonus=%d total=%d credits=%d balance=%d",
+            today,score.won,score.built,score.killed,bonus,current.points,creditsEarned,current.balance);
     } catch(const std::exception& e){ba::log("Contracts result unavailable: %s",e.what());}
 }
 }

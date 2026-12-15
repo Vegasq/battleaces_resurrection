@@ -130,13 +130,13 @@ Proving Grounds
 
   The April beta rollout described returning accounts as exempt. Two-field
   records at first Contracts enrollment retain the full roster. Profiles
-  still in the series earn further units with Contract XP. See battle-pass.txt.
+  still in the series can buy additional units with War Credits. See battle-pass.txt.
   https://store.steampowered.com/news/posts/?enddate=1743387168&feed=steam_community_announcements
 
   AccountService.GetUnitUnlockedFlags in build 37822 checks free definitions,
   ownership, rotation and VIP independently. Removing VIP alone leaves every
   offline unit available. The local patch limits only this ownership query
-  to earned keys 217, 74, 75 and 96 plus the permanent contract unlocks.
+  to earned keys 217, 74, 75 and 96 plus owned blueprints.
   Shade and Stinger move from rotation to local grants at graduation.
   No Steam inventory changes are made.
   The six free definitions are Crab, Hunter, Ballista, Butterfly, Heavy

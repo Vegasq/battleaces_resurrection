@@ -351,7 +351,7 @@ static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,O
     Root target(ba::get<Obj>(hit.get(),"m_GameObject"));
     ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
         ba_practice_settings_ui::objectName(target.get()).c_str());
-    if(clickTrigger && target.get()!=expected.get()) {
+    if((clickTrigger || face) && target.get()!=expected.get()) {
         namespace ui=ba_practice_settings_ui;
         require(face || ui::objectName(target.get())=="TooltipHitBox","unexpected Warpath hit");
         Root graphic(ba::call(target.get(),"get_transform"));

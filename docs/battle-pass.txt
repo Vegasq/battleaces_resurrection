@@ -77,7 +77,7 @@ Player profiles, Aces and daily rewards
   army paint, spray, worker, emote and Core. The profile button reopens
   the original dialog. Unlock All previews all seven as usable without
   marking missing days complete. Use Earned restores the earned locks.
-  Reset Pass leaves daily rewards, history and contract points intact.
+  Reset Pass leaves daily rewards, history, War Credits and units intact.
 
   The active local profile stores the counters and recent games in
   player-profile.txt and login dates in daily-login-1.txt. The same
@@ -99,24 +99,41 @@ Daily and Seasonal Contracts
   starts every fourth Monday from January 5, 2026 at 00:00 UTC. One new
   seasonal goal each Monday, 3,200 or 4,500 XP. Each goal counts play
   from its release until the next season starts. No daily backlog.
-  Seasons rotate tasks only. Match XP goes to cosmetics. Contract XP
-  counts toward both cosmetics and permanent units. Warpath shows the
-  next unit and the lifetime Contract XP needed. Unlock All, Reset Pass
-  and Reset Rating leave the contract record alone. Contracts still
-  earn unit points after the pass cap, when native XP pages are skipped.
+  Seasons rotate tasks only. Daily tasks award 100 War Credits and
+  seasonal tasks award 640 or 900. Task XP also advances Warpath.
+  Unlock All, Reset Pass and Reset Rating leave the wallet alone.
+  Credits continue after the cosmetic pass cap.
 
-  For new players and those still in Proving Grounds at enrollment, the
-  first 500 Contract XP unlocks Wasp. Every further 1,000 unlocks another
-  unit in a fixed sequence, ending at 39,500. The order and entitlement
-  keys are in client_patch/src/contracts.hpp. Graduation opens team
-  modes. Players who had graduated before enrollment keep their roster.
+War Credits and unit blueprints
 
-  The original design linked Contracts to Warpath and unit rewards.
-  https://store.steampowered.com/news/posts/?enddate=1730394893&feed=steam_community_announcements
-  https://www.reddit.com/r/BattleAces/comments/1g0o3bn
-  Goals and awards use the installed Quest and WeeklyQuest criteria.
-  The UTC calendar, four-week duration and automatic unit thresholds are
-  local choices. There is no shop, server validation or account sync.
+  Each profile starts with 300 War Credits. A completed eligible match
+  pays one credit per 240 simulation frames (12 seconds), up to 50.
+  Winning after at least 1,200 frames adds 10. Try Deck and replays pay
+  nothing. Contract credit is one fifth of the task XP, even at the cap.
+
+  Open Unit Blueprints on the right of the main menu, or choose a slot
+  in Unit Deck. Select a locked unit and press its War Credit
+  price to open the original purchase dialog. Close cancels. Confirming
+  with enough War Credits buys the selected blueprint permanently.
+  Credits and purchases stay with the local profile across servers.
+  The 40 items in client_patch/src/contracts.hpp exclude free starters,
+  rotation units and Proving Grounds rewards. The fifth win opens team
+  modes. Players who graduated before Contracts retain their full roster.
+
+  The June beta used player-selected purchases. The November test added
+  War Credits to Warpath and Contracts. The April test opened the whole
+  roster to graduates. Resurrection combines local purchases with the
+  cosmetic pass. The price reference is a June 27, 2024 community sheet.
+  https://www.reddit.com/r/BattleAces/comments/1djz5fz/
+  https://www.reddit.com/r/BattleAces/comments/1g0o3bn/
+  https://www.reddit.com/r/BattleAces/comments/1jnslwn/
+  https://docs.google.com/spreadsheets/d/1n7SmJW-lWLGKPpPLYTeshbFJuoQmD7TC9qnRDVikHTY/edit
+
+  The match rate, starting balance, task payouts, UTC calendar and
+  four-week duration are local choices. Prices from the sheet match 31
+  units by name. Hornet, Sniper, Blaster, Flak Turret, Advanced Mortar,
+  Knight, Crossbow, Advanced Destroyer and Gargantua use local prices.
+  A purchase never calls Steam checkout or changes an online inventory.
 
 What comes from the installed game
 
@@ -135,14 +152,19 @@ What comes from the installed game
   policies. The menu
   uses the installed BattlepassProgressVM and BattlepassMainScreenVM.
   The results use QuestProgressVM and BattlepassPostGameVM.
-  There are no purchases, remote claims, season chests,
+  There are no paid purchases, remote claims, season chests,
   Steam inventory changes or historical account imports. Local XP starts at zero for each profile.
   Showing the results panel does not initiate an original store transaction.
 
 Storage and failure handling
 
   .battleaces-resurrection/profiles/<profile>/contracts-1.txt
-  UTC Unix day, lifetime Contract XP, previous graduate bit, two daily
+  WC1, balance, decimal owned-unit bitset, then the prior record fields.
+  Catalog bit positions are permanent. Before the first wallet write,
+  convert the old threshold roster into explicit owned bits and keep all
+  progress. Prior XP stays as history. New XP grants no automatic units.
+  The balance and ownership bits commit in the same file replacement.
+  The prior fields are UTC day, lifetime Contract XP, legacy bit, two daily
   counts, four seasonal counts and last match ID or dash. Exact ASCII
   round trip under the profile writer lock. A backward date never opens
   another payout window. Invalid records are preserved. Each file is
@@ -305,3 +327,23 @@ Contract checks, 2026-12-14
   The native settings tests cover a year of calendar dates, daily and
   Monday boundaries, duplicate awards, season rollover, backward dates,
   save reload, profile isolation, malformed records and unit milestones.
+
+War Credits checks, 2026-12-15
+
+  Muted scripted checks used disposable profiles and the native game UI.
+  The purchase checks stop after capturing the screens. They check UI
+  and persistence only. The separate match check exited normally.
+  Under local/cartography/ingame, credits116 reopened a wallet containing
+  Gunbot and zero credits. In credits117 the previous 1,000 Contract XP
+  kept Wasp. A 354-frame match completed one daily and one seasonal goal.
+  The native results showed 3,726 XP and 741 credits (1 + 100 + 640).
+  The wallet saved 1,041 credits. In credits119 the Unit Blueprints
+  button opened the collection. Buying Wasp for 400 left zero. Returning
+  to the grid showed Wasp owned and unlocked. In credits121 the deck
+  picker showed the original insufficient funds warning for Wasp, then
+  offered Equip after buying Gunbot for 300.
+
+  Native settings tests cover all 40 prices and inventory keys, a locked
+  destination during a save, migration and exact balance purchases.
+  The local progression file is the authority. No account synchronization
+  or server validation is implied by these checks.

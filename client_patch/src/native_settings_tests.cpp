@@ -109,29 +109,66 @@ static void arguments() {
                 for(int j=i+1;j<6;++j)check(full[i].stat!=full[j].stat,"season variety");
             }
         }
-        auto book=contracts::read(alpha,20801,false);
-        check(!book.legacy && !book.count() && !contracts::allows(5,book.count(),118),"fresh contract track");
-        check(book.credit(20801,first,{false,1,123})==0 && !book.done[0] && book.done[1]==1,"loss and local production");
-        check(!book.credit(20801,first,{true,999,12}) && !book.done[0] && book.done[1]==1,"duplicate result");
-        check(book.credit(20801,second,{true,159,0})==500 && book.done[0]==1 && book.done[1]==160,"first contract");
-        check(book.count()==1 && contracts::allows(1,1,118) && !contracts::allows(5,1,78) &&
-              contracts::allows(5,1,115) && contracts::allows(5,1,79),"Wasp and graduate rotation");
+        bool persist=false;
+        auto book=contracts::read(alpha,20801,false,&persist);
+        check(persist && !book.legacy && !book.owned && !contracts::allows(5,book.owned,118) && book.balance==300,"fresh contract track");
+        check(book.credit(20801,first,{false,1,123},1200)==0 && !book.done[0] && book.done[1]==1,"loss and local production");
+        check(!book.credit(20801,first,{true,999,12},1200) && !book.done[0] && book.done[1]==1,"duplicate result");
+        check(book.credit(20801,second,{true,159,0},1200)==500 && book.done[0]==1 && book.done[1]==160,"first contract");
+        check(contracts::matchCredits(239,true)==0 && contracts::matchCredits(1200,false)==5 &&
+              contracts::matchCredits(1200,true)==15 && contracts::matchCredits(INT_MAX,true)==60,"match time and cap");
+        check(book.balance==420 && book.owned==0,"credits change without automatic unlock");
+        check(!book.purchase(-1) && !book.purchase(40) && !book.purchase(24) && book.balance==420,"unavailable purchase");
+        check(book.purchase(1) && !book.purchase(1) && book.balance==120 &&
+              !contracts::allows(5,book.owned,118) && contracts::allows(1,book.owned,78) &&
+              contracts::allows(5,book.owned,115) && contracts::allows(5,book.owned,79),"out of order purchase and rotation");
+        auto exact=book;
+        exact.balance=1500;
+        check(exact.purchase(24) && exact.balance==0 && exact.owns(24),"spend exact balance");
+        for(int i=0;i<contracts::totalUnits;++i) {
+            auto& row=contracts::units[i];
+            check(contracts::unitIndex(row.id)==i && row.price>0,"catalog");
+            auto buyer=contracts::Book{};
+            buyer.balance=row.price;
+            check(buyer.purchase(i) && buyer.balance==0 && contracts::allows(0,buyer.owned,row.key),"catalog access");
+            for(int j=0;j<i;++j)check(row.key!=contracts::units[j].key,"duplicate item key");
+        }
+        const auto oldProgress=contracts::legacyRecord(book);
+        write(contracts::path(alpha),oldProgress);
+        persist=false;
+        auto migrated=contracts::read(alpha,20801,false,&persist);
+        check(persist && migrated.owns(0) && !migrated.owns(1) && migrated.balance==300 &&
+              migrated.done==book.done && migrated.last==second,"preserve old earned roster and match progress");
+        check(migrated.purchase(1) && contracts::parse(contracts::record(migrated)).balance==0,"no repeated welcome grant");
+        {
+            settings::Handle busy(CreateFileW(contracts::path(alpha).c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,
+                OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr));
+            settings::ordinary(busy.value);
+            rejects([&]{contracts::write(alpha,migrated);});
+        }
+        check(read(contracts::path(alpha))==oldProgress,"failed wallet write changed the profile");
+        contracts::write(alpha,migrated);
+        auto saved=contracts::read(alpha,20801,false,&persist);
+        check(!persist && saved.balance==0 && saved.owns(0) && saved.owns(1),"restore purchased units and zero balance");
+        rejects([&]{contracts::parse("WC1 -1 0 "+contracts::legacyRecord(book));});
+        rejects([&]{contracts::parse("WC1 400 1099511627776 "+contracts::legacyRecord(book));});
         contracts::write(alpha,book);
         auto resumed=contracts::read(alpha,20801,true);
-        check(!resumed.legacy && resumed.count()==1 && !resumed.credit(20801,second,{true,999,0}),"session recovery");
-        check(resumed.credit(20801,std::string(32,'c'),{true,10,12})==500 && resumed.points==1000,"one payout per task");
+        check(!resumed.legacy && resumed.owned==book.owned && !resumed.credit(20801,second,{true,999,0},1200) && resumed.balance==120,"session recovery");
+        check(resumed.credit(20801,std::string(32,'c'),{true,10,12},1200)==500 && resumed.points==1000,"one payout per task");
         auto tomorrow=resumed;
         tomorrow.roll(20802);
         check(!tomorrow.done[0] && !tomorrow.done[1] && tomorrow.done[2]==resumed.done[2] &&
-              tomorrow.points==1000 && !tomorrow.credit(20801,first,{true,10,0}),"day rollover and clock rollback");
+              tomorrow.points==1000 && !tomorrow.credit(20801,first,{true,10,0},1200),"day rollover and clock rollback");
         auto graduate=contracts::read(beta,monday,true);
-        check(graduate.legacy && contracts::allows(5,graduate.count(),118),"keep graduate access");
+        check(graduate.legacy && contracts::allows(5,graduate.owned,118),"keep graduate access");
         const auto weekly=contracts::schedule(monday)[2];
         graduate.done[2]=weekly.target-1;
         graduate.done[0]=contracts::schedule(monday)[0].target;
         graduate.done[1]=contracts::schedule(monday)[1].target;
-        check(graduate.credit(monday,first,{true,1,1})==weekly.xp &&
-              !graduate.credit(monday,second,{true,1,1}),"seasonal payout once");
+        check(graduate.credit(monday,first,{true,1,1},1200)==weekly.xp &&
+              !graduate.credit(monday,second,{true,1,1},1200) &&
+              graduate.balance==330+weekly.xp/5 && !graduate.purchase(0),"seasonal payout once");
         graduate.roll(monday+7);
         check(graduate.done[2]==weekly.target && !graduate.done[3],"second weekly release");
         graduate.roll(monday+28);

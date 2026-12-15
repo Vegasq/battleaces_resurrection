@@ -81,7 +81,13 @@ To use all the cosmetics immediately, close the game and choose **Client → Pro
 
 Everyone gets the same two daily tasks at **00:00 UTC**. A new seasonal task appears each Monday. You have until the end of the four-week season to finish them. Goals include playing or winning matches, building units and destroying enemy units. Both online and offline matches count. Try Deck and replays do not.
 
-Select **Continue** on Match Results to see your progress. Completed tasks automatically award **Contract XP**. It advances Warpath and permanently unlocks units. Wasp unlocks at 500 Contract XP, then another unit unlocks every 1,000. Open **Warpath** to see your next unit. Your points and units carry over when the tasks rotate or you reset the cosmetic pass. [Contract rules and calendar](docs/battle-pass.txt)
+Select **Continue** on Match Results to see your progress. Contracts award Warpath XP and War Credits. Each daily task pays 100 credits. Seasonal tasks pay 640 or 900. [Contract rules and calendar](docs/battle-pass.txt)
+
+### War Credits
+
+Your local wallet starts with **300 War Credits**. Completed matches pay 5 credits per minute of game time for up to 10 minutes, plus 10 for a win after at least one minute. Check your balance beside the blue credit symbol on the main menu.
+
+Select a locked unit in **Unit Blueprints** on the right of the main menu, or choose a slot in **Unit Deck** and select a locked unit there. Press the credit price to review the blueprint. Confirm its price to buy it permanently or choose **Close** to go back. A Gunbot costs 300, for example. Proving Grounds rewards remain separate. Your previous unlocks, purchases and balance stay with your local profile when you reset the cosmetic pass or change servers.
 
 ### Leagues, MMR and Proving Grounds in 0.6.0
 

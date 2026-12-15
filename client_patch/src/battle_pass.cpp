@@ -33,7 +33,7 @@ static void complete(const std::string& id,int mode,int frame,unsigned winner,Ob
     try {
         auto next=award(progress,id,mode,frame,winner);
         ba_ace::complete(id,sim,winner,frame,mode);
-        ba_contracts::complete(id,sim,winner);
+        ba_contracts::complete(id,sim,winner,frame);
         matchXP=next.xp-progress.xp;
         if(ba_contracts::bonus) {
             next.xp=(std::min)(maxXP,next.xp+ba_contracts::bonus);

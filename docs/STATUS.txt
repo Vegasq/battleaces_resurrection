@@ -1,3 +1,11 @@
+2026-12-15 LOCAL WAR CREDITS
+Players can buy individual units from the original Unit Blueprints and
+Unit Deck screens. The wallet imports prior unlocks on first use. Match
+time, wins and Contracts pay credits. Warpath XP still earns cosmetics.
+Muted private checks covered both purchase paths, insufficient funds,
+reload and a match with two completed Contracts. See battle-pass.txt for
+the local prices, payout rules and checks. Wire revision stays at 1.
+
 2026-12-14 PLAYER WEBSITE AND NEXT VERSION
 The next launcher and server packages are 0.6.0 on release/0.5.1.
 The archive lists 0.4.0 and 0.5.0. The 0.6.0 preview and nine pictures

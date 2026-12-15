@@ -91,7 +91,7 @@ static void preview(Obj vm,uint32_t level) {
 static void labels(Obj screen,bool button,bool results=false) {
     Root fields(children(screen,"TextMeshProUGUI","TMPro"));
     const auto hint=ba_contracts::summary();
-    const auto gained=results?ba_contracts::unlocks():std::string{};
+    const auto gained=results?ba_contracts::earnings():std::string{};
     for(size_t i=0;i<ba_catalog::length(fields.get());++i) {
         Obj field=ba_catalog::arrayAt(fields.get(),i);
         Root text(ba::call(field,"get_text"));
@@ -100,7 +100,7 @@ static void labels(Obj screen,bool button,bool results=false) {
         const char* replacement=nullptr;
         if(button) {
             if(value=="SEASON 0" || value=="Season 0")replacement="WARPATH";
-        } else if(value=="CLOSED BETA" || value=="Closed Beta")replacement=hint.empty()?"LOCAL PASS":"CONTRACTS";
+        } else if(value=="CLOSED BETA" || value=="Closed Beta")replacement=hint.empty()?"LOCAL PASS":"WAR CREDITS";
         else if(!hint.empty() && value.find("All premium Warpath")==0)replacement=hint.c_str();
         else if(value.find("All premium Warpath")==0)
             replacement=progress.level()==tiers?"All rewards earned. Equip them in Cosmetics.":
@@ -260,6 +260,7 @@ static void menu(Obj front,Obj main,ULONGLONG now) {
     if(!ba_rating::initialized(vm))vm=nullptr;
     if(vm)menuView->display(vm);
     else menuView->shown=menuView->first=0;
+    ba_credits::menu(main,root.get(),now);
     ba_contracts::menu(root.get(),menuView->contractDay);
     ba_ace::menu(front,main,root.get(),now);
     ba_library::menu(front,main,now);
@@ -351,6 +352,7 @@ static void result(ULONGLONG now) {
     }
     if(!p.labelsReady && now-p.since>=300) {
         labels(vm,false,true);p.labelsReady=true;
+        if(xp)ba_contracts::prices(vm);
     }
     if(xp) {
         if(!p.shown) {
@@ -405,6 +407,7 @@ static void updateUI(Obj front) {
             return;
         }
         if(menuView) {
+            ba_credits::leave();
             ba_library::leave();
             ba_ace::leaveMenu();
             menuView.reset();
