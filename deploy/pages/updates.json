@@ -1,6 +1,7 @@
 [
   {
     "version": "0.6.0",
+    "unlisted": true,
     "features": [
       {
         "image": "progression",

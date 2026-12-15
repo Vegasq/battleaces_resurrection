@@ -36,21 +36,19 @@ JavaScript disabled. Build again without --preview to check public output.
 
 Publishing
 
-Keep embargoed text and pictures local until publication. Include them
-in the release source when ready. The latest public stable tag must
-match an undated article exactly for it to appear on the site. The build
-uses its GitHub publication time. After release, save the UTC publication
-date in YYYY-MM-DD format in the entry to retain it in the archive when
-the next release goes live. Confirm the build labels and features.
-Until main also contains pages.yml, publish the article by pushing the
-catalog with its date and screenshots to release/0.5.1 after the stable
-release is public. Check the Player website run and the live archive.
-A release event alone is insufficient while the default branch lacks
-that workflow.
+The public workflow never passes --preview. By default an undated
+article and its pictures are omitted. To share a preview, add
+"unlisted": true to its entry. The build publishes /updates/<version>/
+and the screenshots, marks the article Preview and requests no indexing.
+There is no link from the archive or home page. Anyone can share the URL.
+The source repository is public, so only commit reviewed material.
 
-The public workflow never passes --preview. The draft and its pictures
-are omitted from the Pages artifact. Source files on a public branch are
-still public, so use only publication-ready images.
+A matching stable tag and publication timestamp turn the preview into
+a listed article in that build. After publication, remove the unlisted
+flag and save the GitHub UTC publication date as YYYY-MM-DD to keep the
+entry in the archive. Push the catalog to release/0.5.1 and confirm the
+Player website workflow and live links. A release event alone is
+insufficient while the default branch lacks that workflow.
 
 The 0.4.0 installer and dashboard pictures come from docs/screenshots.
 The 0.5.0 setup pictures use the published Windows installer. Gameplay
