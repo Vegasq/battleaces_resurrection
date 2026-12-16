@@ -5,7 +5,9 @@
     "body": "Uncapped Games introduced its team in a short documentary. The developers wanted to make real-time strategy easier to pick up. They kept one detail for Summer Game Fest — the name of their game.",
     "source": "https://www.cgmagonline.com/newswire/uncapped-games-action-rts-summer-game-fest-2024/",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/b8dd27729ba99b56aae31346477ec2f9613c9847.jpg",
-    "alt": "A red machine races over a cloud-covered ridge"
+    "alt": "A red machine races over a cloud-covered ridge",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/537714929594008367"
   },
   {
     "date": "2024-06-07",
@@ -13,7 +15,9 @@
     "body": "At Summer Game Fest, the project finally had a name. In Battle Aces, players would choose their army before the match, then get straight to the fight.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4177731402332341294",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/1787aa04d8b4bafc23005b40c4f86cb926731b0d.png",
-    "alt": "Two armies meet on a green battlefield"
+    "alt": "Two armies meet on a green battlefield",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/4177731402332341294"
   },
   {
     "date": "2024-06-18",
@@ -21,7 +25,9 @@
     "body": "Animator Michael Cuevas shared early tests of units designed by Luke Mancini. Long before the public reveal, the team was already working out how these machines should move.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1dj1z56/the_first_game_units/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/58148ee360d2bae50ded65ac2e6b5e41878eef26/ss_58148ee360d2bae50ded65ac2e6b5e41878eef26.1920x1080.jpg?t=1767191153",
-    "alt": "A swarm of small units facing a larger machine"
+    "alt": "A swarm of small units facing a larger machine",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-06-25",
@@ -41,7 +47,9 @@
         "average": 281,
         "peak": 443
       }
-    ]
+    ],
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/5956653982595328532"
   },
   {
     "date": "2024-06-27",
@@ -49,7 +57,9 @@
     "body": "Two days into the first beta, the environment team explained how the layout of a map guides players through it. Even from high above, the terrain had to make routes easy to spot.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1dpx346/battle_aces_environments_pt1/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/217ade9ee81806d66f14305ac82e276fc678596c/ss_217ade9ee81806d66f14305ac82e276fc678596c.1920x1080.jpg?t=1767191153",
-    "alt": "A raised platform surrounded by approaches to the base"
+    "alt": "A raised platform surrounded by approaches to the base",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-07-10",
@@ -57,7 +67,9 @@
     "body": "In a community AMA, the developers fielded questions about how they built units and environments in 3D, what the camera could show and how much of the world existed beyond the maps.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1e06thf/ama_were_the_uncapped_games_team/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/979cf55f56920250e25f3e332d55adc73966d756/ss_979cf55f56920250e25f3e332d55adc73966d756.1920x1080.jpg?t=1767191153",
-    "alt": "The battlefield from the overhead game camera"
+    "alt": "The battlefield from the overhead game camera",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-07-26",
@@ -65,7 +77,9 @@
     "body": "During the alpha, one deck had dominated. After the first beta, the team saw more variety on the ladder and in tournaments. King Crab still looked a little too strong.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4336487728962000721",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/24c4f7069d0117ce12a4650d04fc39afbf6d2ac0.png",
-    "alt": "Eight units in a Battle Aces deck"
+    "alt": "Eight units in a Battle Aces deck",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/4177731402332341294"
   },
   {
     "date": "2024-08-10",
@@ -73,7 +87,9 @@
     "body": "The manufacturer spotlights put names and ambitions behind the machines. Based on Earth, Senkaishu wanted to become the leading drone maker. Its chief rival operated much farther from home.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1eox5lh/",
     "image": "https://preview.redd.it/ppahfbloushd1.png?width=2604&format=png&auto=webp&s=d0aa4480b2ea5dc1bdc170e4b3da96e163853814",
-    "alt": "Senkaishu Limited manufacturer poster"
+    "alt": "Senkaishu Limited manufacturer poster",
+    "image_credit": "Uncapped Games · Reddit",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1eox5lh/"
   },
   {
     "date": "2024-08-30",
@@ -81,7 +97,9 @@
     "body": "Corona Central Systems had its sights on information. From its headquarters on Jupiter’s moon Europa, the company wanted control of communications across the solar system.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1f4ywza/",
     "image": "https://preview.redd.it/svh4mocqnrld1.png?width=3260&format=png&auto=webp&s=59aa0ae04d79aae6aea8604cea45a754780fa718",
-    "alt": "Corona Central Systems manufacturer poster"
+    "alt": "Corona Central Systems manufacturer poster",
+    "image_credit": "Uncapped Games · Reddit",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1f4ywza/"
   },
   {
     "date": "2024-09-06",
@@ -89,7 +107,9 @@
     "body": "The next spotlight introduced Iron and Sons. The family dynasty traced its roots to 2420 and extended its reach from Mercury into the asteroid belt.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1farmd5/",
     "image": "https://preview.redd.it/tozl0jkfb9nd1.png?width=2750&format=png&auto=webp&s=62b6d97ab6c39fb33065e09d27bba1cd79a72187",
-    "alt": "Iron and Sons manufacturer poster"
+    "alt": "Iron and Sons manufacturer poster",
+    "image_credit": "Uncapped Games · Reddit",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1farmd5/"
   },
   {
     "date": "2024-09-19",
@@ -97,7 +117,9 @@
     "body": "The Heavy Union Alliance saw a future in which humanity could unite and build a new civilization. Its rivalry with Iron and Sons put two very different ideas of power on opposing sides.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1fk9dvi/",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/c5e92f20a0560303afba721f30951f74a3681569.jpg",
-    "alt": "Heavy Union Alliance units Knight and Crossbow"
+    "alt": "Heavy Union Alliance units Knight and Crossbow",
+    "image_credit": "Luke Mancini · Heavy Union Alliance",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/6467826493922738428"
   },
   {
     "date": "2024-10-07",
@@ -105,7 +127,9 @@
     "body": "After a summer of feedback, Uncapped set November 7 for the next round of testing. Players got a first look at plans for new units, cooperative play and more ways to personalize an Ace.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4691152540828223040",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b700f281977e4bf2f17e2bf411917dc236e3621.1920x1080.jpg?t=1767191153",
-    "alt": "The Ace cosmetics screen with portrait choices"
+    "alt": "The Ace cosmetics screen with portrait choices",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-10-24",
@@ -113,7 +137,9 @@
     "body": "The team announced 2vAI for November. Two friends would be able to coordinate their decks and practice together against computer opponents.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4513262258492538964",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/0b70876a3e7ac7473dc9b05bfbbef012ca0918d1.png",
-    "alt": "Multiplayer mode selection with the 2vAI option"
+    "alt": "Multiplayer mode selection with the 2vAI option",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/4513262258492538964"
   },
   {
     "date": "2024-10-31",
@@ -121,7 +147,9 @@
     "body": "A new seasonal progression system gave players a reason to try different ways to play. Completing contracts would move them along a track of rewards and cosmetics.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851225",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/8765ab9475c8ac074435ec756e5d7506c47982bc.png",
-    "alt": "The Warpath reward track and contracts"
+    "alt": "The Warpath reward track and contracts",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851225"
   },
   {
     "date": "2024-11-02",
@@ -129,7 +157,9 @@
     "body": "Ahead of the November test, the environment team revisited the 2v2 map on Mars. New props and lighting gave the arena more character, and the artists showed how technology landed on the battlefield.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1gi0bak/dev_update_mars_2v2_map_art_improvements/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_e3a87ab06bdb3bb77d688281c282d4c4695d383a.1920x1080.jpg?t=1767191153",
-    "alt": "A battle on the red terrain of Mars"
+    "alt": "A battle on the red terrain of Mars",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-11-07",
@@ -144,7 +174,9 @@
         "average": 238,
         "peak": 441
       }
-    ]
+    ],
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-11-13",
@@ -152,7 +184,9 @@
     "body": "Midway through the test, every beta player received a grant of 21,600 War Credits. A match after the Proving Grounds was enough for returning players to claim them.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4491872066625077252",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_7637c9a25c32de360d948b9c35e172266e2005fa.1920x1080.jpg?t=1767191153",
-    "alt": "The unit deck selection screen"
+    "alt": "The unit deck selection screen",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2024-11-18",
@@ -160,7 +194,9 @@
     "body": "The second beta closed. To thank testers, concept artist Luke Mancini’s Knight and Crossbow appeared together in a set of wallpapers for desktop and mobile.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/6467826493922738428",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/b8b7b952d9caf6fd31f9c1fb42b0a71a0a878ce2.jpg",
-    "alt": "Knight and Crossbow in Heavy Union Alliance colors"
+    "alt": "Knight and Crossbow in Heavy Union Alliance colors",
+    "image_credit": "Luke Mancini · Heavy Union Alliance",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/6467826493922738428"
   },
   {
     "date": "2024-11-28",
@@ -168,7 +204,9 @@
     "body": "Ten days after the second beta closed, Uncapped shared “Atomic Shift” on its channel. For once, players could hear the music without a battle raging over it.",
     "source": "https://www.youtube.com/watch?v=ENt8lA6R3T0",
     "image": "https://i.ytimg.com/vi/ENt8lA6R3T0/hqdefault.jpg",
-    "alt": "Atomic Shift soundtrack artwork"
+    "alt": "Atomic Shift soundtrack artwork",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=ENt8lA6R3T0"
   },
   {
     "date": "2024-12-23",
@@ -176,7 +214,9 @@
     "body": "After two betas, Uncapped shared its survey results. Fast-paced gameplay stood out for 51% of respondents. Streamlined resource management appealed to 38%.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/537714929594008367",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/c77e994059b0ed3165c3dad4a63716bfcf27b827.jpg",
-    "alt": "A unit skimming across a cloudscape"
+    "alt": "A unit skimming across a cloudscape",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/537714929594008367"
   },
   {
     "date": "2025-01-18",
@@ -184,7 +224,9 @@
     "body": "Uncapped opened the year with a video retrospective. The team looked back at the milestones that took Battle Aces from its public debut through two rounds of testing.",
     "source": "https://www.youtube.com/watch?v=1m6Fm6mQr5w",
     "image": "https://i.ytimg.com/vi/1m6Fm6mQr5w/hqdefault.jpg",
-    "alt": "Cover of the official milestones retrospective"
+    "alt": "Cover of the official milestones retrospective",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=1m6Fm6mQr5w"
   },
   {
     "date": "2025-02-01",
@@ -192,7 +234,9 @@
     "body": "Between the November and April tests, Uncapped featured the community members who kept making Battle Aces videos while the servers were offline.",
     "source": "https://www.youtube.com/watch?v=_mKOL5_0j4w",
     "image": "https://i.ytimg.com/vi/_mKOL5_0j4w/hqdefault.jpg",
-    "alt": "Creator Spotlight video cover"
+    "alt": "Creator Spotlight video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=_mKOL5_0j4w"
   },
   {
     "date": "2025-02-26",
@@ -200,7 +244,9 @@
     "body": "What changes between a concept drawing and the unit a player sees in combat? The studio traced that journey in a short film about the evolution of its designs.",
     "source": "https://www.youtube.com/watch?v=knZ-AKntBdI",
     "image": "https://i.ytimg.com/vi/knZ-AKntBdI/hqdefault.jpg",
-    "alt": "Unit Evolution video cover"
+    "alt": "Unit Evolution video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=knZ-AKntBdI"
   },
   {
     "date": "2025-03-21",
@@ -208,7 +254,9 @@
     "body": "Environment artists Gavin Glenn-McDowell and Bryan Marony showed how they had reworked the 1v1 map, from the grass and lighting to the animated details around the battlefield.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1jgsiuq/1v1_map_art_update_platform_17/",
     "image": "https://i.ytimg.com/vi/9-1fcNjlpCo/hqdefault.jpg",
-    "alt": "Platform 17 map update video cover"
+    "alt": "Platform 17 map update video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=9-1fcNjlpCo"
   },
   {
     "date": "2025-03-27",
@@ -216,7 +264,9 @@
     "body": "A lore post answered a question the defeat screen left open. An Ace normally ejects to a cruiser in orbit before the Core goes up. The machines are expendable. Their commander lives to play another day.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1jlglxu/lore_spotlight_1_ace_death/",
     "image": "https://preview.redd.it/hph398g2cbre1.png?width=1920&format=png&auto=webp&s=b29b4a05cbbecd192123d66f492b5ec8e5c3f07d",
-    "alt": "Official artwork for the Ace Death lore spotlight"
+    "alt": "Official artwork for the Ace Death lore spotlight",
+    "image_credit": "Uncapped Games · Reddit",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1jlglxu/lore_spotlight_1_ace_death/"
   },
   {
     "date": "2025-03-28",
@@ -224,7 +274,9 @@
     "body": "Technical artist Ben Bickle took players behind the moving boundary between visible and hidden terrain. His two-part breakdown covered the fog simulation, lighting and how the effect changed from map to map.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1jm7cbz/dev_blog_fog_of_war/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/f12f9c6e294f14ce3160a714917ed153951457fd/ss_f12f9c6e294f14ce3160a714917ed153951457fd.1920x1080.jpg?t=1767191153",
-    "alt": "A fight at the edge of the visible terrain"
+    "alt": "A fight at the edge of the visible terrain",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2025-04-08",
@@ -232,7 +284,9 @@
     "body": "Blaster’s backstory brought the rival manufacturers together. The new unit was a surviving product of a failed partnership between Senkaishu Limited and Corona Central Systems.",
     "source": "https://www.youtube.com/watch?v=wYWLov67BU0",
     "image": "https://i.ytimg.com/vi/wYWLov67BU0/hqdefault.jpg",
-    "alt": "Blaster reveal video cover"
+    "alt": "Blaster reveal video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=wYWLov67BU0"
   },
   {
     "date": "2025-04-10",
@@ -240,7 +294,9 @@
     "body": "Guardian Shield began life in the story as a defense satellite from Old World Earth. In a player’s deck it gave workers extra protection, a benefit that would prove popular in the final beta.",
     "source": "https://www.youtube.com/watch?v=l4yOpeeCDls",
     "image": "https://i.ytimg.com/vi/l4yOpeeCDls/hqdefault.jpg",
-    "alt": "Guardian Shield reveal video cover"
+    "alt": "Guardian Shield reveal video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=l4yOpeeCDls"
   },
   {
     "date": "2025-04-16",
@@ -255,7 +311,9 @@
         "average": 288,
         "peak": 598
       }
-    ]
+    ],
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/537725541533352068"
   },
   {
     "date": "2025-04-19",
@@ -263,7 +321,9 @@
     "body": "The seven manufacturers held power, but they needed Aces to command their drones. Lore writer Gavin Glenn-McDowell explained why some Aces fought for a cause while others pursued wealth, influence or territory.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1k30eux/lore_spotlight_who_are_the_most_powerful_people/",
     "image": "https://i.redd.it/uecerpd7msve1.png",
-    "alt": "Official lore artwork about the Aces and their employers"
+    "alt": "Official lore artwork about the Aces and their employers",
+    "image_credit": "Uncapped Games · Reddit",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1k30eux/lore_spotlight_who_are_the_most_powerful_people/"
   },
   {
     "date": "2025-04-28",
@@ -271,7 +331,9 @@
     "body": "The April test ended. Uncapped thanked everyone who played and shared a Corona Central Systems wallpaper. This would be the last public beta.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1ka2uvu/the_battle_aces_beta_is_over_thank_you/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/93c95768cac9714616bb5acae42a4ff76107638c/ss_93c95768cac9714616bb5acae42a4ff76107638c.1920x1080.jpg?t=1767191153",
-    "alt": "A final clash on a circular platform"
+    "alt": "A final clash on a circular platform",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2025-04-30",
@@ -279,7 +341,9 @@
     "body": "Luke Mancini illustrated a Senkaishu Ace with a Sniper keeping watch. The studio released the painting in five sizes, from a phone wallpaper to an ultrawide desktop panorama.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1kbu9k7/senkaishu_limited_wallpapers/",
     "image": "https://preview.redd.it/axa3qpb912ye1.jpg?width=3840&format=pjpg&auto=webp&s=9233ec92472afdba02aa12308df27fec8f6a60a5",
-    "alt": "An Ace in Senkaishu colors beside a Sniper, illustrated by Luke Mancini"
+    "alt": "An Ace in Senkaishu colors beside a Sniper, illustrated by Luke Mancini",
+    "image_credit": "Luke Mancini · Senkaishu Limited",
+    "image_source": "https://www.reddit.com/r/BattleAces/comments/1kbu9k7/senkaishu_limited_wallpapers/"
   },
   {
     "date": "2025-05-03",
@@ -287,7 +351,9 @@
     "body": "The final tally counted 1,085,921 Crabs destroyed in 1v1 and another 492,453 in 2v2. Guardian Shield topped the most-used list in both modes.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1kdjxwr/final_beta_stats/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/e38aee417d6923c670ff7d484ccd20222c218887/ss_e38aee417d6923c670ff7d484ccd20222c218887.1920x1080.jpg?t=1767191153",
-    "alt": "Massed units in a green arena"
+    "alt": "Massed units in a green arena",
+    "image_credit": "Uncapped Games · Steam screenshot",
+    "image_source": "https://store.steampowered.com/app/2682180/Battle_Aces/"
   },
   {
     "date": "2025-05-10",
@@ -295,7 +361,9 @@
     "body": "The official channel revisited the April test in “Highlights From the Beta.” Less than two weeks later, the studio would announce the end of development.",
     "source": "https://www.youtube.com/watch?v=1KqlVNWaI9M",
     "image": "https://i.ytimg.com/vi/1KqlVNWaI9M/hqdefault.jpg",
-    "alt": "Highlights from the April beta video cover"
+    "alt": "Highlights from the April beta video cover",
+    "image_credit": "Battle Aces channel · Video thumbnail",
+    "image_source": "https://www.youtube.com/watch?v=1KqlVNWaI9M"
   },
   {
     "date": "2025-05-23",
@@ -303,6 +371,8 @@
     "body": "Uncapped Games announced the cancellation of Battle Aces. The studio said the early tests had fallen short of what it needed to keep developing the game. It thanked the community for playing.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/537728712831927491",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/dda2c0e5be60b61eb858ba4ffc69026b64cad9d7.jpg",
-    "alt": "The Battle Aces team together in a thank-you photo"
+    "alt": "The Battle Aces team together in a thank-you photo",
+    "image_credit": "Uncapped Games · Steam news",
+    "image_source": "https://steamcommunity.com/games/2682180/announcements/detail/537714929594008367"
   }
 ]

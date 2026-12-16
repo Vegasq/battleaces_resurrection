@@ -44,6 +44,21 @@ class PagesTests(unittest.TestCase):
                            r'<strong>([0-9,]+)</strong>', html, re.S)
         self.assertEqual(peaks, [('2024-06-25', '637'), ('2024-11-07', '441'), ('2025-04-16', '598')])
 
+    def test_artwork_credits(self):
+        html = site.timeline_page()
+        self.assertEqual(html.count('<figcaption><a href="https://'), len(site.timeline_events()))
+        self.assertIn('Luke Mancini · Senkaishu Limited', html)
+        self.assertIn('href="../credits/index.html"', html)
+        archive = site.archive_page()
+        self.assertEqual(archive.count('Luke Mancini · Concept'), 13)
+        self.assertEqual(archive.count('David Harrington · Concept'), 5)
+        self.assertEqual(archive.count('Kevin Spangler ·'), 18)
+        self.assertIn('Nic Reid · Legs', archive)
+        self.assertIn('Ben Bickle · Base', archive)
+        self.assertEqual(archive.count('data-credit="Luke Mancini"'), 5)
+        self.assertEqual(archive.count('data-credit="Uncapped Games"'), 16)
+        self.assertEqual(archive.count('· Battle Aces channel'), 15)
+
     def test_player_report(self):
         report = site.player_report(site.timeline_events())
         self.assertIn('href="players/index.html"', site.timeline_page())
@@ -184,7 +199,7 @@ class PagesTests(unittest.TestCase):
                 self.assertEqual({p.name for p in output.iterdir()},
                                  {'index.html', 'battle-aces.ico', 'logo.png', 'arena.jpg', 'battle.jpg', 'site.css', 'site.js',
                                   'updates', 'updates.css', 'gallery.js', 'archive', 'archive.css', 'archive.js',
-                                    'timeline', 'timeline.css', 'timeline.js', 'players.css', 'players.js'})
+                                    'credits', 'timeline', 'timeline.css', 'timeline.js', 'players.css', 'players.js'})
                 self.assertEqual((output / 'index.html').read_text(encoding='utf-8').count('battle-aces.ico'), 2)
                 for page in output.rglob('*.html'):
                     html = page.read_text(encoding='utf-8')
@@ -258,6 +273,7 @@ class PagesTests(unittest.TestCase):
             key = item['version']
             html = pages['updates/'+key+'/index.html'].decode()
             self.assertIn((key+'/index.html').encode(), pages['updates/index.html'])
+            self.assertEqual(html.count(f'data-credit="{site.UPDATE_CREDIT}"'), len(item['features']))
             self.assertEqual(html.count('data-shot '), len(item['features']))
             self.assertEqual('noindex' in html, 'date' not in item)
             for feature in item['features']:

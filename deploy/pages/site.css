@@ -226,3 +226,10 @@ footer a { color: #e3edf6; text-decoration: none }
   .nav nav { justify-content: center; gap: 0 clamp(10px,4vw,22px); font-size: 16px }
   .nav .how { display: none }
 }
+
+.byline { display: block; margin-top: 12px; color: var(--text); font-size: 15px; line-height: 1.4 }
+a.byline { width: fit-content; max-width: 100% }
+.highlight .byline { margin-bottom: 12px }
+@media (max-width: 640px) {
+  .intro .byline { margin-inline: auto }
+}

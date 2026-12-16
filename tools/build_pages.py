@@ -48,9 +48,12 @@ def stable_installer(release):
     return files[0]
 
 
+UPDATE_CREDIT = 'Resurrection community · Original game by Uncapped Games'
+
+
 VIEWER = """  <dialog aria-labelledby="shot-title">
     <div class="viewer">
-      <div class="tools"><strong id="shot-title" aria-live="polite"></strong>
+      <div class="tools"><div aria-live="polite"><strong id="shot-title"></strong><small id="shot-credit"></small></div>
         <button type="button" id="close" aria-label="Close image" autofocus>×</button></div>
       <img id="full" referrerpolicy="no-referrer" alt="">
       <div class="tools">
@@ -177,6 +180,7 @@ def update_index(posts, preview):
         <p class="edition">{update_label(post)}</p>
         <h2>{escape(first['title'])}</h2>
         <p class="summary">{escape(first['description'])}</p>
+        <small class="byline">{UPDATE_CREDIT}</small>
         <span class="read">Read update <span aria-hidden="true">→</span></span>
       </div>
     </a></li>""")
@@ -204,7 +208,7 @@ def update_article(post):
         text = escape(feature['title'])
         sections.append(f"""
       <section id="{anchor}" aria-labelledby="{anchor}-title" class="{'feature' if index else 'lead'}">
-        <a class="still" data-shot href="../media/{image}.webp" aria-label="Enlarge screenshot for {text}">
+        <a class="still" data-shot data-credit="{UPDATE_CREDIT}" href="../media/{image}.webp" aria-label="Enlarge screenshot for {text}">
           <img src="../media/{image}.webp" alt="{escape(feature['alt'])}" {priority}>
           <span aria-hidden="true">⛶</span>
         </a>
@@ -212,6 +216,7 @@ def update_article(post):
           {'' if index else '<p class="edition">'+update_label(post)+'</p>'}
           <{heading} id="{anchor}-title">{text}</{heading}>
           <p class="summary">{escape(feature['description'])}</p>
+          <small class="byline">{UPDATE_CREDIT}</small>
         </div>
       </section>""")
     action = ('<a href="https://discord.gg/WXCjxf4TXa">Discuss on Discord ↗</a>' if draft else
@@ -262,7 +267,7 @@ def archive_card(item, gallery):
     if 'image' in item:
         image = (f'<img loading="lazy" referrerpolicy="no-referrer" '
                  f'src="{escape(item["image"])}" alt="">')
-    shot = ' data-shot' if gallery else ''
+    shot = f' data-shot data-credit="{credit}"' if gallery else ''
     return (f'<li><a href="{url}"{shot}>{image}<div><h3>{title}</h3>'
             f'<span>{credit}</span></div></a></li>')
 
@@ -290,6 +295,7 @@ def archive_page():
     <div class="mast"><div class="wrap">
       <p class="edition"><span>Battle Aces</span> 2024 – 2025</p>
       <h1>Archive</h1>
+      <a class="byline" href="../credits/index.html">Artists and credits →</a>
     </div></div>
     <div class="wrap">
       <div class="shelf">
@@ -351,8 +357,13 @@ def timeline_page():
                 raise ValueError('Expected a positive Steam player count')
             stat = ('<a class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'
                     f'<strong>{peak:,}</strong> peak concurrent Steam players ↗</a>')
+        if not event['image_credit'].strip() or not event['image_source'].startswith('https://'):
+            raise ValueError('Timeline artwork needs a credit and an HTTPS source')
         scenes.append(f"""      <article id="event-{when}">
-        <div class="frame"><img src="{image}" alt="{alt}" referrerpolicy="no-referrer" {loading}></div>
+        <figure class="frame">
+          <div><img src="{image}" alt="{alt}" referrerpolicy="no-referrer" {loading}></div>
+          <figcaption><a href="{escape(event['image_source'])}">{escape(event['image_credit'])} ↗</a></figcaption>
+        </figure>
         <div class="account">
           <time datetime="{when}">{label}</time>
           <h2>{title}</h2>
@@ -409,6 +420,10 @@ def build(release, output, installer, folder=None, *, preview=False):
     images.update({name: artwork(*item, folder) for name, item in ART.items()})
     images['timeline/players/index.html'] = player_report(timeline_events()).encode('utf-8')
     images['timeline/index.html'] = timeline_page().encode('utf-8')
+    images['credits/index.html'] = page(
+        (SOURCE / 'credits.html').read_text(encoding='utf-8'),
+        'Credits | Battle Aces Resurrection', 'Meet the artists behind Battle Aces and the Resurrection community.',
+        route='credits/').encode('utf-8')
     images['archive/index.html'] = archive_page().encode('utf-8')
     images.update(update_files(release['tag_name'], preview, release.get('published_at')))
     for name, data in images.items():

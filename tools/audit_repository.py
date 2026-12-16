@@ -55,6 +55,7 @@ NAMED_TEXT_SOURCES = {
     "deploy/pages/archive.css",
     "deploy/pages/archive.js",
     "deploy/pages/archive.json",
+    "deploy/pages/credits.html",
     "deploy/pages/players.css",
     "deploy/pages/players.html",
     "deploy/pages/players.js",

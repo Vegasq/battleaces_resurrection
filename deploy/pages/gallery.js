@@ -13,6 +13,7 @@ if (viewer && typeof viewer.showModal === "function") {
     document.getElementById("shot-title").textContent =
       (current + 1) + " / " + shots.length + "   " + title;
     document.getElementById("original").href = image.src = shot.href;
+    document.getElementById("shot-credit").textContent = shot.dataset.credit;
     image.alt = shot.querySelector("img").alt || title;
   }
   document.querySelectorAll("[data-shot]").forEach(shot => {

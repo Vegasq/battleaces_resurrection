@@ -17,7 +17,13 @@
   justify-content: space-between; position: relative; padding-block: clamp(48px,8svh,110px); min-height: 62svh;
 }
 .frame {
-  grid-column: 2; grid-row: 1; overflow: hidden; clip-path: var(--cut);
+  grid-column: 2; grid-row: 1; margin: 0;
+}
+.frame figcaption { font-size: 15px; margin-top: 8px }
+.frame figcaption a { color: var(--text) }
+.frame figcaption a:hover { color: var(--gold) }
+.frame > div {
+  overflow: hidden; clip-path: var(--cut);
   background: #071421 url("battle.jpg") center / cover; aspect-ratio: 16/9;
 }
 .frame img { display: block; width: 100%; height: 100%; object-fit: contain; background: #050d16 }

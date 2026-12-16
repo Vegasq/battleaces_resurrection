@@ -13,7 +13,7 @@ from tools.audit_repository import inspect_content
 class PublicationAuditTests(unittest.TestCase):
     def test_portal_sources_require_exact_paths_and_safe_content(self):
         root = Path(__file__).resolve().parents[1]
-        for section, extensions in (('archive', 'css js json'), ('players', 'css html js'),
+        for section, extensions in (('credits', 'html'), ('archive', 'css js json'), ('players', 'css html js'),
                                     ('timeline', 'css js json')):
             for extension in extensions.split():
                 name = f'deploy/pages/{section}.{extension}'
