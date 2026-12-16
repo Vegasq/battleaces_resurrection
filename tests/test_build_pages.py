@@ -70,6 +70,18 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(report.count('<small>Beta 1</small>'), 2)
         self.assertIn('width:100.00%', report)
 
+    def test_daily_steamdb_series(self):
+        script = (site.SOURCE / 'players.js').read_text(encoding='utf-8')
+        peaks, averages = ([json.loads(row) for row in re.findall(key + r': (\[[0-9, ]+\])', script)]
+                           for key in ('peaks', 'averages'))
+        self.assertEqual([len(row) for row in peaks], [21, 12, 12])
+        self.assertEqual([len(row) for row in averages], [21, 12, 12])
+        for highs, means in zip(peaks, averages):
+            self.assertTrue(all(0 < avg <= peak for avg, peak in zip(means, highs)))
+        self.assertEqual([round(100 * (1 - row[6] / row[0])) for row in peaks], [28, 15, 65])
+        self.assertEqual([round(100 * (1 - row[10] / row[1])) for row in peaks], [40, 40, 51])
+        self.assertEqual([round(100 * (1 - row[10] / row[1])) for row in averages], [51, 43, 54])
+
     def test_archive_navigation_and_content(self):
         html = site.archive_page()
         self.assertIn('href="../archive/index.html" aria-current="page"', html)

@@ -2,18 +2,29 @@
 
 const panel = document.querySelector("#daily");
 const picker = panel.querySelector("#exports");
-const comparison = panel.querySelector("#comparison");
 const metric = panel.querySelector("#metric");
 const plot = panel.querySelector("#plot");
 const cursor = panel.querySelector("#cursor");
 const error = panel.querySelector("#daily-error");
 const dayMs = 86400000;
+// SteamDB app 2820350 daily Users and Average Users, aligned to public openings (UTC).
 const betas = [
-  { name: "Jun 2024", start: "2024-06-25", length: 21, color: "#ffcc42" },
-  { name: "Nov 2024", start: "2024-11-07", length: 12, color: "#7bdcff" },
-  { name: "Apr 2025", start: "2025-04-17", length: 12, color: "#ff938e" }
+  { name: "Jun 2024", start: "2024-06-25",
+    peaks: [602, 637, 564, 591, 518, 468, 432, 369, 368, 367, 381, 337, 317, 390, 431, 352, 358, 322, 329, 261, 217],
+    averages: [422, 455, 394, 360, 402, 338, 282, 248, 245, 255, 225, 251, 227, 201, 335, 262, 216, 217, 230, 185, 138],
+    color: "#ffcc42" },
+  { name: "Nov 2024", start: "2024-11-07",
+    peaks: [434, 385, 366, 304, 233, 297, 369, 253, 255, 256, 231, 188],
+    averages: [225, 276, 251, 217, 169, 150, 220, 177, 171, 182, 158, 106],
+    color: "#7bdcff" },
+  { name: "Apr 2025", start: "2025-04-17",
+    peaks: [598, 387, 372, 308, 282, 241, 208, 200, 222, 231, 188, 174],
+    averages: [399, 333, 310, 259, 228, 175, 166, 148, 160, 173, 154, 107],
+    color: "#ff938e" }
 ];
-const days = Math.max(...betas.map(b => b.length));
+const measure = panel.querySelector("#measure");
+const reset = panel.querySelector("#reset");
+const days = Math.max(...betas.map(b => b.peaks.length));
 cursor.max = days;
 panel.hidden = false;
 
@@ -37,8 +48,8 @@ function readExport(text, peaks) {
   }
   const header = fields(lines.shift()).map(v => v.toLowerCase().replace(/[^a-z]/g, ""));
   const dateColumn = header.findIndex(v => /^(date|datetime|timestamp|time)(utc)?$/.test(v));
-  const countColumn = header.findIndex(v => /^(players|peakplayers|concurrentplayers|playercount)$/.test(v));
-  if (dateColumn < 0 || countColumn < 0) throw new Error("Expected DateTime and Players columns.");
+  const countColumn = header.findIndex(v => /^(players|peakplayers|concurrentplayers|playercount|users)$/.test(v));
+  if (dateColumn < 0 || countColumn < 0) throw new Error("Expected DateTime and Users or Players columns.");
   for (const line of lines) {
     if (!line.trim()) continue;
     const row = fields(line);
@@ -63,7 +74,7 @@ function plotInset() {
 }
 
 function draw() {
-  if (comparison.hidden) return;
+  for (const b of betas) b.counts = b.imported ?? b[measure.value];
   const base = Number(metric.value) - 1;
   const percent = base >= 0;
   const series = betas.map(b => b.counts.map(n =>
@@ -76,7 +87,7 @@ function draw() {
   const x = i => left + i * (width - left - 12) / (days - 1);
   const y = n => 216 - 200 * n / (4 * step);
   const index = Number(cursor.value) - 1;
-  const svg = ['<svg role="img" aria-label="Daily peaks by day of beta" viewBox="0 0 ' + width + ' 250">'];
+  const svg = ['<svg role="img" aria-label="Daily ' + measure.selectedOptions[0].textContent + ' by day of beta" viewBox="0 0 ' + width + ' 250">'];
   for (let i = 0; i <= 4; i++) {
     const level = y(i * step);
     svg.push('<path stroke="#375367" d="M' + left + ' ' + level + 'H' + x(days - 1) + '"/>',
@@ -92,17 +103,17 @@ function draw() {
     let path = "", dots = "";
     points.forEach((n, i) => {
       if (n == null) return;
-      const partial = i === b.length - 1 || (i === 0 && b.start !== "2025-04-17");
+      const partial = i === b.peaks.length - 1 || (i === 0 && b.start !== "2025-04-17");
       path += (points[i-1] == null ? "M" : "L") + x(i) + " " + y(n);
       dots += '<circle cx="' + x(i) + '" cy="' + y(n) + '" r="' + (index === i ? 5 : 3) +
         '" fill="' + (partial ? "#0b1e2e" : b.color) + '"/>';
     });
     svg.push('<g fill="none" stroke="' + b.color + '" stroke-width="2"><path d="' + path + '"/>' + dots + '</g>');
     const n = points[index];
-    const label = index >= b.length ? "Ended" : b.counts[index] == null ? "No data" :
+    const label = index >= b.peaks.length ? "Ended" : b.counts[index] == null ? "No data" :
       n == null ? "No baseline" : Math.round(n) + (percent ? "%" : "");
     labels.push('<div style="color:' + b.color + '">' + b.name + '<strong>' + label + '</strong>' +
-      (index < b.length ? '<small>' + dayKey(b, index) + '</small>' : '') + '</div>');
+      (index < b.peaks.length ? '<small>' + dayKey(b, index) + '</small>' : '') + '</div>');
   });
   plot.innerHTML = svg.join("") + "</svg>";
   panel.querySelector("#chosen").textContent = "Day " + cursor.value;
@@ -112,28 +123,40 @@ function draw() {
 picker.onchange = async () => {
   if (!picker.files.length) return;
   picker.disabled = true;
-  comparison.hidden = true;
+  reset.disabled = true;
   error.textContent = "";
   try {
     const peaks = new Map();
     for (const file of picker.files) readExport(await file.text(), peaks);
-    for (const b of betas) {
-      b.counts = Array.from({ length: b.length }, (_, i) => peaks.get(dayKey(b, i)));
-      if (!b.counts.some((n, i) => n != null && b.counts[i-1] != null)) {
+    const imported = betas.map(b => {
+      const counts = Array.from({ length: b.peaks.length }, (_, i) => peaks.get(dayKey(b, i)));
+      if (!counts.some((n, i) => n != null && counts[i-1] != null)) {
         throw new Error("Missing daily coverage for " + b.name + ". Select all three tests together.");
       }
-    }
-    comparison.hidden = false;
+      return counts;
+    });
+    betas.forEach((b, i) => b.imported = imported[i]);
+    measure.value = "peaks";
+    measure.disabled = true;
+    reset.hidden = false;
     panel.querySelector("details").open = false;
     draw();
   } catch (err) {
     error.textContent = err.message;
   } finally {
-    picker.disabled = false;
+    reset.disabled = picker.disabled = false;
     picker.value = "";
   }
 };
-cursor.oninput = metric.onchange = draw;
+reset.onclick = () => {
+  for (const b of betas) delete b.imported;
+  measure.disabled = false;
+  reset.hidden = true;
+  error.textContent = "";
+  draw();
+};
+cursor.oninput = metric.onchange = measure.onchange = draw;
+draw();
 plot.onclick = event => {
   const left = plotInset();
   const offset = event.clientX - plot.getBoundingClientRect().left - left;

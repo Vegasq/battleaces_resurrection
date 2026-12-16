@@ -9,7 +9,7 @@
 }
 .report-hero p { max-width: 48ch; font-size: clamp(18px,2vw,22px); text-shadow: 0 1px 4px #000 }
 .report article { max-width: 960px; padding-block: clamp(30px,4vw,56px) 76px }
-.report figure { margin: 0; background: #102639; padding: clamp(16px,3vw,38px); clip-path: var(--cut) }
+.report figure { margin: 40px 0 0; background: #102639; padding: clamp(16px,3vw,38px); clip-path: var(--cut) }
 .report figcaption, .report h2 { font: italic 800 clamp(29px,3.5vw,44px)/1.05 var(--display); text-transform: uppercase }
 .report table { width: 100%; border-collapse: collapse; margin: 20px 0; font: 700 21px var(--display) }
 .report th, .report td { text-align: left; border-bottom: 1px solid #385368; padding-block: 13px }
@@ -36,12 +36,13 @@
   .report th:first-child { width: 32% }
   .report td { width: 34% }
 }
-#daily { margin-top: 32px; padding: clamp(16px,3vw,36px); border: 1px solid var(--rule); background: #0b1e2e }
+#daily { margin-bottom: 32px; padding: clamp(16px,3vw,36px); border: 1px solid var(--rule); background: #0b1e2e }
 #daily p { color: var(--text); margin-block: 12px; font-size: 16px }
+#daily .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; font-size: 16px }
 #daily details { border-top: 1px solid var(--rule); margin-block: 18px }
 #daily summary { color: var(--gold); padding: 14px 0; font-size: 20px; cursor: pointer }
 #daily input, #daily select { font: inherit; max-width: 100%; accent-color: var(--gold) }
-#daily input::file-selector-button, #daily select { padding: 8px; background: #15344a; color: white; border: 1px solid #456882; cursor: pointer }
+#reset, #daily input::file-selector-button, #daily select { padding: 8px; background: #15344a; color: white; border: 1px solid #456882; cursor: pointer }
 #daily #daily-error { color: #ffbda7 }
 #plot { margin-block: 16px; cursor: crosshair; touch-action: pan-y }
 #plot svg { display: block; width: 100%; height: auto; stroke: none; fill: var(--text); font: 14px Arial,sans-serif }

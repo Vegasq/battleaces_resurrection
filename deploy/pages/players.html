@@ -3,49 +3,59 @@
       <div class="wrap">
         <a class="back" href="../index.html">← Timeline</a>
         <h1>Why did Battle Aces end?</h1>
-        <p>April’s beta nearly matched the first test’s busiest moment. Across the test, the average number of players online told a different story.</p>
+        <p>April’s beta nearly matched the first test’s busiest moment. By Day 7, its daily peak was less than half of June’s at the same point.</p>
       </div>
     </div>
     <article class="wrap">
+      <section id="daily" hidden aria-labelledby="daily-title">
+        <h2 id="daily-title">Compare the betas by day</h2>
+        <p>All three lines start on opening day. Select a day to compare concurrent players on Steam.</p>
+        <div id="comparison">
+          <div class="controls">
+          <label>Daily <select id="measure">
+            <option value="peaks">Peak</option>
+            <option value="averages">Average</option>
+          </select></label>
+          <label>Show <select id="metric">
+            <option value="0">Concurrent players</option>
+            <option value="1">Percent of Day 1</option>
+            <option value="2">Percent of Day 2</option>
+          </select></label>
+          </div>
+          <div id="plot"></div>
+          <label for="cursor" id="chosen">Day 7</label>
+          <input id="cursor" type="range" min="1" max="21" value="7" aria-label="Day of test">
+          <div id="values" aria-live="polite"></div>
+          <p>Tap the chart or move the slider. In percentage view, 70% means concurrency fell 30% from the selected day.</p>
+          <p><a href="https://steamdb.info/app/2820350/charts/">SteamDB · Battle Aces (Beta) ↗</a> · Each point shows one UTC date. Hollow circles mark partial opening or closing days. April opened at midnight UTC on April 17 (April 16 Pacific).</p>
+          <p>November starts on the public opening date, November 7. The <a href="https://steamcommunity.com/games/2682180/announcements/detail/4691152540828223040">early access day for returning testers</a> on November 6 peaked at 387 and is excluded.</p>
+        </div>
+        <button type="button" id="reset" hidden>Using imported peaks · Restore SteamDB data</button>
+        <details>
+          <summary>Compare your own CSV files</summary>
+          <p>Replace the lines with daily peaks from one or more SteamDB exports. Include June 25–July 15 and November 7–18, 2024, plus April 17–28, 2025 (UTC). Use DateTime and Users or Players columns. Files stay in your browser. Gaps indicate missing dates.</p>
+          <label>Choose CSV files <input id="exports" type="file" accept=".csv,text/csv" multiple></label>
+        </details>
+        <p id="daily-error" role="alert"></p>
+      </section>
+      <div class="reading">
+        <h2>April lost ground fastest</h2>
+        <p>By Day 7, April’s daily peak had fallen from 598 to 208, a <strong>65% drop</strong>. June fell 28% (602 to 432). November fell just 15% (434 to 369), but that snapshot catches a rebound. Its peak had already fallen to 233 on Day 5.</p>
+        <p>Day 1 covers different numbers of hours. Compare <strong>Day 2 to Day 11</strong>, two full days in every beta, and April still fell fastest. Daily peaks dropped 51% in April and 40% in both June and November. Daily averages fell 54%, 51% and 43% respectively. April and June look much closer by that measure.</p>
+        <p>Only the first beta ran for three weeks. Its peak bounced back to 431 on Day 15, then fell to 261 on Day 20, the last full day.</p>
+      </div>
       <figure>
-        <figcaption>Concurrent players on Steam</figcaption>
+        <figcaption>Monthly context · Steambase</figcaption>
         <table>
           <thead><tr><th scope="col">Test month</th><th scope="col">Average</th><th scope="col">Peak</th></tr></thead>
           <tbody>
 @@ROWS@@
           </tbody>
         </table>
-        <p>Both bars use the same scale, starting at zero. June and July belong to the same beta. The gaps between tests have no observations here.</p>
-        <p><a href="https://steambase.io/games/battle-aces-beta/steam-charts">Steambase monthly data for Battle Aces (Beta) ↗</a> · <a href="https://steamdb.info/app/2820350/charts/">SteamDB confirms the June peak ↗</a></p>
+        <p>Both bars use the same scale, starting at zero. June and July belong to the same beta. Steambase and SteamDB differ slightly. For example, Steambase reports a November peak of 441 and SteamDB reports 434. The daily chart uses SteamDB throughout.</p>
+        <p><a href="https://steambase.io/games/battle-aces-beta/steam-charts">Steambase monthly data for Battle Aces (Beta) ↗</a> · <a href="https://steamdb.info/app/2820350/charts/">SteamDB daily data ↗</a></p>
       </figure>
-      <section id="daily" hidden aria-labelledby="daily-title">
-        <h2 id="daily-title">Compare the betas by day</h2>
-        <p>Import daily counts to line up all three tests from opening day. Each point shows the highest reported concurrent player count for that UTC date.</p>
-        <details open>
-          <summary>Import SteamDB data</summary>
-          <p>Choose one or more daily or hourly CSVs from the <a href="https://steamdb.info/app/2820350/charts/">Battle Aces (Beta) player chart ↗</a>. Full history requires sign-in. Files stay in your browser.</p>
-          <label>Choose CSV files <input id="exports" type="file" accept=".csv,text/csv" multiple></label>
-          <p>Use DateTime and Players columns. Include June 25–July 15 and November 7–18, 2024, plus April 17–28, 2025 (UTC).</p>
-        </details>
-        <p id="daily-error" role="alert"></p>
-        <div id="comparison" hidden>
-          <label>Show <select id="metric">
-            <option value="0">Concurrent players</option>
-            <option value="1">Percent of Day 1</option>
-            <option value="2">Percent of Day 2</option>
-          </select></label>
-          <div id="plot"></div>
-          <label for="cursor" id="chosen">Day 1</label>
-          <input id="cursor" type="range" min="1" max="21" value="1" aria-label="Day of test">
-          <div id="values" aria-live="polite"></div>
-          <p>Move the slider or tap the chart to compare days. A value of 70% means the peak fell 30% from the selected baseline. The chart cannot identify returning players.</p>
-          <p>Hollow markers indicate partial days. June and November opened partway through Day 1. April opened at midnight UTC on April 17 (April 16 Pacific). Day 2 gives a full-day baseline. Gaps mean missing data.</p>
-        </div>
-      </section>
       <div class="reading">
-        <h2>Where the numbers fell</h2>
-        <p>The clearest decline came <strong>during the first beta</strong>. From June to July, average concurrency fell from 406 to 281, down 31%. The peak fell almost as much. But June covers only the opening days after the <a href="https://www.reddit.com/r/BattleAces/comments/1dnu4xf/">June 25 launch</a>, while July includes the rest of the test through <a href="https://www.reddit.com/r/BattleAces/comments/1du2k5s/">July 15</a>. A launch rush could explain part of that gap.</p>
-        <p>November’s peak of 441 was almost identical to July’s 443. Its average slipped another 15%, to 238. Even when the busiest moments looked similar, fewer people were online together on average.</p>
         <h2>A rebound in April</h2>
         <p>Compared with November, April’s peak rose <strong>36%</strong> and its average rose <strong>21%</strong>. That breaks the pattern of decline. Yet the average of 288 was only seven players above July, and still 29% below June. The final beta came much closer to recapturing the original peak than the original average.</p>
         <p>Two things changed. Uncapped <a href="https://www.reddit.com/r/BattleAces/comments/1jpdcjr/">expanded testing to Asia</a> and <a href="https://www.reddit.com/r/BattleAces/comments/1k0zexi/">opened the full unit roster</a> from day one. A wider invitation pool and more time zones could change the pattern of simultaneous play even if individual players spent the same number of hours in the game.</p>
@@ -56,7 +66,7 @@
         <p>On May 23, 2025, <a href="https://www.reddit.com/r/BattleAces/comments/1ktvuky/important_announcement_about_battle_aces/">Uncapped ended development</a> because early testing had fallen short. The announcement gave no player target, retention figures or revenue forecast.</p>
         <p><strong>Our reading</strong> is that the final test showed renewed interest, but offered limited public evidence of a growing regular audience. For a multiplayer game, a bigger opening crowd only helps matchmaking for as long as people keep playing. The public figures cannot tell us which business target mattered most.</p>
         <aside><strong>What the chart can measure</strong>
-          <p>These are monthly observations for Steam app 2820350. They count players online at once. Shorter sessions, staggered invitations and different time zones can all lower that number. To measure retention, we would need to know how many of the same people returned a day or a week later. We couldn’t verify a daily series or those return rates.</p>
+          <p>The daily and monthly figures cover Steam app 2820350. They count players online at once. Shorter sessions, staggered invitations and different time zones can all lower that number. To measure retention, we would need to know how many of the same people returned a day or a week later. Neither source reports those return rates.</p>
         </aside>
         <a class="back" href="../index.html">← Back to the timeline</a>
       </div>
