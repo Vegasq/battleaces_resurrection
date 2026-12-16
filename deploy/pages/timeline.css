@@ -109,9 +109,3 @@
   .account h2 { margin: 9px 0 }
   .account p { font-size: 16px; line-height: 1.4; margin-bottom: 10px }
 }
-
-/* The archived manufacturer marks have transparent backgrounds and dark lettering. */
-:is(#event-2024-08-10, #event-2024-08-30, #event-2024-09-06) img {
-  padding: 6%;
-  background: linear-gradient(135deg, #f7fafc, #c4d4de);
-}

@@ -37,8 +37,8 @@ class PagesTests(unittest.TestCase):
         self.assertIn('timeline.js', html)
         self.assertNotIn('<select', html)
         self.assertNotIn('class="transport"', html)
-        self.assertTrue({'2024-08-10', '2024-09-19', '2025-01-18', '2025-02-26',
-                         '2025-05-10'}.issubset(dates))
+        self.assertTrue({'2024-04-18', '2024-06-07', '2024-11-13', '2024-12-23',
+                         '2025-04-28'}.issubset(dates))
         peaks = re.findall(r'<article id="event-([0-9-]+)">(?:(?!</article>).)*?'
                            r'class="steam-peak" href="https://steambase.io/games/battle-aces-beta/steam-charts">'
                            r'<strong>([0-9,]+)</strong>', html, re.S)
@@ -47,7 +47,9 @@ class PagesTests(unittest.TestCase):
     def test_artwork_credits(self):
         html = site.timeline_page()
         self.assertEqual(html.count('<figcaption><a href="https://'), len(site.timeline_events()))
-        self.assertIn('Luke Mancini · Senkaishu Limited', html)
+        for event in site.timeline_events():
+            self.assertIn(site.escape(event['image_credit']), html)
+            self.assertIn(f'href="{site.escape(event["image_source"])}"', html)
         self.assertIn('href="../credits/index.html"', html)
         archive = site.archive_page()
         self.assertEqual(archive.count('Luke Mancini · Concept'), 13)
