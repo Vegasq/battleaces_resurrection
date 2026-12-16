@@ -91,9 +91,9 @@ Timeline
 Add dated milestones to deploy/pages/timeline.json in ascending date
 order. Include an HTTPS source, an illustrative image, alt text and a
 short account of the event. Keep the copy short enough for phone screens.
-The page switches to a list when a story cannot fit, when reduced motion
-is requested, or when scripts are disabled. Test scrolling both ways,
-jumping along the line and reading the source for each new milestone.
+Chronicle uses ordinary vertical scrolling. Check the staggered artwork
+and text reveals on desktop and mobile. Reduced motion and disabled
+scripts should leave all stories readable. Verify each original source.
 
 The steam_months field on each beta launch records average and peak
 concurrent Steam players from Steambase for Battle Aces (Beta), app 2820350. The report
@@ -103,12 +103,9 @@ add them together or use them to estimate unique participants.
 
 Mobile timeline regression check
 
-Open the timeline in portrait and jump to a late event. While moving
-forward and backward, show and hide the browser toolbar. A resize with
-unchanged stage dimensions must leave the scroll offset intact. Rotate
-to landscape and back. If the animation switches to the list, the same
-event must remain visible and resume in portrait. Also check both arrow
-buttons, switching views by hand, and the reduced-motion setting.
+Scroll to a later event and show and hide the browser toolbar.
+Check the sticky heading, the progress line and the image and text
+reveals in both orientations. Old view links should open Chronicle.
 
 Daily beta comparison
 
@@ -119,11 +116,3 @@ across tests. Never infer daily data from monthly aggregates. Check the
 chart at Day 1, Day 2 and Day 13, where only the first test continues.
 For April, 17:00 Pacific on April 16 converts to April 17 at 00:00 UTC.
 Keep source exports and test fixtures out of the published site.
-
-Timeline styles
-
-The selector updates the view query parameter without reloading. Use
-?view=classic, ?view=cinema, ?view=chronicle or ?view=reel to open a
-particular version. Chronicle is the default. All four use timeline.json.
-Check that switching styles keeps the current event, that the thumbnail
-strip follows Reel, and that Chronicle uses normal vertical scrolling.

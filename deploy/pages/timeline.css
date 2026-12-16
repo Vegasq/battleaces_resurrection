@@ -2,20 +2,19 @@
   background: radial-gradient(ellipse at 75% 45%, #22465a, transparent 60%), #071421;
   background-attachment: fixed;
 }
-.stage { padding-block: 36px }
-.chapter, .controls { display: flex; align-items: center; gap: 18px }
+.stage { padding-bottom: 36px }
+.chapter { display: flex; align-items: center; gap: 18px }
 .chapter { justify-content: space-between }
 .chapter h1 { margin: 0; width: auto }
-.journey button { background: transparent; border: none; padding: 0 }
-#mode, .controls span, .account a {
+.analysis-link, .account a {
   color: var(--blue); font: 700 17px/1.2 var(--display); text-transform: uppercase;
   letter-spacing: 1px; text-decoration: none;
 }
-#mode:hover, .account a:hover { color: white; text-decoration: underline }
+.analysis-link:hover, .account a:hover { color: white; text-decoration: underline }
 .moments { position: relative }
 .journey article {
-  display: grid; grid-template-columns: 41% 54%; align-items: center;
-  justify-content: space-between; padding-block: 48px; border-bottom: 1px solid var(--rule);
+  display: grid; grid-template-columns: 45% 45%; align-items: center;
+  justify-content: space-between; position: relative; padding-block: clamp(48px,8svh,110px); min-height: 62svh;
 }
 .frame {
   grid-column: 2; grid-row: 1; overflow: hidden; clip-path: var(--cut);
@@ -24,64 +23,8 @@
 .frame img { display: block; width: 100%; height: 100%; object-fit: contain; background: #050d16 }
 .account { grid-column: 1; grid-row: 1 }
 .account time { display: block; font: italic 700 clamp(24px,2.4vw,36px)/1 var(--display); text-transform: uppercase; color: var(--gold) }
-.account h2 { display: block; margin: 16px 0; font-size: clamp(38px,4.6vw,72px); text-wrap: balance }
+.account h2 { display: block; margin: 16px 0; font-size: clamp(32px,3.4vw,48px); text-wrap: balance }
 .account p { color: #d3e0ec; font-size: clamp(17px,1.45vw,21px); margin-bottom: 20px; text-wrap: pretty }
-.playing .stage {
-  position: sticky; top: var(--bar); height: calc(100svh - var(--bar)); overflow: clip; padding-block: 4svh;
-  display: grid; grid-template: auto 1fr auto / minmax(0,1fr);
-  width: 100%; padding-inline: max(7%, (100% - 1180px) / 2);
-}
-.playing article { position: absolute; inset: 0; border: 0; padding: 0 }
-.playing .frame { border-radius: 2px }
-.playing .frame img { will-change: transform }
-.track { display: flex; position: relative; height: 44px; align-items: center; margin-bottom: 10px }
-.track::before, .track::after {
-  content: ""; position: absolute; left: var(--inset); right: var(--inset); height: 2px;
-  background: #446174; pointer-events: none;
-}
-.track::after { background: var(--gold); transform-origin: left; transform: scaleX(var(--progress)) }
-.track button { flex: 1; height: 100%; z-index: 1; display: grid; place-items: center }
-.track button::before {
-  content: ""; width: 9px; height: 9px; transform: rotate(45deg); background: #608299;
-  border: 3px solid #091926; transition: background .2s, transform .2s;
-}
-.track .passed::before { background: var(--gold) }
-.track [aria-current]::before, .track button:hover::before {
-  background: var(--gold); transform: rotate(45deg) scale(1.25);
-  outline: 1px solid var(--gold); box-shadow: 0 0 20px #fcc44366;
-}
-.controls button { border: 1px solid #507087; font-size: 24px; width: 46px; height: 42px }
-.controls button:hover { color: var(--gold); border-color: currentColor }
-.controls button:disabled { opacity: .35; cursor: default }
-.controls strong { font: 700 20px var(--display); letter-spacing: 1px }
-.controls span { margin-left: auto; color: var(--text) }
-@media (max-width: 760px) {
-  .journey article { grid-template-columns: 100%; gap: 22px; align-content: center }
-  .frame { grid-column: 1; width: min(100%,52svh); justify-self: center }
-  .account { grid-row: 2 }
-  .account time { font-size: 22px }
-  .account h2 { margin: 9px 0; font-size: clamp(32px,8.4vw,44px) }
-  .account p { font-size: 16px; line-height: 1.4; margin-bottom: 10px }
-  .playing .stage { padding-block: 2svh }
-  .chapter h1, #mode, .controls span { font-size: 14px }
-  .track { margin-bottom: 2px }
-  .track button::before { width: 6px; height: 6px; border-width: 2px }
-  .controls { gap: 10px }
-}
-.journey [hidden] { display: none }
-body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
-.playing .moments { min-height: 0 }
-.playing article[inert] { pointer-events: none }
-@media (max-width: 760px) {
-  .playing .frame { width: min(100%,44svh) }
-  .playing article { gap: 14px }
-}
-#event-2024-04-18 img, #event-2024-12-23 img { scale: 1.18; transform-origin: top center }
-@media (max-width: 760px) and (max-height: 720px) {
-  .playing .frame { width: min(100%,35svh) }
-  .playing .account h2 { font-size: 28px }
-  .playing .account p { font-size: 15px }
-}
 .account a.steam-peak {
   display: flex; align-items: center; gap: 10px; width: fit-content; margin-bottom: 16px;
   font-size: 16px; color: var(--paper); letter-spacing: .5px;
@@ -92,137 +35,44 @@ body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
   .steam-peak strong { font-size: 26px }
 }
 
-/* Keep the indicator in the pinned stage so it leaves with the last story. */
-@media (max-width: 1020px) {
-  .playing .stage { padding-inline: 5.5% }
-}
-.playing .stage::before, .playing .stage::after {
-  content: ""; position: absolute; pointer-events: none; z-index: 2;
-  inset: 0 5px 0 auto; width: 4px; background: #314758;
-}
-.playing .stage::after {
-  background: var(--gold); transform-origin: top; transform: scaleY(var(--progress, 0));
-  box-shadow: 0 0 9px #ffcc4255;
-}
-.controls span:not(.finished) {
-  display: flex; align-items: center; gap: 12px; color: var(--gold);
-}
-.controls span:not(.finished)::after {
-  content: ""; width: 9px; height: 9px; margin: 0 5px 6px 0;
-  border: solid currentColor; border-width: 0 2px 2px 0;
-  transform: rotate(45deg); box-shadow: 4px 4px 0 -2px var(--ink), 6px 6px 0 -2px currentColor;
-  animation: scroll-hint 1.5s ease-in-out infinite;
-}
-@keyframes scroll-hint {
-  0%, 100% { translate: 0 -3px; opacity: .55 }
-  50% { translate: 0 3px; opacity: 1 }
-}
-@media (pointer: coarse) {
-  .controls span:not(.finished)::after { transform: rotate(225deg); margin-bottom: -6px }
-}
-@media (prefers-reduced-motion: reduce) {
-  .controls span:not(.finished)::after { animation: none }
-}
-.analysis-link { margin-left: auto; font: 700 17px var(--display); text-transform: uppercase; text-decoration: none }
-.analysis-link:hover { text-decoration: underline }
-@media (max-width: 760px) {
-  .chapter { gap: 10px }
-  .chapter h1 span { display: none }
-  .analysis-link { font-size: 14px }
-}
-
-/* Timeline style selector and two pinned alternatives */
-#view {
-  color: var(--gold); background: #11293c; border: 1px solid #496379;
-  padding: 7px 10px; font: 700 17px var(--display); text-transform: uppercase; cursor: pointer;
-}
-#view:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
-.track img { display: none }
-.playing[data-view="cinema"] .moments { position: static }
-.playing[data-view="cinema"] :is(.chapter,.transport) { position: relative; z-index: 2 }
-.playing[data-view="cinema"] article:not([hidden]) { display: block }
-.playing[data-view="cinema"] .frame {
-  position: absolute; inset: 0; width: 100%; height: 100%; clip-path: none; aspect-ratio: auto;
-}
-.playing[data-view="cinema"] .frame img { object-fit: cover }
-.playing[data-view="cinema"] .frame::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg,#04101bf7 0%,#04101bbf 36%,transparent 85%),
-              linear-gradient(#020914d9,transparent 28%,transparent 52%,#020914fa);
-}
-.playing[data-view="cinema"] .account {
-  z-index: 1; position: absolute; left: max(7%, (100% - 1180px) / 2); top: 47%; translate: 0 -50%;
-  width: min(52%,650px); text-shadow: 0 2px 12px #000;
-}
-.playing[data-view="cinema"] h2 { font-size: clamp(40px,min(6.4vw,9svh),94px); line-height: .95 }
-.playing[data-view="cinema"] .account p { max-width: 48ch; color: white }
-.playing[data-view="cinema"] .account time { border-left: 6px solid; padding-left: 14px }
-.playing[data-view="reel"] { background: #090f17 }
-.playing[data-view="reel"] .track {
-  height: clamp(56px,10svh,96px); gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px;
-}
-.playing[data-view="reel"] .track::-webkit-scrollbar { display: none }
-.playing[data-view="reel"] .track::before, .playing[data-view="reel"] .track::after,
-.playing[data-view="reel"] .track button::before { display: none }
-.playing[data-view="reel"] .track button {
-  flex: none; min-width: 0; position: relative; width: auto; aspect-ratio: 16/9; display: block; opacity: .65; overflow: hidden;
-  border: 2px solid transparent; transition: opacity .2s;
-}
-.playing[data-view="reel"] .track button:is(:hover,:focus-visible,[aria-current]) { opacity: 1; border-color: var(--gold) }
-.playing[data-view="reel"] .track img { display: block; width: 100%; height: 100%; object-fit: cover }
-.playing[data-view="reel"] .frame { clip-path: none; border: 1px solid #455766 }
-.playing[data-view="reel"] .account time { font-style: normal; letter-spacing: .08em; font-size: 20px }
-.playing[data-view="reel"] .account h2 { font-style: normal; font-size: clamp(34px,3.8vw,58px) }
-@media (min-width: 761px) {
-  .playing[data-view="reel"] article { grid-template-columns: 58% 37% }
-  .playing[data-view="reel"] .frame { grid-column: 1 }
-  .playing[data-view="reel"] .account { grid-column: 2 }
-}
-
-/* Chronicle keeps the stories in document flow, with a continuous reading line. */
-[data-view="chronicle"] .stage { padding-top: 0 }
-[data-view="chronicle"] .chapter {
+#event-2024-04-18 img, #event-2024-12-23 img { scale: 1.18; transform-origin: top center }
+.journey .chapter {
   position: sticky; top: 0; z-index: 2; background: #081421f7;
   border-bottom: 1px solid var(--rule); padding-block: 14px;
 }
-[data-view="chronicle"] .moments { isolation: isolate; --axis: 50% }
-[data-view="chronicle"] .moments::before, [data-view="chronicle"] .moments::after {
+.journey .moments { isolation: isolate; --axis: 50% }
+.journey .moments::before, .journey .moments::after {
   content: ""; position: absolute; inset: 0 auto 0 var(--axis); width: 2px; background: #42576a;
 }
-[data-view="chronicle"] .moments::after {
+.journey .moments::after {
   background: var(--gold); transform-origin: top; transform: scaleY(var(--read,0));
 }
-[data-view="chronicle"] article {
-  position: relative; grid-template-columns: 45% 45%; padding-block: clamp(48px,8svh,110px);
-  border: none; min-height: 62svh;
-}
-[data-view="chronicle"] article::before {
+.journey article::before {
   position: absolute; content: ""; left: calc(var(--axis) - 8px); top: calc(50% - 9px);
   width: 14px; height: 14px; background: #20394e; border: 2px solid #63859a; rotate: 45deg; z-index: 1;
 }
-[data-view="chronicle"] .reached::before { background: var(--gold); border-color: var(--gold) }
-[data-view="chronicle"] .reading-now::before { box-shadow: 0 0 0 6px #ffcc4226,0 0 26px #ffcc4288 }
-[data-view="chronicle"] .frame { border-bottom: 3px solid #47627b }
-[data-view="chronicle"] .reading-now .frame { border-color: var(--gold) }
-[data-view="chronicle"] h2 { font-size: clamp(32px,3.4vw,48px) }
+.journey .reached::before { background: var(--gold); border-color: var(--gold) }
+.journey .reading-now::before { box-shadow: 0 0 0 6px #ffcc4226,0 0 26px #ffcc4288 }
+.journey .frame { border-bottom: 3px solid #47627b }
+.journey .reading-now .frame { border-color: var(--gold) }
 @media (prefers-reduced-motion:no-preference) {
-  [data-view="chronicle"] .ready article > :not(.revealed):not(:focus-within) { opacity: 0 }
-  [data-view="chronicle"] .frame.revealed {
+  .journey .ready article > :not(.revealed):not(:focus-within) { opacity: 0 }
+  .journey .frame.revealed {
     animation: photo-in .72s cubic-bezier(.2,.75,.24,1) backwards;
   }
-  [data-view="chronicle"] .account.revealed > * {
+  .journey .account.revealed > * {
     animation: story-in .48s cubic-bezier(.16,.8,.3,1) var(--delay,60ms) backwards;
   }
-  [data-view="chronicle"] .account.revealed a:focus { animation: none }
-  [data-view="chronicle"] .account h2 { --delay: 130ms }
-  [data-view="chronicle"] .account p { --delay: 205ms }
-  [data-view="chronicle"] .account a { --delay: 265ms }
-  [data-view="chronicle"] .account a:last-child { display: inline-block; --delay: 310ms }
-  [data-view="chronicle"] .reading-now::before { animation: marker-in .58s ease-out }
+  .journey .account.revealed a:focus { animation: none }
+  .journey .account h2 { --delay: 130ms }
+  .journey .account p { --delay: 205ms }
+  .journey .account a { --delay: 265ms }
+  .journey .account a:last-child { display: inline-block; --delay: 310ms }
+  .journey .reading-now::before { animation: marker-in .58s ease-out }
 }
 @media (min-width:761px) {
-  [data-view="chronicle"] article { --slide: 32px }
-  [data-view="chronicle"] article:nth-child(even) { --slide: -32px }
+  .journey article { --slide: 32px }
+  .journey article:nth-child(even) { --slide: -32px }
 }
 @keyframes photo-in {
   from { opacity: 0; transform: translate(var(--slide,0px),32px) scale(.9) }
@@ -239,34 +89,23 @@ body:has(.playing) header { position: sticky; top: 0; z-index: 3 }
   100% { scale: 1 }
 }
 @media (min-width:761px) {
-  [data-view="chronicle"] article:nth-child(even) .frame { grid-column: 1 }
-  [data-view="chronicle"] article:nth-child(even) .account { grid-column: 2 }
+  .journey article:nth-child(even) .frame { grid-column: 1 }
+  .journey article:nth-child(even) .account { grid-column: 2 }
 }
 @media (max-width:760px) {
-  .chapter:has(#view:not([hidden])) h1 { display: none }
-  #view { padding: 7px 4px; font-size: 14px }
-  .playing[data-view="cinema"] .account { left: 6%; width: 88%; top: auto; bottom: 23%; translate: none }
-  .playing[data-view="cinema"] .frame img { height: 56%; object-position: center }
-  .playing[data-view="cinema"] .frame::after {
-    background: linear-gradient(#020914f0, transparent 17%, #0209148c 30%, #04101b 55%);
-  }
-  .playing[data-view="cinema"] h2 { font-size: clamp(32px,5svh,42px) }
-  .playing[data-view="reel"] .track { height: 48px; gap: 5px; margin-bottom: 8px }
-  .playing[data-view="reel"] .frame { width: min(100%,38svh) }
-  [data-view="chronicle"] .moments { --axis: 9px }
-  [data-view="chronicle"] article { grid-template-columns: 100%; padding: 32px 0 32px 34px; min-height: 0 }
-  [data-view="chronicle"] .frame { width: 100% }
-}
-@media (max-height: 720px) and (max-width: 760px) {
-  .playing[data-view="cinema"] .account { bottom: 21% }
-  .playing[data-view="reel"] .frame { width: min(100%,35svh) }
-  .playing[data-view="reel"] .account h2 { font-size: 27px }
+  .chapter h1, .analysis-link { font-size: 15px }
+  .chapter h1 span { display: none }
+  .journey .moments { --axis: 9px }
+  .journey article { grid-template-columns: 100%; gap: 22px; padding: 32px 0 32px 34px; min-height: 0 }
+  .frame { grid-column: 1; width: 100% }
+  .account { grid-row: 2 }
+  .account time { font-size: 22px }
+  .account h2 { margin: 9px 0 }
+  .account p { font-size: 16px; line-height: 1.4; margin-bottom: 10px }
 }
 
-.playing[data-view="reel"] .track { counter-reset: scene }
-.playing[data-view="reel"] .track button { counter-increment: scene }
-.playing[data-view="reel"] .track button::after {
-  content: counter(scene, decimal-leading-zero); position: absolute; bottom: 0; left: 0;
-  padding: 2px 6px; background: #050e19dc; color: white; font: 700 15px var(--display);
+/* The archived manufacturer marks have transparent backgrounds and dark lettering. */
+:is(#event-2024-08-10, #event-2024-08-30, #event-2024-09-06) img {
+  padding: 6%;
+  background: linear-gradient(135deg, #f7fafc, #c4d4de);
 }
-.playing[data-view="reel"] .track [aria-current]::after { background: var(--gold); color: var(--ink) }

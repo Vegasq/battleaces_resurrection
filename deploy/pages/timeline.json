@@ -44,12 +44,68 @@
     ]
   },
   {
+    "date": "2024-06-27",
+    "title": "Reading the battlefield",
+    "body": "Two days into the first beta, the environment team explained how the layout of a map guides players through it. Even from high above, the terrain had to make routes easy to spot.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1dpx346/battle_aces_environments_pt1/",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/217ade9ee81806d66f14305ac82e276fc678596c/ss_217ade9ee81806d66f14305ac82e276fc678596c.1920x1080.jpg?t=1767191153",
+    "alt": "A raised platform surrounded by approaches to the base"
+  },
+  {
+    "date": "2024-07-10",
+    "title": "The team takes questions",
+    "body": "In a community AMA, the developers fielded questions about how they built units and environments in 3D, what the camera could show and how much of the world existed beyond the maps.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1e06thf/ama_were_the_uncapped_games_team/",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/979cf55f56920250e25f3e332d55adc73966d756/ss_979cf55f56920250e25f3e332d55adc73966d756.1920x1080.jpg?t=1767191153",
+    "alt": "The battlefield from the overhead game camera"
+  },
+  {
     "date": "2024-07-26",
     "title": "A lesson from King Crab",
     "body": "During the alpha, one deck had dominated. After the first beta, the team saw more variety on the ladder and in tournaments. King Crab still looked a little too strong.",
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4336487728962000721",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/24c4f7069d0117ce12a4650d04fc39afbf6d2ac0.png",
     "alt": "Eight units in a Battle Aces deck"
+  },
+  {
+    "date": "2024-08-10",
+    "title": "Meet Senkaishu Limited",
+    "body": "The manufacturer spotlights put names and ambitions behind the machines. Based on Earth, Senkaishu wanted to become the leading drone maker. Its chief rival operated much farther from home.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1eox5lh/",
+    "image": "https://preview.redd.it/ppahfbloushd1.png?width=2604&format=png&auto=webp&s=d0aa4480b2ea5dc1bdc170e4b3da96e163853814",
+    "alt": "Senkaishu Limited manufacturer poster"
+  },
+  {
+    "date": "2024-08-30",
+    "title": "A rival on Europa",
+    "body": "Corona Central Systems had its sights on information. From its headquarters on Jupiter’s moon Europa, the company wanted control of communications across the solar system.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1f4ywza/",
+    "image": "https://preview.redd.it/svh4mocqnrld1.png?width=3260&format=png&auto=webp&s=59aa0ae04d79aae6aea8604cea45a754780fa718",
+    "alt": "Corona Central Systems manufacturer poster"
+  },
+  {
+    "date": "2024-09-06",
+    "title": "A family business on Mercury",
+    "body": "The next spotlight introduced Iron and Sons. The family dynasty traced its roots to 2420 and extended its reach from Mercury into the asteroid belt.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1farmd5/",
+    "image": "https://preview.redd.it/tozl0jkfb9nd1.png?width=2750&format=png&auto=webp&s=62b6d97ab6c39fb33065e09d27bba1cd79a72187",
+    "alt": "Iron and Sons manufacturer poster"
+  },
+  {
+    "date": "2024-09-19",
+    "title": "A new civilization on Mars",
+    "body": "The Heavy Union Alliance saw a future in which humanity could unite and build a new civilization. Its rivalry with Iron and Sons put two very different ideas of power on opposing sides.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1fk9dvi/",
+    "image": "https://clan.fastly.steamstatic.com/images/45050828/c5e92f20a0560303afba721f30951f74a3681569.jpg",
+    "alt": "Heavy Union Alliance units Knight and Crossbow"
+  },
+  {
+    "date": "2024-10-07",
+    "title": "A date for the second beta",
+    "body": "After a summer of feedback, Uncapped set November 7 for the next round of testing. Players got a first look at plans for new units, cooperative play and more ways to personalize an Ace.",
+    "source": "https://steamcommunity.com/games/2682180/announcements/detail/4691152540828223040",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_0b700f281977e4bf2f17e2bf411917dc236e3621.1920x1080.jpg?t=1767191153",
+    "alt": "The Ace cosmetics screen with portrait choices"
   },
   {
     "date": "2024-10-24",
@@ -66,6 +122,14 @@
     "source": "https://steamcommunity.com/games/2682180/announcements/detail/4483989494757851225",
     "image": "https://clan.fastly.steamstatic.com/images/45050828/8765ab9475c8ac074435ec756e5d7506c47982bc.png",
     "alt": "The Warpath reward track and contracts"
+  },
+  {
+    "date": "2024-11-02",
+    "title": "Mars gets a new look",
+    "body": "Ahead of the November test, the environment team revisited the 2v2 map on Mars. New props and lighting gave the arena more character, and the artists showed how technology landed on the battlefield.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1gi0bak/dev_update_mars_2v2_map_art_improvements/",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/ss_e3a87ab06bdb3bb77d688281c282d4c4695d383a.1920x1080.jpg?t=1767191153",
+    "alt": "A battle on the red terrain of Mars"
   },
   {
     "date": "2024-11-07",
@@ -99,6 +163,14 @@
     "alt": "Knight and Crossbow in Heavy Union Alliance colors"
   },
   {
+    "date": "2024-11-28",
+    "title": "The sound of Battle Aces",
+    "body": "Ten days after the second beta closed, Uncapped shared “Atomic Shift” on its channel. For once, players could hear the music without a battle raging over it.",
+    "source": "https://www.youtube.com/watch?v=ENt8lA6R3T0",
+    "image": "https://i.ytimg.com/vi/ENt8lA6R3T0/hqdefault.jpg",
+    "alt": "Atomic Shift soundtrack artwork"
+  },
+  {
     "date": "2024-12-23",
     "title": "What kept players coming back?",
     "body": "After two betas, Uncapped shared its survey results. Fast-paced gameplay stood out for 51% of respondents. Streamlined resource management appealed to 38%.",
@@ -107,12 +179,68 @@
     "alt": "A unit skimming across a cloudscape"
   },
   {
+    "date": "2025-01-18",
+    "title": "Looking back at two betas",
+    "body": "Uncapped opened the year with a video retrospective. The team looked back at the milestones that took Battle Aces from its public debut through two rounds of testing.",
+    "source": "https://www.youtube.com/watch?v=1m6Fm6mQr5w",
+    "image": "https://i.ytimg.com/vi/1m6Fm6mQr5w/hqdefault.jpg",
+    "alt": "Cover of the official milestones retrospective"
+  },
+  {
+    "date": "2025-02-01",
+    "title": "The creators take the spotlight",
+    "body": "Between the November and April tests, Uncapped featured the community members who kept making Battle Aces videos while the servers were offline.",
+    "source": "https://www.youtube.com/watch?v=_mKOL5_0j4w",
+    "image": "https://i.ytimg.com/vi/_mKOL5_0j4w/hqdefault.jpg",
+    "alt": "Creator Spotlight video cover"
+  },
+  {
+    "date": "2025-02-26",
+    "title": "From sketch to screen",
+    "body": "What changes between a concept drawing and the unit a player sees in combat? The studio traced that journey in a short film about the evolution of its designs.",
+    "source": "https://www.youtube.com/watch?v=knZ-AKntBdI",
+    "image": "https://i.ytimg.com/vi/knZ-AKntBdI/hqdefault.jpg",
+    "alt": "Unit Evolution video cover"
+  },
+  {
     "date": "2025-03-21",
     "title": "A new look for Platform 17",
     "body": "Environment artists Gavin Glenn-McDowell and Bryan Marony showed how they had reworked the 1v1 map, from the grass and lighting to the animated details around the battlefield.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1jgsiuq/1v1_map_art_update_platform_17/",
     "image": "https://i.ytimg.com/vi/9-1fcNjlpCo/hqdefault.jpg",
     "alt": "Platform 17 map update video cover"
+  },
+  {
+    "date": "2025-03-27",
+    "title": "What happens when a Core falls?",
+    "body": "A lore post answered a question the defeat screen left open. An Ace normally ejects to a cruiser in orbit before the Core goes up. The machines are expendable. Their commander lives to play another day.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1jlglxu/lore_spotlight_1_ace_death/",
+    "image": "https://preview.redd.it/hph398g2cbre1.png?width=1920&format=png&auto=webp&s=b29b4a05cbbecd192123d66f492b5ec8e5c3f07d",
+    "alt": "Official artwork for the Ace Death lore spotlight"
+  },
+  {
+    "date": "2025-03-28",
+    "title": "Inside the fog of war",
+    "body": "Technical artist Ben Bickle took players behind the moving boundary between visible and hidden terrain. His two-part breakdown covered the fog simulation, lighting and how the effect changed from map to map.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1jm7cbz/dev_blog_fog_of_war/",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/f12f9c6e294f14ce3160a714917ed153951457fd/ss_f12f9c6e294f14ce3160a714917ed153951457fd.1920x1080.jpg?t=1767191153",
+    "alt": "A fight at the edge of the visible terrain"
+  },
+  {
+    "date": "2025-04-08",
+    "title": "Blaster and a broken alliance",
+    "body": "Blaster’s backstory brought the rival manufacturers together. The new unit was a surviving product of a failed partnership between Senkaishu Limited and Corona Central Systems.",
+    "source": "https://www.youtube.com/watch?v=wYWLov67BU0",
+    "image": "https://i.ytimg.com/vi/wYWLov67BU0/hqdefault.jpg",
+    "alt": "Blaster reveal video cover"
+  },
+  {
+    "date": "2025-04-10",
+    "title": "From orbit to the unit deck",
+    "body": "Guardian Shield began life in the story as a defense satellite from Old World Earth. In a player’s deck it gave workers extra protection, a benefit that would prove popular in the final beta.",
+    "source": "https://www.youtube.com/watch?v=l4yOpeeCDls",
+    "image": "https://i.ytimg.com/vi/l4yOpeeCDls/hqdefault.jpg",
+    "alt": "Guardian Shield reveal video cover"
   },
   {
     "date": "2025-04-16",
@@ -130,6 +258,14 @@
     ]
   },
   {
+    "date": "2025-04-19",
+    "title": "Who calls the shots?",
+    "body": "The seven manufacturers held power, but they needed Aces to command their drones. Lore writer Gavin Glenn-McDowell explained why some Aces fought for a cause while others pursued wealth, influence or territory.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1k30eux/lore_spotlight_who_are_the_most_powerful_people/",
+    "image": "https://i.redd.it/uecerpd7msve1.png",
+    "alt": "Official lore artwork about the Aces and their employers"
+  },
+  {
     "date": "2025-04-28",
     "title": "The last games",
     "body": "The April test ended. Uncapped thanked everyone who played and shared a Corona Central Systems wallpaper. This would be the last public beta.",
@@ -138,12 +274,28 @@
     "alt": "A final clash on a circular platform"
   },
   {
+    "date": "2025-04-30",
+    "title": "A Sniper stands watch",
+    "body": "Luke Mancini illustrated a Senkaishu Ace with a Sniper keeping watch. The studio released the painting in five sizes, from a phone wallpaper to an ultrawide desktop panorama.",
+    "source": "https://www.reddit.com/r/BattleAces/comments/1kbu9k7/senkaishu_limited_wallpapers/",
+    "image": "https://preview.redd.it/axa3qpb912ye1.jpg?width=3840&format=pjpg&auto=webp&s=9233ec92472afdba02aa12308df27fec8f6a60a5",
+    "alt": "An Ace in Senkaishu colors beside a Sniper, illustrated by Luke Mancini"
+  },
+  {
     "date": "2025-05-03",
     "title": "1,578,374 Crabs lost",
     "body": "The final tally counted 1,085,921 Crabs destroyed in 1v1 and another 492,453 in 2v2. Guardian Shield topped the most-used list in both modes.",
     "source": "https://www.reddit.com/r/BattleAces/comments/1kdjxwr/final_beta_stats/",
     "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2682180/e38aee417d6923c670ff7d484ccd20222c218887/ss_e38aee417d6923c670ff7d484ccd20222c218887.1920x1080.jpg?t=1767191153",
     "alt": "Massed units in a green arena"
+  },
+  {
+    "date": "2025-05-10",
+    "title": "One last highlight reel",
+    "body": "The official channel revisited the April test in “Highlights From the Beta.” Less than two weeks later, the studio would announce the end of development.",
+    "source": "https://www.youtube.com/watch?v=1KqlVNWaI9M",
+    "image": "https://i.ytimg.com/vi/1KqlVNWaI9M/hqdefault.jpg",
+    "alt": "Highlights from the April beta video cover"
   },
   {
     "date": "2025-05-23",

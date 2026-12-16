@@ -333,7 +333,7 @@ def timeline_events():
 
 def timeline_page():
     events = timeline_events()
-    scenes, stops = [], []
+    scenes = []
     previous = date.min
     for index, event in enumerate(events):
         when = date.fromisoformat(event['date'])
@@ -343,7 +343,6 @@ def timeline_page():
         title, body, source, image, alt = (escape(event[key]) for key in
                                            ('title', 'body', 'source', 'image', 'alt'))
         label = f'{when:%B} {when.day}, {when.year}'
-        stops.append(f'<button aria-label="{label} — {title}" title="{label} — {title}"></button>')
         loading = 'fetchpriority="high"' if index == 0 else 'loading="lazy"'
         stat = ''
         if 'steam_months' in event:
@@ -361,30 +360,14 @@ def timeline_page():
           <a href="{source}">View original source ↗</a>
         </div>
       </article>""")
-    content = f"""  <main id="main" class="journey" data-view="chronicle">
+    content = f"""  <main id="main" class="journey">
     <div class="stage wrap">
       <div class="chapter">
         <h1 class="edition"><span>Battle Aces</span> Timeline</h1>
-        <select hidden id="view" aria-label="Timeline style">
-          <option value="classic">Classic</option>
-          <option value="cinema">Cinema</option>
-          <option value="chronicle" selected>Chronicle</option>
-          <option value="reel">Reel</option>
-        </select>
         <a class="analysis-link" href="players/index.html">Beta analysis →</a>
-        <button hidden id="mode">List view</button>
       </div>
       <div class="moments">
 {chr(10).join(scenes)}
-      </div>
-      <div class="transport" hidden>
-        <div class="track">{''.join(stops)}</div>
-        <div class="controls">
-          <button id="earlier" aria-label="Previous event">←</button>
-          <strong aria-live="polite"></strong>
-          <button id="later" aria-label="Next event">→</button>
-          <span>Scroll to explore ↓</span>
-        </div>
       </div>
     </div>
   </main>"""
