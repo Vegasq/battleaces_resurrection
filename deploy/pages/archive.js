@@ -7,7 +7,10 @@ const tabs = archive.querySelectorAll("nav a[data-section]");
 const filters = archive.querySelector(".filters");
 
 function displayCollection() {
-  const active = panels.find(panel => "#" + panel.id === location.hash) || panels[0];
+  const hash = location.hash.startsWith("#units-") ? "#units" : location.hash;
+  const active = panels.find(panel => "#" + panel.id === hash) || panels[0];
+  const language = filters.querySelector("select");
+  if (language) language.hidden = active.id !== "units";
   const query = search.value.trim().toLowerCase();
   let total = 0;
   filters.hidden = Boolean(query);
@@ -25,7 +28,7 @@ function displayCollection() {
   for (const panel of panels) {
     let matches = 0;
     for (const card of panel.querySelectorAll("li")) {
-      const text = [...card.querySelectorAll("h3, span")].map(el => el.textContent).join(" ");
+      const text = (card.dataset.english || "") + " " + card.textContent;
       card.hidden = !text.toLowerCase().includes(query);
       if (!card.hidden) matches++;
     }

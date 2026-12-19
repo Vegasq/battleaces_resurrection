@@ -85,18 +85,19 @@ class PagesTests(unittest.TestCase):
         self.assertEqual([round(100 * (1 - row[10] / row[1])) for row in averages], [51, 43, 54])
 
     def test_unit_lore(self):
-        self.assertIn('href="lore/index.html"', site.archive_page())
+        self.assertIn('href="#units" data-section="Unit lore"', site.archive_page())
         files = site.lore_files()
-        pages = [name for name in files if name.endswith('.html')]
+        files['archive/index.html'] = site.archive_page().encode()
+        pages = [name for name in files if name.endswith('.html') and name.count('/') == 1]
         self.assertEqual(len(pages), 9)
         portraits = {name.split('/')[-1][:-5] for name in files if name.endswith('.webp')}
         self.assertEqual(len(portraits), 52)
         for name in pages:
             html = files[name].decode()
             self.assertEqual(set(re.findall(r'data-unit="([^"]+)"', html)), portraits)
-            self.assertEqual(html.count('<div class="story-text"><p>'), 52)
+            self.assertEqual(html.count('<div class="story-text" hidden><p>'), 52)
             self.assertEqual(html.count('<option lang='), 18)
-            self.assertIn('href="../../archive/index.html" aria-current="page"', html)
+            self.assertIn('href="../archive/index.html" aria-current="page"', html)
 
     def test_archive_navigation_and_content(self):
         html = site.archive_page()
@@ -112,7 +113,7 @@ class PagesTests(unittest.TestCase):
                 for item in group['items']:
                     self.assertEqual(item['url'], item['image'])
         self.assertEqual(html.count('<li>'), sum(len(g['items']) for g in groups))
-        self.assertIn('archive.js', html)
+        self.assertIn('collections.js', html)
         self.assertIn('gallery.js', html)
 
     def test_archive_card_escapes_text_and_requires_https(self):

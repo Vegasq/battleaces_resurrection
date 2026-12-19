@@ -72,13 +72,14 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
         if route == 'timeline/players/':
             extras += f'\n  <link rel="stylesheet" href="{root}players.css">'
             extras += f'\n  <script defer src="{root}players.js"></script>'
-        if route in ('archive/', 'timeline/'):
-            section = route.rstrip('/')
+        if route.startswith('archive/') or route == 'timeline/':
+            section = route.split('/')[0]
             extras += f'\n  <link rel="stylesheet" href="{root}{section}.css">'
-            extras += f'\n  <script defer src="{root}{section}.js"></script>'
-        if route.startswith('archive/lore/'):
-            extras += '\n  <link rel="stylesheet" href="lore.css">'
-            extras += '\n  <script defer src="lore.js"></script>'
+            script = 'archive/collections.js' if section == 'archive' else 'timeline.js'
+            extras += f'\n  <script defer src="{root}{script}"></script>'
+            if section == 'archive':
+                extras += '\n  <link rel="stylesheet" href="reader.css">'
+                extras += '\n  <script defer src="reader.js"></script>'
         if 'data-gallery' in content:
             extras += f'\n  <script defer src="{root}gallery.js"></script>'
     else:
@@ -275,12 +276,16 @@ def archive_card(item, gallery):
             f'<span>{credit}</span></div></a></li>')
 
 
-def lore_files():
-    editions = {p.stem: json.loads(p.read_text(encoding='utf-8'))
+def lore_editions():
+    return {p.stem: json.loads(p.read_text(encoding='utf-8'))
                 for p in sorted((SOURCE / 'lore').glob('*.json'))}
+
+
+def lore_files():
+    editions = lore_editions()
     roster = editions['en-US']['units']
     route = 'archive/lore/'
-    files = {route + name: (SOURCE / name).read_bytes() for name in ('lore.js', 'lore.css')}
+    files = {'archive/reader.' + ext: (SOURCE / ('lore.' + ext)).read_bytes() for ext in ('js', 'css')}
     for slug in roster:
         if not re.fullmatch('[a-z0-9-]+', slug):
             raise ValueError('Invalid unit slug')
@@ -290,40 +295,47 @@ def lore_files():
             raise ValueError(f'Unverified portrait {slug}')
         files[route + slug + '.webp'] = data
 
-    def filename(code):
-        return 'index.html' if code == 'en-US' else code + '.html'
-
+    files['archive/collections.js'] = (SOURCE / 'archive.js').read_bytes()
     for code, edition in editions.items():
         if edition['units'].keys() != roster.keys():
             raise ValueError(f'Incomplete roster for {code}')
-        labels = {key: escape(value) for key, value in edition.items() if key != 'units'}
-        options = ''.join(f'<option lang="{lang}" value="{filename(lang)}"'
-                          f'{" selected" if lang == code else ""}>{escape(item["language"])}</option>'
-                          for lang, item in editions.items())
-        language = f'<select aria-label="{labels["select"]}">{options}</select>'
-        cards = []
-        for number, (slug, original) in enumerate(roster.items(), 1):
-            unit = edition['units'][slug]
-            name = escape(unit['name'])
-            paragraphs = ''.join(f'<p>{escape(text)}</p>' for text in unit['paragraphs'])
-            cards.append(f"""<article data-unit="{slug}" data-english="{escape(original['name'])}">
-          <a href="#{slug}"><div class="portrait"><small>{number:02}</small>
-            <img loading="lazy" src="{slug}.webp" alt=""></div>
-            <h2>{name}</h2></a>
-          <div class="story-text">{paragraphs}</div>
-        </article>""")
-        content = f"""<main class="wrap lore" id="main" lang="{code}">
-    <div class="heading">
-      <div><a href="../index.html" lang="en">← Archive</a>
-        <h1>{labels['title']}</h1></div>
-      <div class="controls" hidden>
-        <input type="search" placeholder="{labels['search']}" aria-label="{labels['search']}">
-        {language}
-      </div>
-    </div>
-    <div class="inventory"><span role="status" data-empty="{labels['empty']}">{len(roster)} / {len(roster)}</span>
-      <span>Uncapped Games · Battle Aces · 37822</span></div>
-    <div class="roster">{''.join(cards)}</div>
+        filename = lore_filename(code)
+        if code != 'en-US':
+            files['archive/' + filename] = archive_page(code, editions).encode('utf-8')
+        # Preserve previously published catalog and story bookmarks.
+        files[route + filename] = f"""<!doctype html><meta charset="utf-8">
+<title>Battle Aces | Unit lore</title>
+<a href="../{filename}#units">Unit lore</a>
+<script>
+const unit = location.hash.slice(1);
+location.replace("../{filename}#units" + (/^[a-z0-9-]+$/.test(unit) ? "-" + unit : ""));
+</script>""".encode()
+    return files
+
+
+def lore_filename(code):
+    return 'index.html' if code == 'en-US' else code + '.html'
+
+
+def archive_page(code='en-US', editions=None):
+    editions = editions or lore_editions()
+    edition = editions[code]
+    roster = editions['en-US']['units']
+    labels = {key: escape(value) for key, value in edition.items() if key != 'units'}
+    options = ''.join(f'<option lang="{lang}" value="{lore_filename(lang)}"'
+                      f'{" selected" if lang == code else ""}>{escape(item["language"])}</option>'
+                      for lang, item in editions.items())
+    language = f'<select class="language" aria-label="{labels["select"]}">{options}</select>'
+    units = []
+    for slug, original in roster.items():
+        unit = edition['units'][slug]
+        paragraphs = ''.join(f'<p>{escape(text)}</p>' for text in unit['paragraphs'])
+        units.append(f"""<li data-unit="{slug}" data-english="{escape(original['name'])}">
+          <a href="#units-{slug}"><img loading="lazy" src="lore/{slug}.webp" alt="">
+            <div><h3>{escape(unit['name'])}</h3><span>{escape(unit['paragraphs'][0])}</span></div></a>
+          <div class="story-text" hidden>{paragraphs}</div>
+        </li>""")
+    reader = f"""<div class="lore" lang="{code}">
     <dialog aria-labelledby="unit-name">
       <div class="toolbar">{language}
         <button class="close" autofocus aria-label="{labels['close']}">×</button></div>
@@ -333,15 +345,7 @@ def lore_files():
       <div class="steps"><a rel="prev">← {labels['previous']}</a>
         <span></span><a rel="next">{labels['next']} →</a></div>
     </dialog>
-  </main>"""
-        canonical = route if code == 'en-US' else route + filename(code)
-        html = page(content, edition['title'] + ' | Battle Aces', edition['title'] + ' · Battle Aces 37822',
-                    route=canonical, image='archive/lore/crab.webp')
-        files[route + filename(code)] = html.encode('utf-8')
-    return files
-
-
-def archive_page():
+  </div>"""
     groups = json.loads((SOURCE / 'archive.json').read_text(encoding='utf-8'))
     sections = {}
     links, panels = [], []
@@ -360,6 +364,11 @@ def archive_page():
                       f'<h2>{label}</h2><ul>{cards}</ul></section>')
     filters = ''.join(f'<a href="#{g["id"]}" data-section="{sections[g["id"]]}">'
                       f'{escape(g["label"])} <span>{len(g["items"])}</span></a>' for g in groups)
+    links.append('<a href="#units" data-section="Unit lore">Unit lore</a>')
+    filters += (f'<a href="#units" data-section="Unit lore" lang="{code}">'
+                f'{labels["title"]} <span>{len(roster)}</span></a>')
+    panels.append(f'<section id="units" data-section="Unit lore" lang="{code}">'
+                  f'<h2>{labels["title"]}</h2><ul>{"".join(units)}</ul></section>')
     content = f"""  <main id="main" class="collection">
     <div class="mast"><div class="wrap">
       <p class="edition"><span>Battle Aces</span> 2024 – 2025</p>
@@ -368,18 +377,19 @@ def archive_page():
     </div></div>
     <div class="wrap">
       <div class="shelf">
-        <nav aria-label="Collections">{''.join(links)}<a href="lore/index.html">Unit lore</a></nav>
+        <nav aria-label="Collections">{''.join(links)}</nav>
         <input type="search" aria-label="Search the archive" placeholder="Search the archive" hidden>
       </div>
-      <nav class="filters" aria-label="Categories">{filters}</nav>
+      <nav class="filters" aria-label="Categories">{filters}{language}</nav>
       <p role="status" hidden></p>
       {''.join(panels)}
     </div>
   </main>
-{VIEWER}"""
+{VIEWER}
+{reader}"""
     return page(content, 'Archive | Battle Aces Resurrection',
                 'Explore Battle Aces artwork, unit lore, developer posts, press coverage and videos.',
-                route='archive/')
+                route='archive/' if code == 'en-US' else 'archive/' + lore_filename(code))
 
 
 def player_report(events):
