@@ -1,0 +1,376 @@
+{
+  "language": "Français",
+  "title": "Histoire des unités",
+  "search": "Rechercher une unité ou un récit",
+  "empty": "Aucun résultat",
+  "select": "Langue",
+  "previous": "Précédente",
+  "next": "Suivante",
+  "close": "Fermer",
+  "units": {
+    "advanced-blink": {
+      "name": "Super téléporteur",
+      "paragraphs": [
+        "Le Super téléporteur N61, unité polyvalente équipée à la fois d'une carabine de phase et de missiles à tête chercheuse de courte portée, est la clé de voûte de la présence du Collectif Horizon lointain sur le terrain. Cette unité combine une puissance de feu solide à une mobilité exceptionnelle, ce qui lui permet d'ajuster immédiatement ses positions. La capacité du N61 à attaquer efficacement des cibles à différentes distances en fait la pierre angulaire des forces terrestres du Collectif.",
+        "Summum de l'évolution des méthodes de guerre du Collectif, le N61 est bien plus qu'une simple amélioration ; il représente un véritable bond en avant dans l'ingénierie militaire. Il incarne parfaitement la vision du Collectif en matière de guerre du futur, où l'adaptabilité et la puissance de feu vont de pair. Le Super téléporteur transcende les attentes conventionnelles en reproduisant presque à l'identique les actions et les prouesses tactiques d'un véhicule mécanique habité. Sa présence au combat ne cédera que face aux stratégies les plus avancées, preuve que le champ de bataille appartient aux Aces capables de devancer, déjouer et surclasser leurs adversaires."
+      ]
+    },
+    "advanced-destroyer": {
+      "name": "Super destroyer",
+      "paragraphs": [
+        "Le Super destroyer M16 illustre l'attachement persistant de l'Union à obtenir une puissance de feu immense. Armée de doubles canons électromagnétiques lourds, cette unité est conçue pour des affrontements brutaux et est capable d'infliger des dégâts puissants. Sa capacité à échanger des coups contre des ennemis importants et isolés est incontestée.",
+        "Conçu comme une évolution de la destruction, le M16 incarne la réponse de l'Union face à des unités ennemies difficiles : déployer l'artillerie lourde. Cette unité est construite pour exécuter ses tâches avec une précision mécanique et possède la puissance de pénétration et la précision millimétrée des canons électromagnétiques modernes. Au cours de chaque affrontement, le M16 s'avère essentiel pour maintenir l'avantage contre des menaces spécifiques. Sa simple présence suffit souvent à forcer les ennemis à revoir leur stratégie. Favori des Aces qui ont vraiment envie de tout casser."
+      ]
+    },
+    "advanced-mortar": {
+      "name": "Super mortier",
+      "paragraphs": [
+        "Le Super mortier M101 introduit une approche révolutionnaire dans la doctrine de l'artillerie au sein de la structure militaire de l'Union. Avec ses canons orbitaux de 15 cm, cette unité polyvalente gère aussi bien les menaces aériennes que terrestres, réduisant ainsi le besoin en différentes pièces d'artillerie spécialisées. Son déploiement nécessite toujours une préparation minutieuse pour assurer des dégâts maximaux et une couverture étendue depuis une seule position de tir.",
+        "Cette unité a été conçue pour optimiser l'efficacité des tirs d'appui, mêlant capacités offensives puissantes et flexibilité stratégique. Grâce à son ciblage avancé, le M101 peut contrer presque toutes les menaces, mais nécessite un positionnement précis. Il incarne la quintessence de la discipline tactique de l'Union. Il contribue non seulement au contrôle du champ de bataille, mais aussi à son amélioration, ce qui souligne l'importance accordée par le constructeur au contrôle des positions et au rythme des engagements. Déployer le M101 demande une connaissance approfondie du terrain et une évaluation précise des distances, ce qui peut représenter un défi même pour les Aces les plus expérimentés."
+      ]
+    },
+    "advanced-recall": {
+      "name": "Super rappeleur",
+      "paragraphs": [
+        "Le Super rappeleur V33, équipé de doubles pistolets à plasma et conçu pour les affrontements terrestres de précision, s'élance sur le champ de bataille. Ses bras humanoïdes conventionnels lui permettent de tirer dans des positions uniques. De plus, sa capacité de rappel lui permet de se repositionner rapidement au niveau des bases alliées, améliorant ainsi son efficacité lors de situations de combat fluides.",
+        "Développé dans les ateliers secrets installés dans les profondeurs de Vénus et surnommé affectueusement \"Cow-boy\" par les Aces qui le déploient, le V33 est idéal pour les missions spécialisées qui nécessitent une forme humanoïde pour accéder aux intérieurs et les contrôler. Cette unité illustre parfaitement la guerre non conventionnelle menée par les Spectres de Vénus, combinant un arsenal de pointe à la flexibilité tactique du rappel. Une fois déployé, le Super rappeleur consolide sa réputation de pièce maîtresse indispensable dans l'arsenal des Aces en brouillant les lignes entre soldat robotique et légende urbaine. Il est réputé pour ouvrir les portes d'un coup de pied."
+      ]
+    },
+    "advancedbot": {
+      "name": "Super bot",
+      "paragraphs": [
+        "Fusion du Bot minigun et du Bot missile emblématiques de Senkaishu Ltd., le Super bot G2 offre une polyvalence sans pareille. Équipée à la fois d'un minigun de calibre 20 et de missiles à tête chercheuse M8, cette unité excelle dans l'art d'affronter simultanément des cibles de tous types. L'utilisation stratégique de la capacité de surcadençage du G2 permet également de bénéficier d'un impact maximal en synchronisant ses attaques dans le feu de l'action.",
+        "Surnommé \"souris furax\" par les Aces en raison de sa conception compacte et agile, le G2 incarne un nouvel état d'esprit en matière de robotique militaire. Développé dans le cadre de l'initiative de Senkaishu Ltd. visant à simplifier l'efficacité de ses unités de combat, le Super bot combine les meilleurs attributs de ses prédécesseurs dans une seule et même unité. Sur le champ de bataille, le G2 n'est pas une simple unité, mais un véritable essaim de puissance de feu coordonnée, chaque bot œuvrant à l'unisson pour submerger ses adversaires. Cet amalgame stratégique souligne une nouvelle fois l'approche novatrice de Senkaishu Ltd. pour la guerre militaire et leur domination implacable en la matière."
+      ]
+    },
+    "airship": {
+      "name": "Drone",
+      "paragraphs": [
+        "Le Drone B36, création de Nord Performances, est une ode à la simplicité et l'efficacité jusque dans son design et son fonctionnement. Sa structure carrée et ses mouvements lents et calculés en font un classique des combats aériens. Équipé de doubles fusils magnétiques, le B36 se spécialise dans les assauts air et sol contre les cibles uniques, ce qui en fait un élément essentiel dans le soutien aérien rapproché.",
+        "Le B36 de Nord Performances a été conçu pour être avant tout facile d'utilisation. Sa construction carrée et solide n'assure pas seulement sa résistance, mais simplifie également sa maintenance et sa production, expliquant ainsi son adoption très large. L'ajout moderne d'un écran frontal reconditionné pour offrir une interface simplifiée l'a non seulement rendu plus convivial, mais a aussi considérablement amélioré son efficience opérationnelle, en faisant un symbole d'accessibilité et d'efficacité technologique."
+      ]
+    },
+    "artillery": {
+      "name": "Artillerie",
+      "paragraphs": [
+        "L'Artillerie H45 symbolise la quête constante de puissance de feu dévastatrice par l'Union. Doté d'un obusier de calibre 101, le H45 inflige avec efficacité des dégâts de zone à distance sans être entravé par les délais habituels nécessaires à la préparation des mortiers conventionnels. Cette unité mêle à la perfection la mobilité moderne à la puissance redoutable de l'artillerie.",
+        "Développé lors des affrontements éclair de la Microguerre, le H45 fut une réponse stratégique au besoin de disposer d'une artillerie capable de se déplacer rapidement sans les longues phases d'installation habituelles. Cette aptitude permit à l'Union de maintenir ses manœuvres offensives et défensives sans interruption, ce qui était indispensable lors des violentes escarmouches typiques de cette période. Le H45 ne se contenta pas de renforcer les capacités d'artillerie de l'Union ; il incarna également l'essence même de la puissance de feu, en prouvant que même les rôles traditionnels pouvaient évoluer pour mieux répondre aux exigences de situations de combat plus nerveuses et imprévisibles. À ne pas confondre avec les mortiers."
+      ]
+    },
+    "assaultbot": {
+      "name": "Bot d'assaut",
+      "paragraphs": [
+        "Le Bot d'assaut E3 de Senkaishu Ltd. est un incontournable de la technologie de combat terrestre. Équipée de deux miniguns de calibre 30 et capable de se surcadencer afin d'améliorer ses performances, cette unité est pratiquement sans égal lors d'engagements à distance, associant une puissance de feu élevée à un système électronique moderne et une mobilité avancée.",
+        "L'E3 représente une avancée significative par rapport à son prédécesseur, le Bot minigun G1, qui avait défini la norme des unités de combat terrestres pendant des siècles. Senkaishu Ltd. a conservé la configuration monominigun tout en doublant sa puissance de feu, créant ainsi un symbole ambulant de leur philosophie : \"Deux canons valent mieux qu'un\". Cet avancement élève le Bot d'assaut au rang supérieur en termes d'efficacité et garantit son succès sur le champ de bataille pour de nombreuses années à venir."
+      ]
+    },
+    "ballista": {
+      "name": "Baliste",
+      "paragraphs": [
+        "La Baliste, dotée d'un arc court de calibre 100, inflige des dégâts de zone efficaces depuis une plateforme mobile renforcée. Imaginé par Nord Performances, son design simple et éprouvé est un hymne au pragmatisme et à la résistance, ce qui en fait un élément essentiel dans différents scénarios de combat.",
+        "Développée au début des efforts d'ingénierie de Nord Performances en temps de guerre, la Baliste s'inspire d'anciennes armes de siège. Elle a été conçue afin d'offrir une solution simple, mais efficace, pour percer les lignes ennemies tout en évitant la complexité associée à une technologie plus moderne. Désormais dotée d'un processeur central et de capteurs, son existence est un véritable hommage aux tactiques de guerre intemporelles, où les anciennes méthodes s'avèrent souvent les plus efficaces. La Baliste incarne les principes fondamentaux de ses créateurs : un design efficace et pratique."
+      ]
+    },
+    "beetle": {
+      "name": "Scarabée",
+      "paragraphs": [
+        "Le Scarabée, officiellement identifié sous le matricule G45 au sein des rangs d'Iron & Sons, incarne parfaitement la philosophie de ce constructeur, qui consiste à utiliser des technologies simples et efficaces. Avec sa conception rudimentaire et ses missiles haute vélocité à arrêt court, cette unité terrestre a été conçue pour de nombreux scénarios de combat.",
+        "Affectueusement surnommé \"gamelle\" pour sa forme robuste et compacte ainsi que sa polyvalence, le Scarabée a été créé dans les affres des fonderies de Mercure en réponse aux affrontements constants au sein de la ceinture d'astéroïdes. Fabriqué à partir de plans de constructeurs ennemis réadaptés, le G45 prouve que même les conceptions les plus sobres peuvent avoir leur place sur le champ de bataille et symbolise avec simplicité le crédo d'Iron & Sons : \"Nous prenons ce que nous voulons, quand nous le voulons\". Sa présence renforce la position agressive de ses créateurs, qui veillent à ce que leur héritage d'aplomb et d'ingéniosité persévère dans l'environnement impitoyable des conflits interplanétaires."
+      ]
+    },
+    "behemoth": {
+      "name": "Béhémoth",
+      "paragraphs": [
+        "Le Béhémoth G44, titan de l'arsenal de l'Union, combine une immense résistance à une puissance de feu dévastatrice. Équipée d'un Super Slug de calibre 200, cette unité renforce les lignes de front et dissuade les ennemis d'avancer grâce à sa présence imposante. Une fois le Béhémoth déployé, rares sont les forces terrestres à pouvoir lui causer du tort.",
+        "Connu pour sa structure imposante et ses besoins en munitions massifs, le G44 illustre à merveille l'approche expérimentée de l'Union en matière de conflits terrestres : stabiliser et soutenir efficacement les lignes de front. Conçu pour résister à tous types de tirs ennemis, le Béhémoth a vu le jour pendant l'essor industriel de l'Union et symbolise désormais la résilience. Il ne joue pas seulement un rôle indispensable lors d'opérations terrestres, mais aide également à la reconstruction après les conflits. Il rappelle la façon dont l'Union perçoit la force. Durant chaque déploiement, le G44 sécurise et défend les positions terrestres, consolidant ainsi son rôle de pilier dans le futur de l'Union. Son poids total est un secret bien gardé. En cas d'utilisation, évitez à tout prix les ponts."
+      ]
+    },
+    "blaster": {
+      "name": "Blaster",
+      "paragraphs": [
+        "Au sein de l'arsenal de Senkaishu Ltd., le Blaster F400 se distingue par ses deux propagateurs de calibre 12 conçus pour couvrir de grandes zones et pour le contrôle de foule. Sa conception a été optimisée pour déverser un torrent de balles dans un large périmètre afin de mieux maîtriser le déroulement des combats.",
+        "Produit d'une collaboration éphémère entre Senkaishu Ltd. et les Systèmes centraux Corona, le Blaster F400 symbolise désormais les complexités des alliances militaires. Initialement conçu comme le fleuron de dernières avancées technologiques, ce partenariat a fini par s'écrouler sous le poids des conflits stratégiques, reléguant le F400 au rang de relique d'une coopération ayant tourné court. Aujourd'hui, il sert à la fois d'instrument de combat redoutable et de rappel de l'instabilité potentielle et de l'impact considérable des relations entre constructeurs sur le développement des technologies militaires."
+      ]
+    },
+    "blink": {
+      "name": "Téléporteur",
+      "paragraphs": [
+        "Le Téléporteur N60, armé d'une carabine de phase pour un engagement rapide, révolutionne le combat terrestre grâce à sa capacité de téléportation de courte portée. Cette unité est l'incarnation du combat mobile en offrant des avantages tactiques sans précédent. Son aptitude à se téléporter sur de courtes distances le rend idéal pour des attaques-surprises, des replis éclair et le repositionnement, ce qui transforme les dynamiques conventionnelles des champs de bataille en faveur de manœuvres rapides et imprévisibles.",
+        "Développé par les scientifiques les plus visionnaires du Collectif Horizon lointain, le Téléporteur N60 fut la première création humaine à se téléporter. L'unité fut conçue pour exploiter cette découverte au profit de la mobilité, offrant un avantage tactique lors des escarmouches et des sièges. Il ne s'agit pas d'une simple unité : il symbolise l'ambition d'Horizon de transcender les limites de l'espace et de la guerre, prouvant que même le changement de position le plus minime peut conduire à des avantages stratégiques colossaux."
+      ]
+    },
+    "blink-hunter": {
+      "name": "Chasseur téléporteur",
+      "paragraphs": [
+        "Le Chasseur téléporteur N1, développé par le Collectif Horizon lointain, est équipé d'un canon à phase antiaérien propre à son rôle. Capable de se téléporter sur de courtes distances, cette unité peut se repositionner, fuir ou surprendre ses cibles volantes en un claquement de doigts.",
+        "Conçu dans les profondeurs des laboratoires high-tech de Pluton, le Chasseur téléporteur N1 incarne parfaitement la volonté du Collectif Horizon lointain de repousser les limites de la technologie. Inspiré du Téléporteur N60, son cousin terrestre, chaque déploiement du N1 renforce la capacité d'Horizon à protéger ses intérêts technologiques et à conserver son avantage au sein des relations interconstructeurs. Les Aces prêts à accepter l'idéologie du Collectif se bousculent pour mettre la main sur ce privilège de pointe."
+      ]
+    },
+    "bomber": {
+      "name": "Détonabot",
+      "paragraphs": [
+        "Le Détonabot se dresse comme une figure impitoyable sur le champ de bataille, la mine antinavire de 110 kg qu'il transporte comme seule raison d'être. Unité à usage unique d'Iron & Sons, le B00 est conçu pour des opérations dévastatrices exceptionnelles, lors desquelles il inflige des dégâts cataclysmiques aux groupes d'unités ennemies.",
+        "L'apparition du Détonabot B00, né dans le creuset des interminables escarmouches contre les astéroïdes, s'inscrit dans la philosophie d'Iron & Sons : remporter la victoire, coûte que coûte. Pendant des décennies, l'avantage tactique offert par la ceinture d'astéroïdes reposa sur les milliers de drones traqueurs-chasseurs qui déferlaient sur les transporteurs à quai d'Iron. Désormais, un Détonabot suffit à annihiler une vague entière en un éclair. Attention : ne pas armer avant le déploiement, peu importe ce qu'ils racontent."
+      ]
+    },
+    "bulwark": {
+      "name": "Rempart",
+      "paragraphs": [
+        "Lent et massif, le Rempart de Nord Performances intègre des tourelles à microphase revisitées à l'aide de moteurs à réaction modernes pour créer une unité aérienne aux attaques terrestres dévastatrices. Son armement robuste et éprouvé lui permet de conserver le contrôle du champ de bataille, de fortifier des positions depuis les cieux et de réduire en cendres les groupes ennemis à découvert.",
+        "Il fut conçu à l'origine comme un dispositif défensif fixe et déployable, mais l'adaptation aérienne du Rempart reflète une fois de plus la stratégie caractéristique de Nord Performances en matière d'attaques de zone. Sa transition de bunker terrestre à forteresse volante s'est achevée bien après le krach financier de Nord Performances. La résurgence de sa conception, enrichie d'une technologie de turbine autrefois inaccessible, a marqué un nouveau tournant dans l'ère des combats aériens. Désormais capable de voler, le Rempart est un symbole de renaissance et d'innovation, patrouillant les cieux en tant que force protectrice, assurant la sécurité de tous les territoires sous son aile."
+      ]
+    },
+    "butterfly": {
+      "name": "Papillon",
+      "paragraphs": [
+        "Le Papillon B4B sillonne les combats en combinant de manière surprenante agilité et puissance de feu. Armée de doubles pistolets magnétiques, cette unité frappe avec aisance. Sa conception optimise sa structure légère et ses armes à faible recul, lui permettant de réagir de manière flexible contre les menaces terrestres.",
+        "Le Papillon B4B, avec sa cellule légère semblable à un échafaudage, représentait un changement significatif dans la philosophie de conception de Nord Performances. Cette approche n'améliora pas seulement l'agilité, mais captura aussi l'intérêt du public, ce qui renforça grandement l'attrait pour le constructeur. Réputé pour associer style et fonctionnalité, le Papillon devint un symbole de technologie innovante et d'élégance esthétique, recevant des éloges de toutes parts. Pourtant, ces louanges ne suffirent pas pour décrocher des contrats avec les gouvernements de l'ancien monde."
+      ]
+    },
+    "crab": {
+      "name": "Crabe",
+      "paragraphs": [
+        "Le Crabe CR3, armé de sa découpeuse industrielle, excelle en combat rapproché. Conçu pour durer et résister, il trouve son bonheur dans le feu de l'action, en coupant et écrasant les unités ennemies. Il est fiable, bon marché et facile à contrôler. Toujours prêt à donner un coup de pince.",
+        "Le CR3, nettoyeur des fonds marins remanié pour le combat, incarne la philosophie d'ingénierie du constructeur : la simplicité avant tout. Il fut développé pour satisfaire la demande en une unité capable de supporter les difficiles conditions du combat terrestre tout en conservant des capacités offensives. Sur le champ de bataille, le Crabe est un clin d'œil à une époque révolue, quand des déplacements primitifs et une pince étaient encore considérés comme de la robotique dangereuse."
+      ]
+    },
+    "crossbow": {
+      "name": "Arbalète",
+      "paragraphs": [
+        "L'Arbalète R2, équipée d'un arc double, offre une toute nouvelle possibilité aux aficionados de l'Union. Cette unité convient pour la défense antiaérienne, excellant dans les situations qui demandent une bonne défense et de la stabilité en formant rapidement un blindage antiaérien sans difficulté.",
+        "Conçue pour moderniser le réseau de défense vieillissant de Mars, l'Arbalète R2 répond aux défis posés par les nouvelles dynamiques de la guerre, là où ses prédécesseurs étaient dépassés. Équipé d'un blindage et de grandes jambes solides, le R2 est idéal pour traverser les montagnes accidentées de Mars, tout en surveillant efficacement les différents terrains de la planète rouge. En prenant le relais des anciens modèles, le R2 s'assure que Mars demeure un bastion sûr sous la protection vigilante de l'Union."
+      ]
+    },
+    "crusader": {
+      "name": "Croisé",
+      "paragraphs": [
+        "Le Croisé M10, véritable titan parmi les unités terrestres, est équipé d'une masse d'arme d'un quart de tonne aux impacts dévastateurs. Conçue pour dominer les premières lignes, cette unité renverse le cours des conflits en fracassant tous les obstacles et adversaires sur son passage. Emblème ambulant d'Iron & Sons, sa présence sur le champ de bataille signifie généralement que l'ennemi s'apprête à payer le prix fort pour ses avancées.",
+        "Le Croisé M10 a été fabriqué par nécessité à partir du surplus robotique autrefois destiné aux fonderies d'Iron & Sons. Ces machines ont été transformées à l'aide de pièces et de châssis renforcés afin de servir d'avant-garde stratégique sans pareille sur le champ de bataille. La légende du Croisé s'est consolidée pendant la deuxième guerre du Fer lorsque ces modèles ont brisé les lignes ennemies pour devenir un symbole de la revalorisation, des vestiges industriels transformés en un flambeau de la suprématie stratégique. Le M10 prouve une nouvelle fois qu'avec suffisamment d'ingéniosité, même les rebuts peuvent devenir indispensables dans l'art de la guerre."
+      ]
+    },
+    "destroyer": {
+      "name": "Destroyer",
+      "paragraphs": [
+        "Au cœur des conflits terrestres, le Destroyer M15S de l'Union de l'Industrie lourde constitue une solide option pour se débarrasser des menaces uniques. Cette unité, équipée d'un canon électromagnétique et capable de percer la plus solide des armures, est un des fondements de la guerre de drones. Le M15S combine efficacité et puissance de feu stratégique, cruciales contre des cibles imposantes.",
+        "Assemblé dans les usines de l'Union de l'Industrie lourde, le M15S fut conçu comme une réponse à la demande grandissante en unités terrestres puissantes. Il vit le jour durant une période cruciale de conflits interfactions, lorsque des tanks mammouths s'emparèrent d'objectifs clés dans la matrice de minage souterraine de Mars. Le Destroyer M15S est plus qu'une simple arme, il illustre avec brio la perfection impitoyable de la guerre terrestre menée par l'Union de l'Industrie lourde."
+      ]
+    },
+    "dragonfly": {
+      "name": "Libellule",
+      "paragraphs": [
+        "La Libellule S1, créée par Corona, s'illustre par son adaptabilité aérienne et sa puissance de feu. Sa batterie minifusée à vortex lui permet de déclencher des tirs de barrage explosifs précis, ce qui en fait un atout polyvalent contre les cibles terrestres et aériennes. Parfait équilibre entre vitesse et puissance, la S1 excelle dans les frappes véloces et les désengagements rapides. Idéal pour obtenir un avantage tactique dans les cieux.",
+        "C'est en plein cœur des laboratoires d'innovation de Corona, consacrés entièrement à la quête de suprématie aérienne, que la Libellule S1 vit le jour. L'époque était à l'avancement technologique rapide, une période qui exigeait un nouveau type d'unités volantes capables de manœuvrer avec précision et d'attaquer sans hésitation. La S1 fit d'abord ses preuves durant les Guerres célestes pour la prise des lunes de Jupiter, où son agilité renversa le cours de la bataille contre des unités lourdes. Là, au milieu du chaos des gaz tourbillonnants et des pluies de météores, la Libellule S1 fendit le ciel nocturne pour se forger un nom et une réputation."
+      ]
+    },
+    "falcon": {
+      "name": "Faucon",
+      "paragraphs": [
+        "Le Faucon S9, armé d'un canon à plasma, excelle dans le bombardement terrestre de précision, ce qui offre aux Aces un avantage tactique lors d'attaques terrestres directes. Spécialisé dans la puissance de feu plutôt que dans la vitesse, il perturbe les lignes ennemies en survolant rapidement les menaces au sol.",
+        "L'évolution du S9, développé par les ingénieux Spectres de Vénus et d'abord considéré comme une entrave avant de devenir une force tactique, souligne leur maîtrise de la guerre non conventionnelle. Sa faiblesse hydraulique, défaut qui s'est transformé en atout, a rendu le Faucon S9 fiable et entièrement dévoué à ses missions. Ses attaques terrestres inspirent tant de terreur que les adversaires se replient souvent au simple son de son approche. Preuve de la force inattendue qui réside dans l'acceptation de l'imperfection."
+      ]
+    },
+    "flak-turret": {
+      "name": "Tourelle antiaérienne",
+      "paragraphs": [
+        "La Tourelle antiaérienne T202 est un système de défense automatisé équipé d'un canon automatique de calibre 20 SuperTrak. Elle assure une protection complète des installations fixes. Capable de résister à la plupart des attaques, cette unité cible et neutralise avec brio les menaces aériennes et terrestres. Optimisée pour la résistance et la puissance de feu, elle assure une vigilance constante sur les territoires d'Iron & Sons.",
+        "Développé dans le cadre de la stratégie de défense permanente des astéroïdes par Iron & Sons, le T202 joue un rôle capital dans la sécurisation de leurs vastes opérations et installations de minage. Positionnées stratégiquement dans toutes les régions instables, ces tourelles sont indispensables pour protéger les ressources essentielles et le personnel, constamment menacés par des incursions de constructeurs rivaux. Grâce à sa structure robuste et sa capacité opérationnelle impitoyable, la Tourelle antiaérienne constitue un élément central dans la posture défensive du constructeur, gardien silencieux, mais redoutable, de son territoire durement acquis."
+      ]
+    },
+    "gargantua": {
+      "name": "Gargantua",
+      "paragraphs": [
+        "Le Gargantua GAR, équipé de quadruples fusils de phase qui lui permettent de remplir divers rôles de combat, domine le champ de bataille de toute sa hauteur. Sa structure solide et ses mécanismes avancés assurent stabilité et précision des tirs lors de conflits prolongés, en faisant un acteur clé dans les opérations terrestres du Collectif Horizon lointain.",
+        "La création du Gargantua, développé dans une station orbitale anonyme au-dessus de Pluton, se fit dans le plus grand secret. Ce projet, dont même la plupart des têtes pensantes du Collectif n'avaient pas connaissance, était l'œuvre d'une poignée de prêtres-ingénieurs visionnaires. Leur travail officieux permit une innovation sans précédent, donnant naissance à une unité qui incarne la capacité du Collectif à conserver ses secrets de développement et à créer la surprise sur le plan stratégique. Cette révélation marqua un tournant dans les machines de guerre du constructeur, élevant le statut du Gargantua au rang de symbole de suprématie tactique et de terreur stratégique. On lui reproche souvent d'avoir trop de pistolets, mais les Aces qui s'opposent à cet argument en font généralement bon usage."
+      ]
+    },
+    "guardian-shield": {
+      "name": "Bouclier",
+      "paragraphs": [
+        "Le Bouclier est un satellite de défense autonome conçu pour fortifier le périmètre des bases et protéger les infrastructures primordiales. Suspendu au-dessus du champ de bataille, il projette un champ énergétique qui augmente les dégâts que peuvent subir les ouvriers avant d'être détruits. Son canon automatique intégré est son principal atout défensif avec lequel il élimine systématiquement les unités ennemies les plus faibles qui s'approchent trop près, ce qui en fait une menace continue dans les engagements prolongés.",
+        "Ces satellites sont des reliques de l'ancien monde terrien lancées il y a des siècles pour la défense orbitale et la surveillance planétaire. Nord Performances ayant disparu depuis longtemps, aucun nouveau Bouclier n'a été construit depuis des générations. Malgré tout, les unités existantes sont soigneusement entretenues et réutilisées, et leur technologie de blindage adaptée à la guerre planétaire. Marquées par le passage du temps, mais toujours fonctionnelles, ces anciennes sentinelles, souvenirs d'un passé qui a échappé à l'humanité, dérivent silencieusement dans le ciel en surveillant le champ de bataille, comme elles l'ont toujours fait."
+      ]
+    },
+    "gunbot": {
+      "name": "Bot minigun",
+      "paragraphs": [
+        "Premier en son genre, le Bot minigun G1 créé par Senkaishu Ltd. rend hommage à un savoir-faire militaire immuable. Son arme principale, un solide minigun de calibre 30, inflige des dégâts continus, particulièrement lors d'un surcadençage. Parfait pour établir une ligne de tir rotative rapide ou faire avancer des positions d'une importance cruciale, le G1 est une unité bien équilibrée et adaptée à n'importe quel scénario de combat terrestre.",
+        "Sorti des ombres d'un monde qui s'adaptait à la guerre à distance, le Bot minigun G1 constitua la réponse de Senkaishu à un besoin grandissant en unités de combat résistantes et autonomes. Il vit le jour au beau milieu de l'avènement des micropuces, période où l'intelligence et la vitesse s'imposaient sur les champs de bataille. Le Bot minigun G1 n'affiche peut-être pas les capacités complexes d'unités plus élaborées, mais dans les annales du combat terrestre, on le loue comme un symbole de persévérance. Après 600 ans d'amélioration, il demeure un choix de premier plan chez les Aces."
+      ]
+    },
+    "heavy-ballista": {
+      "name": "Baliste lourde",
+      "paragraphs": [
+        "La Baliste lourde HB, dotée d'un puissant arc long de calibre 101 pour améliorer ses capacités de dégâts de zone, représente l'évolution réussie des premiers modèles de balistes de Nord Performances. Cette unité constitue un symbole de résistance et d'efficacité en infligeant des dégâts de zone importants grâce à des mécaniques opérationnelles simples.",
+        "Imaginée comme une alternative plus lourde à ses prédécesseurs, la Baliste lourde a été conçue pour exceller lors d'affrontements prolongés, où une puissance de feu significative peut semer la terreur lors des conflits terrestres. Son déploiement intervient souvent après l'utilisation réussie de balistes plus légères, illustrant parfaitement la stratégie de Nord Performances qui consiste à intensifier progressivement leurs attaques sur le champ de bataille à l'aide de différents outils. Cette unité ne se contente pas de maintenir le contrôle sur de larges zones, mais elle consolide également la contribution de Nord Performances aux armes de guerre robustes."
+      ]
+    },
+    "heavy-hunter": {
+      "name": "Chasseur lourd",
+      "paragraphs": [
+        "Le Chasseur lourd 100S est le dernier-né de l'arsenal de Senkaishu Ltd., conçu pour renforcer leurs capacités défensives aériennes. Armé d'un canon à répétition de calibre 40 et de missiles à tête chercheuse M8, le 100S offre une solution dynamique face aux menaces aériennes en combinant une puissance de feu expéditive à une technologie de ciblage avancée.",
+        "En tant que nouvel arrivé, le potentiel du Chasseur lourd 100S reste encore un mystère, mais il promet de révolutionner l'art du combat anti-air. Initialement développée en réponse à l'évolution des menaces aériennes, cette unité aux airs de mecha incarne l'approche proactive de Senkaishu Ltd. en matière de technologie de défense. Ses propres capacités restent à découvrir et à peaufiner, mais il y a fort à parier qu'il redéfinira la façon dont le constructeur appréhende ses conflits aériens à l'avenir."
+      ]
+    },
+    "hornet": {
+      "name": "Frelon",
+      "paragraphs": [
+        "Le Frelon 22D est équipé de deux carabines automatiques de calibre 30 qui lui permettent de réduire en charpie les menaces terrestres comme aériennes. Cette unité terrestre agile excelle dans l'art du harcèlement grâce à sa mobilité élevée et ses tirs rapides et précis, maintenant ainsi une pression constante sur l'ennemi et l'empêchant de consolider ses forces.",
+        "Le développement du Frelon 22D a été accéléré par les besoins des Systèmes centraux Corona sur les lunes de Jupiter, où les roches escarpées et les champs de glace glissants rendaient la navigation difficile. La capacité du Frelon à opérer sur des terrains divers et variés en fait un outil polyvalent et essentiel pour les Aces qui souhaitent conserver leur emprise sur le champ de bataille. Son déploiement reflète la réponse stratégique aux exigences uniques des conflits modernes, où la vitesse et l'adaptabilité sont essentielles pour contrôler les premières escarmouches. Il ne lui manque que le vol pour être parfait."
+      ]
+    },
+    "hunter": {
+      "name": "Chasseur",
+      "paragraphs": [
+        "Le Chasseur AA1, armé de doubles carabines automatiques de calibre 30 pour un engagement antiaérien rapide, constitue une première réponse de Nord Performances au contrôle classique de la puissance aérienne par des pilotes. Cette unité, dotée d'une mobilité correcte, se spécialise dans le mitraillage des unités aériennes ennemies, ce qui en fait une option sûre et peu coûteuse pour un léger contrôle de l'espace aérien.",
+        "Si ancien qu'il fut à la base conçu pour accueillir un pilote, le Chasseur AA1 n'était rien d'autre qu'une plateforme de tir mobile. Son adaptation représente une évolution cruciale dans les défenses terrestres antiaériennes. La création du Chasseur souligne la volonté de Nord Performances d'embrasser une conception et une construction simplissimes."
+      ]
+    },
+    "katbus": {
+      "name": "Chatbus",
+      "paragraphs": [
+        "Le Chatbus C8T, armé de tourelles à microphase, excelle dans les opérations aériennes longue durée au-dessus de zones contestées. Grâce à son blindage renforcé et ses barrages précis, cette unité est conçue pour encaisser des contremesures prolongées tout en restant capable de cibler des adversaires terrestres avec précision. Sa vitesse modeste et sa conception robuste lui permettent de dégager ses objectifs stratégiques et de contrôler des zones avec une poigne de fer.",
+        "Au cours de la Guerre silencieuse, le Chatbus C8T est devenu un symbole de la domination aérienne unilatérale qui a défini le conflit pour Io, la lune de Jupiter. Conçu comme une forteresse volante lourde, il a été déployé pour assurer la suprématie des Systèmes centraux Corona dans les cieux. La coupure globale des communications lors du conflit a alors conféré au Chatbus C8T le rôle d'engin de combat mais également de chef aéroporté des armées. Sa simple présence était si intimidante que les forces ennemies déposaient régulièrement les armes à sa vue. Son charme ironique en fait également une unité privilégiée par les Aces."
+      ]
+    },
+    "king-crab": {
+      "name": "Crabe royal",
+      "paragraphs": [
+        "Le Crabe royal KC-X, armé de doubles carburolames, constitue une formidable unité terrestre de corps-à-corps au sein de l'arsenal de Nord Performances. Il mêle des capacités de destruction à des mécanismes industriels, ce qui en fait un élément indispensable sur le front.",
+        "Conçu à l'origine pour la récolte industrielle dans les forêts pétrifiées, le Crabe royal est passé d'ouvrier à guerrier en raison d'une programmation non autorisée qui a réveillé son potentiel agressif. Nord Performances a profité de cette anomalie en trouvant une nouvelle fonction au KC-X pour l'améliorer et le transformer en une unité de front brutale. Cette transition d'une utilisation industrielle à une utilisation militaire démontre l'ingénuité et l'adaptabilité de Nord Performances, qui a converti une évolution inattendue en avantage stratégique. Désormais symbole de domination sur le champ de bataille, le Crabe royal atteste des prouesses de Nord Performances à allier puissance et utilité. Sa résurgence parmi les Aces a entretenu un engouement qui confine à l'adulation aveugle pour son apparence terrifiante et son efficacité tactique. Capable de marcher dans toutes les directions."
+      ]
+    },
+    "knight": {
+      "name": "Chevalier",
+      "paragraphs": [
+        "Le Chevalier R1, équipé d'un percuteur de calibre 40 qui lui permet de prendre part à de solides affrontements terrestres, combine résistance et puissance de feu sous la bannière de l'Union. Cette unité est facile à déployer et excelle à la fois dans les opérations offensives et les postures défensives, illustrant sa capacité à maintenir l'intégrité du front grâce à un blindage et un armement importants.",
+        "Pendant les Microguerres, le Chevalier R1 devint vital dans la stratégie de contrôle de l'Union. Créé pour s'adapter rapidement à des scénarios de combat évolutifs, le Chevalier est équipé du \"percuteur\", une arme compacte à l'origine de puissants tirs contrôlés. Essentielles pour s'emparer de zones contestées et établir des bases, ces unités ont renforcé les efforts de reconstruction de l'Union sur Mars. Plus que de simples machines de guerre, elles symbolisent la renaissance de l'esprit de résilience martien, patrouillant et protégeant les colonies de ce terrain accidenté."
+      ]
+    },
+    "kraken": {
+      "name": "Kraken",
+      "paragraphs": [
+        "Le Kraken, entité cosmique douée de conscience, a été réduit en esclavage et amélioré technologiquement par le Collectif Horizon lointain. Cet être formidable peut faire des ravages considérables et est presque impossible à arrêter. L'amener sur le champ de bataille exige de rassembler une quantité colossale de ressources. Si vous êtes en mesure de le contrôler, peu d'obstacles se dresseront entre vous et la victoire.",
+        "La découverte du Kraken fut un accident : une expérience de téléportation qui conduisit tragiquement au suicide supposé des chercheurs. Son apparition mystérieuse près de Neptune dérouta tout le monde, sauf Horizon. Leurs prêtres-scientifiques le capturèrent sans attendre et firent du jeune Kraken une arme de guerre. Cette découverte eut un impact considérable sur l'humanité, provoquant émerveillement et effroi. Perçu par certains comme une divinité, craint par d'autres qui le voient comme signe annonciateur d'autres entités cosmiques, le Kraken constitue l'arme la plus terrifiante de l'humanité et promet de profondes conséquences en cas de déploiement."
+      ]
+    },
+    "locust": {
+      "name": "Sauterelle",
+      "paragraphs": [
+        "La Sauterelle O33 déferle sur le champ de bataille telle une nuée. Équipée d'une tronçonneuse légère, elle parvient avec brio à submerger ses ennemis par la force du nombre et des attaques coordonnées, en un parfait miroir de l'insecte dont elle porte le nom. Son agilité et ses réactions rapides en font une force formidable dans diverses situations.",
+        "Inspiré par les mouvements coordonnés des nuées de sauterelles terrestres, Corona a conçu l'O33 pour tirer profit des mêmes principes de force adaptable et écrasante. Les ingénieurs de Corona, empruntant parfois des idées à la nature pour leur design, ont élaboré la Sauterelle afin qu'elle puisse opérer efficacement au sein de formations massives, améliorant ainsi sa capacité à dominer les ennemis grâce à un ciblage sophistiqué. Cette philosophie de conception ne démontre pas seulement un biomimétisme, mais illustre également l'approche innovante du constructeur, qui intègre l'efficacité naturelle à une technologie militaire avancée pour faire de la Sauterelle un choix de premier plan pour les Aces désireux de harceler leurs ennemis."
+      ]
+    },
+    "mammoth": {
+      "name": "Mammouth",
+      "paragraphs": [
+        "Le Mammouth X45, conçu par Iron & Sons et équipé de doubles canons antiaériens ravageurs, se dresse de manière menaçante sur le champ de bataille. Cette unité résistante est bâtie pour encaisser les assauts anti-sol, en combinant une puissance de feu significative à une armure solide qui lui permet de prendre le contrôle de territoires disputés.",
+        "Stratégiquement déployé dans des zones de conflit clés, le Mammouth X45 est plus qu'une simple unité de combat ; il est l'incarnation mobile de la doctrine militaire d'Iron & Sons. Pensé pour répondre aux besoins du constructeur en matière d'unités robustes capables de mener à bien des opérations offensives et défensives, le Mammouth est la vitrine de leur philosophie : une construction résistante et simple. Sa conception mécanique imposante permet non seulement de consolider des positions, mais également de terrifier et d'intimider les adversaires grâce à son apparence repoussante sur le champ de bataille."
+      ]
+    },
+    "missilebot": {
+      "name": "Bot missile",
+      "paragraphs": [
+        "Le Bot missile M15S, le déploiement stratégique de Senkaishu Ltd. contre les menaces aéroportées, est équipé d'un système de missile autoguidé perforant. Il excelle dans le dépistage et la neutralisation des unités aériennes véloces, particulièrement lors d'un surcadençage. Cette unité terrestre anti-sol souligne l'importance de la polyvalence et offre une solution fiable pour le maintien de la défense aérienne.",
+        "Développé pour répondre au besoin grandissant en matière de défenses antiaériennes lors des escarmouches sélénites, le Bot missile M15S illustre à merveille la supériorité innovatrice de Senkaishu. Il mêle avec brio systèmes de ciblage avancés et technologie balistique, perfectionnés pour faire mouche 99,9 % du temps. Le Bot minigun ne lui arrive pas à la cheville."
+      ]
+    },
+    "mortar": {
+      "name": "Mortier",
+      "paragraphs": [
+        "Le Mortier M100, fondement de la stratégie antisiège de l'Union de l'Industrie lourde, manie un impressionnant canon de calibre 15 cm capable d'infliger de terribles dégâts de zone aux groupes d'unités ennemies. Après sa mise en place, le danger guette tout ce qui est à sa portée. Son déploiement stratégique peut altérer le déroulement des affrontements, presque instantanément.",
+        "Conçu pour le pétardage et le minage de Mars par l'Union de l'Industrie lourde, le Mortier M100 fut facilement adapté à la guerre grâce à une seule ligne de code : PeutProbablementTuer=True. Son développement sauvage fut une réponse directe aux luttes internes qui agitaient le système de castes de l'Union. Sur le champ de bataille, le Mortier M100 peut renforcer n'importe quelle position et fait office de clef de voûte des stratégies de guerre terrestre."
+      ]
+    },
+    "predator": {
+      "name": "Prédateur",
+      "paragraphs": [
+        "Le Prédateur 89M incarne parfaitement la soif insatiable de puissance de feu de l'Union. Armé d'un canon antiaérien 89 mm, il maintient l'espace aérien exempt de toute incursion en déchiquetant les unités ennemies avec des munitions explosives. Bien que sa mobilité soit réduite, un positionnement stratégique et un feu nourri compenseront largement ce désavantage.",
+        "Conçu à partir d'une plateforme statique reconvertie, le canon antiaérien 89 mm du Prédateur est plébiscité par l'Union de l'Industrie lourde pour tous ses équipements militaires de gros calibre. Il a joué un rôle décisif lors du Siège de Mars en éliminant d'innombrables vagues d'aéronefs terriens traditionnels. Même après des siècles, il demeure l'épine dorsale de la stratégie antiaérienne de l'Union, renforcé par l'ajout de capteurs de détection. Le Prédateur représente un pas de plus vers l'évolution des plateformes balistiques et assure que les cieux de l'Union resteront impénétrables."
+      ]
+    },
+    "recall": {
+      "name": "Rappeleur",
+      "paragraphs": [
+        "Le Rappeleur V501 permet un positionnement stratégique étendu et instantané sur le champ de bataille. Équipé d'un fusil à plasma léger et d'une technologie de téléportation volée, il permet un déploiement rapide et offre des aptitudes de repositionnement, ce qui permet aux forces de s'adapter en un instant au paysage en pleine mutation des combats. Cette unité, indispensable pour renforcer les fronts critiques, incarne la ruse et l'adaptabilité des Spectres de Vénus.",
+        "Conçu grâce aux découvertes d'Horizon, le Rappeleur V501 marque une avancée dans le contrôle tactique des positions. Après le déploiement du premier Téléporteur, les Spectres réalisèrent un casse audacieux pour s'emparer de la technologie. Sur Vénus, les attaques peuvent jaillir de n'importe où en raison du brouillard et de son paysage stérile : la position est donc d'une importance capitale. L'adaptation de cette innovation réaffirme la quête perpétuelle du constructeur en matière de techniques de guerre non conventionnelles. Peu importe le front, le V501 constitue le pilier de leurs forces."
+      ]
+    },
+    "recall-hunter": {
+      "name": "Chasseur rappeleur",
+      "paragraphs": [
+        "Développé par les Spectres de Vénus, le Chasseur rappeleur V5 comprend des Traqueurs à plasma sur son épaule, optimisés pour la neutralisation des menaces aériennes. Son châssis compact et de forme humanoïde lui permet de s'intégrer parfaitement à la plupart des formations tactiques. Grâce à sa capacité de Rappel améliorée, le V5 peut se repositionner rapidement pour repousser les assauts aériens et défendre l'ensemble du champ de bataille.",
+        "Considéré comme le pionnier de la technologie de Rappel au sein des Spectres de Vénus, le V5 a été spécifiquement conçu pour exploiter les conditions atmosphériques denses de Vénus. Sa technologie plasmatique avancée lui permet d'ignorer les variations de pression et de vitesse du vent, devenant ainsi l'étalon-or des armements du constructeur. En outre, l'intégration de la technologie de téléportation dérobée facilite une retraite quasi instantanée, améliorant encore sa survivabilité lors d'escarmouches intenses. Sa stature réduite dissimule un impact conséquent, démontrant à merveille l'adaptabilité stratégique et les prouesses technologiques des Spectres de Vénus."
+      ]
+    },
+    "recall-shocker": {
+      "name": "Électriseur rappeleur",
+      "paragraphs": [
+        "L'Électriseur rappeleur V101, pierre angulaire des Spectres de Vénus, avance d'un pas pesant sur le champ de bataille avec une prestance unique. Équipé d'un canon à plasma rotatif, il assène des salves dévastatrices. Malgré son rythme lent, sa capacité à se téléporter vers la base et son blindage soulignent son rôle unique dans les combats et son importance capitale dans les stratégies défensives de rappel.",
+        "Inspiré par les espèces de lézards résilientes endémiques des pics couverts de nuages de Vénus, le V101 combine des caractéristiques de la faune sauvage à une ingénierie militaire avancée. Cette approche de conception confère à l'unité non seulement une stabilité exceptionnelle durant la phase de tir, mais aussi la capacité unique de terrifier ses ennemis ou de motiver ses alliés. Parfois surnommé le \"Lézard\" par les Aces, il symbolise le génie des Spectres de Vénus, capables de transformer les étrangetés de leur planète d'origine en avantages tactiques. En plus de dominer au sol, cette unité améliore le moral des troupes. Une incarnation parfaite de la ténacité de Vénus elle-même."
+      ]
+    },
+    "scorpion": {
+      "name": "Scorpion",
+      "paragraphs": [
+        "Le Scorpion C707 est une unité de combat au corps-à-corps robuste produite par Iron & Sons et équipée de cisailles en alliage industriel conçues pour décimer les lignes ennemies. Son exosquelette rudimentaire renforcé est diablement efficace en combat rapproché et facile à déployer en masse sur le champ de bataille.",
+        "Initialement conçu à des fins industrielles pour déblayer les débris lourds et participer aux chantiers de construction, le Scorpion a été réhabilité pour la guerre, conformément à la tradition d'adaptabilité et à la philosophie utilitaire d'Iron & Sons. Sa transition de simple outil à engin de guerre ne nécessite que quelques modifications mineures. Sur le champ de bataille, son utilisation facilitée et sa construction solide lui permettent de s'adapter à merveille aux conditions difficiles des premières lignes et en font un énième exemple de la détermination de fer d'Iron & Sons à défendre leurs intérêts coûte que coûte."
+      ]
+    },
+    "shade": {
+      "name": "Ombre",
+      "paragraphs": [
+        "Conçue par le Collectif Horizon lointain, l'Ombre E600 est une unité spécialisée dans les dégâts de zone au sol, infligés depuis sa plateforme aérienne modernisée. Armée d'un redoutable canon à phase, elle est idéale pour perturber les formations terrestres hostiles, jouant un rôle d'intermédiaire essentiel lors des affrontements où les forces ennemies misent sur leur nombre.",
+        "Fer de lance aérien du Collectif Horizon lointain, l'E600 est surnommée \"Gardienne de Pluton\", en référence à son action vitale dans les combats qui se déroulent au-dessus des terres inhospitalières de leur planète constamment prise d'assaut. Véritable clé de voûte de la stratégie d'Horizon, l'Ombre lui permet de remporter bien des combats au sol. Chaque nouvelle victoire consolide son rôle crucial dans l'arsenal du Collectif, renforçant sa capacité à maintenir le contrôle de ses positions et à dominer les territoires contestés."
+      ]
+    },
+    "shocker": {
+      "name": "Électriseur",
+      "paragraphs": [
+        "L'Électriseur F300 est une unité au potentiel grisant. Armé d'un canon cycloélectrique, il décharge un rayon électrique brut qui transforme les rangs ennemis groupés en une tempête à haute tension. Le F300 est capable de renverser les situations désespérées face aux vagues d'unités ennemies moins onéreuses et moins blindées en s'attaquant à plusieurs cibles à la fois avec précision.",
+        "Le F300 s'épanouit pleinement dans le chaos, son arrivée signifiant généralement un assaut électrique imminent. Conçu dans les laboratoires novateurs des Systèmes centraux Corona, l'Électriseur représente une nouvelle étape dans l'évolution de l'ingénierie électromagnétique. À l'origine, sa création visait à réduire la dépendance aux munitions traditionnelles, avant qu'il ne soit retravaillé pour répondre aux besoins stratégiques des premières lignes. Grâce à sa capacité à propulser de l'électricité et à survolter ses adversaires, le F300 est un nouveau témoin de la quête de suprématie technologique du constructeur. Piles incluses."
+      ]
+    },
+    "sniper": {
+      "name": "Sniper",
+      "paragraphs": [
+        "Le Sniper L060 règne en maître sur les affrontements longue distance, avec son Hyperfusil 62 mm mêlant précision létale et portée hors du commun. Cette unité excelle dans la neutralisation à distance des cibles de grande valeur, ce qui accroît considérablement les zones de destruction. Cette proposition de Senkaishu constitue un choix solide pour sa capacité à frapper en premier.",
+        "Conçu par Senkaishu Ltd. pour les situations critiques, le L060 marque un avancement crucial dans les tactiques de sniper. Lors d'affrontements comme ceux des Microguerres, où chaque tir comptait, sa précision sans égal fut capitale. Apprécié pour sa capacité à renverser le cours de la bataille à l'aide de son extrême précision, il constitue un atout précieux pour les Aces."
+      ]
+    },
+    "stinger": {
+      "name": "Dard",
+      "paragraphs": [
+        "Le Dard A5, apogée des capacités d'assaut rapide d'Iron & Sons, dispose de lasers fantômes de pointe et d'une mobilité exceptionnelle grâce à des turboréacteurs, lui permettant de mener des affrontements rapides sur le champ de bataille. Ces unités frappent avec vitesse et précision pour éliminer rapidement les formations ennemies plus lentes ou moins organisées.",
+        "La capacité de lévitation du Dard A5, conçue pour exploiter les environnements à faible gravité de la ceinture d'astéroïdes, lui permet de traverser des terrains difficiles avec aisance, ce qui le rend particulièrement efficace dans les tactiques de harcèlement. Cet avantage en matière de mobilité permet au Dard d'attaquer rapidement et d'exploiter le terrain pour surclasser ses adversaires avec une efficacité redoutable. Son rôle dans la protection des intérêts d'Iron & Sons va bien au-delà des combats, puisqu'il est même utilisé lors de permissions à l'intérieur de leur territoire."
+      ]
+    },
+    "swift-shocker": {
+      "name": "Électriseur fulgurant",
+      "paragraphs": [
+        "L'Électriseur fulgurant W020 fonce sur le champ de bataille en déclenchant les capacités de zones d'effet rapides de Corona. Équipé d'un électrocanon léger, il est spécialisé dans la dispersion éclair des lignes ennemies regroupées grâce à ses puissantes décharges électriques. Son design aérodynamique améliore sa mobilité et lui permet de se déployer rapidement et efficacement contre des cibles plus lentes.",
+        "Initialement conçu comme une mesure de sécurité à réaction rapide pour les vastes centres urbains des territoires de Corona, l'Électriseur fulgurant W020 a été adapté à l'usage militaire en raison de ses performances exceptionnelles dans le contrôle de foule et la résolution de conflits urbains. Sa manœuvrabilité véloce et ses décharges électriques mortelles ont fait leurs preuves dans le maintien de l'ordre, au point de mener logiquement à des utilisations tactiques plus larges sur le champ de bataille. Cette transition du déploiement civil au déploiement militaire illustre l'adaptabilité du constructeur et son utilisation stratégique de la technologie."
+      ]
+    },
+    "turret": {
+      "name": "Tourelle",
+      "paragraphs": [
+        "La Tourelle T101, équipée d'un canon automatique de calibre 20 conçu pour protéger efficacement les bases, est un élément central de la stratégie de défense d'Iron & Sons. Cette unité excelle dans l'interception des menaces terrestres et aériennes, offrant une défense solide sans supervision. Son fonctionnement automatique et sa facilité de déplacement assurent la protection de n'importe quelle structure.",
+        "Déployé dans tous les territoires contrôlés par Iron & Sons, le T101 joue un rôle essentiel dans le maintien de la sécurité autour des principaux bâtiments et sites de minage. D'une simplicité à toute épreuve, il s'agit d'un système de défense qui a fait ses preuves et qui a été conçu pour résister aux avancées adverses. Avec son canon automatique précis et puissant, la Tourelle T101 ne se contente pas d'assurer une défense passive. Elle dissuade également les menaces potentielles, jouant un rôle vital dans les mesures de protection qui illustrent parfaitement l'approche d'Iron & Sons : protéger leurs vastes intérêts. Les ouvriers l'adorent."
+      ]
+    },
+    "valkyrie": {
+      "name": "Valkyrie",
+      "paragraphs": [
+        "Survolez les combats avec la Valkyrie V204, gardienne des cieux des Systèmes centraux Corona. Armée d'une batterie de missiles à vortex hautes performances, cette unité domine les engagements aériens grâce à sa puissance de feu supérieure. Ses systèmes de ciblage avancés lui permettent d'intercepter aisément les aéronefs ennemis et de conserver le contrôle de l'espace aérien.",
+        "Développée comme un symbole d'optimisme, la Valkyrie V204 incarne non seulement la protectrice des troupes terrestres, mais aussi une lueur d'espoir. Sa présence exaltante et son rôle emblématique au sein de l'arsenal des Systèmes centraux Corona illustrent le mélange parfait entre regain de l'opinion publique et technologie de pointe caractéristique de ce constructeur. La simple vue d'une patrouille de Valkyries redonne confiance aux alliés et instille la peur dans le cœur des ennemis, renforçant ainsi l'aspect psychologique des scénarios de combat complexes. Une unité de choix pour les Aces qui ont le goût de la mise en scène."
+      ]
+    },
+    "wasp": {
+      "name": "Guêpe",
+      "paragraphs": [
+        "La Guêpe M7 exploite le chaos des combats terrestres à la perfection grâce à ses quadrilames de titane. Sa construction relativement rudimentaire en fait une unité peu coûteuse et facile à déployer en masse. Grâce à ses capacités de survol et de manœuvres expéditives, elle peut rapidement atteindre et encercler les unités ennemies, qui auront du mal à faire face à son agressivité irrépressible.",
+        "Initialement conçue pour défricher la végétation luxuriante de Vénus, la version agricole de la M7 a été adaptée par les Spectres de Vénus à des fins militaires. Cette transformation démontre l'ingéniosité de cette organisation prête à utiliser toutes les ressources à sa disposition pour améliorer ses défenses. Elle illustre également que la simplicité est souvent la forme ultime de l'avancement technologique. Sous ses airs inoffensifs, la Guêpe M7 se transforme sur le champ de bataille en un véritable outil de destruction auquel nul ne peut échapper."
+      ]
+    }
+  }
+}

@@ -1,0 +1,376 @@
+{
+  "language": "Português (Brasil)",
+  "title": "Histórias das unidades",
+  "search": "Buscar unidades e histórias",
+  "empty": "Nenhum resultado",
+  "select": "Idioma",
+  "previous": "Anterior",
+  "next": "Próxima",
+  "close": "Fechar",
+  "units": {
+    "advanced-blink": {
+      "name": "Errático Avançado",
+      "paragraphs": [
+        "O Errático Avançado N61 é a espinha dorsal da presença terrestre da Congregação do Horizonte Longínquo. Esta unidade versátil, equipada com uma carabina fásica e com mísseis teleguiados repressores, combina um poder de fogo robusto com uma mobilidade excepcional, podendo ajustar sua posição instantaneamente. A capacidade da N61 de atacar seus alvos de forma efetiva, tanto aqueles próximos quanto os distantes, a torna um ativo fundamental das forças terrestres da Congregação.",
+        "Concebido como o ápice da evolução bélica da Congregação, o Errático Avançado não é apenas uma atualização, mas um salto no avanço tecnológico militar do fabricante, demonstrando onde as prioridades do mesmo com relação aos conflitos vindouros se encontram: na combinação entre a adaptabilidade e o poder de fogo. O Errático Avançado também expande a ideia do que uma unidade pode ser, replicando quase perfeitamente as ações e a habilidade tática de um veículo tripulado. Sua presença no combate possibilita estratégias militares avançadas, provando que o campo de batalha pertence aos Peritos capazes de antecipar, manobrar e superar seus oponentes."
+      ]
+    },
+    "advanced-destroyer": {
+      "name": "Destruidor Avançado",
+      "paragraphs": [
+        "O Destruidor Avançado M16 é prova do empenho contínuo da Aliança Confluente em obter uma capacidade ofensiva cada vez maior. Equipada com um par de canhões eletromagnéticos pesados, esta unidade foi projetada para combates impactantes e é capaz de causar danos imensos a alvos específicos. Sua capacidade de trocar disparos contra inimigos poderosos é inquestionável.",
+        "Criado como uma evolução da destruição, a unidade M16 representa a abordagem da Aliança ao combater unidades poderosas: trazer armas maiores. Esta unidade é construída para executar suas tarefas com precisão mecânica, possuindo alto desempenho na perfuração e na precisão dos canhões eletromagnéticos atuais. Nos combates, o Destruidor se prova essencial para manter uma vantagem sobre ameaças específicas. Sua mera presença muitas vezes é suficiente para forçar os inimigos a mudar de estratégia. É a unidade favorita de Peritos que precisam de um fator de destruição extra."
+      ]
+    },
+    "advanced-mortar": {
+      "name": "Morteiro Avançado",
+      "paragraphs": [
+        "O Morteiro Avançado M101 introduz uma abordagem inovadora à doutrina de artilharia dentro do quadro militar da Aliança Confluente. Com seus canhões orbitais duplos de 6 polegadas, esta unidade versátil lida tanto com ameaças aéreas quanto terrestres, reduzindo a necessidade de artilharia especializada variada. Seu uso requer uma montagem cuidadosa, garantindo impacto máximo e cobertura extensiva a partir de uma posição de disparo única.",
+        "Esta unidade foi projetada para otimizar a eficiência dos disparos de apoio, combinando capacidades ofensivas poderosas com a flexibilidade estratégica. O avançado sistema de mira da unidade M101 pode contra-atacar quase todas as ameaças, mas requer um posicionamento cuidadoso, o que representa a disciplina tática da Aliança Confluente. Ela não apenas oferece apoio, mas também aumenta significativamente o controle do campo de batalha, destacando a ênfase do fabricante no controle de posição e do ritmo de combate. O uso da unidade M101 exige maestria na avaliação da localização e distanciamento, algo desafiador até mesmo para Peritos experientes."
+      ]
+    },
+    "advanced-recall": {
+      "name": "Evocador Avançado",
+      "paragraphs": [
+        "O Evocador Avançado V33, desenvolvido para combate terrestres com foco em precisão, avança pelo campo armado com pistolas de plasma duplas. Sua forma humanoide permite que esta unidade dispare de posições únicas, enquanto sua habilidade de recuo proporciona uma vantagem de reposicionamento até bases aliadas, aumentando sua eficiência e fluidez em combate.",
+        "Produzido nos laboratórios secretos nas profundezas de Vênus e conhecido pelos Peritos como \"Vaqueiro\", o Evocador V33 é ideal para missões especializadas que necessitam de uma forma humanoide para acessar e controlar ambientes fechados. Além disso, o Evocador Avançado é prova do talento tecnológico dos Fantasmas de Vênus e do seu modo de guerrear único, ao combinar armamentos com a flexibilidade tática do recuo. Sua presença no campo de batalha reforça a importância desse ativo no arsenal dos Peritos, ao mesmo tempo em que dificulta a distinção entre um soldado robótico e uma lenda urbana. Também é famoso por abrir portas com pontapés."
+      ]
+    },
+    "advancedbot": {
+      "name": "Vanguarda",
+      "paragraphs": [
+        "A Vanguarda G2 é uma fusão entre os icônicos robôs Guarda Motriz e Lançador da Senkaishu Limited. Com uma versatilidade incomparável, esta unidade vem equipada com uma metralhadora giratória de 20mm e um míssil teleguiado M8, projetados para atacar diversos tipos de alvos. O uso estratégico do overclock dessa unidade também garante que ela será capaz de sincronizar seus ataques com eficiência, especialmente ao operar em escala.",
+        "Apelidada de \"Camundongo Raivoso\" pelos Peritos por conta de seu formato compacto e design ágil, a G2 representa uma inovação na robótica militar. Ela foi desenvolvida como parte da iniciativa da Senkaishu Limited em otimizar a eficiência no campo de batalha, combinando os melhores atributos dos seus predecessores em uma unidade única e eficiente. No campo de batalha, as unidades G2 formam um enxame de poder de fogo coordenado, com os robôs em sincronia perfeita para derrotar o adversário. Essa amálgama estratégica destaca a abordagem inovadora com a qual a Senkaishu Limited administra seus esforços de guerra."
+      ]
+    },
+    "airship": {
+      "name": "Aeronave",
+      "paragraphs": [
+        "A Aeronave B36, uma criação da Corporação Boreal, demonstra simplicidade e eficácia em seu design e operação. Sua estrutura quadrada e movimentos lentos e deliberados fazem dela uma presença clássica no céu. Equipada com rifles magnéticos duplos, a B36 especializa-se em ataques aéreos e terrestres de alvo único, tornando-se um elemento fundamental no suporte aéreo de curta distância.",
+        "A unidade B36 da Corporação Boreal foi projetada buscando praticidade. Sua construção robusta e cúbica assegura a durabilidade, além de simplificar sua manutenção e produção, fatores-chave que levaram ao seu uso generalizado. A adição de uma tela frontal remanufaturada para uma interface moderna mais fácil não apenas a tornou mais acessível ao usuário, mas também aumentou significativamente a sua eficácia operacional, tornando-a um símbolo de acessibilidade e eficiência tecnológica."
+      ]
+    },
+    "artillery": {
+      "name": "Artilharia",
+      "paragraphs": [
+        "A Artilharia H45 representa a busca constante por poder de fogo pesado pela Aliança Confluente. Equipada com um obus de 101mm, a unidade H45 causa dano em área a partir de posições distantes de forma eficiente, além de ignorar a etapa de montagem dos morteiros convencionais. Essa unidade conta com a mobilidade moderna e com um poder de artilharia formidável.",
+        "Desenvolvida durante os combates rápidos das Microguerras, esta unidade foi a solução estratégica para a necessidade por artilharia que pudesse se mover rapidamente sem o processo de montagem. Essa vantagem possibilitou à Aliança Confluente coordenar suas manobras ofensivas e defensivas sem perder o ritmo, fator crucial nos combates intensos daquele período. A unidade não conta apenas com a força da artilharia da Aliança, mas também com o seu espírito ofensivo, provando que até mesmo funções tradicionais do campo de batalha poderiam se adaptar às necessidades modernas e cenários imprevisíveis. Não deve ser confundida com morteiros."
+      ]
+    },
+    "assaultbot": {
+      "name": "Drone de Investida",
+      "paragraphs": [
+        "O Drone de Investida E3, da Senkaishu Limited, é uma potência tecnológica do combate terrestre. Equipada com um par de metralhadoras giratórias calibre 30 e a habilidade de overclock, estas unidades têm poucos páreos no combate a distância. Elas são uma mistura de poder de fogo pesado, circuitos modernos e mobilidade confiável.",
+        "A unidade E3 é uma evolução da sua predecessora, a unidade Guarda Motriz G1, que serviu como parâmetro de combate terrestre por séculos. Aprimorando o sucesso da configuração única da metralhadora, a Senkaishu Limited dobrou a capacidade ofensiva dessa unidade, levando a cabo o velho ditado: \"duas armas são melhores que uma\". A melhoria eleva a efetividade do Drone de Investida, assegurando sua posição como ativo vital nos conflitos militares."
+      ]
+    },
+    "ballista": {
+      "name": "Balista",
+      "paragraphs": [
+        "A Balista, equipada com um arco curto de 100mm, causa dano por estilhaço a partir de uma plataforma móvel. O design simples e testado pelo tempo criado pela Corporação Boreal tem como destaque a praticidade e a durabilidade, estabelecendo-a como uma unidade confiável em vários cenários de combate.",
+        "Desenvolvida durante a fase inicial dos esforços bélicos da Corporação Boreal, a Balista tem por inspiração as máquinas de cerco da antiguidade. Ela foi projetada para romper as linhas inimigas de maneira simples e eficiente, se afastando das complexidades associadas à tecnologia moderna. De volta ao campo de batalha, agora com um processador central e sensores, sua presença é uma homenagem às táticas de guerra atemporais, provando que estratégias antigas podem ser as melhores. A Balista traz consigo os princípios de seus criadores: eficiência e praticidade no design."
+      ]
+    },
+    "beetle": {
+      "name": "Besouro",
+      "paragraphs": [
+        "O Besouro, oficialmente conhecido como unidade G45 nas fileiras dos Filhos da Forja, representa a filosofia do fabricante em utilizar tecnologias simples e efetivas. Usando um projeto simples e equipada com um míssil rápido repressor, esta unidade terrestre foi criada para lidar com diversas situações de combate.",
+        "Também conhecida como \"Lancheira\", a origem desta unidade remonta às fundições sombrias de Mercúrio, onde a necessidade de veículos de combate versáteis para as batalhas no cinturão de asteroides se mostrou extrema. Usando diagramas adaptados de um fabricante rival, a G45 rapidamente adquiriu o seu apelido por conta de seu projeto compacto e resistente. \"Pegar o que desejamos, quando precisamos\". O Besouro personifica essa doutrina e prova que até mesmo os projetos mais simples podem dominar o campo de batalha. Sua presença reforça o posicionamento agressivo dos Filhos da Forja, garantindo que o legado engenhoso e agressivo continue a prosperar em tempos de conflitos planetários."
+      ]
+    },
+    "behemoth": {
+      "name": "Brutamonte",
+      "paragraphs": [
+        "O Brutamonte G44, um titã do arsenal da Aliança Confluente, combina sua durabilidade incrível com um poder de fogo devastador. Equipada com um superprojétil de 200mm, esta unidade reforça as linhas de batalha e intimida os avanços inimigos com sua presença formidável. Ao chegar ao campo de batalha, poucas forças terrestres representam uma ameaça contra ela.",
+        "Conhecido por sua estrutura massiva e suas necessidades particulares de munição, o Brutamonte é um expoente notável da experiência da Aliança Confluente no conflito terrestre, dando suporte e sustentando o fronte com eficiência. Projetada para resistir a todo tipo de disparo inimigo, esta unidade foi criada durante o conflito industrial da Aliança Confluente, tornando-se um símbolo de resiliência. Além disso, o Brutamonte não é apenas parte fundamental das operações terrestres do fabricante, mas também auxilia na reconstrução pós-conflito, exibindo o conceito particular de força da Aliança. Ao entrar em combate, a unidade G44 conquista e preserva territórios, consolidando seu papel de protagonismo no futuro da Aliança Confluente. Seu peso total é um segredo guardado a sete chaves. Quando em uso, evite pontes a todo custo."
+      ]
+    },
+    "blaster": {
+      "name": "Detonador",
+      "paragraphs": [
+        "O Detonador F400 se destaca no arsenal da Senkaishu Limited. Equipada com dois propagadores de 12mm, projetados para supressão de múltiplos inimigos, esta unidade foi otimizada para disparar um alto volume de projéteis em uma grande área, ideal para controlar o desenvolvimento da batalha.",
+        "Originalmente um produto de uma breve colaboração entre a Senkaishu Limited e a Sistemas Centralizados Corona, o Detonador F400 simboliza a complexidade de alianças militares. Idealizada para ser uma referência no avanço tecnológico colaborativo, a parceria ruiu sob o peso dos conflitos estratégicos. Seu legado e relíquia foi a controversa unidade F400. Atualmente, elas serve como um poderoso instrumento de combate e um lembrete à volatilidade e ao imenso impacto do desenvolvimento tecnológico e bélico entre fabricantes."
+      ]
+    },
+    "blink": {
+      "name": "Errático",
+      "paragraphs": [
+        "O Errático N60 revolucionou o combate terrestre com a sua habilidade de se teletransportar a curtas distâncias. Armado com uma carabina fásica para combates rápidos, esta unidade representa a batalha móvel e oferece vantagens táticas sem precedentes. A sua capacidade de se teletransportar torna essa unidade o ativo perfeito para ataques surpresa, retiradas e posicionamentos rápidos, alterando a dinâmica do campo de batalha de forma única, com manobras imprevisíveis.",
+        "Desenvolvida pelos cientistas visionários da Congregação do Horizonte Longínquo, a unidade N60 foi o primeiro objeto criado pelo ser humano a se teletransportar. O Errático foi concebido para aplicar essa descoberta às táticas de combate e cerco. Essa unidade simboliza a ambição da Congregação em romper os limites do espaço e das táticas de guerra, e prova que as menores alterações de posicionamento podem levar a vantagens monumentais na arte da guerra."
+      ]
+    },
+    "blink-hunter": {
+      "name": "Caçador Errático",
+      "paragraphs": [
+        "O Caçador Errático N1, desenvolvido pela Congregação do Horizonte Longínquo, carrega um arma fásica antiaérea e tem um papel importante na defesa antiaérea. Esta unidade se aproveita de sua habilidade em se teletransportar por curtas distâncias para se reposicionar rapidamente, fugindo ou atacando alvos aéreos de forma eficiente.",
+        "Desenvolvida nos laboratórios de Plutão, a unidade N1 representa com precisão a dedicação da Congregação do Horizonte Longínquo em extrapolar os limites tecnológicos disponíveis. Sua capacidade de teletransporte não é apenas uma ferramenta tática, mas uma arma estratégica. Inspirada na unidade terrestre N60, o Errático, cada operação da N1 reforça a capacidade da Congregação em preservar os seus interesses tecnológicos e manter a sua vantagem em dinâmicas de fabricação. Os Peritos que se alinham com a ideologia da Congregação se beneficiam da vantagem tecnológica."
+      ]
+    },
+    "bomber": {
+      "name": "Bombardeiro",
+      "paragraphs": [
+        "O Bombardeiro é um ator implacável no campo de batalha, cujo propósito está ligado diretamente à mina antinavio de 250 libras que carrega. Uma unidade sacrificável dos Filhos da Forja, a unidade B00 foi projetada para operações de alto impacto e com a finalidade de causar danos catastróficos às unidades inimigas agrupadas.",
+        "Criado em meio aos combates incessantes contra o cinturão de asteroides, a origem do Bombardeiro B00 está diretamente ligada à filosofia dos Filhos da Forja de obter a vitória a qualquer custo. Por décadas, a tática do cinturão de asteroides foi infestar as naves de carga dos Filhos da Forja com milhares de drones caçadores. Agora, uma unidade bombardeira pode devastar uma onda de drones. Aviso: não arme esta unidade até o momento do lançamento, não importa o que digam."
+      ]
+    },
+    "bulwark": {
+      "name": "Baluarte",
+      "paragraphs": [
+        "O lento e pesado Baluarte, da Corporação Boreal, combina torres microfásicas remanufaturadas com motores de voo modernos, resultando em um gigantesco pacote de ataque terrestre. Os armamentos robustos desta unidade garantem o controle do campo de batalha, fortificando posições do alto e arrasando agrupamentos inimigos terrestres.",
+        "Originalmente desenvolvida como uma unidade tripulada para posições defensivas, a adaptação das HAs para voo representam a metodologia da Corporação Boreal quanto a táticas de ataque em área. A jornada do Baluarte, de uma fortificação terrestre para uma fortaleza flutuante, chegou ao fim muito tempo depois da ruína financeira da Corporação. O renascimento do projeto, incorporando tecnologia de turbinas anteriormente inexistentes, marcou uma nova era no poderio das fortificações aéreas. Com capacidade de voo, o Baluarte é o símbolo do ressurgimento e da inovação, patrulhando os céus com uma força dinâmica, protegendo territórios e cobrindo áreas extensas."
+      ]
+    },
+    "butterfly": {
+      "name": "Borboleta",
+      "paragraphs": [
+        "A Borboleta B4B voa pelo campo de batalha com uma combinação surpreendente de agilidade e poder de fogo. Armada com canhões magnéticos duplos, esta unidade ataca com facilidade. Seu design otimiza sua estrutura leve e armas de baixo recuo, permitindo respostas imediatas a ameaças terrestres.",
+        "A Borboleta B4B, com sua estrutura leve e sem carenagem, representou uma mudança significativa na filosofia de design da Corporação Boreal. Tal abordagem aumentou a agilidade e também cativou o interesse público, melhorando significativamente as relações públicas do fabricante. Celebrada por integrar seu projeto à sua função, e sendo aclamada por isso, a Borboleta surgiu como um símbolo de tecnologia inovadora e elegância estética. No entanto, tal aclamação não foi suficiente para garantir contratos com os governos do mundo antigo."
+      ]
+    },
+    "crab": {
+      "name": "Caranguejo",
+      "paragraphs": [
+        "O Caranguejo CR3, armado com um cortador industrial, se destaca em combates de curto alcance. Projetado para ser resistente e durável, ele domina os combates acirrados, agarrando e cortando unidades inimigas. Barato, confiável e de fácil controle, esta unidade é excelente para tirar Peritos de enrascadas.",
+        "Anteriormente usado na limpeza do fundo do oceano, a unidade CR3 foi adaptada para o uso militar pelos engenheiros do fabricante seguindo um princípio básico: a simplicidade. O Caranguejo surgiu da necessidade de uma unidade capaz de resistir às condições extremas do combate terrestre enquanto preservava suas capacidades ofensivas. No campo de batalha, o Caranguejo demonstra a robustez e simplicidade do passado, quando garras e movimentos básicos classificavam um robô como algo perigoso."
+      ]
+    },
+    "crossbow": {
+      "name": "Besta",
+      "paragraphs": [
+        "A Besta R2 é uma opção nova para os entusiastas da Aliança Confluente. Equipada com um arco magnético, esta unidade é uma opção antiaérea viável. Ela se destaca em situações em que a blindagem e a estabilidade são favorecidas, criando uma defesa antiaérea com alta blindagem sem muita dificuldade.",
+        "A Besta R2 foi uma solução moderna para uma rede de defesas obsoleta em Marte, na qual os seus predecessores já não cumpriam um papel eficiente nas novas dinâmicas de guerra. Construída com alta blindagem e pernas longas e robustas, a unidade R2 é perfeita para navegar pelas montanhas marcianas de forma eficiente e segura, enquanto vigia as superfícies do planeta vermelho. Ao preencher o vazio deixado pelos modelos mais antigos, esta unidade garante a segurança de Marte sob a bandeira da Grande Aliança Confluente."
+      ]
+    },
+    "crusader": {
+      "name": "Cruzado",
+      "paragraphs": [
+        "O Cruzado M10, um titã entre as unidades terrestres, carrega uma marreta de impacto de 500 libras com poder devastador. Projetado para dominar as linhas de frente, essa unidade destrói as barreiras e os adversários igualmente, alterando o curso das batalhas e fazendo o inimigo em pedaços. Sendo uma unidade clássica dos Filhos da Forja, a sua presença no campo de batalha significa que muita energia cinética será distribuída.",
+        "O Cruzado M10 resultou de uma necessidade e foi criado com sobras robóticas que iriam para as fornalhas dos Filhos da Forja. Essas máquinas foram transformadas na vanguarda estratégica militar, e suas partes e estruturas resistentes lhes garante durabilidade sem igual no campo de batalha. Os Cruzados se tornaram uma lenda durante a segunda Guerra do Ferro. Ao cruzarem as linhas inimigas, mesmo sendo compostas por restos industriais, essas máquinas de supremacia tática se transformaram no símbolo do renascimento. As unidades M10 demonstram o ápice da engenhosidade, provando que até mesmo peças descartadas podem ser indispensáveis na arte da guerra."
+      ]
+    },
+    "destroyer": {
+      "name": "Destruidor",
+      "paragraphs": [
+        "No coração dos conflitos terrestres, o Destruidor M15S, da Grande Aliança Confluente, representa uma opção robusta para lidar com ameaças únicas. Equipado com um canhão eletromagnético pesado, esta unidade é fundamental na guerra entre drones, capaz de perfurar as blindagens mais pesadas. A unidade M15S combina eficiência e poder de fogo estratégico, fatores essenciais contra alvos imponentes.",
+        "Montado nas fábricas da Grande Aliança Confluente, a unidade M15S foi projetada como uma resposta à crescente demanda por unidades terrestres de alto impacto. Ela surgiu durante um período crucial no conflito entre os fabricantes, no momento em que os tanques Mamutes conquistavam objetivos importantes no complexo de mineração marciano. O Destruidor M15S é mais do que uma arma. Ele representa o aperfeiçoamento constante do combate terrestre da Grande Aliança Confluente."
+      ]
+    },
+    "dragonfly": {
+      "name": "Libélula",
+      "paragraphs": [
+        "A Libélula S1, criada pela Sistemas Centralizados Corona, é referência em adaptação aérea e poder de fogo. Sua bateria de foguetes leves Vórtice dispara uma rajada explosiva precisa, tornando-a uma unidade versátil contra alvos terrestres e aéreos. O equilíbrio entre a velocidade e o impacto tornaram a unidade S1 perfeita para combates rápidos e certeiros, além das vantagens táticas aéreas que proporciona.",
+        "A unidade Libélula S1 foi criada nos laboratórios de inovação da Sistemas Centralizados Corona, que possuíam foco em conquistar o controle aéreo. Isso ocorreu durante um tempo de rápido avanço tecnológico, um período de desenvolvimento de unidades aéreas com alta manobrabilidade e poder de fogo. A S1 provou seu valor durante as Guerras Celestes sobre as luas de Júpiter, quando sua agilidade mudou o rumo das batalhas contra unidades mais pesadas. Lá, entre o caos dos turbilhões gasosos e as chuvas de meteoritos, a Libélula S1 cruzou os céus e conquistou sua reputação."
+      ]
+    },
+    "falcon": {
+      "name": "Falcão",
+      "paragraphs": [
+        "O Falcão S9, armado com um canhão de plasma, é perfeito para bombardeios precisos de superfície. Ele proporciona aos Peritos uma vantagem nas táticas de ataque antiterrestres. Projetada para ter mais poder de fogo do que velocidade, esta unidade destrói as linhas inimigas, provando-se uma ameaça às unidade terrestres inimigas.",
+        "Desenvolvida pelos geniais Fantasmas de Vênus, a evolução da unidade S9, de uma suposta limitação para uma potência tática, é a prova da maestria em táticas de guerra heterodoxas de seus criadores. Sua fragilidade hidráulica, reprojetada como uma funcionalidade, transformou o Falcão S9 em um recurso confiável para missões. Seus ataques antiterrestres são temidos pelos seus adversários, que recuam ao identificarem sua aproximação, o que demonstra a força inesperada proveniente da adaptação de suas imperfeições."
+      ]
+    },
+    "flak-turret": {
+      "name": "Sentinela Antiaérea",
+      "paragraphs": [
+        "A Sentinela Antiaérea T202 é um sistema de defesa automatizado equipado com um canhão automático SuperTrak de 20mm, que garante a proteção das instalações estacionárias. Capaz de resistir à maioria dos ataques, esta unidade se destaca no rastreamento e neutralização de ameaças aéreas e terrestres. Com sua resistência e poder de fogo otimizados, esta unidade mantém vigilância sobre os territórios dos Filhos da Forja.",
+        "Desenvolvida como parte da estratégia contínua de defesa dos asteroides dos Filhos da Forja, a T202 é fundamental para assegurar e proteger as operações e instalações mineradoras. Posicionadas estrategicamente em regiões disputadas, as Sentinelas são cruciais para proteger recursos e equipes contra a constante ameaça de incursões de fabricantes rivais. Com sua construção robusta e capacidade operacional implacável, a Sentinela Antiaérea é a espinha dorsal da defesa desse fabricante, sendo um guardião silencioso, porém formidável, de seu domínio conquistado com dificuldade."
+      ]
+    },
+    "gargantua": {
+      "name": "Gargantua",
+      "paragraphs": [
+        "A Gargantua GAR é uma unidade gigantesca nos campos de batalha. Equipada com rifles quadrifásicos para diversos ambientes de combate, esta unidade possui uma estrutura robusta e mecânicas avançadas que garantem sua estabilidade e padrão de disparos excepcional em conflitos prolongados. Ela é uma peça-chave para operações terrestres da Congregação do Horizonte Longínquo.",
+        "O desenvolvimento da Gargantua foi secreto e ocorreu em uma instalação orbital não identificada ao redor de Plutão. O projeto, desconhecido até mesmo para parte da liderança da Congregação, foi fruto do trabalho de sacerdotes-engenheiros visionários e provou, mais uma vez, que a Congregação é capaz de criar uma unidade que gera desenvolvimento e novas estratégias. Sua revelação marcou uma mudança drástica nas máquinas de guerra avançadas do fabricante, e tornou a Gargantua um símbolo de supremacia tecnológica e terror estratégico. A unidade é criticada por possuir armas demais, mas os Peritos que discordam se esforçam em usar todas elas."
+      ]
+    },
+    "guardian-shield": {
+      "name": "Escudo Guardião",
+      "paragraphs": [
+        "O Escudo Guardião é um satélite de defesa autônomo projetado para fortalecer perímetros de bases e proteger infraestruturas críticas. Acima do campo de batalha, ele projeta um campo de energia protetor que aumenta a quantidade de dano que os Operários podem sofrer antes de serem destruídos. Embora seja um recurso defensivo, o seu canhão automático integrado elimina sistematicamente as unidades inimigas mais fracas que se aproximam demais, tornando-o uma ameaça constante em combates prolongados.",
+        "Estes satélites são relíquias do Velho Mundo, lançados há séculos para defesa orbital e vigilância planetária. Com o fim da Corporação Boreal, nenhum novo Escudo Guardião foi construído. Em vez disso, as unidades existentes são cuidadosamente mantidas e reaproveitadas, e a sua tecnologia de blindagem adaptada para a guerra planetária. Marcadas pelo tempo, mas ainda funcionais, essas antigas sentinelas flutuam silenciosamente no céu, vigiando o campo de batalha como sempre fizeram. São lembranças de um passado ao qual a humanidade não pode mais retornar."
+      ]
+    },
+    "gunbot": {
+      "name": "Guarda Motriz",
+      "paragraphs": [
+        "O primeiro robô de sua categoria, a Guarda Motriz G1, da Senkaishu Limited, é uma homenagem à engenhosidade militar. Sua arma principal, uma metralhadora giratória calibre 30, oferece dano contínuo, especialmente sob Overclock. Perfeita para estabelecer uma linha de tiro contínua e rápida ou ainda para tomar posições cruciais. A G1 é uma unidade versátil para qualquer tipo de combate terrestre.",
+        "Criada nas sombras de um mundo que se adaptava à guerra remota, a Guarda Motriz G1 foi a resposta da Senkaishu Limited para uma demanda crescente por unidades de combate autônomas e duráveis. Sua concepção ocorreu durante o alvorecer dos microchips, uma época em que os combates se tornavam cada vez mais rápidos e inteligentes. A Guarda Motriz G1 pode não possuir a complexidade das unidades mais avançadas, mas na história do combate terrestre ela se tornou o símbolo da persistência. Após 600 anos de melhorias, ainda é uma das principais escolhas dos Peritos."
+      ]
+    },
+    "heavy-ballista": {
+      "name": "Balista Pesada",
+      "paragraphs": [
+        "A Balista Pesada HB é a solução aprimorada da Corporação Boreal ao sucesso de seus modelos de balista anteriores. Com um poderoso arco longo de 101mm para melhorar suas capacidades de impacto em área, esta unidade é um símbolo de durabilidade e eficácia, proporcionando dano por estilhaço com mecânicas operacionais diretas.",
+        "Projetada como uma alternativa mais pesada aos seus antecessores, a Balista Pesada foi criada para se destacar em combates prolongados, onde seu poderio é capaz de dominar os embates terrestres. Seu uso normalmente acompanha o sucesso de balistas mais leves no campo de batalha, demonstrando a estratégia da Corporação Boreal de usar ferramentas variadas para causar impacto por camadas nos combates. Esta unidade mantém o controle sobre áreas amplas, além de consolidar o legado da Corporação Boreal em maquinário pesado de guerra."
+      ]
+    },
+    "heavy-hunter": {
+      "name": "Caçador Pesado",
+      "paragraphs": [
+        "O Caçador Pesado 100S é a mais nova peça no arsenal da Senkaishu Limited. Projetada para fortalecer as defesas aéreas, esta unidade vem equipada com uma arma de repetição de 40mm e um míssil teleguiado M8, oferecendo uma solução dinâmica contra ameaças aéreas e combinando poder de fogo rápido com uma tecnologia de rastreamento avançada.",
+        "Por ser uma unidade nova, o potencial do Caçador Pesado 100S ainda não foi completamente avaliado, mas ele já promete mudar o jogo nas disputas antiaéreas. Inicialmente desenvolvida como resposta às ameaças aéreas em constante evolução, esta unidade simboliza a proatividade da Senkaishu Limited no que se refere às tecnologias de defesa. O Caçador não está apenas preparado para refinar suas próprias habilidades, mas também para moldar o futuro de como a Senkaishu Limited abordará os inimigos aéreos, potencialmente criando um novo modo de combate operacional do fabricante."
+      ]
+    },
+    "hornet": {
+      "name": "Marimbondo",
+      "paragraphs": [
+        "O Marimbondo 22D é equipado com duas carabinas automáticas calibre 30, possibilitando o combate a ameaças terrestres e aéreas. Esta rápida unidade terrestre domina as perseguições, podendo se mover rapidamente pelos campos de batalha e atacar de maneira rápida e eficiente. Ela também pode ser usada para pressionar seus inimigos, impossibilitando-os de consolidar suas próprias forças.",
+        "O desenvolvimento do Marimbondo 22D foi uma resposta às necessidades da Sistemas Centralizados Corona de proteger as luas de Júpiter, quando a necessidade de unidades versáteis para os diversos terrenos, rochosos e gelados, se tornou imprescindível. A habilidade do Marimbondo em operar em qualquer terreno o transformou em uma ferramenta essencial para ataques, permitindo que os Peritos mantenham a superioridade tática enquanto se movem. Sua implantação é uma resposta às necessidades únicas da guerra moderna, com ênfase na velocidade e na adaptabilidade para controlar o início do combate. Quem dera ele pudesse voar."
+      ]
+    },
+    "hunter": {
+      "name": "Caçador",
+      "paragraphs": [
+        "O Caçador AA1 foi a primeira resposta da Corporação Boreal contra unidades aéreas tripuladas. Armada com carabinas automáticas calibre 30, usadas para combate antiaéreos rápidos, esta unidade tem como especialidade alvejar unidades aéreas inimigas usando sua boa mobilidade. O Caçador é uma opção barata e segura para um controle do espaço aéreo inicial.",
+        "O Caçador AA1 é tão antigo que seu primeiro projeto era tripulado e não passava de uma bateria de tiros móvel. Sua adaptação representa uma evolução essencial às defesas antiaéreas terrestres. A criação do Caçador destaca o compromisso da Corporação Boreal a projetos e montagens simples."
+      ]
+    },
+    "katbus": {
+      "name": "Felibus",
+      "paragraphs": [
+        "O Felibus C8T, armado com torres microfásicas, é imbatível em operações aéreas de longa duração sobre áreas disputadas. Com sua blindagem reforçada e suas rajadas precisas, esta unidade foi construída para aguentar contramedidas enquanto ataca os alvos no solo. Seu ritmo deliberado e seu design robusto permitem que a unidade ataque seus objetivos com confiança, garantindo apoio permanente e controle de área.",
+        "Durante a Batalha Silenciosa, o Felibus C8T se tornou o símbolo de uma dominação aérea completa e definiu o conflito pelo controle da lua Io, de Júpiter. Projetada para ser uma fortaleza voadora, esta unidade foi criada para preservar a hegemonia da Sistemas Centralizados Corona. O apagão das comunicações do conflito não apenas abriu caminho para a participação do Felibus C8T nas batalhas, mas também para que assumisse a organização dos ataques aéreos. Sua presença era tão devastadora, que as forças inimigas frequentemente se rendiam ao vê-la. No entanto, seu charme irônico também a torna uma das unidades favoritas dos Peritos."
+      ]
+    },
+    "king-crab": {
+      "name": "Caranguejo-real",
+      "paragraphs": [
+        "O Caranguejo-real KC-X, armado com serras de carbureto duplas, serve como uma formidável unidade terrestre de combate corpo a corpo no arsenal da Corporação Boreal. Ele combina capacidade destrutiva com mecânica industrial, tornando-se um ativo essencial no fronte.",
+        "Originalmente desenvolvido para a colheita industrial de florestas petrificadas, a transição do Caranguejo-real do trabalho para a guerra foi desencadeada por uma programação irregular que despertou seu potencial de combate. A Corporação Boreal se aproveitou dessa anomalia ao aprimorar e adaptar a unidade KC-X para a linha de frente. Esta adaptação, da aplicação industrial para a militar, demonstra a engenhosidade e adaptabilidade da Corporação Boreal, transformando uma evolução não intencional em uma vantagem estratégica. Agora um símbolo de domínio no campo de batalha, o Caranguejo-real demonstra a habilidade da Corporação Boreal em transformar utilidade em poder. Seu ressurgimento entre os Peritos tem chamado a atenção para sua aparência ameaçadora e eficácia tática. Capaz de andar em todas as direções."
+      ]
+    },
+    "knight": {
+      "name": "Cavaleiro",
+      "paragraphs": [
+        "O Cavaleiro R1, equipado com um percursor de 40mm, combina durabilidade e poder de fogo no combate terrestre pela Aliança Confluente. Esta unidade tem fácil acesso ao campo de batalha e é ideal para operações ofensivas e defensivas, exibindo capacidade de manter sua integridade no fronte por conta de sua alta blindagem e armamentos adequados.",
+        "Durante as Microguerras, o Cavaleiro R1 tornou-se essencial para a estratégia de controle da Aliança. Criado para se adaptar a cenários de combate em evolução, o Cavaleiro conta com o \"Percursor\", uma arma compacta com disparos poderosos e controlados. Vital para controlar áreas em disputa e estabelecer bases, essas unidades reforçaram os esforços de recuperação de Marte pela Aliança Confluente. Mais do que máquinas de guerra, eles simbolizam o renascimento da resiliência marciana, patrulhando e protegendo os assentamentos naquele terreno acidentado."
+      ]
+    },
+    "kraken": {
+      "name": "Kraken",
+      "paragraphs": [
+        "O Kraken, uma entidade cósmica senciente, foi capturado e aprimorado tecnologicamente pela Congregação do Horizonte Longínquo. Este ser formidável é capaz de causar enorme destruição e é praticamente imparável. Levá-lo ao campo de batalha consumirá uma quantidade exorbitante de recursos, mas pode garantir a vitória.",
+        "A descoberta do Kraken foi acidental, sendo feita graças a um experimento de teletransporte que causou um suposto suicídio dos pesquisadores. Seu misterioso surgimento próximo a Netuno deixou toda a Congregação do Horizonte Longínquo perplexa. Seus sacerdotes-cientistas capturaram e aprimoraram o jovem Kraken para a guerra. Essa descoberta impactou a humanidade, causando admiração e temor. Alguns o veem como uma divindade, enquanto outros o veem como o arauto de toda uma gama de entidades cósmicas à espreita. O kraken é a arma mais formidável da humanidade, e sua chegada ao campo de batalha é prenúncio de grandes acontecimentos."
+      ]
+    },
+    "locust": {
+      "name": "Flagelo",
+      "paragraphs": [
+        "O Flagelo O33 cobre o campo de batalha como um enxame. Equipada com um canhão elétrico leve, esta unidade se destaca ao dominar uma variedade de inimigos com seus números e seus ataques coordenados, fazendo jus ao seu nome. Sua agilidade e resposta rápida a tornam uma força considerável em diversos frontes.",
+        "Inspirada no movimento coordenado de enxames terrestres de gafanhotos, a Sistemas Centralizados Corona projetou a O33 para que ela usasse os mesmos princípios de força avassaladora e adaptativa. Ocasionalmente recorrendo à natureza para inspiração de design, os engenheiros da Corona criaram o Flagelo para operar em formações massivas, aprimorando sua capacidade de dominar seus inimigos com um rastreamento sofisticado. Essa filosofia de design não apenas reflete o respeito pela biomimética, mas também demonstra a abordagem inovadora do fabricante para integrar eficiência natural com tecnologia militar avançada, garantindo que o Flagelo continue a ser uma peça-chave aos Peritos que buscam assolar seus adversários."
+      ]
+    },
+    "mammoth": {
+      "name": "Mamute",
+      "paragraphs": [
+        "O Mamute X45, projetado pelos Filhos da Forja, é notável no campo de batalha com sua dupla de canhões Flak impactantes. Esta unidade durável é projetada para combates antiterrestres prolongados, combinando um poder de fogo considerável com uma blindagem robusta para controlar territórios contestados.",
+        "Implantado estrategicamente em zonas de conflito importantes, o Mamute X45 não é apenas uma unidade de combate, ele é uma encarnação da doutrina militar dos Filhos da Forja. Nascida pela necessidade do fabricante de uma unidade poderosa e capaz de operações tanto ofensivas quanto defensivas, a X45 conta com uma construção robusta e simples. Seu design mecânico e imponente fortifica posições, causa medo nos oponentes e intimida os adversários com sua aparência perturbadora no campo de batalha."
+      ]
+    },
+    "missilebot": {
+      "name": "Lançador",
+      "paragraphs": [
+        "O Lançador M15S, a solução estratégica da Senkaishu Limited contra ameaças aéreas, vem armado com o sistema de Míssil Teleguiado Batedor. Essa unidade se destaca no rastreamento e na neutralização de unidades aéreas, especialmente sob Overclock. Além disso, essa unidade terrestre antiaérea comprova a importância da versatilidade e provou ser essencial para a defesa do espaço aéreo.",
+        "Desenvolvida como resposta à crescente demanda por defesas antiaéreas eficientes durante os combates lunares, o Lançador M15S demonstra a capacidade de inovação da Senkaishu Limited. Essa unidade combina os sistemas de rastreamento avançados e a tecnologia dos projéteis, com uma taxa de acerto de 99,9%. Não é um número que a unidade Guarda Motriz pode apresentar."
+      ]
+    },
+    "mortar": {
+      "name": "Morteiro",
+      "paragraphs": [
+        "O Morteiro M100, um marco na estratégia anticerco da Grande Aliança Confluente, possui um canhão de 6 polegadas formidável, capaz de causar um dano por estilhaço devastador às unidades inimigas. Após sua montagem, essa unidade é imbatível dentro do seu raio de alcance. Seu posicionamento estratégico pode alterar o curso de um confronto rapidamente.",
+        "Desenvolvido para mineração marciana pela Grande Aliança Confluente, o Morteiro M100 precisou de apenas uma linha de código alterada para servir a um propósito militar: CanProbablyKill=True. O desenvolvimento dessa unidade foi uma resposta direta aos embates internos no sistema de castas da Grande Aliança Confluente. No campo de batalha, o Morteiro M100 pode reforçar qualquer posição, se tornando vital para estratégias terrestres."
+      ]
+    },
+    "predator": {
+      "name": "Predador",
+      "paragraphs": [
+        "O Predador 89M é a epítome da busca por armamento pesado pela Aliança Confluente. Armado com um canhão antiaéreo, ele pode defender os céus contra incursões aéreas e arrasar grupamentos aéreos inimigos com seus projéteis explosivos. Apesar de ter uma mobilidade limitada, seu posicionamento estratégico e suas rajadas implacáveis o tornam um ativo indispensável para o fabricante.",
+        "Uma adaptação de uma plataforma de disparos clássica, o canhão antiaéreo de 89mm desta unidade representa a preferência por armamento de alto calibre da Aliança Confluente. Ele foi um fator decisivo no Cerco de Marte, neutralizando as ondas intermináveis de veículos aéreos tradicionais pilotados por terráqueos. Agora, cem anos depois e com poucas melhorias sensoriais, o Predador continua sendo o pilar central das estratégias de defesa antiaérea da Aliança Confluente. Com o compromisso de continuar a evoluir suas plataformas bélicas, esta unidade continua a proteger o território marciano."
+      ]
+    },
+    "recall": {
+      "name": "Evocador",
+      "paragraphs": [
+        "O Evocador V501 introduz ao campo de batalha a estratégia de reposicionamento instantâneo. Equipada com um rifle leve de plasma, além de tecnologia de teletransporte roubada, esta unidade se destaca pela sua capacidade de reposicionamento rápido, permitindo que as unidades se adaptem imediatamente ao terreno de combate. Esta unidade é essencial para reforçar frontes de combate críticos, personificando a astúcia e a adaptabilidade dos Fantasmas de Vênus.",
+        "Desenvolvido com as descobertas da Congregação do Horizonte Longínquo, a unidade Evocador V501 representa uma quebra de paradigma no controle tático de localização. Após o primeiro Errático ser implantado, os Fantasmas de Vênus executaram um roubo de tecnologia audacioso. Em Vênus, a paisagem árida e a névoa significam que os ataques podem vir de qualquer direção, o que torna a localização um fator essencial. Essa inovação atesta a busca implacável do fabricante por táticas de guerra não convencionais. Sob qualquer circunstância, a unidade V501 é a espinha dorsal das forças venusianas."
+      ]
+    },
+    "recall-hunter": {
+      "name": "Caçador Evocador",
+      "paragraphs": [
+        "O Caçador Evocador V5, desenvolvido pelos Fantasmas de Vênus, possui dois batedores de plasma montados em seus ombros e usados para neutralizar ameaças aéreas. Sua forma compacta e com formato humanoide permite que esta unidade se integre a diversas formações táticas. Aprimorada com a habilidade de recuo, a unidade V5 pode se realocar rapidamente no campo de batalha, dando suporte a unidades perseguidas por ameaças aéreas e melhorando a defesa.",
+        "Conhecida como a progenitora da tecnologia de recuo dos Fantasmas de Vênus, a unidade V5 foi desenvolvida para tirar vantagem das condições atmosféricas de Vênus. Usando tecnologias plasmáticas, ela se adapta à velocidade do vento e às variações de pressão atmosférica, elevando o padrão do arsenal desse fabricante. Além disso, a integração de tecnologia roubada de teletransporte possibilita um recuo quase imediato, aumentando a taxa de sobrevivência em ataques intensos. A pequena estatura dessa unidade esconde o impacto que ela causa, o que serve para espelhar a natureza adaptativa e a proeza tecnológica dos Fantasmas de Vênus."
+      ]
+    },
+    "recall-shocker": {
+      "name": "Voltaico Evocador",
+      "paragraphs": [
+        "O Voltaico Evocador V101, um ativo imprescindível aos Fantasmas de Vênus, atravessa os campos de batalha com uma presença única. Equipada com um canhão de plasma rotativo, esta unidade realiza disparos devastadores. Apesar de seu ritmo lento, sua capacidade de se teletransportar de volta à base e sua alta blindagem proporcionam ao Voltaico Evocador um papel de destaque no combate, tornando-o um fator crucial nas estratégias defensivas de recuo.",
+        "Inspirada em uma espécie resiliente de lagarto nativa dos picos envoltos em nuvens de Vênus, a unidade V101 combina características da vida selvagem com engenharia militar avançada. Esse design não apenas fornece à unidade uma estabilidade excepcional durante o disparo, mas também lhe confere uma capacidade única de chocar ou inspirar. O \"Lagarto\", como é chamado às vezes pelos Peritos, simboliza a habilidade dos Fantasmas de Vênus de transformar as peculiaridades de seu planeta natal em vantagens táticas. Esta unidade não apenas domina o solo, mas também aumenta a moral, incorporando a tenacidade de Vênus em si."
+      ]
+    },
+    "scorpion": {
+      "name": "Escorpião",
+      "paragraphs": [
+        "O Escorpião C707 é uma robusta unidade de combate corpo a corpo dos Filhos da Forja que usa cortadores de liga industrial para dilacerar as linhas inimigas. Esta unidade combina a resiliência da antiga tecnologia de exoesqueletos com a eficiência necessária para os combates a curta distância. Seu design é de fácil transporte e seu impacto no campo de batalha é considerável.",
+        "Originalmente projetado para aplicações industriais, como a limpeza de escombros pesados, o Escorpião foi adaptado para propósitos militares, carregando a filosofia de adaptabilidade utilitária dos Filhos da Forja. Sua transição de ferramenta de trabalho para arma de guerra necessitou de poucas modificações. No campo de batalha, as táticas simples e a estrutura robusta desta unidade garantem sua sobrevivência e possibilitam o sucesso nas linhas de frente, refletindo a determinação dos Filhos da Forja em defender seus interesses a qualquer custo."
+      ]
+    },
+    "shade": {
+      "name": "Penumbra",
+      "paragraphs": [
+        "A Penumbra E600, projetada pela Congregação do Horizonte Longínquo, é uma unidade antiterrestre especializada em danos em área, causado por uma moderna plataforma voadora. Esta unidade possui um formidável canhão fásico, ideal contra formações terrestres inimigas e perfeita contra inimigos que usam táticas de ataque com muitas unidades.",
+        "Na força aérea da Congregação do Horizonte Longínquo, a unidade E600 é conhecida como a \"Sombra de Plutão\", em homenagem ao seu desempenho formidável no combate em altitudes elevadas na defesa deste planeta. A Penumbra é um componente vital na estratégia da Congregação de garantir vitórias que podem ser obtidas no solo. Cada missão realizada por esta unidade reforça o seu papel essencial para o arsenal de seu fabricante, assegurando-a como um ativo imprescindível para a manutenção do controle e do domínio nos territórios contestados."
+      ]
+    },
+    "shocker": {
+      "name": "Voltaico",
+      "paragraphs": [
+        "O Voltaico F300, uma unidade carregada de potencial, vem armado com um canhão de ciclo elétrico e possui o poder bruto da eletricidade, transformando os agrupamentos inimigos em uma tempestade devastadora de alta voltagem. Esta unidade pode virar o jogo rapidamente contra inimigos com pouca blindagem e de arquitetura barata, causando dano a múltiplos alvos com precisão.",
+        "Desenvolvido nos laboratórios inovadores da Sistemas Centralizados Corona, o Voltaico F300 é uma maravilha da engenharia eletromagnética supercarregada, cuja presença sinaliza a chegada de um ataque eletrizante. Sua criação tem como origem a necessidade por independência das munições tradicionais, desenvolvida e amplificada para servir aos propósitos estratégicos do fronte de batalha. A F300 é prova da busca do fabricante pelo domínio através da supremacia tecnológica, com sua capacidade de projetar potência e chocar os adversários. As pilhas acompanham o produto."
+      ]
+    },
+    "sniper": {
+      "name": "Atirador de Elite",
+      "paragraphs": [
+        "O Atirador de Elite L060 domina os combates de longo alcance com seu hiper-rifle de 62 mm, combinando precisão e alcance excepcionais. Esta unidade é perfeita para neutralizar alvos importantes a partir de uma distância segura, aumentando drasticamente a zona de abate. Um escolha segura, fornecida pela Senkaishu, para efetuar o primeiro golpe.",
+        "Desenvolvida pela Senkaishu Limited para situações críticas, a unidade L060 é um marco no avanço das táticas de atiradores de elite. Em batalhas como as das Microguerras, onde cada disparo faz a diferença, a precisão é um fator crucial. Esta unidade, ilustre por mudar o rumo de batalhas com sua precisão, é um ativo valioso entre os Peritos."
+      ]
+    },
+    "stinger": {
+      "name": "Ferrão",
+      "paragraphs": [
+        "O Ferrão A5 é uma obra-prima dos Filhos da Forja. Usando lasers fantasma e turbinas a jato para movimentação rápida no campo de batalha, esta unidade tem uma capacidade de ataque rápido excepcional, investindo com precisão e velocidade contra seus inimigos e aniquilando suas formações desorganizadas.",
+        "Desenvolvida para fazer uso da baixa gravidade dos campos de asteroide, a funcionalidade de flutuar da unidade A5 permite que ela navegue por terrenos desafiadores com facilidade, tornando-a perfeita para táticas de guerrilha. A vantagem na mobilidade do Ferrão permite que ele ataque de forma rápida e use o terreno para escapar dos inimigos com uma eficiência devastadora. Seu papel em defender os interesses dos Filhos da Forja vai além do combate, sendo utilizado até mesmo para o lazer."
+      ]
+    },
+    "swift-shocker": {
+      "name": "Voltaico Veloz",
+      "paragraphs": [
+        "O Voltaico Veloz W020 percorre o campo de batalha, liberando as capacidades rápidas de área de efeito da Sistemas Centralizados Corona. Equipado com um canhão elétrico leve, ele se especializa em dispersar rapidamente as linhas inimigas agrupadas com potentes descargas elétricas. Seu design aerodinâmico aumenta a mobilidade, permitindo ações rápidas e eficazes contra alvos que não conseguem acompanhá-lo.",
+        "Originalmente desenvolvido como uma unidade de resposta rápida para questões de segurança dos grandes centros urbanos nos territórios da Sistemas Centralizados Corona, o Voltaico Veloz W020 foi adaptado para uso militar devido ao seu desempenho excepcional no controle de multidões civis e resolução de conflitos urbanos. Sua manobrabilidade em alta velocidade e descargas elétricas letais provaram ser altamente eficazes na manutenção da ordem, tornando-o uma escolha natural para aplicações táticas mais amplas no campo de batalha. Essa transição entre a função civil e militar destaca a adaptabilidade do fabricante e o uso estratégico da tecnologia."
+      ]
+    },
+    "turret": {
+      "name": "Sentinela",
+      "paragraphs": [
+        "A Sentinela T101 é um componente essencial na estratégia defensiva dos Filhos da Forja. Com um canhão automático de 20mm desenvolvido para proteção de bases, esta unidade é especializada em interceptar ameaças aéreas e terrestres, proporcionando uma defesa confiável sem precisar de supervisão. Sua operação automatizada e facilidade de posicionamento garantem a proteção de qualquer estrutura.",
+        "Espalhadas por todos os territórios controlados pelos Filhos da Forja, as unidades T101 são decisivas para a manutenção da segurança de ativos importantes e locais de mineração do fabricante. Essas unidades formam um sistema de defesa simples e eficaz, criado para resistir e repelir ataques de adversários. Com o seu canhão automático preciso e poderoso, a Sentinela T101 defende seus objetivos de ameaças em potencial, desempenhando um papel crucial nas medidas de proteção que definem a política dos Filhos da Forja de proteger seus interesses. É a melhor amiga dos operários."
+      ]
+    },
+    "valkyrie": {
+      "name": "Valquíria",
+      "paragraphs": [
+        "Plane até o combate com a Valquíria V204, a guardiã alada da Sistemas Centralizados Corona. Armada com uma bateria de foguetes Vórtice, esta unidade domina os combates aéreos com seu poder de fogo superior. Os sistemas de rastreamento avançados da Valquíria permitem que ela intercepte aeronaves inimigas e garanta o controle do espaço aéreo.",
+        "Desenvolvida como um símbolo da moralidade, a Valquíria V204 não serve apenas como uma protetora, mas também como um reforço moral às tropas terrestres. Sua presença e referência como unidade da Sistemas Centralizados Corona exemplifica a percepção pública e a tecnologia de ponta desse fabricante. A visão das Valquírias patrulhando os céus dá confiança aos seus aliados e inspira medo nos seus inimigos, fortalecendo a vantagem psicológica dos fabricantes no conflito. Uma boa escolha para os Peritos que gostam de dramas."
+      ]
+    },
+    "wasp": {
+      "name": "Vespa",
+      "paragraphs": [
+        "A Vespa M7 foi projetada para combates terrestres caóticos usando suas lâminas quádruplas de titânio. Seu projeto simples torna esta unidade barata para produzir e enviar para o campo de batalha. Sua habilidade de planar, além da sua alta manobrabilidade, permite que a Vespa se aproxime do inimigo e o cerque rapidamente. Sua agressividade implacável causa problemas às unidades inimigas.",
+        "Originalmente desenvolvida para limpar a vegetação excessiva da colonização de Vênus, a unidade M7 foi adaptada pelos Fantasmas de Vênus para uso militar. Esta demonstração de engenhosidade, ao utilizar todos os recursos disponíveis para melhorar capacidades de defesa, prova que a simplicidade pode se tornar o ápice da sofisticação. No campo de batalha, a Vespa M7 é uma máquina de destruição, ceifando os seus inimigos e garantindo a sobrevivência contra todas as adversidades."
+      ]
+    }
+  }
+}

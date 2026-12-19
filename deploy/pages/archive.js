@@ -3,7 +3,7 @@ const archive = document.querySelector(".collection");
 const search = archive.querySelector("input");
 const statusLine = archive.querySelector("[role=status]");
 const panels = [...archive.querySelectorAll("section")];
-const tabs = archive.querySelectorAll("nav a");
+const tabs = archive.querySelectorAll("nav a[data-section]");
 const filters = archive.querySelector(".filters");
 
 function displayCollection() {

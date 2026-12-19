@@ -76,6 +76,9 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
             section = route.rstrip('/')
             extras += f'\n  <link rel="stylesheet" href="{root}{section}.css">'
             extras += f'\n  <script defer src="{root}{section}.js"></script>'
+        if route.startswith('archive/lore/'):
+            extras += '\n  <link rel="stylesheet" href="lore.css">'
+            extras += '\n  <script defer src="lore.js"></script>'
         if 'data-gallery' in content:
             extras += f'\n  <script defer src="{root}gallery.js"></script>'
     else:
@@ -88,7 +91,7 @@ def page(content, title, description, *, route='', image='battle.jpg', preview=F
                   IMAGE=image, ROOT=root, HOME=root+'index.html' if route else '',
                   TOP=root+'index.html' if route else '#top',
                   EXTRAS=extras, ACTIVE=' aria-current="page"' if route.startswith('updates/') else '',
-                  ARCHIVE=' aria-current="page"' if route == 'archive/' else '',
+                  ARCHIVE=' aria-current="page"' if route.startswith('archive/') else '',
                   TIMELINE=' aria-current="page"' if route.startswith('timeline/') else '',
                   CONTENT=content.rstrip())
     return re.sub(r'@@([A-Z]+)@@', lambda m: fields[m[1]], layout)
@@ -272,6 +275,72 @@ def archive_card(item, gallery):
             f'<span>{credit}</span></div></a></li>')
 
 
+def lore_files():
+    editions = {p.stem: json.loads(p.read_text(encoding='utf-8'))
+                for p in sorted((SOURCE / 'lore').glob('*.json'))}
+    roster = editions['en-US']['units']
+    route = 'archive/lore/'
+    files = {route + name: (SOURCE / name).read_bytes() for name in ('lore.js', 'lore.css')}
+    for slug in roster:
+        if not re.fullmatch('[a-z0-9-]+', slug):
+            raise ValueError('Invalid unit slug')
+        path = f'docs/media/lore/{slug}.webp'
+        data = (ROOT / path).read_bytes()
+        if path not in DOC_MEDIA or (ROOT / path).is_symlink() or inspect_content(path, data):
+            raise ValueError(f'Unverified portrait {slug}')
+        files[route + slug + '.webp'] = data
+
+    def filename(code):
+        return 'index.html' if code == 'en-US' else code + '.html'
+
+    for code, edition in editions.items():
+        if edition['units'].keys() != roster.keys():
+            raise ValueError(f'Incomplete roster for {code}')
+        labels = {key: escape(value) for key, value in edition.items() if key != 'units'}
+        options = ''.join(f'<option lang="{lang}" value="{filename(lang)}"'
+                          f'{" selected" if lang == code else ""}>{escape(item["language"])}</option>'
+                          for lang, item in editions.items())
+        language = f'<select aria-label="{labels["select"]}">{options}</select>'
+        cards = []
+        for number, (slug, original) in enumerate(roster.items(), 1):
+            unit = edition['units'][slug]
+            name = escape(unit['name'])
+            paragraphs = ''.join(f'<p>{escape(text)}</p>' for text in unit['paragraphs'])
+            cards.append(f"""<article data-unit="{slug}" data-english="{escape(original['name'])}">
+          <a href="#{slug}"><div class="portrait"><small>{number:02}</small>
+            <img loading="lazy" src="{slug}.webp" alt=""></div>
+            <h2>{name}</h2></a>
+          <div class="story-text">{paragraphs}</div>
+        </article>""")
+        content = f"""<main class="wrap lore" id="main" lang="{code}">
+    <div class="heading">
+      <div><a href="../index.html" lang="en">← Archive</a>
+        <h1>{labels['title']}</h1></div>
+      <div class="controls" hidden>
+        <input type="search" placeholder="{labels['search']}" aria-label="{labels['search']}">
+        {language}
+      </div>
+    </div>
+    <div class="inventory"><span role="status" data-empty="{labels['empty']}">{len(roster)} / {len(roster)}</span>
+      <span>Uncapped Games · Battle Aces · 37822</span></div>
+    <div class="roster">{''.join(cards)}</div>
+    <dialog aria-labelledby="unit-name">
+      <div class="toolbar">{language}
+        <button class="close" autofocus aria-label="{labels['close']}">×</button></div>
+      <div class="reading"><div class="portrait"><img alt=""></div>
+        <div class="copy"><h2 id="unit-name"></h2><div class="prose"></div></div>
+      </div>
+      <div class="steps"><a rel="prev">← {labels['previous']}</a>
+        <span></span><a rel="next">{labels['next']} →</a></div>
+    </dialog>
+  </main>"""
+        canonical = route if code == 'en-US' else route + filename(code)
+        html = page(content, edition['title'] + ' | Battle Aces', edition['title'] + ' · Battle Aces 37822',
+                    route=canonical, image='archive/lore/crab.webp')
+        files[route + filename(code)] = html.encode('utf-8')
+    return files
+
+
 def archive_page():
     groups = json.loads((SOURCE / 'archive.json').read_text(encoding='utf-8'))
     sections = {}
@@ -299,7 +368,7 @@ def archive_page():
     </div></div>
     <div class="wrap">
       <div class="shelf">
-        <nav aria-label="Collections">{''.join(links)}</nav>
+        <nav aria-label="Collections">{''.join(links)}<a href="lore/index.html">Unit lore</a></nav>
         <input type="search" aria-label="Search the archive" placeholder="Search the archive" hidden>
       </div>
       <nav class="filters" aria-label="Categories">{filters}</nav>
@@ -309,7 +378,7 @@ def archive_page():
   </main>
 {VIEWER}"""
     return page(content, 'Archive | Battle Aces Resurrection',
-                'Explore Battle Aces artwork, developer posts, press coverage and videos.',
+                'Explore Battle Aces artwork, unit lore, developer posts, press coverage and videos.',
                 route='archive/')
 
 
@@ -424,6 +493,7 @@ def build(release, output, installer, folder=None, *, preview=False):
         (SOURCE / 'credits.html').read_text(encoding='utf-8'),
         'Credits | Battle Aces Resurrection', 'Meet the artists behind Battle Aces and the Resurrection community.',
         route='credits/').encode('utf-8')
+    images.update(lore_files())
     images['archive/index.html'] = archive_page().encode('utf-8')
     images.update(update_files(release['tag_name'], preview, release.get('published_at')))
     for name, data in images.items():

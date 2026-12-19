@@ -1,0 +1,376 @@
+{
+  "language": "Español (Latinoamérica)",
+  "title": "Historias de las unidades",
+  "search": "Buscar unidades e historias",
+  "empty": "Sin resultados",
+  "select": "Idioma",
+  "previous": "Anterior",
+  "next": "Siguiente",
+  "close": "Cerrar",
+  "units": {
+    "advanced-blink": {
+      "name": "Persecutor avanzado",
+      "paragraphs": [
+        "El Persecutor avanzado N61 es la base de la presencia terrestre del Colectivo del Horizonte, una unidad versátil equipada con una carabina de fase y misiles teledirigidos de corto alcance. Esta unidad combina una potencia de fuego robusta con una movilidad excepcional, lo que le permite afinar el posicionamiento al instante. La capacidad del N61 para atacar objetivos de manera efectiva, tanto cerca como lejos, lo convierte en una piedra angular de las fuerzas terrestres del colectivo.",
+        "Concebido como la cumbre de la evolución de la guerra del Colectivo, el N61 no es una mera actualización; es un salto en la ingeniería de combate. Es un testimonio de la visión colectiva de la guerra del futuro, donde la adaptabilidad y la potencia de fuego irán de la mano. El Persecutor avanzado expande los límites de lo que puede ser una unidad, imitando de cerca las acciones y la destreza táctica de un vehículo mecánico tripulado. Su presencia en combate cederá solo a las estrategias más avanzadas y demostrará que el campo de batalla pertenece a los ases que pueden pensar, maniobrar y superar a sus oponentes."
+      ]
+    },
+    "advanced-destroyer": {
+      "name": "Destructor avanzado",
+      "paragraphs": [
+        "El Destructor Avanzado M16 muestra el compromiso continuo de la Alianza Pesada a crear unidades con una inmensa potencia de fuego. Armada con cañones de riel pesados duales, esta unidad está diseñada para enfrentamientos de alto impacto, capaz de infligir un potente daño puntual. Su funcionamiento es incuestionable en el combate contra enemigos únicos de alto calibre.",
+        "Creado como una evolución de la destrucción, el M16 encarna el enfoque de la Alianza ante las unidades enemigas difíciles: traer armas más grandes. Esta unidad está construida para ejecutar sus tareas con precisión mecánica, con la perforación de alto rendimiento y la precisión puntual de los cañones de riel modernos. En cada enfrentamiento, el M16 resulta esencial para mantener la ventaja sobre amenazas específicas. Basta con su presencia para obligar a los enemigos a cambiar de estrategia. Es el favorito de aquellos ases que realmente necesitan ese factor de destrucción."
+      ]
+    },
+    "advanced-mortar": {
+      "name": "Mortero avanzado",
+      "paragraphs": [
+        "El Mortero Avanzado M101 presenta un enfoque innovador de la doctrina de la artillería dentro del marco militar de la Alianza Pesada. Con dos cañones orbitales de 15 cm, esta versátil unidad puede con las amenazas aéreas y terrestres, lo que reduce la necesidad de usar artillería especializada variada. Su despliegue aún requiere una configuración cuidadosa que garantice el máximo impacto y una amplia cobertura desde una posición de disparo única.",
+        "Esta unidad se diseñó para optimizar la eficiencia del apoyo de fuego, combinando poderosas capacidades ofensivas con flexibilidad estratégica. La orientación avanzada del M101 significa que puede contrarrestar casi todas las amenazas, pero requiere una colocación cuidadosa, algo que representa a la perfección la disciplina táctica de la Alianza Pesada. No solo apoya, sino que mejora significativamente el control del campo de batalla, lo que subraya el énfasis del fabricante en el control de la posición y el ritmo del enfrentamiento. Poner en servicio el M101 exige un dominio de la ubicación y la evaluación a distancia, todo un desafío incluso para los ases experimentados."
+      ]
+    },
+    "advanced-recall": {
+      "name": "Replegable avanzado",
+      "paragraphs": [
+        "El Replegable Avanzado V33 avanza hacia el campo de batalla equipado con pistolas de plasma dobles diseñadas para enfrentamientos terrestres de precisión. Gracias a sus brazos humanoides, es capaz de disparar desde posiciones únicas. Además, su capacidad de recuperación permite un reposicionamiento rápido a bases aliadas, lo que mejora su efectividad en situaciones de combate dinámicas.",
+        "Desarrollado en los talleres encubiertos en las profundidades de Venus y apodado cariñosamente como el Vaquero por los ases que lo despliegan, el V33 es ideal para misiones especializadas que requieren una forma humanoide para acceder y controlar los interiores. Esta unidad es un ejemplo del combate no convencional de los Espíritus de Venus que combina armamento de alta tecnología con flexibilidad táctica del retiro. Cuando se despliega, consolida su reputación de recurso fundamental en el arsenal de cualquier as al borrar los límites entre el soldado robótico y la leyenda urbana. En honor a su apodo, se lo conoce por abrir puertas con una patada."
+      ]
+    },
+    "advancedbot": {
+      "name": "Bot avanzado",
+      "paragraphs": [
+        "El Bot avanzado G2, una fusión del icónico Metrallabot de la Compañía Senkaishu y el Misilbot, ofrece una versatilidad inigualable. Equipada con una miniametralladora de 20 mm y un misil teledirigido M8, esta unidad sobresale en la participación de múltiples tipos de objetivos. El uso estratégico del G2 de su capacidad de sobreaceleración también garantiza que pueda sincronizar sus ataques para obtener el máximo impacto, especialmente cuando opera a gran escala.",
+        "Apodado el Ratón Enojado por los ases debido a su diseño compacto y ágil, el G2 representa un cambio de paradigma en robótica militar. Se desarrolló como parte de la iniciativa de la Compañía Senkaishu para optimizar la efectividad del campo de batalla, combinando los mejores atributos de sus predecesores en un paquete único y más eficiente. En el campo de batalla, el G2 no es solo una unidad, sino un enjambre de potencia de fuego coordinada, en donde cada bot trabaja al unísono para intimidar a los adversarios. Esta fusión estratégica destaca el enfoque innovador de la guerra de la Compañía Senkaishu y les garantiza un dominio ininterrumpido."
+      ]
+    },
+    "airship": {
+      "name": "Aerodrón",
+      "paragraphs": [
+        "El Aerodrón B36, una creación de la Sociedad Boreal, esboza sencillez y eficacia en su diseño y funcionamiento. Su estructura cuadrada y sus movimientos lentos y deliberados lo convierten en una presencia clásica en el cielo. Equipado con rifles magnéticos dobles, el B36 se especializa en asaltos de aire y tierra contra un solo objetivo, lo que lo vuelve un elemento fundamental en el apoyo aéreo cercano.",
+        "El B36 de la Sociedad Boreal se diseñó pensando en la practicidad. Su robusta construcción en forma de caja no solo garantiza su durabilidad, sino que también simplifica el mantenimiento y la producción, un factor clave para su adopción generalizada en la actualidad. La moderna incorporación de una pantalla frontal remanufacturada para facilitar la interconexión no solo lo ha hecho más fácil de usar, sino que también ha aumentado considerablemente su eficacia operativa, lo que lo vuelve un símbolo de accesibilidad y eficacia tecnológica."
+      ]
+    },
+    "artillery": {
+      "name": "Artillería",
+      "paragraphs": [
+        "La Artillería H45 representa la batalla constante de la Alianza Pesada por la potencia de fuego pesada. Equipado con un obús de 101 mm, el H45 proporciona de manera eficiente daño de área a distancia, y a la vez, evita los tiempos de configuración habituales de los morteros convencionales. Esta unidad equilibra la movilidad moderna con el formidable poder de la artillería.",
+        "Desarrollado durante los rápidos enfrentamientos de la Microguerra, el H45 era una solución estratégica a la necesidad de una artillería que pudiera moverse rápidamente sin la larga configuración típicamente requerida. Gracias a esto, la Alianza Pesada pudo sostener sus maniobras ofensivas y defensivas sin perder impulso, algo crucial durante las intensas escaramuzas que definieron este período. El H45 no solo fortaleció las capacidades de artillería de la unión, sino que también encarnó el espíritu de la potencia de fuego al demostrar que incluso los roles tradicionales podrían evolucionar para satisfacer las exigencias de escenarios de combate más rápidos e impredecibles. No se debe confundir con morteros."
+      ]
+    },
+    "assaultbot": {
+      "name": "Bot de asalto",
+      "paragraphs": [
+        "El Bot de Asalto E3 de la Compañía Senkaishu es una potencia en tecnología de combate terrestre. Equipado con miniametralladoras dobles de 30 cal y la capacidad de sobreaceleración para lograr un rendimiento mejorado, estas unidades tienen pocos iguales en intercambios a distancia. Una mezcla de potencia de fuego pesada, electrónica moderna y movilidad confiable.",
+        "El E3 marca un paso más allá de su predecesor, el Metrallabot G1, que estableció el estándar para las unidades de combate terrestre durante siglos. Basándose en el éxito de la configuración de una sola miniametralladora, la Compañía Senkaishu duplicó la potencia de fuego creando una unidad que encarna la filosofía de que \"dos armas son mejores que una\". Este avance no solo mantiene, sino que eleva la efectividad del Bot de asalto, asegurando que continúe siendo un recurso importante en los enfrentamientos militares."
+      ]
+    },
+    "ballista": {
+      "name": "Balista",
+      "paragraphs": [
+        "La Balista, equipada con un arco corto de 100 mm, inflige un eficaz daño de área desde una robusta plataforma con ruedas. Su diseño sencillo y probado por la Sociedad Boreal destaca su practicidad y durabilidad, lo que la establece como un elemento básico fiable en diversos escenarios de combate.",
+        "Desarrollada durante la fase inicial de los esfuerzos de ingeniería bélica de la Sociedad Boreal, la Balista se inspira en la antigua maquinaria de asedio. Se diseñó para proporcionar una solución sencilla, pero eficaz, para romper las líneas enemigas y evitar la complejidad asociada a la tecnología más moderna. Ahora, equipada con un nuevo procesador central y sensores, su presencia rinde homenaje a las tácticas de guerra tradicionales, donde a menudo los viejos métodos demuestran ser los mejores. La Balista encarna los principios fundamentales de sus creadores: eficacia y sentido práctico en el diseño."
+      ]
+    },
+    "beetle": {
+      "name": "Escarabajo",
+      "paragraphs": [
+        "El Escarabajo, oficialmente reconocido como la unidad G45 dentro de las filas de los Herederos del Hierro, ejemplifica la filosofía del fabricante de utilizar tecnología directa y efectiva. Con un diseño simple y equipada con un eficaz misil rápido de corto alcance, esta unidad de tierra está diseñada para manejar varios escenarios de combate.",
+        "También conocida como la \"lonchera\", el inicio del escarabajo se remonta a las arenosas fundiciones de Mercurio, donde la necesidad de un vehículo de combate versátil se hizo evidente durante los enfrentamientos en curso en el cinturón de asteroides. Construido con esquemas adaptados de fabricantes rivales, el G45 se ganó rápidamente su apodo debido a su diseño resistente y compacto. \"Tomamos lo que necesitamos, cuando lo necesitamos\", el Escarabajo encarna este credo al demostrar que incluso los diseños más simples pueden llevar al dominio en el campo de batalla. Su presencia refuerza la postura agresiva de los Herederos del Hierro y asegura la continuidad de su legado de ingenio y asertividad en el implacable entorno del conflicto interplanetario."
+      ]
+    },
+    "behemoth": {
+      "name": "Coloso",
+      "paragraphs": [
+        "El Coloso G44, un titán del arsenal de la Alianza Pesada, combina una inmensa durabilidad con una potencia de fuego devastadora. Equipada con un superproyectil de 200 mm, esta unidad refuerza las líneas de batalla y disuade los avances enemigos con su formidable presencia. Una vez desplegado, pocas fuerzas terrestres pueden amenazarlo.",
+        "Conocido por su estructura masiva y sus requisitos de abastecimiento de munición, el G44 es un ejemplo del enfoque experimentado de la Unión en el conflicto terrestre, y es capaz de estabilizar y apoyar las líneas del frente de manera efectiva. Diseñado para resistir el fuego enemigo de todo tipo, el Coloso se diseñó durante la oleada industrial de la Alianza Pesada, lo que lo volvió un símbolo de resistencia. No solo sirve como piedra angular de las operaciones terrestres, sino que también ayuda en la reconstrucción posterior al conflicto, un recordatorio de la visión de fortaleza de la unión. En cada despliegue, el G44 asegura y mantiene el terreno y consolida su papel como fuerza fundacional para el futuro de la Alianza Pesada. Su peso total es un secreto muy bien guardado. Cuando esté en uso, se recomienda evitar los puentes a toda costa."
+      ]
+    },
+    "blaster": {
+      "name": "Artificiero",
+      "paragraphs": [
+        "El Artificiero F400 destaca en el arsenal de la Compañía Senkaishu, equipado con esparcidores duales de 12 mm diseñados para la neutralización en área y el control de masas. Su diseño está optimizado para distribuir un alto volumen de fuego en áreas amplias, un factor decisivo para determinar el curso de los combates.",
+        "Originalmente producto de una colaboración fugaz entre la Compañía Senkaishu y el Sistema de Corona Central, el Artificiero F400 ahora simboliza las complejidades de las alianzas militares. Aunque se pretendía que fuera la vanguardia del avance tecnológico combinado, la asociación se derrumbó bajo el peso de los conflictos estratégicos, lo que dejó al F400 como una reliquia única de cooperación que se volvió confrontación. Hoy en día, sirve no solo como un poderoso instrumento de combate, sino también como un recordatorio de la volatilidad potencial y del inmenso impacto de las relaciones entre fabricantes en el desarrollo de la tecnología de guerra."
+      ]
+    },
+    "blink": {
+      "name": "Persecutor",
+      "paragraphs": [
+        "El Persecutor N60 revoluciona el combate por tierra con su capacidad de teletransporte a corta distancia, armado con una carabina de fase para combates rápidos. Esta unidad encarna el combate móvil, ofreciendo ventajas tácticas sin precedentes. Su capacidad para teletransportarse a cortas distancias lo hace ideal para ataques sorpresa, retiradas rápidas y reposicionamiento, por lo que altera la dinámica convencional del campo de batalla a favor de maniobras rápidas e impredecibles.",
+        "Desarrollado por los científicos más visionarios del Colectivo del Horizonte, el Persecutor N60 fue el primer artefacto de teletransporte creado por los humanos. La unidad fue concebida para explotar este descubrimiento en términos de movilidad, por lo que proporciona una ventaja táctica en escaramuzas y asedios. No es solo una unidad, sino un símbolo de la ambición del colectivo de trascender los límites del espacio y la guerra, demostrando que incluso el más pequeño cambio de posición puede conducir a ventajas estratégicas monumentales."
+      ]
+    },
+    "blink-hunter": {
+      "name": "Cazador persecutor",
+      "paragraphs": [
+        "El Cazador persecutor N1, desarrollado por el Colectivo del Horizonte, está equipado con una pistola antiaérea fásica y cumple un rol esencial en la defensa antiaérea. Esta unidad aprovecha su capacidad para teletransportarse a distancias cortas, lo que permite un reposicionamiento rápido para desconectarse o atrapar objetivos aéreos con la guardia baja.",
+        "Diseñado en lo profundo de los laboratorios de alta tecnología de Plutón, el Cazador persecutor N1 ejemplifica la dedicación del Colectivo del Horizonte a superar los límites de la tecnología. Su capacidad de teletransporte no es solo una herramienta táctica, sino una ventaja estratégica. Inspirado en su primo de la unidad de tierra, el Cazador N60, cada despliegue del N1 refuerza las capacidades del Colectivo del Horizonte para salvaguardar sus intereses tecnológicos y mantener su ventaja en la dinámica entre fabricantes. Los ases que están dispuestos a aceptar la ideología del colectivo se podrán beneficiar con esta ventaja de alta tecnología."
+      ]
+    },
+    "bomber": {
+      "name": "Bombardero",
+      "paragraphs": [
+        "El bombardero se erige como una figura despiadada en el campo de batalla, su único propósito ligado a la mina antinaval de 115 kg que porta. Una unidad desechable de los Herederos del Hierro, el B00 está diseñado para operaciones de alto impacto de uso único, y es capaz de infligir daños catastróficos a las unidades enemigas agrupadas.",
+        "Nacido en la fragua de incesantes escaramuzas contra los asteroides, el origen del Bombardero B00 está enraizado en la filosofía de los Herederos del Hierro de lograr la victoria a cualquier costo. Durante décadas, la ventaja táctica del cinturón de asteroides dependía de miles de drones cazadores que atacarían los buques de carga de los Herederos del Hierro al atracar. Ahora, un solo bombardero puede despejar una ola entera en un breve destello. Advertencia: no armarlo hasta que esté desplegado, no importa lo que digan."
+      ]
+    },
+    "bulwark": {
+      "name": "Bastión",
+      "paragraphs": [
+        "El lento y pesado Bastión de la Sociedad Boreal integra torretas de microfase reacondicionadas con modernos motores de vuelo que le confieren una gran capacidad de ataque terrestre. Con sus robustos armamentos es capaz de mantener el control sobre el campo de batalla, fortaleciendo las posiciones desde arriba y haciendo añicos a los objetivos agrupados al aire libre.",
+        "Originalmente diseñado como una posición defensiva tripulada desplegable, la adaptación del Bastión HA al vuelo representa un enfoque clásico de la Sociedad Boreal en las tácticas de ataque de área. La transformación del Bastión de búnker terrestre a fortaleza flotante se dio luego del colapso financiero de la Sociedad Boreal. El resurgimiento de su diseño, que incorpora tecnología de turbinas, alguna vez fuera de su alcance, marcó una nueva era en el poder aéreo fortificado. Ahora capaz de volar, el Bastión sirve como símbolo de renacimiento e innovación que patrulla los cielos como una fuerza dinámica y protege territorios con su extensa cobertura y presencia flotante."
+      ]
+    },
+    "butterfly": {
+      "name": "Lepidóptero",
+      "paragraphs": [
+        "El Lepidóptero B4B atraviesa los escenarios de combate con una sorprendente mezcla de agilidad y potencia de fuego. Esta unidad está armada con cañones magnéticos dobles y ataca con facilidad. Su diseño optimiza su estructura ligera y sus armas de bajo retroceso, permitiendo respuestas flexibles a las amenazas terrestres.",
+        "El Lepidóptero B4B, con su fuselaje ligero y en forma de andamio, representó un cambio importante en la filosofía de diseño de la Sociedad Boreal. Este enfoque no solo aumentó la agilidad, sino que también cautivó el interés del público, lo que aumentó considerablemente el atractivo del fabricante. Célebre por combinar forma y función, el Lepidóptero surgió como símbolo de tecnología innovadora y elegancia estética, y se ganó elogios generalizados. Sin embargo, este reconocimiento no fue suficiente para asegurar contratos con los gobiernos del viejo mundo."
+      ]
+    },
+    "crab": {
+      "name": "Cangrejo",
+      "paragraphs": [
+        "El Cangrejo CR3, armado con su cortador de potencia industrial registrado, sobresale en combate a corta distancia. Diseñado para resistir y perdurar, prospera en medio de la batalla, recortando y atrapando unidades enemigas. Es confiable, económico y fácil de controlar. Excelente en momentos críticos.",
+        "Reconvertido de las tareas de limpieza del fondo marino al combate, el CR3 encarna la filosofía de ingeniería del fabricante: mantenerlo todo sencillo. Se desarrolló como respuesta a la necesidad de una unidad capaz de soportar las duras condiciones del combate terrestre manteniendo capacidad ofensiva. En el campo de batalla, el cangrejo representa un homenaje a los primeros días, cuando el simple movimiento y una pinza se clasificaban como robótica peligrosa."
+      ]
+    },
+    "crossbow": {
+      "name": "Ballesta",
+      "paragraphs": [
+        "La Ballesta R2 es una nueva opción para los entusiastas de la Alianza Pesada: equipada con un arco de riel, esta unidad es una opción antiaérea viable. Destaca en situaciones en las que se favorece el blindaje y la estabilidad, y así permite una disuasión antiaérea de alto blindaje con poco esfuerzo.",
+        "La Ballesta R2 se diseñó como una solución moderna a una red de defensa antigua de Marte, donde sus predecesores ya no respondían a los retos de la nueva dinámica bélica. Construido con un alto blindaje y patas grandes y robustas, el R2 está adaptado de forma única para navegar por las escarpadas montañas marcianas al proporcionar una vigilancia estable y eficaz en los variados terrenos del Planeta Rojo. Esta unidad cubre las deficiencias de los modelos más antiguos y garantiza que Marte siga siendo un bastión de seguridad bajo la vigilante guardia de la Alianza Pesada."
+      ]
+    },
+    "crusader": {
+      "name": "Cruzado",
+      "paragraphs": [
+        "El Cruzado M10, un titán entre las unidades terrestres, empuña su mazo de impacto de 500 libras con una fuerza devastadora. Diseñado para dominar el frente, destroza barreras y adversarios por igual, por lo que altera el curso del combate y logra que el enemigo pague por cada paso. Cuando este pilar de los Herederos del Hierro irrumpe en el campo de batalla, el combate se vuelve frenético y dinámico.",
+        "El Cruzado M10 nació de la necesidad y se creó a partir de excedentes robóticos, alguna vez destinados a las fundiciones de los Herederos del Hierro. Estas máquinas se transformaron en la vanguardia de la guerra estratégica. Sus piezas y estructuras endurecidas les otorgaron una durabilidad incomparable en el campo de batalla. La leyenda del Cruzado se solidificó durante la segunda Guerra de Hierro, donde no solo rompió las líneas enemigas, sino que también simbolizó un renacimiento de propósito y logró que los restos industriales se convirtieran en un faro de supremacía táctica. El M10 es un testimonio de ingenio, una muestra que incluso lo desechado puede volverse indispensable en el arte de la guerra."
+      ]
+    },
+    "destroyer": {
+      "name": "Destructor",
+      "paragraphs": [
+        "En el corazón de los conflictos terrestres, el Destructor M15S de la Alianza Pesada se presenta como una opción sólida para enfrentar amenazas individuales. Equipada con un cañón de riel pesado, esta unidad es fundamental en la guerra de drones, capaz de perforar el blindaje más resistente. El M15S combina eficiencia con potencia estratégica, crucial para objetivos grandes.",
+        "Ensamblado en las fábricas de la Alianza Pesada, el M15S fue concebido como respuesta a la creciente demanda de unidades terrestres de alto impacto. Surgió durante un período crucial de conflicto entre facciones, cuando los tanques mamut conquistaron objetivos clave en la matriz de minería subterránea de Marte. El Destructor M15S es más que solo un arma; es un testimonio de la perfección implacable de la Alianza Pesada en la guerra terrestre."
+      ]
+    },
+    "dragonfly": {
+      "name": "Libélula",
+      "paragraphs": [
+        "La Libélula S1 de Sistemas de Corona Central es una declaración de adaptabilidad aérea y potencia de fuego. Su batería de cohetes Vortex Lite le permite desencadenar ráfagas explosivas precisas, convirtiéndola en un activo versátil contra objetivos terrestres y aéreos. Gracias a que equilibra la velocidad con el impacto, la S1 es experta en ataques rápidos y repliegues veloces, ideal para obtener ventaja táctica en los cielos.",
+        "En el corazón de los laboratorios de innovación de Sistemas de Corona Central, donde la búsqueda de supremacía aérea era primordial, se creó el prototipo de la Libélula S1. Fue una época de rápido avance tecnológico; un periodo que exigía una nueva generación de unidades voladoras que pudieran maniobrar con precisión y golpear con autoridad. La S1 demostró por primera vez su valía durante las convulsas Guerras del Cielo sobre las lunas de Júpiter, donde su agilidad, frente a unidades más pesadas, cambió las tornas de la batalla. Aquí, en medio del caos de gases revueltos y lluvias de meteoritos, la Libélula S1 cruzó el cielo nocturno y así se labró un nombre y una reputación."
+      ]
+    },
+    "falcon": {
+      "name": "Halcón",
+      "paragraphs": [
+        "El Halcón S9, armado con un cañón de plasma, destaca en bombardeos terrestres de precisión, lo que brinda a los ases una ventaja táctica directa en el ataque por tierra. Al especializarse en potencia de fuego, desbarata las líneas enemigas y logra imponerse rápidamente ante las amenazas terrestres.",
+        "Obra del ingenio de los Espíritus de Venus, el S9 convierte sus aparentes limitaciones en potencial táctico; otro ejemplo del dominio de Venus de la guerra no convencional. Su débil pero singular hidráulica ha convertido al Halcón S9 en un activo fiable que cumple con su misión. Sus asaltos terrestres son tan temidos que los adversarios a menudo se retiran con solo escuchar su motor. A veces, la fuerza está en aceptar las debilidades de uno mismo."
+      ]
+    },
+    "flak-turret": {
+      "name": "Torreta antiaérea",
+      "paragraphs": [
+        "La Torreta Antiaérea T202 es un sistema de defensa automatizado equipado con un cañón automático SuperTrak de 20 mm, que garantiza una protección integral para instalaciones fijas. Capaz de resistir la mayoría de los asaltos, esta unidad sobresale en la selección y neutralización de amenazas aéreas y terrestres. Optimizada para la resistencia y la potencia de fuego, mantiene vigilados los territorios de los Herederos del Hierro.",
+        "Desarrollada como parte de la estrategia continua de defensa contra asteroides de los Herederos del Hierro, la T202 es integral para asegurar sus operaciones e instalaciones mineras expansivas. Estas torretas, ubicadas estratégicamente en regiones volátiles, son fundamentales para salvaguardar los recursos y el personal esenciales contra la amenaza constante de incursiones de fabricantes rivales. Con su robusta construcción y su implacable capacidad operativa, la Torreta Antiaérea representa un elemento central de la postura defensiva del fabricante, que se erige como un guardián silencioso pero formidable del dominio por el que tanto han peleado."
+      ]
+    },
+    "gargantua": {
+      "name": "Gargantúa",
+      "paragraphs": [
+        "El Gargantúa GAR es una unidad imponente en el campo de batalla, equipada con rifles de fase cuádruple para diversas funciones de combate. Su robusta estructura y su avanzada mecánica garantizan la estabilidad y unos patrones de disparo óptimos en conflictos prolongados, lo que la convierte en una pieza clave en las operaciones terrestres del Colectivo del Horizonte.",
+        "El Gargantúa se desarrolló con la mayor confidencialidad en una instalación orbital no revelada sobre Plutón. Este proyecto, desconocido incluso para la mayoría de los dirigentes del Colectivo, fue obra de un puñado de sacerdotes-ingenieros visionarios. Su trabajo extraoficial permitió una innovación sin precedentes, lo que dio lugar a una unidad que ejemplifica la capacidad de desarrollo encubierto y sorpresa estratégica del colectivo. Su revelación marcó un giro fundamental hacia las máquinas de guerra avanzadas dentro del fabricante y posicionó al Gargantúa como símbolo de supremacía tecnológica y terror estratégico. A menudo se le critica por tener demasiadas armas, pero los ases que no estén de acuerdo las utilizarán todas."
+      ]
+    },
+    "guardian-shield": {
+      "name": "Escudo guardián",
+      "paragraphs": [
+        "El escudo guardián es un satélite de defensa autónomo diseñado para fortificar los perímetros de las bases y resguardar las infraestructuras vitales. Se encuentra suspendido a gran altura sobre el campo de batalla y proyecta un campo de energía protector que aumenta la cantidad de daño que puede sufrir un trabajador antes de ser destruido. Aunque es sobre todo un recurso defensivo, su cañón automático integrado elimina sistemáticamente a las unidades enemigas más débiles que se acercan demasiado, lo que lo convierte en una amenaza constante en enfrentamientos prolongados.",
+        "Estos satélites son reliquias de la tierra del Viejo Mundo, lanzados hace siglos para la defensa orbital y vigilancia planetaria. Con la Sociedad Boreal extinta desde hace tiempo, no se han construido nuevos escudos protectores desde hace generaciones. En su lugar, las unidades existentes se conservan y reutilizan con cuidado, adaptando su tecnología de blindaje a la guerra planetaria. Dañados por el tiempo, pero todavía funcionales, estos antiguos centinelas flotan silenciosamente en el cielo, vigilando el campo de batalla como siempre lo han hecho, recuerdos imperecederos de un pasado al que la humanidad ya no puede volver."
+      ]
+    },
+    "gunbot": {
+      "name": "Metrallabot",
+      "paragraphs": [
+        "El primero de su tipo, el Metrallabot G1 de la Compañía Senkaishu es un homenaje a la duradera artesanía militar. Su arma principal, una resistente miniametralladora de calibre 30 ofrece daño sostenido, especialmente cuando está sobreacelerado. Perfecto para establecer una rápida línea de fuego giratoria o para empujar posiciones cruciales, el G1 es una unidad versátil para cualquier escenario de combate terrestre.",
+        "Nacido de las sombras de un mundo que se adapta a la guerra remota, el Metrallabot G1 fue la respuesta de la Compañía Senkaishu a una creciente necesidad de unidades de combate autónomas y duraderas. Su creación fue en medio del amanecer de los microchips, en una época en la que los campos de batalla se estaban volviendo más rápidos e inteligentes. El Metrallabot G1 puede que no alardee de la compleja capacidad de las unidades de alta tecnología, pero en los anales del combate terrestre, es celebrado como un símbolo de persistencia. Después de 600 años de mejoras, sigue siendo la opción principal entre los ases."
+      ]
+    },
+    "heavy-ballista": {
+      "name": "Balista pesada",
+      "paragraphs": [
+        "La Balista Pesada BP es la respuesta mejorada de la Sociedad Boreal al éxito de sus anteriores modelos de balista, que incorpora un potente arco largo de 101 mm para mejorar su capacidad de impacto en el área. Esta unidad se erige como símbolo de durabilidad y eficacia, por lo que reparte mucho daño de área con una mecánica operativa sencilla.",
+        "Diseñada como una alternativa más pesada a sus predecesoras, la Balista pesada está pensada para destacar en enfrentamientos prolongados en los que su gran potencia de fuego puede dominar los conflictos terrestres. Suele desplegarse después de usar con éxito balistas más ligeras, lo que demuestra la estrategia de la Sociedad Boreal de estratificar su impacto en el campo de batalla con herramientas variadas. Esta unidad no solo mantiene el control sobre amplias zonas, sino que también consolida el legado de la Sociedad Boreal en maquinaria de guerra robusta."
+      ]
+    },
+    "heavy-hunter": {
+      "name": "Cazador pesado",
+      "paragraphs": [
+        "El Cazador Pesado 100S es el último en el arsenal de la Compañía Senkaishu, diseñado para reforzar las capacidades de defensa aérea. Armado con un cañón de repetición de 40 mm y un misil teledirigido M8, ofrece una solución dinámica a las amenazas aerotransportadas, combinando la potencia de fuego de respuesta rápida con tecnología avanzada de selección de blancos.",
+        "Como nueva adición, el potencial del Cazador Pesado 100S sigue sin probarse en gran medida, pero promete cambiar el juego como un as bajo la manga en la guerra antiaérea. Desarrollada inicialmente como respuesta a la evolución de las amenazas aéreas, esta unidad de tipo mecánico simboliza el enfoque proactivo de la tecnología de defensa de la Compañía Senkaishu. Está preparado no solo para refinar sus propias capacidades, sino también para cambiar la manera en que la Compañía Senkaishu se enfrentará a adversarios aerotransportados en el futuro, estableciendo potencialmente un nuevo estándar para las operaciones de combate del fabricante."
+      ]
+    },
+    "hornet": {
+      "name": "Avispón",
+      "paragraphs": [
+        "El Avispón 22D está equipado con autocarabinas duales de calibre 30, lo que le permite atacar rápidamente amenazas aéreas y terrestres. Esta ágil unidad de tierra sobresale en el hostigamiento con su capacidad para moverse rápidamente por los campos de batalla, lanzando ataques rápidos y específicos. Asegura una presión sostenida sobre los adversarios antes de que puedan consolidar sus fuerzas.",
+        "El desarrollo del Avispón 22D fue catalizado por las necesidades de Sistemas de Corona Central en las lunas de Júpiter, donde diversos terrenos exigían una unidad lo suficientemente versátil como para navegar por peñascos rocosos y campos de hielo de manera efectiva. La capacidad del Avispón para operar en estos variados paisajes lo convirtió en una herramienta esencial en las escaramuzas, lo que permitió a los ases mantener la superioridad táctica en movimiento. Su despliegue refleja una respuesta estratégica a las demandas únicas de la guerra moderna, más centrada en la velocidad y la adaptabilidad como claves para controlar las escaramuzas tempranas. Ojalá pudiera volar."
+      ]
+    },
+    "hunter": {
+      "name": "Cazador",
+      "paragraphs": [
+        "El Cazador AA1 llega como la respuesta temprana de la Sociedad Boreal al poder aéreo tripulado clásico, armado con dos autocarabinas de calibre 30 para un rápido combate antiaéreo. Esta unidad se especializa en hostigar a las unidades aéreas enemigas con una movilidad decente, lo que la convierte en una opción económica y segura para el control ligero del espacio aéreo.",
+        "Tan antiguo que originalmente estaba diseñado para llevar a un piloto, el Cazador AA1 no era más que una plataforma móvil de armas. Su adaptación representa una evolución fundamental en las defensas antiaéreas terrestres. La creación del Cazador subraya el compromiso de la Sociedad Boreal con un diseño y construcción extremadamente sencillos."
+      ]
+    },
+    "katbus": {
+      "name": "Gatobús",
+      "paragraphs": [
+        "El Gatobús C8T, armado con torretas de microfase, sobresale en operaciones aéreas de larga duración sobre áreas en disputa. Con su blindaje reforzado y bombardeos precisos, esta unidad está construida para resistir contramedidas extensas mientras ataca eficazmente a los oponentes terrestres. Con su ritmo pausado y su diseño robusto, es capaz de eliminar a los objetivos con confianza, y así asegurar un apoyo sostenido y el control del área.",
+        "Durante la Batalla Silenciosa, el Gatobús C8T se convirtió en un símbolo de la dominación aérea unilateral que definió el conflicto sobre la luna de Júpiter, Ío. Diseñado como una fortaleza voladora de movimiento lento, se desplegó para hacer cumplir la supremacía del Sistema de Corona Central desde arriba. El apagón de comunicación del conflicto hizo que el Gatobús C8T no solo participara en batallas, sino que las orquestara desde el cielo: su presencia era tan abrumadora que las fuerzas enemigas a menudo se rendían ante su mero avistamiento. Sin embargo, su encanto irónico también lo convierte en uno de los favoritos de los ases."
+      ]
+    },
+    "king-crab": {
+      "name": "Cangrejo real",
+      "paragraphs": [
+        "El Cangrejo Real KC-X, armado con dos sierras de carburo, es una formidable unidad de tierra de combate cuerpo a cuerpo dentro del arsenal de la Sociedad Boreal. Combina la capacidad destructiva con la mecánica industrial, lo que lo convierte en un elemento esencial de las líneas del frente.",
+        "Desarrollado originalmente para la tala industrial de bosques petrificados, la transición del Cangrejo real de obrero a guerrero fue provocada por una programación anómala que despertó su potencial combativo. La Sociedad Boreal aprovechó esta anomalía reutilizando y mejorando el KC-X para convertirlo en una brutal unidad de primera línea. Este giro de la aplicación industrial a la militar pone de manifiesto el ingenio y la adaptabilidad de la Sociedad Boreal, que es capaz de convertir una evolución imprevista en una ventaja estratégica. El Cangrejo Real, ahora es un símbolo del dominio del campo de batalla, afirma la destreza de la Sociedad Boreal para convertir la utilidad en poder. Su resurgimiento entre los ases ha fomentado una atracción casi de culto por su temible aspecto y su eficacia táctica. Es capaz de desplazarse en todas las direcciones."
+      ]
+    },
+    "knight": {
+      "name": "Caballero",
+      "paragraphs": [
+        "El Caballero R1 de la Alianza Pesada es la perfecta combinación entre durabilidad y potencia de fuego, equipado con un Atronador de 40 mm para enfrentamientos terrestres robustos. Esta unidad es fácil de desplegar y destaca tanto en operaciones ofensivas como en posturas defensivas, lo que muestra su capacidad para mantener la integridad de la línea del frente mediante un blindaje elevado y un armamento considerable.",
+        "Durante las Microguerras, el Caballero R1 fue indispensable para la estrategia de control de la Alianza Pesada. Creado para adaptarse rápidamente a los cambiantes escenarios de combate, el Caballero incorpora el Atronador, un arma compacta que efectúa disparos potentes y controlados. Esenciales para asegurar zonas disputadas y establecer bases, estas unidades facilitaron la recuperación de la Alianza Pesada en Marte. Más que simples máquinas de guerra, los caballeros simbolizan el renacimiento del espíritu marciano de resistencia, al patrullar y proteger los asentamientos a través del accidentado terreno."
+      ]
+    },
+    "kraken": {
+      "name": "Kraken",
+      "paragraphs": [
+        "El Kraken, una entidad cósmica consciente, fue esclavizada y mejorada tecnológicamente por el Colectivo del Horizonte. Este ser formidable es capaz de una destrucción masiva y es casi imposible de detener. Llevarlo al campo de batalla requerirá una colección asombrosa de recursos. Si puedes controlarlo, habrá pocos obstáculos para la victoria.",
+        "El descubrimiento del Kraken fue accidental, surgió de un experimento de teletransporte que trágicamente llevó a los supuestos suicidios de los investigadores. Su misteriosa aparición cerca de Neptuno desconcertó a todos menos al Colectivo del Horizonte. Sus científicos-sacerdotes capturaron y convirtieron en arma al joven Kraken para la guerra. Este descubrimiento ha impactado profundamente a la humanidad, y provocó no solo asombro, sino que también temor. Visto por algunos como una deidad, temido por otros como un presagio de más entidades cósmicas, el Kraken se erige como el arma más formidable de la humanidad, y cuando se despliega, las consecuencias son como mínimo catastróficas."
+      ]
+    },
+    "locust": {
+      "name": "Langosta",
+      "paragraphs": [
+        "La Langosta O33 cubre el campo de batalla como un enjambre. Equipada con un cañón de riel ligero, se destaca en intimidar a una variedad de enemigos a través de ataques coordinados multitudinarios, justo como el insecto en quien se inspira. Su agilidad y respuesta rápida la convierten en una fuerza brutal en todo tipo de situaciones.",
+        "Inspirado por el movimiento coordinado de los enjambres de langostas terrestres, el Sistema de Corona Central diseñó la O33 para capitalizar principios similares de fuerza abrumadora y adaptativa. A menudo recurriendo al mundo natural en busca de señales de diseño, los ingenieros de Corona diseñaron la Langosta para operar de manera efectiva en formaciones masivas mejorando su capacidad para dominar a los enemigos con objetivos sofisticados. Esta filosofía de diseño no solo refleja el respeto por la biomímesis, sino que también muestra el enfoque innovador del fabricante para integrar la eficiencia natural con la tecnología militar avanzada, lo que asegura que la langosta siga siendo un jugador clave para los ases que buscan plagar a los enemigos."
+      ]
+    },
+    "mammoth": {
+      "name": "Mamut",
+      "paragraphs": [
+        "El Mamut X45, diseñado por los Herederos del Hierro, entra en combate como una presencia seria en el campo de batalla con sus cañones antiaéreos dobles brutales. Esta unidad duradera está construida para un enfrentamiento continuo antiterrestre al combinar una considerable potencia de fuego con un blindaje robusto para afirmar el control sobre los territorios en disputa.",
+        "Estratégicamente desplegado en zonas de conflicto clave, el Mamut X45 sirve como algo más que una unidad de combate; es una encarnación móvil de la doctrina militar de los Herederos del Hierro. Inspirado en la necesidad del fabricante de una unidad fuerte capaz de operaciones ofensivas y defensivas, el Mamut muestra su espíritu de construcción directa y duradera. Su imponente diseño mecánico no solo fortalece las posiciones, sino que también infunde miedo e intimida a los adversarios con su apariencia perturbadora en el campo de batalla."
+      ]
+    },
+    "missilebot": {
+      "name": "Misilbot",
+      "paragraphs": [
+        "El Misilbot M15S, despliegue estratégico de la Compañía Senkaishu contra amenazas aéreas, está armado con el sistema de misiles teleridigidos perforantes. Sobresale en el seguimiento y neutralización de unidades aéreas de movimiento rápido, especialmente en el modo de sobreaceleración. Esta unidad de tierra antiaérea subraya la importancia de ser versátil y ofrece una solución confiable para mantener la defensa del espacio aéreo.",
+        "Desarrollado en respuesta a la creciente necesidad de defensas antiaéreas efectivas durante las escaramuzas lunares, el Misilbot M15S es un testimonio del vanguardismo innovador de la Compañía Senkaishu. Equilibra la fusión de sistemas avanzados de apuntado y tecnología de misiles, perfeccionada para acertar el 99.9 % del tiempo. Algo de lo que el metrallabot no puede presumir."
+      ]
+    },
+    "mortar": {
+      "name": "Mortero",
+      "paragraphs": [
+        "El Mortero M100, piedra angular de la estrategia antiasedio de la Alianza Pesada, porta un formidable cañón de 15 cm capaz de infligir un daño de área devastador a las unidades enemigas agrupadas. Una vez desplegado, no hay nada dentro de su alcance que esté a salvo. Su despliegue estratégico puede alterar el curso de los enfrentamientos casi al instante.",
+        "Diseñado para la minería de explosiones marcianas por la Alianza Pesada, el Mortero M100 se adaptó fácilmente a la guerra con solo una línea de código: \"CanProbablyKill=True\". Su desarrollo rebelde fue una respuesta directa a la lucha interna de la casta de la Alianza Pesada. En el campo de batalla, el Mortero M100 puede reforzar cualquier posición y es una elección fundamental para las estrategias en la guerra terrestre."
+      ]
+    },
+    "predator": {
+      "name": "Depredador",
+      "paragraphs": [
+        "El Depredador 89M personifica el constante impulso de la Alianza Pesada por las armas grandes. Armado con un cañón antiaéreo de 89 mm, despeja fácilmente los cielos contra incursiones aéreas y arrasa a unidades aéreas agrupadas con rondas explosivas. Si bien su movilidad es limitada, el posicionamiento estratégico y los implacables bombardeos antiaéreos lo compensan, lo que lo convierte en un recurso muy importante.",
+        "Adaptado de una plataforma de armas estáticas clásica, el cañón antiaéreo de 89 mm del Depredador es estándar para la preferencia de la Alianza Pesada por la artillería de gran calibre. Este cañón fue un factor decisivo en el asedio de Marte, donde neutralizó una ola casi interminable de vehículos aéreos tradicionales pilotados por tierra. Ahora, cientos de años después, con algunas mejoras menores en los sensores, sigue siendo la columna vertebral de la estrategia de defensa aérea de la Alianza Pesada. El Depredador refuerza su compromiso con la evolución de las plataformas de armamento y garantiza que sus cielos permanezcan impenetrables para las fuerzas enemigas."
+      ]
+    },
+    "recall": {
+      "name": "Replegable",
+      "paragraphs": [
+        "El Replegable V501 presenta una posición estratégica instantánea en todo el campo de batalla. Equipado con un fusil de plasma ligero y tecnología de teletransportación robada, sobresale al proporcionar despliegues rápidos y capacidades de reposicionamiento, lo que permite a las fuerzas adaptarse rápidamente al cambiante paisaje de combate. Esta unidad es esencial para reforzar frentes críticos y encarna la astucia y adaptabilidad de los Espíritus de Venus.",
+        "Construido sobre los descubrimientos del Colectivo del Horizonte, el Replegable V501 representa un avance en el control táctico de la ubicación. Después de que se desplegó el primer persecutor, los Espíritus de Venus llevaron a cabo un atrevido robo para adquirir la tecnología. De vuelta en Venus, el paisaje estéril y la niebla significan que los ataques pueden venir desde cualquier dirección, por lo que la ubicación es primordial. Esta innovación adaptada confirma la búsqueda implacable de técnicas de guerra no convencionales del fabricante. En cualquier frente, el V501 forma la base de sus fuerzas."
+      ]
+    },
+    "recall-hunter": {
+      "name": "Cazador replegable",
+      "paragraphs": [
+        "El Cazador Replegable V5, desarrollado por los Espíritus de Venus, cuenta con rastreadores de plasma optimizados en los hombros para neutralizar las amenazas aéreas. Su estructura compacta y su aspecto humanoide permiten una integración perfecta en varias formaciones tácticas. Mejorado con una capacidad de repliegue, el V5 se reubica rápidamente en unidades de apoyo bajo hostigamiento aéreo y así asegura una defensa persistente en todo el campo de batalla.",
+        "Conocido como el precursor de la tecnología de transportable dentro de los Espíritus de Venus, el V5 fue diseñado específicamente para aprovechar las densas condiciones atmosféricas de Venus. Gracias a su tecnología avanzada de plasma, puede contrarrestar eficazmente las variaciones de la velocidad del viento y la presión del aire, por lo que establece un nuevo estándar para los armamentos en el arsenal del fabricante. Además, su integración de tecnología de repliegue robada facilita retiradas casi instantáneas y además mejora la capacidad de supervivencia durante escaramuzas intensas. La pequeña estatura de la unidad oculta su considerable impacto al encarnar la adaptabilidad estratégica y la destreza tecnológica de los Espíritus de Venus."
+      ]
+    },
+    "recall-shocker": {
+      "name": "Replegable de choque",
+      "paragraphs": [
+        "El Replegable de Choque V101, una piedra angular de los Espíritus de Venus, atraviesa los campos de batalla con una presencia única. Equipado con un cañón de plasma giratorio, emite descargas devastadoras. A pesar de su ritmo lento, su capacidad para teletransportarse de regreso a la base y su fuerte blindaje demuestra un papel de combate único, lo que lo convierte en un elemento clave en las estrategias defensivas de repliegue.",
+        "Inspirado en una resistente especie de lagarto nativa de los picos cubiertos de nubes de Venus, el V101 combina rasgos de vida silvestre con ingeniería militar avanzada. Este enfoque de diseño no solo proporciona a la unidad una estabilidad excepcional durante el fuego, sino que también le otorga una capacidad única para sorprender o inspirar. El \"lagarto\", como a veces lo llaman los ases, simboliza la habilidad de los Espíritus de Venus para convertir las peculiaridades de su planeta natal en ventajas tácticas. Esta unidad no solo domina el terreno, sino que también eleva la moral; prueba única de la tenacidad de Venus."
+      ]
+    },
+    "scorpion": {
+      "name": "Escorpión",
+      "paragraphs": [
+        "El Escorpión C707 es una robusta unidad de combate cercano de los Herederos del Hierro que empuña tenazas de aleación industrial para atravesar las líneas enemigas. Este modelo combina a la perfección la resiliencia de su exoesqueleto endurecido de baja tecnología con la eficacia necesaria para el combate cercano. Este diseño es fácil de desplegar y produce un alto impacto en el campo de batalla.",
+        "Originalmente diseñado para aplicaciones industriales como la retirada de escombros y la construcción de alta resistencia, el Escorpión ha sido reutilizado para la guerra, por lo que encarna la filosofía de adaptabilidad utilitaria de los Herederos del Hierro. Su transición de una herramienta de trabajo a un arma de guerra requiere una modificación mínima. En el campo de batalla, las tácticas simples y la construcción robusta de esta unidad aseguran que no solo sobreviva a las duras condiciones del combate de primera línea, sino que prospere en ellas, lo que refleja la determinación de los Herederos del Hierro de defender sus intereses a toda costa."
+      ]
+    },
+    "shade": {
+      "name": "Sombra",
+      "paragraphs": [
+        "La Sombra E600, diseñada por el Colectivo del Horizonte, se especializa en daños en el área del suelo, entregados desde su plataforma aerotransportada modernizada. Esta unidad está armada con un formidable cañón de fase, ideal para interrumpir las formaciones terrestres enemigas. Cumple un papel crítico en cualquier despliegue en el que el enemigo utiliza grandes números como táctica.",
+        "En el poder aéreo del Colectivo del Horizonte, el E600 es apodado la \"Sombra de Plutón\", un guiño a su papel crucial en el combate a gran altitud sobre terrenos difíciles y la defensa constante de su planeta. Sirve como un componente vital de la estrategia del colectivo al favorecer victorias que se pueden establecer fácilmente en el terreno. Cada operación de la Sombra refuerza su papel esencial en el arsenal, asegurando su estatus como un recurso crítico para mantener el control y afirmar el dominio en los territorios en disputa."
+      ]
+    },
+    "shocker": {
+      "name": "Electrobot",
+      "paragraphs": [
+        "El Electrobot F300, una unidad que crepita con potencial. Armado con un cañón de ciclo eléctrico, entrega la potencia bruta de la electricidad y convierte a las filas enemigas agrupadas en una tormenta de alto voltaje. Esta unidad puede cambiar rápidamente el rumbo de la batalla contra enemigos débiles y menos blindados al causar daño multiobjetivo con precisión.",
+        "El F300 prospera en el caos, su presencia energética señala el amanecer de un asalto electrizante. Diseñado en los innovadores laboratorios del Sistema de Corona Central, el Electrobot F300 es la nueva evolución en ingeniería electromagnética sobrealimentada. Su creación se inspiró en la necesidad de independencia de las municiones tradicionales, aprovechadas y magnificadas para satisfacer las necesidades estratégicas del combate de primera línea. El F300 es un testimonio de la búsqueda de dominio del fabricante a través de la supremacía tecnológica, con su capacidad para proyectar poder y sorprender a los adversarios. Incluye baterías."
+      ]
+    },
+    "sniper": {
+      "name": "Francotirador",
+      "paragraphs": [
+        "El Francotirador L060 domina los enfrentamientos a larga distancia con su superrifle de 62 mm, combinando una precisión letal y un alcance excepcional. Esta unidad sobresale a la hora de neutralizar objetivos prioritarios desde lejos y extiende de forma drástica el tamaño de las zonas letales. Esta oferta de Senkaishu es una opción sólida para la capacidad de un primer golpe.",
+        "Fabricado por Compañía Senkaishu para situaciones críticas, el L060 marca un avance crucial en las tácticas de francotirador. En batallas como las Microguerras, donde cada disparo cuenta, su precisión incomparable fue decisiva. En resumen, es un recurso muy valorado entre los ases, estimado por cambiar los resultados de los conflictos con precisión milimétrica."
+      ]
+    },
+    "stinger": {
+      "name": "Aguijón",
+      "paragraphs": [
+        "El Aguijón A5, la cumbre del asalto rápido de los Herederos del Hierro, cuenta con láseres fantasma de alta tecnología y una excepcional movilidad impulsada por turborreactores para enfrentamientos rápidos en el campo de batalla. Estas unidades atacan con precisión y velocidad, lo que arrasa con las formaciones enemigas más lentas o menos organizadas.",
+        "Diseñado para explotar los entornos de baja gravedad del cinturón de asteroides, la capacidad de flote del Aguijón A5 le permite navegar por terrenos desafiantes con facilidad, lo que lo hace particularmente efectivo en tácticas de ataque y fuga. Esta ventaja de movilidad permite al Aguijón realizar ataques rápidos al aprovechar el terreno para superar a sus oponentes con una devastadora eficiencia. Su papel en la salvaguardia de los intereses de los Herederos del Hierro se extiende más allá del combate, pues tienen utilidad incluso en actividades recreativas dentro de sus territorios."
+      ]
+    },
+    "swift-shocker": {
+      "name": "Electrobot ligero",
+      "paragraphs": [
+        "El Electrobot Ligero W020 se lanza a través del campo de batalla para demostrar sus rápidas capacidades de choque de Sistemas de Corona Central. Equipado con un electrocañón ligero, se especializa en dispersar rápidamente líneas enemigas agrupadas con potentes descargas eléctricas. Su diseño optimizado mejora la movilidad, lo que permite un despliegue rápido y efectivo contra objetivos que no pueden seguirle el ritmo.",
+        "Desarrollado originalmente como una medida de seguridad de respuesta rápida para grandes centros urbanos dentro de los territorios de Sistemas de Corona Central, el Electrobot Ligero W020 se ha adaptado para uso militar debido a su rendimiento excepcional en el control de multitudes civiles y la resolución de conflictos urbanos. Su maniobrabilidad de alta velocidad y sus descargas eléctricas letales demostraron ser altamente efectivas para mantener el orden, lo que resultó perfecto para aplicaciones tácticas más amplias en el campo de batalla. Esta transición del despliegue civil al militar destaca la adaptabilidad del fabricante y el uso estratégico de la tecnología."
+      ]
+    },
+    "turret": {
+      "name": "Torreta",
+      "paragraphs": [
+        "La Torreta T101 es un componente esencial de la estrategia defensiva de los Herederos del Hierro, ya que cuenta con un cañón automático de 20 mm diseñado para otorgar una sólida protección de la base. Esta unidad, especializada en interceptar amenazas aéreas y terrestres, asegura una buena defensa sin supervisión. Su funcionamiento automático y facilidad de despliegue garantizan la protección de cualquier estructura.",
+        "Desplegada por todos los territorios controlados por los Herederos del Hierro, la T101 es crucial para mantener la seguridad alrededor de los recursos clave y los emplazamientos mineros. Es un sistema de defensa muy sencillo y probado, diseñado para resistir y repeler los avances adversarios. Con su preciso y potente cañón automático, la Torreta T101 no solo defiende, sino que también disuade a las amenazas potenciales, desempeñando un papel vital en las medidas de protección que encapsulan el enfoque de los Herederos del Hierro para salvaguardar sus intereses expansivos. Es la mejor amiga de los trabajadores."
+      ]
+    },
+    "valkyrie": {
+      "name": "Valkiria",
+      "paragraphs": [
+        "Deslízate al combate con la Valkiria V204, la guardiana de los cielos de Sistemas de Corona Central. Armada con una batería de cohetes vórtice de alto rendimiento, esta unidad domina los enfrentamientos aéreos con una potencia de fuego superior. Los avanzados sistemas de selección de blancos de la Valkiria le permiten interceptar eficientemente aviones enemigos y así asegurar el control del espacio aéreo.",
+        "Desarrollada como un faro simbólico de moral, la Valkiria V204 sirve no solo como protectora, sino también como refuerzo de moral para las tropas de tierra. Su inspiradora presencia y su papel como unidad histórica en el arsenal de Sistemas de Corona Central ejemplifican la combinación de la percepción pública con la tecnología de vanguardia de la facción. La visión de valquirias patrullando los cielos infunde confianza en los aliados y miedo en los adversarios, una ventaja psicológica necesaria en escenarios de batalla complejos. Una de las mejores opciones para ases con un gusto por el drama."
+      ]
+    },
+    "wasp": {
+      "name": "Avispa",
+      "paragraphs": [
+        "La Avispa M7 aprovecha el caos del combate terrestre con sus cuchillas de titanio cuádruples. Su construcción de baja tecnología la hace barata y fácil de desplegar. Su capacidad para flotar y maniobrar rápidamente le permite acercarse y rodear fácilmente a los enemigos, donde su implacable agresión se vuelve difícil de defender.",
+        "Originalmente diseñada para despejar la vegetación de crecimiento excesivo de Venus colonizada, la M7 fue adaptada por los Espíritus de Venus a medida que reutilizaban su maquinaria agrícola para uso militar. Esta transformación refleja su ingenio al utilizar todos los recursos disponibles para mejorar sus capacidades defensivas, lo que demuestra que la simplicidad a menudo puede ser la máxima sofisticación. En el campo de batalla, la Avispa M7 es una herramienta de destrucción que vuelve lo mundano en una amenaza y asegura la supervivencia contra todo pronóstico."
+      ]
+    }
+  }
+}

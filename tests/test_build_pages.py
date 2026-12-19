@@ -84,6 +84,20 @@ class PagesTests(unittest.TestCase):
         self.assertEqual([round(100 * (1 - row[10] / row[1])) for row in peaks], [40, 40, 51])
         self.assertEqual([round(100 * (1 - row[10] / row[1])) for row in averages], [51, 43, 54])
 
+    def test_unit_lore(self):
+        self.assertIn('href="lore/index.html"', site.archive_page())
+        files = site.lore_files()
+        pages = [name for name in files if name.endswith('.html')]
+        self.assertEqual(len(pages), 9)
+        portraits = {name.split('/')[-1][:-5] for name in files if name.endswith('.webp')}
+        self.assertEqual(len(portraits), 52)
+        for name in pages:
+            html = files[name].decode()
+            self.assertEqual(set(re.findall(r'data-unit="([^"]+)"', html)), portraits)
+            self.assertEqual(html.count('<div class="story-text"><p>'), 52)
+            self.assertEqual(html.count('<option lang='), 18)
+            self.assertIn('href="../../archive/index.html" aria-current="page"', html)
+
     def test_archive_navigation_and_content(self):
         html = site.archive_page()
         self.assertIn('href="../archive/index.html" aria-current="page"', html)
