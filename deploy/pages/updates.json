@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.7.0",
+    "features": [
+      {
+        "image": "hosting-070",
+        "anchor": "team-play",
+        "title": "Team up for 2v2 or 2 vs AI",
+        "description": "Connect to the same server and finish Proving Grounds on both profiles. Open Friends, invite your teammate and have the leader select Play. For a private match, choose 2v2 in Custom Game or pick Easy, Normal or Hard for 2 vs AI. The Server tab shows how many players are connected and which matches are starting or in play.",
+        "alt": "The Server tab shows two connected players, one active match, the last startup time and controls to copy the address or restart the host."
+      },
+      {
+        "image": "versions-070",
+        "anchor": "versions",
+        "title": "Check both versions before you play",
+        "description": "Select Check to compare your client with the host. If you see Mismatch, install the same release on every PC and set up the matching server in a new empty folder. Replace early 0.7.0 test builds too. You can still choose Play Offline or replay the tutorial from General settings.",
+        "alt": "The Play tab compares client 0.7.0 with server 0.6.0. A yellow Mismatch warning appears, Play is disabled and Play Offline remains available."
+      },
+      {
+        "image": "credits-070",
+        "anchor": "war-credits",
+        "title": "Choose which units to unlock",
+        "description": "Open Client → Progression and select Add War Credits to cover the cost of every blueprint you still need. Buy the units you want in Collection. Adding credits leaves your Battle Pass XP and Proving Grounds wins unchanged.",
+        "alt": "Add War Credits appears at the top of Progression, above the separate Battle Pass controls."
+      }
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-15",
     "features": [
