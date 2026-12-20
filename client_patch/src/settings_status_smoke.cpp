@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 // Explicit owned-client diagnostics only. Invoke original UI callbacks and read
 // the authored footer; do not write settings, create game state, or fake status.
 namespace ba_settings_status_smoke {
@@ -123,6 +124,120 @@ static bool released() {
     if(retired && ba::read<Obj>(retired->get(),0x10))return false;
     retired.reset();ba::log("SETTINGS STATUS SMOKE released: nativeOwnerReleased=1 ownedChildDestroyed=1");return true;
 }
+// Use only the authored tutorial deck and its actual production abilities.
+static std::map<uint32_t,uint32_t> tutorialKeys;
+static void prepareTutorial(Obj data){
+    using ba_bootstrap::item;
+    if(ba::flag(L"-tutorial-expand-smoke") && ba::flag(L"-tutorial-menu-smoke") &&
+       ba::argument(L"-local-profile=","").rfind("checktutorial_",0)==0){
+        Obj cfg=ba::get<Obj>(data,"gameConfig_");
+        Obj a=item(ba::get<Obj>(cfg,"armies_"),0);
+        Obj units=ba::get<Obj>(ba::get<Obj>(a,"deck_"),"units_");
+        Obj abilities=ba::get<Obj>(cfg,"abilities_");
+        tutorialKeys.clear();
+        for(int i=0;i<ba_local::count(abilities);++i){
+            Obj ab=item(abilities,i),create=ba::call(ab,"get_CreateUnitFromDeckAbility");
+            if(!create)continue;
+            int slot=ba::get<int>(create,"deckSlot_");
+            if(slot>=0 && slot<ba_local::count(units))
+                tutorialKeys[ba_lan_smoke::unitAt(units,slot)]=ba::get<uint32_t>(ab,"key_");
+        }
+    }
+}
+static void tutorialActions(){
+    Obj services=ba::read<Obj>(ba::owner,0x38),server=ba::read<Obj>(services,0x18);
+    Obj sim=ba::read<Obj>(server,0x140);if(!sim || !ba::read<bool>(sim,0x1a0))return;
+    Obj player=ba::read<Obj>(sim,0x90);if(!player || ba::read<int>(sim,0xac)<60)return;
+    int army=ba::read<int>(player,0x38);ui::require(army==0,"tutorial local army");
+    Root type(ui::reflectedType("Uncapped.ObjectiveFramework","ObjectiveController"));
+    void* args[]={type.get()};
+    Root list(ba::invoke(ba::find_class("UnityEngine","Resources"),nullptr,"FindObjectsOfTypeAll",1,args));
+    for(size_t i=0;i<ui::arrayCount(list.get(),128);++i){
+        Obj entry=ui::arrayItem(list.get(),i);
+        Root owner(ba::get<Obj>(entry,"_objectiveOwner"));
+        if(!owner.get() || !ba::get<bool>(entry,"_loadingFinished") ||
+            ba::get<Obj>(owner.get(),"_objectiveController")!=entry)continue;
+        Root objective(ba::get<Obj>(owner.get(),"_activeObjective"));
+        if(!objective.get())continue;
+        auto label=ui::objectName(objective.get());
+        static std::string prior;
+        due=GetTickCount64()+500;
+        Root conditions(ba::get<Obj>(objective.get(),"Conditions"));
+        ui::require(conditions.get() && !strcmp(ba_dedicated_session::className(conditions.get()),"Condition[]"),"tutorial conditions");
+        auto condition=[&](const char* name)->Obj{
+            for(size_t j=0;j<ui::arrayCount(conditions.get(),16);++j){
+                Obj cond=ui::arrayItem(conditions.get(),j);
+                if(cond && !strcmp(ba_dedicated_session::className(cond),name))return cond;
+            }
+            return nullptr;
+        };
+        auto has=[&](const char* part){return label.find(part)!=std::string::npos;};
+        const bool expansion=has("_Expand_") && has("_2_Build");
+        const bool produce=condition("UnitTypeProduced") && !expansion && label!="2_Expand_2_Built";
+        const bool tech=condition("TechUpCondition")!=nullptr;
+        static unsigned attempts=0;
+        static auto& alternate=*new std::unique_ptr<Root>();
+        if(label!=prior){
+            deadline=due+90000;attempts=0;prior=label;
+            ba::log("Tutorial smoke objective=%s frame=%d",label.c_str(),ba::read<int>(sim,0xac));
+        }else if(!produce && !tech && !expansion && !condition("SetRallyPointCondition") &&
+            !condition("CastAbilityOnMapCondition") && !has("_SelectAll") && !has("_SelectHQ"))return;
+        ++attempts;
+        if(produce){
+            uint32_t unit=75;
+            if(has("4_Tech") || has("5_Attack"))unit=76;
+            else if(has("6_Build") || has("7_Attack"))unit=74;
+            else if(!has("3a_") && !has("3b_"))unit=attempts%3==0?74:attempts%3==1?76:75;
+            auto key=tutorialKeys.at(unit);
+            Root game(ba::get<Obj>(ba::owner,"<PlayerGameInstance>k__BackingField"));
+            Root data(ba::get<Obj>(sim,"_staticGameData"));
+            Root ability(ba::native<Obj(*)(Obj,uint32_t,Obj)>(0x3e722d0)(data.get(),key,nullptr));
+            ui::require(game.get() && ability.get() && ba::read<Obj>(game.get(),0x10)==sim &&
+                !strcmp(ba_dedicated_session::className(ability.get()),"CreateUnitFromDeckAbilityConfig"),"tutorial production ability");
+            alignas(8) unsigned char empty[24]={};bool met=false;
+            bool queued=ba::native<bool(*)(Obj,Obj,Obj,bool*,const void*,Obj)>(0x3b15510)
+                (game.get(),player,ability.get(),&met,empty,nullptr);
+            if(attempts==1 || attempts%10==0)ba::log("Tutorial smoke production unit=%u queued=%d",unit,queued);
+        }else if(auto rally=condition("SetRallyPointCondition")){
+            Root target(ba::get<Obj>(rally,"MapTarget"));ui::require(target.get(),"tutorial rally target");
+            // The game compares the previous and current rally positions.
+            // If the first order did not move it, use the earlier expansion
+            // as a temporary destination before returning to the target.
+            Obj destination=attempts%3==2 && alternate?alternate->get():target.get();
+            ui::require(!alternate || alternate->get()!=target.get(),"tutorial needs a distinct rally point");
+            void* params[]={&army,destination};ba::call(owner.get(),"SetRallyPoint",2,params);
+            due+=800;
+        }else if(tech){
+            Root ability(ba::get<Obj>(condition("TechUpCondition"),"UpgradeAbility"));
+            ui::require(ability.get(),"tutorial tech ability");
+            void* params[]={&army,ability.get()};ba::call(owner.get(),"ArmyTechUp",2,params);
+            due+=4500;
+        }else if(auto attack=condition("CastAbilityOnMapCondition")){
+            Root target(ba::get<Obj>(attack,"MapTarget"));ui::require(target.get(),"tutorial attack target");
+            void* params[]={target.get(),&army,&army};ba::call(owner.get(),"AttackMove",3,params);due+=3000;
+        }else if(has("_SelectAll")){
+            Root selector(ba::get<Obj>(ba::owner,"<UnitSelector>k__BackingField"));
+            int group=0;void* params[]={&group};ba::call(selector.get(),"ActuateControlGroup",1,params);
+        }else if(label=="2_Expand_2_Built" || expansion){
+            void* params[]={&army};ba::call(owner.get(),"BuildExpansion",1,params);
+        }else if(auto pan=condition("CameraMoveCondition")){
+            Root marker(ba::get<Obj>(pan,"MapMarker"));ui::require(marker.get(),"missing tutorial marker");
+            if(!alternate)alternate=std::make_unique<Root>(marker.get());
+            void* params[]={marker.get()};ba::call(owner.get(),"PanCamera",1,params);
+        }else if(label.find("_SelectHQ")!=std::string::npos){
+            Root selector(ba::get<Obj>(ba::owner,"<UnitSelector>k__BackingField"));
+            ba::call(selector.get(),"OnSelectHQ");
+        }
+        return;
+    }
+    Root data(ba::call(ba::owner,"get_MatchDataManager"));
+    Obj info=ba::get<Obj>(data.get(),"_matchInfo");
+    Root state(ba::read<Obj>(ba::owner,0x2f8));
+    ba::log("Tutorial smoke waiting: mode=%d completed=%d ui=%d success=%d sent=%d",
+        info?ba::get<int>(info,"GameMode"):-1,info && ba::get<bool>(info,"MatchCompleted"),
+        ba::read<bool>(state.get(),0x40),ba::read<bool>(state.get(),0x41),ba::read<bool>(state.get(),0x42));
+    due=GetTickCount64()+1000;
+}
 static void update(Obj front) {
     const bool online=ba::flag(L"-public-tutorial-first-smoke") && ba::flag(L"-public-queue-smoke") &&
         ba::flag(L"-tutorial-menu-return-smoke") && !ba::flag(L"-play-offline");
@@ -132,6 +247,69 @@ static void update(Obj front) {
             const auto now=GetTickCount64();
             if(!deadline){next(0,3000);return;}
             if(now<due)return;
+            Obj machine=ba::read<Obj>(ba::owner,0x2b0);
+            Obj second=ba::read<Obj>(ba::owner,0x300);
+            if(stage==4 && machine && second && ba::get<Obj>(machine,"_currentState")==second &&
+               ba_client::tutorialMode!=100){
+                static bool requested=false;
+                ui::require(now<deadline+90000,"second tutorial intro timeout");
+                due=now+500;
+                if(requested)return;
+                Root type(ui::reflectedType("Uncapped","TutorialBotMatchScreenVM"));
+                void* args[]={type.get()};
+                Root values(ba::invoke(ba::find_class("UnityEngine","Resources"),nullptr,"FindObjectsOfTypeAll",1,args));
+                for(size_t i=0;i<ui::arrayCount(values.get(),32);++i){
+                    Obj view=ui::arrayItem(values.get(),i);
+                    if(!ba_rating::initialized(view) || !ui::active(view))continue;
+                    requested=true;ba::call(view,"OnContinue");
+                    ba::log("Tutorial smoke native second mission Continue");next(4,10000);deadline=now+120000;break;
+                }
+                return;
+            }
+            if(stage==4 && !ba_client::tutorialWorld() && ba_dedicated_session::inMenu()){
+                if(online && (!ba_community_native::installed || !ba_client::deckReady()))return;
+                returned=true;finished=true;
+                ba::log("Tutorial smoke completed and returned: online=%d",online);
+                return;
+            }
+            if(stage==4 && ba_client::tutorialWorld() && ba_client::tutorialDelivered==ba_client::worldLease){
+                static ULONGLONG endDeadline=0;
+                static uint64_t lastLease=0;
+                if(lastLease!=ba_client::worldLease){
+                    lastLease=ba_client::worldLease;endDeadline=now+75000;
+                }
+                ui::require(now<endDeadline,"tutorial result timeout");
+                due=now+1000;
+                Obj server=ba::read<Obj>(front,0xd8);
+                if(!server || !ba_dedicated_session::worldIdle(server))return;
+                Root state(ba::read<Obj>(ba::owner,0x2f8));
+                Obj post=ba::get<Obj>(ba::owner,"<UIPostGameController>k__BackingField");
+                Obj fsm=post?ba::get<Obj>(post,"_fsm"):nullptr;
+                Obj result=post?ba::get<Obj>(post,"_matchResultState"):nullptr;
+                Obj current=fsm?ba::get<Obj>(fsm,"_currentState"):nullptr;
+                ba::log("Tutorial smoke postgame=%s ui=%d success=%d sent=%d",
+                    current?ba_dedicated_session::className(current):"none",ba::read<bool>(state.get(),0x40),
+                    ba::read<bool>(state.get(),0x41),ba::read<bool>(state.get(),0x42));
+                if(!result || current!=result)return;
+                Obj vm=ba::get<Obj>(result,"_matchResultVM"),nav=vm?ba::get<Obj>(vm,"_navigationStack"):nullptr;
+                static uint64_t continued=0;
+                Obj list=nav?ba::get<Obj>(nav,"_navigationStack"):nullptr;
+                int count=list?ba_local::count(list):-1;
+                Obj top=count>0?ui::item(list,count-1):nullptr;
+                ba::log("Tutorial result navigation: vm=%d nav=%d count=%d top=%s",
+                    vm!=nullptr,nav!=nullptr,count,top?ba_dedicated_session::className(top):"none");
+                if(top && ui::exact(top,"Uncapped.UI","ModalConfirmVM")){
+                    Obj model=ba::get<Obj>(top,"_model");
+                    if(model)ba::log("Tutorial dialog title=%.100s body=%.160s",
+                        ba_catalog::localized(ba::get<Obj>(model,"Title")).c_str(),
+                        ba_catalog::localized(ba::get<Obj>(model,"Body")).c_str());
+                }
+                if(continued!=ba_client::worldLease && count==0){
+                    continued=ba_client::worldLease;ba::call(vm,"OnContinue");
+                    ba::log("Tutorial smoke native result Continue");
+                }
+                return;
+            }
             ui::require(now<deadline,"tutorial smoke deadline");
             if(online && stage==0){
                 if(!ba_community_native::installed || !ba_client::deckReady() || !ba_client::nativeIdle(front))return;
@@ -148,8 +326,11 @@ static void update(Obj front) {
             }else if(stage==2 && screen()) {
                 ba::call(screen(),"OnPlayFTUEButtonClicked");
                 ba::log("Tutorial smoke General callback invoked");
-                if(ba::flag(L"-tutorial-menu-return-smoke") && generation==0)next(3,18000);
+                if(ba::flag(L"-tutorial-expand-smoke")){next(4,12000);deadline=now+120000;}
+                else if(ba::flag(L"-tutorial-menu-return-smoke") && generation==0)next(3,18000);
                 else finished=true;
+            }else if(stage==4 && ba_client::tutorialWorld() && ba_local::ready.load()){
+                tutorialActions();
             }else if(stage==3 && ba_client::tutorialWorld() && ba_local::ready.load()) {
                 Obj state=ba::read<Obj>(ba::owner,0x2f8);
                 Root signal(ba::make("Uncapped.UI.Signals","DisconnectQuitGameSignal"));

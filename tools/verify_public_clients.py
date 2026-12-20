@@ -154,7 +154,8 @@ async def run(args):
     pki_folder = output/'ephemeral-pki'
     pki = generate_test_pki(pki_folder)
     audit, events, workers, clients, sockets = Audit(output), [], [], [], []
-    tutorial = getattr(args, 'tutorial_first', False)
+    complete_tutorial = getattr(args, 'complete_tutorial', False)
+    tutorial = getattr(args, 'tutorial_first', False) or complete_tutorial
     startup_retry = getattr(args, 'startup_retry', False)
     failures = [
         ('Server simulation startup timed out. Please retry.', 'Server startup timed out. Retry Play.'),
@@ -176,6 +177,10 @@ async def run(args):
     authenticated, attempts = [], [0]*args.humans
     identities = [('p_'+secrets.token_hex(16), 'ba1_'+secrets.token_urlsafe(32)) for _ in range(args.humans)]
 
+    party_cancel = getattr(args, 'party_cancel', False)
+    if party_cancel:
+        require(getattr(args, 'party', False) and not (args.retry or tutorial or args.disconnect or cosmetic_book)
+                and game.is_relative_to(ROOT/'local') and args.mode == 2, 'cancel requires a private 2v2 party')
     paged = getattr(args, 'party_pages', False)
     bystanders, observers = [], []
     if paged:
@@ -237,7 +242,7 @@ async def run(args):
             record['log'] = read_native_log(game, record['process'].pid, since_tick=record['tick'])
             if getattr(args, 'party', False):
                 require('kind=23 success=0' not in record['log'], 'native party invitation failed')
-            for failure in ('Public client failure:', 'Client lifecycle invariant failed:', 'Practice stopped in ',
+            for failure in ('Tutorial smoke failed stage=', 'Public client failure:', 'Client lifecycle invariant failed:', 'Practice stopped in ',
                             'LAN normal-build smoke disabled', 'LAN normal-build smoke stopped',
                             'Public result Continue routing failed:'):
                 require(failure not in record['log'], 'native failure: '+failure)
@@ -359,12 +364,20 @@ async def run(args):
                 if '-local-cosmetics-experimental' not in command:
                     command.append('-local-cosmetics-experimental')
                 command += ['-community-cosmetics-smoke', '-human-cosmetics-smoke']
+            if party_cancel:
+                command.append('-public-queue-smoke-retry')
+                if index == 0:
+                    command.append('-public-queue-smoke-cancel=waiting')
             if paged and index == 0:
                 command += ['-public-party-pages-smoke', '-public-party-test-guest='+identities[1][0]]
             if startup_retry:
                 command.append('-public-startup-retry-smoke')
+            if complete_tutorial and index != 0:
+                command.append('-public-wait-tutorial-smoke')
             if tutorial and index == 0:
                 command += ['-tutorial-menu-smoke', '-tutorial-menu-return-smoke', '-public-tutorial-first-smoke']
+                if complete_tutorial:
+                    command.append('-tutorial-expand-smoke')
             if index == 1:
                 command.append('-public-queue-smoke-edit-deck')
             if args.disconnect and index == 0:
@@ -450,6 +463,19 @@ async def run(args):
                         'startup error presentation or retry differed: '+str(notices))
             report['injected_startup_failures'] = failures
             offered, entered = offered[-1:], entered[-2:]
+        if party_cancel:
+            retired = [r for r in events if r['event'] == 'public_ticket_retired' and r['ticket'] == 1]
+            require(len(retired) == 2 and {r['profile'] for r in retired} == {player for player, _ in identities}
+                    and all(r['reason'] == 'search cancelled' for r in retired)
+                    and len(entered) == 4 and [r['ticket'] for r in entered] == [1, 1, 2, 2],
+                    'cancel did not retire both party members before a fresh search')
+            require('Native search original Cancel invoked: ticket=1' in clients[0]['log'] and
+                    all('Public intent retired: ticket=1' in row['log'] and
+                        'Public READY sent: ticket=1' not in row['log'] and
+                        'identity=public-error:1' not in row['log'] for row in clients),
+                    'party cancellation did not settle cleanly')
+            entered = entered[2:]
+            report['party_cancelled_before_offer'] = True
         require(len(offered) == len(workers) == 1 and len(entered) == args.humans,
                 'humans did not share exactly one offer/worker')
         if args.disconnect:
@@ -462,14 +488,24 @@ async def run(args):
             expected_logins.append(identities[0][0])
             progress = clients[0]['log']
             unity = (output/'game-0.log').read_text(encoding='utf8', errors='replace')
-            require(progress.count('owner=tutorial match=') == progress.count('owner=tutorial nativeIdle=1') == 1 and
+            require(progress.count('owner=tutorial match=') == progress.count('owner=tutorial nativeIdle=1') == (2 if complete_tutorial else 1) and
                     unity.count('Enter Objective: 2_Expand_2_Built') == 1, 'tutorial objective or release missing')
             require('NullReferenceException:' not in unity and 'Tutorial smoke failed' not in progress,
                     'tutorial or subsequent menu lifecycle failed')
+            if complete_tutorial:
+                require('Exit Objective: FinalComplete reason Complete' in unity and
+                        'Tutorial smoke invoked native disconnect quit' not in progress,
+                        'tutorial victory not observed')
+                milestones = ('Tutorial native result observed:', 'Tutorial native result delivered:',
+                              'Tutorial smoke native result Continue', 'Tutorial smoke native second mission Continue',
+                              'Tutorial native result observed:', 'Tutorial native result delivered:',
+                              'Tutorial smoke native result Continue', 'reason=tutorial returned',
+                              'Tutorial smoke completed and returned: online=1')
+            else:
+                milestones = ('Tutorial smoke invoked native disconnect quit', 'reason=tutorial returned',
+                              'Tutorial smoke returned with authenticated deck')
             for marker in ('Tutorial smoke starting with authenticated deck', 'Tutorial smoke General callback invoked',
-                           'owner=tutorial match=', 'Tutorial smoke invoked native disconnect quit',
-                           'reason=tutorial returned', 'Tutorial smoke returned with authenticated deck',
-                           'PUBLIC QUEUE SMOKE shared gate released'):
+                           'owner=tutorial match=', *milestones, 'PUBLIC QUEUE SMOKE shared gate released'):
                 require(marker in progress, 'missing tutorial evidence: '+marker)
                 progress = progress.split(marker, 1)[1]
         require(sorted(authenticated) == sorted(expected_logins) and attempts == ([2, 1] if tutorial else [1]*args.humans),
@@ -509,7 +545,7 @@ async def run(args):
         evidence = []
         for index, record in enumerate(clients):
             log, pid = record['log'], record['process'].pid
-            assigned = re.findall('Public match assignment: ticket='+str(1+len(failures))+r' match=([0-9a-f]{32}) mode=(\d+) count=(\d+) seat=(\d+) humans=(\d+) ', log)
+            assigned = re.findall('Public match assignment: ticket='+str(1+len(failures)+int(party_cancel))+r' match=([0-9a-f]{32}) mode=(\d+) count=(\d+) seat=(\d+) humans=(\d+) ', log)
             require(len(assigned) == 1, 'client assignment duplicated/missing')
             key, mode, count, seat, mask = assigned[0]
             seat = int(seat)
@@ -523,7 +559,7 @@ async def run(args):
                         'LAN submitted frame ' not in log, 'public human client did not use negotiated arrival input')
             require(log.count('Public native match joined:') == 1 and
                     log.count('PUBLIC QUEUE completed return:') == (0 if args.disconnect and index == 0 else 1) and
-                    log.count('Client world acquired:') == (2 if tutorial and index == 0 else 1) and
+                    log.count('Client world acquired:') == (1 + int(tutorial) + int(complete_tutorial) if index == 0 else 1) and
                     log.count('owner=remote nativeIdle=1') == 1 and
                     'Public fallback accepted:' not in log and 'owner=local-practice' not in log,
                     'native match/world/return ownership differs')
@@ -880,7 +916,9 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
     parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')
+    parser.add_argument('--complete-tutorial', action='store_true', help='play the Settings tutorial to completion before matchmaking')
     parser.add_argument('--tutorial-first', action='store_true', help='enter and leave Settings tutorial before matchmaking')
+    parser.add_argument('--party-cancel', action='store_true', help='cancel a 2v2 party search and retry')
     parser.add_argument('--party-pages', action='store_true', help='add 33 private TLS directory peers and invite from page two')
     parser.add_argument('--party', action='store_true', help='form a native party before public Play')
     parser.add_argument('--humans', type=int, choices=(2, 3, 4), default=2)

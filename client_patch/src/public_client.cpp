@@ -320,7 +320,12 @@ static void update(Obj front) {
         if(solo==ba_solo_ai::Action::RetireOnly) {
             finishMenu(front,"solo AI proposal changed during cancellation",false,true);return;
         }
-        if(intent.retired) {finishMenu(front,"server retired public ticket",false,true);return;}
+        if(intent.retired) {
+            const bool teammateCancelled=s.group && !intent.readySent && !intent.committed &&
+                (intent.reason=="search cancelled" || intent.reason=="player cancelled search");
+            finishMenu(front,teammateCancelled?"teammate cancelled search":"server retired public ticket",false,!teammateCancelled);
+            return;
+        }
         if(s.aborting || (intent.phase==q::Results && !ba_lan::matchEnded)) {
             s.aborting=true;ba_lan::running=false;ba_lan::frames.clear();ba_local::ready.store(false);
             if(intent.phase!=q::Results)return; // Wait for authoritative abort identity/state.
@@ -395,7 +400,8 @@ static bool smokeGate(bool practice) {
         if(sequence)ba::log("PUBLIC MODE SEQUENCE waiting for gate: key=%s stage=%u idleMenu=1",key.c_str(),smokeStarted+1);
         else ba::log(practice?"PUBLIC QUEUE SMOKE waiting for practice gate: key=%s idleMenu=1":retry?"PUBLIC QUEUE SMOKE waiting for retry gate: key=%s idleMenu=1":
             "PUBLIC QUEUE SMOKE waiting for shared gate: key=%s idleMenu=1",key.c_str());}
-    const ULONGLONG limit=stage==1 && ba::flag(L"-public-practice-transition-smoke")?600000:180000;
+    const ULONGLONG limit=(stage==1 && ba::flag(L"-public-practice-transition-smoke")) ||
+        ba::flag(L"-public-wait-tutorial-smoke")?600000:180000;
     require(GetTickCount64()-began<limit,"public diagnostic start gate timed out");
     wchar_t module[32768];const DWORD length=GetModuleFileNameW(ba::module,module,32768);
     require(length && length<32768,"public diagnostic installation path unavailable");
@@ -545,7 +551,11 @@ static void smoke(Obj front) {
             }
             return;
         }
-        static bool seen=false;if(!seen){seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");}
+        static bool seen=false;
+        if(!seen){
+            require(ba::get<bool>(party.get(),"IsCreator")==leader,"public party host/guest mismatch");
+            seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");
+        }
         if(ba::flag(L"-public-party-leader-smoke")) {
             Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
             ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);

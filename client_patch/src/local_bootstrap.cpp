@@ -196,7 +196,10 @@ extern "C" __declspec(dllexport) void OfflineConsumeCreateRequest(void* front,vo
         if(ba_practice::active()){ba_practice::consume(front,request.get(),data.get());return;}
         if(ba::exportServerAssets())ba_export::overlay(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
         else if(ba_bootstrap::networkWorld())ba_lan_bootstrap::overlayLan(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
-        else overlayTutorial(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
+        else {
+            overlayTutorial(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
+            ba_settings_status_smoke::prepareTutorial(data.get());
+        }
         Obj server=checked(ba::read<Obj>(front,0xd8),"game server integration missing");
         Obj config=checked(ba::get<Obj>(data.get(),"gameConfig_"),"game config missing");
         Obj localConfig=ba::get<Obj>(server,"<ClientConfig>k__BackingField");

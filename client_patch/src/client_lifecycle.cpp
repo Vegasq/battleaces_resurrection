@@ -48,6 +48,7 @@ static void retireControl(Obj front,const char* reason) {
 }
 static const char* tutorialName(){return worldMatch.c_str();}
 static bool tutorialWorld() {return worldOwner==Owner::Tutorial;}
+static int tutorialMode=0;
 static void acquireTutorial(Obj front,int mode) {
     require(ba::unified() && (mode==3 || mode==100) && !ba_public::active() &&
         !ba_practice::active() && nativeIdle(front),"tutorial requires an idle local world");
@@ -58,9 +59,75 @@ static void acquireTutorial(Obj front,int mode) {
         acquire(front,Owner::Tutorial,name);
         ba_lan::closeSocket();
         ba_local_menu::restoreIdentity(front);
-    }else worldMatch=name;
+    }else{
+        // Continue replaces the first tutorial with a different native
+        // match. Retire its lease before starting the next simulation.
+        ba::log("Client world released: generation=%llu owner=tutorial nativeIdle=1",
+            static_cast<unsigned long long>(worldLease));
+        worldOwner=Owner::None;worldLease=0;worldMatch.clear();
+        acquire(front,Owner::Tutorial,name);
+    }
+    tutorialMode=mode;
+}
+// The local tutorial has no server to acknowledge its finished match.
+// Wait for this world's original result and UI subscriber, just as in
+// practice. Never use a timer or an objective marker to decide a winner.
+static uint64_t tutorialDelivered=0;
+static void tutorialResult(Obj front){
+    if(tutorialDelivered==worldLease || !ba_local::ready.load())return;
+    Obj server=ba::read<Obj>(front,0xd8);
+    Obj sim=server?ba::read<Obj>(server,0x140):nullptr;
+    if(!sim || !ba::read<bool>(sim,0x1a0))return;
+    Obj data=ba::call(ba::owner,"get_MatchDataManager");
+    Obj info=data?ba::get<Obj>(data,"_matchInfo"):nullptr;
+    if(!info || !ba::get<bool>(info,"MatchCompleted"))return;
+    if(ba::get<int>(info,"GameMode")!=tutorialMode)return;
+    static uint64_t observed=0;
+    if(observed!=worldLease){
+        observed=worldLease;
+        ba::log("Tutorial native result observed: frame=%d",ba::read<int>(sim,0xac));return;
+    }
+    if(!ba_practice::completionListener(server,data))return;
+    Obj game=ba::get<Obj>(front,"_playerGameHandle");
+    Obj name=game?ba::get<Obj>(game,"playerHandleWithName_"):nullptr;
+    Obj raw=name?ba::get<Obj>(name,"playerHandle_"):nullptr;
+    if(!raw)return;
+    tutorialDelivered=worldLease;
+    ba_local::ready.store(false);
+    ba_dedicated_results::endResponse(server,info,0,ba::get<uint64_t>(raw,"steamId_"),
+        ba::get<uint32_t>(info,"WinningAllianceId"),false);
+    ba::log("Tutorial native result delivered: no progression grant");
+}
+// As with a completed online match, cleanup rechecks the retired front
+// service. Only its exact stale descriptor can be released. Do not answer
+// a general confirmation prompt, or dismiss anything on quit or failure.
+static void releaseTutorialDisconnect(Obj front){
+    static uint64_t attempted=0;
+    static ULONGLONG checkAt=0;
+    if(attempted==worldLease || ba_local::failed.load() || GetTickCount64()<checkAt)return;
+    checkAt=GetTickCount64()+250;
+    using namespace ba_dedicated_session;
+    Obj server=ba::read<Obj>(front,0xd8);
+    if(!server || !worldIdle(server) || ba::read<int>(front,0x118)!=0)return;
+    Obj fsm=ba::read<Obj>(ba::owner,0x2b0);
+    if(!fsm || ba::get<Obj>(fsm,"_currentState")!=ba::read<Obj>(ba::owner,tutorialMode==100?0x300:0x2f8))return;
+    try {
+        Root controller(loginController(front,server));
+        if(!controller.get() || ba::get<bool>(controller.get(),"_isTrackingGameConnection"))return;
+        Obj descriptor=ba::get<Obj>(controller.get(),"_disconnectedModal");
+        if(!descriptor || ba::get<Obj>(controller.get(),"_activeShowUIObject")!=descriptor ||
+           !ba::get<Obj>(controller.get(),"_activeModal"))return;
+        attempted=worldLease;
+        ba::call(controller.get(),"HideReconnectUI");
+        ba::log("Tutorial completed legacy disconnect released: modalRemaining=%d",
+            ba::get<Obj>(controller.get(),"_activeModal")!=nullptr);
+    }catch(const std::exception& e){
+        attempted=worldLease;ba::log("Tutorial disconnect release failed: %s",e.what());
+    }
 }
 static void updateTutorial(Obj front) {
+    tutorialResult(front);
+    if(tutorialDelivered==worldLease)releaseTutorialDisconnect(front);
     if(!ba_dedicated_session::inMenu() || !nativeIdle(front))return;
     ba::log("Client world released: generation=%llu owner=tutorial nativeIdle=1",static_cast<unsigned long long>(worldLease));
     worldOwner=Owner::None;worldLease=0;worldMatch.clear();

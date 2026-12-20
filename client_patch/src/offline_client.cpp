@@ -103,7 +103,7 @@ static void reconcileParty(void*);static void anchorClock(void*);static void smo
 namespace ba_community_popup {static void reset();static void update();}
 namespace ba_settings_notice {static void update(void*);}
 namespace ba_settings_status_ui {static void update(void*);}
-namespace ba_settings_status_smoke {static void update(void*);static bool returned=false;}
+namespace ba_settings_status_smoke {static void prepareTutorial(void*);static void update(void*);static bool returned=false;}
 namespace ba_community_match {
 static void normalizeJoin(void*);
 static void reset();static void enqueue(void*,void*,void*);
