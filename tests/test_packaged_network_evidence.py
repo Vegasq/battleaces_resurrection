@@ -8,6 +8,32 @@ from tools import packaged_network_drivers as drivers
 
 
 class PackagedNetworkEvidenceTests(unittest.TestCase):
+    def test_custom_rematch_requires_both_awards_in_order_and_saved_totals(self):
+        import tempfile
+        from pathlib import Path
+        from tools.packaged_network_evidence import validate_match_rewards
+        first,last='a'*32,'b'*32
+        outcomes=[(first,dict(game_over_frame=1200,winning_alliance=0,complete=True)),
+                  (last,dict(game_over_frame=1240,winning_alliance=1,complete=True))]
+        log=('Contracts result: day=200 win=1 built=2 kills=4 bonus=100 total=100 credits=35 balance=335\n'
+             f'Battle Pass result: mode=5 frame=1200 earned=190 xp=190 tier=0 all=0 match={first}\n'
+             'Contracts result: day=200 win=0 built=1 kills=0 bonus=0 total=100 credits=5 balance=340\n'
+             f'Battle Pass result: mode=5 frame=1240 earned=93 xp=283 tier=0 all=0 match={last}\n')
+        with tempfile.TemporaryDirectory() as root:
+            folder=Path(root)
+            wallet=folder/'contracts-1.txt'
+            wallet.write_text(f'WC1 340 123 200 100 0 1 1 1 0 0 0 {last}\n','ascii')
+            (folder/'battle-pass-1.txt').write_text(f'283 0 {last}\n','ascii')
+            def check(text=log,results=outcomes):
+                return validate_match_rewards(text,folder,5,2,results)
+            self.assertEqual([row['credits'] for row in check()],[35,5])
+            for text in (log+log,log.replace('xp=283','xp=93'),log.replace('balance=340','balance=305'),
+                         log.replace(last,first),log.replace('total=100','total=0')):
+                with self.assertRaises(AssertionError):check(text)
+            with self.assertRaises(AssertionError):check(results=outcomes[::-1])
+            wallet.write_text(f'WC1 335 123 200 100 0 1 1 1 0 0 0 {first}\n','ascii')
+            with self.assertRaises(AssertionError):check()
+
     def test_rewards_are_persisted_once_for_the_correct_team_and_match(self):
         import tempfile
         from pathlib import Path

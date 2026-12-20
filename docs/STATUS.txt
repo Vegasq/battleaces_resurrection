@@ -1,3 +1,21 @@
+2026-12-20 | PACKAGED CUSTOM WITH CANDIDATE6 AT 7e8f4f1
+tools.verify_packaged_multiplayer --rc-open --graduated --custom-rematch
+with --mode 5 passed in local/rc07/custom6c. Two packaged native allies
+in seats 0 and 2 versus two Hard bots. Both rounds had 1250 frames and
+126 matching state samples per client. Checked bot commands and supply,
+deck edit, full human cosmetics, complete input receipts, native replay
+agreement and original Leave and Quit. Both saved 310 credits and 184 XP.
+custom6b initially checked the public-only full_loadout_seats field.
+Custom uses TEAM_WELCOME. Check frozen cosmetics on both allied seats
+and the complete profile list instead. custom6solo repeated in 1v1.
+Both players saved 180 XP. The loser saved 310 credits, winner 330.
+
+mixed6b used the candidate6 clients and a verified 0.6.0 server payload
+in local/rc07/server060. Both 1v1 games completed with deck changes,
+rewards, replays and clean exit. The first mixed6a driver tried to read
+a mode field missing in older lobbies. Report it as null on old hosts.
+All 38 packaged network and Custom evidence tests passed.
+
 2026-12-20 | HOST DEPARTURE DURING READY AND TEAM STARTS
 tools.verify_custom_match --unified --coop --host-leave passed in
 local/custom07uix-coop. The test delays the guest READY until the

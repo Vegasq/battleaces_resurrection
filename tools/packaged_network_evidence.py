@@ -68,24 +68,34 @@ def validate_native_selections(clients,frozen):
 
 def validate_public_rewards(log,folder,mode,seat,match,result):
     """One finished public game on a fresh graduated diagnostic profile."""
-    frame=result['game_over_frame']
-    winner=result['winning_alliance']
-    require(result['complete'] and winner in (0,1) and frame>0,'missing native outcome for rewards')
-    won=int(seat%2==winner)
+    return validate_match_rewards(log,folder,mode,seat,[(match,result)])[0]
+
+
+def validate_match_rewards(log,folder,mode,seat,outcomes):
+    """Check every award in order and final persisted totals on a fresh profile."""
     contracts=re.findall(r'Contracts result: day=(\d+) win=(\d+) built=\d+ kills=\d+ bonus=(\d+) total=(\d+) credits=(\d+) balance=(\d+)',log)
     season=re.findall(r'Battle Pass result: mode=(\d+) frame=(\d+) earned=(\d+) xp=(\d+) tier=\d+ all=(\d+) match=([0-9a-f]+)',log)
-    require(len(contracts)==len(season)==1,'expected one wallet and season award on a fresh profile')
-    day,actual_win,bonus,total,credits,balance=map(int,contracts[0])
-    expected=min(frame//240,50)+(10 if won and frame>=1200 else 0)+bonus//5
-    xp=min(frame*3//40,900)+bonus
-    require(actual_win==won and total==bonus and credits==expected and balance==300+credits,
-            'credit award differs from match result or starting wallet')
-    require(season[0]==tuple(map(str,(mode,frame,xp,xp,0,match))),'season award differs from match result')
+    require(len(contracts)==len(season)==len(outcomes)>0,'expected one wallet and season award per match')
+    require(len({key for key,_ in outcomes})==len(outcomes),'duplicate reward match')
+    awards=[];points=0;earned=0;balance=300
+    for (match,result),wallet_row,season_row in zip(outcomes,contracts,season,strict=True):
+        frame=result['game_over_frame']
+        winner=result['winning_alliance']
+        require(result['complete'] and winner in (0,1) and frame>0,'missing native outcome for rewards')
+        won=int(seat%2==winner)
+        day,actual_win,bonus,total,credits,actual_balance=map(int,wallet_row)
+        expected=min(frame//240,50)+(10 if won and frame>=1200 else 0)+bonus//5
+        xp=min(frame*3//40,900)+bonus
+        points+=bonus;earned+=xp;balance+=expected
+        require(actual_win==won and total==points and credits==expected and actual_balance==balance,
+                'credit award differs from match result or starting wallet')
+        require(season_row==tuple(map(str,(mode,frame,xp,earned,0,match))),'season award differs from match result')
+        awards.append(dict(seat=seat,won=bool(won),frame=frame,credits=credits,xp=xp,contract_bonus=bonus))
     wallet=(folder/'contracts-1.txt').read_text('ascii').split()
-    require(len(wallet)==13 and wallet[:2]==['WC1',str(balance)] and wallet[3:5]==[str(day),str(total)]
+    require(len(wallet)==13 and wallet[:2]==['WC1',str(balance)] and wallet[3:5]==[str(day),str(points)]
             and wallet[-1]==match,'wallet not committed to the completed match')
-    require((folder/'battle-pass-1.txt').read_text('ascii')==f'{xp} 0 {match}\n','season award not persisted')
-    return dict(seat=seat,won=bool(won),frame=frame,credits=credits,xp=xp,contract_bonus=bonus)
+    require((folder/'battle-pass-1.txt').read_text('ascii')==f'{earned} 0 {match}\n','season award not persisted')
+    return awards
 
 
 def validate_party(search,returned,clients):

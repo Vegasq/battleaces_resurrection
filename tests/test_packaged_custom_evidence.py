@@ -58,6 +58,33 @@ class PackagedCustomEvidenceTests(unittest.TestCase):
         self.assertEqual(r['epochs'],[1,2]);self.assertEqual(r['worker_pids'],[200,201]);self.assertFalse(r['independent_full_state_proof'])
         self.assertEqual([r['rounds'][1]['frames'] for r in r['clients']],[600,600])
 
+    def test_coop_preserves_allies_and_opposing_bot_seats(self):
+        events,clients,frozen,commands,_,_=self.fixture()
+        for e in events:
+            if e['event']=='match_created':e.update(mode=5,participants=4)
+        for match in frozen:
+            for key in ('decks','humans','cosmetics'):
+                match[key]['2']=match[key].pop('1')
+            for appearance in match['cosmetics'].values():
+                appearance.update(slots=[[i,0] for i in range(1,18)],catalog_sha256='a'*64)
+            match.update(roster=[dict(slot=i,ai_profile_id=i%2) for i in range(4)])
+        clients[0]['log']=''.join('CUSTOM TEAMS SMOKE original GameModeDropdown pointer index='+i+'\n'
+                                  for i in '1231014')+clients[0]['log']
+        clients[1]['log']=('CUSTOM TEAMS SMOKE guest mode=5 selector=disabled visibleBotMask=3\n'+
+                           clients[1]['log'].replace('seat=1','seat=2').replace('frame400 slot1','frame500 slot2'))
+        def verify():
+            return validate(events,clients,frozen=frozen,commands=commands,mode=5)
+        self.assertEqual(verify()['epochs'],[1,2])
+        for target,key,value in ((frozen[0]['roster'][1],'ai_profile_id',0),
+                                 (frozen[1]['cosmetics']['2'],'slots',[]),
+                                 (frozen[1]['decks'],'2',[77]*8),
+                                 (clients[1],'log',clients[1]['log'].replace('seat=2','seat=1')),
+                                 (clients[1],'log',clients[1]['log'].replace('visibleBotMask=3','visibleBotMask=1'))):
+            before=target[key]
+            target[key]=value
+            with self.assertRaises(AssertionError):verify()
+            target[key]=before
+
     def expiry_fixture(self):
         events,clients,frozen,commands,_,_=self.fixture()
         lobby=frozen[0]['lobby']

@@ -103,7 +103,14 @@ def validate_start_rejection(proof,clients,commands,frozen,lobby):
                 original_negative_callback_released=True,pre_rejection_loadouts_preserved=True)
 
 
-def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=None,start_rejection=None):
+def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=None,start_rejection=None,mode=1):
+    require(mode in (1,5),'unsupported Custom game mode')
+    seats=(0,2) if mode==5 else (0,1)
+    if mode==5:
+        require(expected_rounds==2 and not ready_expiry and not start_rejection,'unsupported Custom co-op scenario')
+        require(re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=(\d+)',clients[0]['log'])==list('1231014')
+                and re.search(r'CUSTOM TEAMS SMOKE guest mode=5 selector=(?:disabled|hidden) visibleBotMask=3',clients[1]['log']),
+                'co-op mode selection or guest difficulty labels missing')
     require(expected_rounds in (2,21),'unsupported Custom round count')
     require(ready_expiry is None or expected_rounds==2,'expiry requires exactly two recovered rounds')
     require(start_rejection is None or expected_rounds==2 and ready_expiry is None,'Start rejection requires its separate two-round case')
@@ -111,7 +118,7 @@ def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=Non
     attempts=expected_rounds+(ready_expiry is not None)
     require(len(clients)==2 and len(frozen)==expected_rounds and len({r['pid'] for r in clients})==2,'two independent Custom clients/rounds required')
     created=[e for e in events if e['event']=='match_created'];completed=[e for e in events if e['event']=='match_completed']
-    require(len(created)==len(completed)==expected_rounds and all(e['mode']==1 and e['participants']==2 for e in created) and
+    require(len(created)==len(completed)==expected_rounds and all(e['mode']==mode and e['participants']==(4 if mode==5 else 2) for e in created) and
             all(e['result']['complete'] for e in completed) and [e['match'] for e in created]==[r['match'] for r in frozen] and
             {e['match'] for e in created}=={e['match'] for e in completed},'expected exactly two completed native Custom matches')
     require(not any(e['event'] in ('match_aborted','worker_failed','worker_start_failed','custom_match_setup_error','public_match_offered','public_queue_entered') for e in events),
@@ -131,9 +138,21 @@ def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=Non
         require([r['profile'] for r in rows]==profiles if kind==c.LEAVE else sorted(r['profile'] for r in rows)==sorted(profiles),
                 'Custom original Start/Ready/Return/Leave command count or ownership differs')
     for index,round_ in enumerate(frozen):
-        require(round_['complete_profiles']==sorted(r['player'] for r in clients) and set(round_['cosmetics'])=={'0','1'} and
-                all(p['ai_profile_id']==0 for p in round_['roster']),'Custom lost complete human profiles or admitted AI')
-        require(all(round_['humans'][str(i)]==dict(profile=r['player'],name=r['name']) for i,r in enumerate(clients)),
+        require(round_['complete_profiles']==sorted(r['player'] for r in clients) and set(round_['cosmetics'])==set(map(str,seats)) and
+                set(round_['humans'])==set(map(str,seats)),'Custom lost complete human profiles')
+        if mode==5:
+            # Custom assigns seats via TEAM_WELCOME. full_loadout_seats
+            # selects the public queue protocol only. Inspect the actual game.
+            for appearance in round_['cosmetics'].values():
+                slots=appearance['slots']
+                require(len(slots)==17 and {key for key,_ in slots}==set(range(1,18)) and
+                        re.fullmatch('[0-9a-f]{64}',appearance['catalog_sha256']),'incomplete Custom cosmetics')
+            require(len(round_['roster'])==4 and
+                    {p['slot'] for p in round_['roster'] if p['ai_profile_id']}=={1,3} and
+                    {p['slot'] for p in round_['roster'] if not p['ai_profile_id']}==set(seats),'co-op roster differs')
+        else:
+            require(all(p['ai_profile_id']==0 for p in round_['roster']),'Custom 1v1 admitted AI')
+        require(all(round_['humans'][str(seats[i])]==dict(profile=r['player'],name=r['name']) for i,r in enumerate(clients)),
                 'Custom native seat/name ownership differs')
         for kind,profile in ((c.START,clients[0]['player']),(c.READY,clients[1]['player'])):
             decisions=[r for r in commands if r['kind']==kind and r['profile']==profile and r.get('lobby')==lobby]
@@ -144,7 +163,7 @@ def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=Non
     for client_index,row in enumerate(clients):
         log=row['log'].replace('\r','')
         joined=list(re.finditer(r'Community native custom match joined: lobby=([0-9a-f]{32}) match=([0-9a-f]{32}) epoch=(\d+) seat=(\d+) session=(\d+)',log))
-        require(len(joined)==expected_rounds and [m[2] for m in joined]==ids and all(m[1]==lobby and int(m[4])==client_index for m in joined) and
+        require(len(joined)==expected_rounds and [m[2] for m in joined]==ids and all(m[1]==lobby and int(m[4])==seats[client_index] for m in joined) and
                 [int(m[3]) for m in joined]==epochs and [int(m[5]) for m in joined]==list(range(1,expected_rounds+1)),'native Custom join/epoch/session ownership differs')
         require(log.count('Client world acquired:')==log.count('owner=remote nativeIdle=1')==expected_rounds and
                 log.count('Community native match return:')==log.count('Community native lobby restored:')==
@@ -171,7 +190,7 @@ def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=Non
                     'Custom native observable-state agreement missing')
             section=log[joined[index].start():joined[index+1].start() if index+1<len(joined) else len(log)]
             build=re.findall(r'LAN NORMAL BUILD smoke frame(\d+) slot(\d+)[^\n]*queued=1 commandQueueDelta=1',section)
-            require(build==[(str(300+100*client_index),str(client_index))],'Custom ordinary native build did not queue once per round')
+            require(build==[(str(300+100*seats[client_index]),str(seats[client_index]))],'Custom ordinary native build did not queue once per round')
             released=[e for e in events if e['event']=='worker_released' and e.get('match')==match]
             require(len(released)==1 and released[0]['worker_pid']==created[index]['worker_pid'],'Custom worker failed to release')
             if index+1<expected_rounds:require(released[0]['perf_counter_ns']<created[index+1]['perf_counter_ns'],'Custom rematch began before previous worker release')
@@ -184,7 +203,7 @@ def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=Non
     for index,(old,new) in enumerate(zip(before,after)):
         require([int(v) for v in old.split(',')]==frozen[index]['decks']['0'] and
                 [int(v) for v in new.split(',')]==frozen[index+1]['decks']['0'] and old!=new and
-                frozen[index]['decks']['1']==frozen[index+1]['decks']['1'],
+                frozen[index]['decks'][str(seats[1])]==frozen[index+1]['decks'][str(seats[1])],
                 'Custom rematch did not preserve changed host/stable guest native choices')
     require(all(clients[0]['replays'][m]['sha256']==clients[1]['replays'][m]['sha256'] for m in ids),'Custom replay recordings disagree across clients')
     result=dict(lobby=lobby,matches=ids,epochs=epochs,worker_pids=[e['worker_pid'] for e in created],clients=proofs,native_leave_order=['guest','host'],independent_full_state_proof=False)

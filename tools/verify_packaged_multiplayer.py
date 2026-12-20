@@ -358,7 +358,10 @@ def run(args):
     require(args.humans in (1,2,3,4) and (args.humans<=2 or args.mode==2),'three or four humans require public2v2')
     require(not args.real_credentials or args.humans in (2,4),'protected enrollment diagnostic supports two or four humans')
     require(not recovering or args.humans==2,'packaged recovery control requires two human clients')
-    require(not args.custom_rematch or args.mode==1 and args.humans==2 and not recovering,'Custom rematch requires two humans and no public fault injection')
+    require(not args.custom_rematch or args.mode in (1,5) and args.humans==2 and not recovering,'Custom rematch requires two humans and no public fault injection')
+    if args.custom_rematch and args.mode==5:
+        require(args.rc_open and not (args.custom_ready_expiry or args.custom_start_rejection or args.custom_soak or args.timing_probe),
+                'Custom co-op requires a normal paired RC rematch')
     require(not args.custom_ready_expiry or args.custom_rematch and args.rc_open and
             not (args.custom_soak or args.timing_probe or args.delay_loading or delayed),
             'Ready expiry requires the bounded RC Custom rematch without other diagnostics')
@@ -808,9 +811,21 @@ def run(args):
             if args.custom_rematch:
                 require(not args.custom_ready_expiry or server_report.get('ready_expiry'),'Ready expiry injection missing')
                 require(not args.custom_start_rejection or server_report.get('start_rejection'),'Start rejection injection missing')
-                report['custom']=custom_evidence.validate(events,records,frozen=frozen,commands=server_report['custom_commands'],expected_rounds=rounds,
+                report['custom']=custom_evidence.validate(events,records,frozen=frozen,commands=server_report['custom_commands'],expected_rounds=rounds,mode=args.mode,
                     ready_expiry=server_report.get('ready_expiry') if args.custom_ready_expiry else None,
                     start_rejection=server_report.get('start_rejection') if args.custom_start_rejection else None)
+                if report.get('graduated_fixture') and rounds==2:
+                    from tools.packaged_network_evidence import validate_match_rewards
+                    outcomes=[(e['match'],e['result']) for e in events if e['event']=='match_completed']
+                    require([key for key,_ in outcomes]==[m['match'] for m in frozen],'Custom reward order differs')
+                    report['custom']['rewards']=[validate_match_rewards(row['full_log'],row['folder'],args.mode,seat,outcomes)
+                        for row,seat in zip(records,(0,2 if args.mode==5 else 1),strict=True)]
+                if args.mode==5:
+                    report['custom']['bot_fill']={}
+                    for match,worker in zip(frozen,server_report['workers'][1:],strict=True):
+                        key=match['match']
+                        report['custom']['bot_fill'][key]=validate_bot_fill(events,match,worker['ai'],
+                            recording_from_proof(replay_bytes,records[-1]['replays'][key]),bot_seats=[1,3])
                 if args.timing_probe:
                     report['round_timing']={r['match']:frame_timing(events,r['match']) for r in frozen}
                     require(server_report.get('timing_probe_drained'),'timing observer did not drain')

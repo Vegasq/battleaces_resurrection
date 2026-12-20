@@ -211,7 +211,7 @@ def view():
     return dict(active_workers=workers.active(),
                 rooms=len(value.rooms),retired=len(value.retired),entries=len(value.community.public.entries),
                 offers=len(value.community.public.offers),cleanup=len(value.worker_cleanup),sessions=len(value.community.sessions),
-                lobbies=[dict(id=l.id,phase=l.phase,epoch=l.epoch,members=sorted(l.members),mode=l.mode,host=l.host) for l in value.community.lobbies.values()])
+                lobbies=[dict(id=l.id,phase=l.phase,epoch=l.epoch,members=sorted(l.members),mode=getattr(l,"mode",None),host=l.host) for l in value.community.lobbies.values()])
 def inject_disconnect():
     command=output/'server-disconnect.json'
     stage=request.get('recover_stage')
@@ -350,6 +350,11 @@ def spawn(config,remote,options,child):
         diagnostic.extend(['-community-match-'+('host' if request['index']==0 else 'guest')+'-smoke',
             '-community-match-deck-smoke','-community-match-leave-quit-smoke'])
         if not request.get('custom_start_rejection'):diagnostic.append('-community-match-duplicate-smoke')
+        if request['mode']==5:
+            diagnostic.append('-custom-teams-smoke')
+            for key,value in (('-screen-fullscreen','0'),('-screen-width','1280'),('-screen-height','720')):
+                if key in command:command[command.index(key)+1]=value
+                else:diagnostic.extend([key,value])
         if request.get('custom_soak'):diagnostic.append('-community-match-soak-smoke')
     else:
         diagnostic.extend(['-public-queue-smoke','-public-queue-smoke-mode='+str(request['mode']),'-public-queue-smoke-gate='+request['gate'],
