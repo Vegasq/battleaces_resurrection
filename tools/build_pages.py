@@ -108,7 +108,8 @@ def render(release, *, preview=False):
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
     # Only ship the instructions for the executable behind the download button.
     sections = {'launcher': launcher, 'installer': not launcher, 'highlight': launcher and posts}
-    sections['teams'] = launcher and any(p['version'] == '0.7.0' and 'date' in p for p in posts)
+    sections['teams'] = (launcher and tuple(map(int, tag[1:].split('.'))) >= (0, 7, 0)
+                         and any(p['version'] == '0.7.0' and 'date' in p for p in posts))
     sections['classic'] = not sections['teams']
     html = re.sub(r'<!-- (launcher|installer|highlight|teams|classic) -->(.*?)<!-- end -->',
                   lambda m: m[2] if sections[m[1]] else '', html, flags=re.S)

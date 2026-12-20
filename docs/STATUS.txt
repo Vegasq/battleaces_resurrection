@@ -1,3 +1,21 @@
+2026-12-20 | PUBLIC 0.7.0
+GitHub stable v0.7.0 at 0d930d1. Launcher build 552c093. Changes between
+build and tag cover docs, website, tests and diagnostic tooling only.
+All five public downloads matched the release files. Verified the signed
+manifest and executable with the published 0.6.0 update verifier. The
+public launcher reported Online and 0.7.0 through be.sendsignal.cc.
+
+Backed up the former host configuration and profiles before switching.
+The scheduled watchdog started the new host and relay in Session 0.
+All 15 existing profiles verified unchanged. Public and local checks
+matched the original TLS certificate. The first public check preceded
+SSH forwarding. Repeated checks passed after the relay connected.
+Reboot recovery and isolated background timing remain follow-up work.
+
+GitHub Pages accepts main deployments. A tag-triggered deployment was
+rejected by environment policy. Publish the dated article from main.
+Track the Unit Deck warning separately in issue 7.
+
 2026-12-20 | TWO-PLAYER LAN ACCEPTANCE AND WEBSITE
 The tester played a game, tried the menus and accepted the important
 flows. The candidate 12 host recorded two loaded worlds and a completed

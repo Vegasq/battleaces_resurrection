@@ -4,7 +4,7 @@ Updated:2026-12-20. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.0 | STABILITY, TEAM PLAY AND HOSTING
+0.7.0 | STABILITY, TEAM PLAY AND HOSTING | RELEASED 2026-12-20
 Updated 2026-12-20. One release after 0.6.0. The proposed 0.6.1 and 0.8.0
 work is included here. No separate interim releases are planned.
 Work in order below. Keep the existing game menus, bindings and transitions.
@@ -242,8 +242,10 @@ for the full table. Percentages describe stats, not the chance of winning.
     packages, local launcher, changelog and generated manifest against
     build records. See unsigned12 in STATUS.txt. The old GitHub draft
     still has an earlier installer.
-[ ] Publish only after the paired builds pass. Release notes compared with
-    v0.6.0 and the 0.7.0 update article preview verified locally.
+[x] Published the signed 0.7.0 release after paired acceptance. All five
+    public downloads matched local files. The prior stable launcher
+    verified the update. The community relay reports version 0.7.0.
+    Publish Pages from main with the stable article date pinned.
     Keep separate archive and unreleased-content work outside this scope.
 
 EXISTING BACKLOG AND EVIDENCE
