@@ -6,6 +6,7 @@ using ba::Obj;using ba_local::Root;
 namespace wire=ba_community_wire;
 static bool installed=false;
 static std::string installedLobby;
+static wire::Search pendingSearch{};
 static wire::Lobby authority;
 static wire::Directory directory{};
 static std::string projectedLobby;
@@ -40,7 +41,7 @@ static void reset() {
     }
     if(installed) {
         Root party(ba::get<Obj>(front,"_party"));
-        if(!installedLobby.empty() || (party.get() && ba::get<int>(party.get(),"PartyType")==3))closeLobby(front);
+        if(!installedLobby.empty() || party.get())closeLobby(front);
         Root owner(manager(front));
         wire::require(!ba::get<Obj>(front,"_party") && (!owner.get() ||
             (!ba::get<Obj>(owner.get(),"_pendingCreateLobbyRequest") && !ba::call(owner.get(),"get_PredictedCustomGameLobby"))),
@@ -49,7 +50,7 @@ static void reset() {
     }
     ba_community_popup::reset();
     ba_community_roster::reset();
-    requests.clear();identities.clear();installed=false;installedLobby.clear();authority={};directory={};smokeStage=0;smokeRound=0;smokeAt=0;
+    pendingSearch={};requests.clear();identities.clear();installed=false;installedLobby.clear();authority={};directory={};smokeStage=0;smokeRound=0;smokeAt=0;
     projectedLobby.clear();projectedRevision=0;
 }
 static const wire::Player* player(const std::string& profile) {
@@ -156,7 +157,13 @@ static void closeLobbyWithReason(Obj front,int reason) {
     projectedLobby.clear();projectedRevision=0;
     ba::log("Community native lobby closure delivered; reason=%d party=%p",reason,ba::get<Obj>(front,"_party"));
 }
-static void closeLobby(Obj front) {closeLobbyWithReason(front,1);}
+static void closeLobby(Obj front) {
+    Root party(ba::get<Obj>(front,"_party"));
+    if(party.get() && ba::get<int>(party.get(),"PartyType")==1) {
+        ba::native<void(*)(Obj,Obj,Obj)>(0x3e48300)(front,nullptr,nullptr);
+        installedLobby.clear();projectedLobby.clear();projectedRevision=0;
+    }else closeLobbyWithReason(front,1);
+}
 static void acknowledge(Obj front,const wire::Ack& ack) {
     for(auto it=requests.begin();it!=requests.end();++it) {
         Pending& pending=**it;if(pending.request!=ack.request || !ack.request)continue;
@@ -209,6 +216,8 @@ static void enqueue(Obj front,Obj consumer) {
         const int mode=ba::get<int>(message,"gameMode_");
         wire::require(mode==1 || (ba::unified() && (mode==2 || mode==5)),"unsupported custom game mode");
         for(const auto& pending:requests)wire::require(pending->kind!=33 || pending->cancelled,"duplicate pending native create");
+    } else if(kind==27 && authority.mode==wire::Party) {
+        operation=14;
     } else if(kind==34) {
         Obj actions=ba::get<Obj>(message,"updateActions_");
         wire::require(ba_local::count(actions)>0 && ba_local::count(actions)<=32,"community lobby action capacity");
@@ -262,6 +271,7 @@ static void project(Obj front) {
     for(const auto& pending:requests)if(pending->kind==14)return;
     wire::require(authority.id==installedLobby,"community native lobby changed unexpectedly");
     if(authority.phase!=wire::Open && authority.phase!=wire::Starting)return;
+    if(authority.mode==wire::Party)return;
     if(projectedLobby==authority.id && projectedRevision==authority.revision)return;
     ba_community_invites::reconcileParty(front);
     Root owner(manager(front));const bool hadPrediction=owner.get() && ba::call(owner.get(),"get_PredictedCustomGameLobby");
@@ -329,6 +339,11 @@ static void update(Obj front) {
             const bool publication=ba_client::acknowledge(*ack);
             if(!ba_public::acknowledge(front,*ack) && !ba_practice::acknowledge(front,*ack) && !ba_community_match::acknowledge(front,*ack) && !ba_community_invites::acknowledge(front,*ack) && !publication)acknowledge(front,*ack);
             ba_community_invites::flush(front);project(front);
+        }
+        else if(const auto* search=std::get_if<wire::Search>(&event)) {
+            wire::require(authority.mode==wire::Party && authority.id==search->party &&
+                authority.host!=ba_community::welcome.profile,"foreign party search");
+            pendingSearch=*search;
         }
         else if(const auto* snapshot=std::get_if<wire::Lobby>(&event)){authority=*snapshot;ba_community_match::snapshot(front);ba_community_invites::flush(front);project(front);}
         else if(const auto* listing=std::get_if<wire::Directory>(&event)) {

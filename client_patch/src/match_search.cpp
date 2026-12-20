@@ -52,15 +52,16 @@ static void release(Ticket value,const char* reason) {
     ba::log("Native search released: ticket=%llu reason=%s status=%d",static_cast<unsigned long long>(ticket),reason,
         ba::get<int32_t>(frontRoot->get(),"_matchmakingStatus"));
     if(diagnostic()) {
-        require(!view(),"native search notification survived release");
+        if(!ba::get<Obj>(frontRoot->get(),"_party"))require(!view(),"native search notification survived release");
         if(buttonRoot)require(!ba::get<bool>(buttonRoot->get(),"_isMatching"),"native Play remained matching after release");
         capture("released",ticket);
     }
     lastReleased=ticket;phase=Phase::None;ticket=0;cancelPending=false;viewRoot.reset();frontRoot.reset();buttonRoot.reset();
 }
-static Ticket begin(Obj front,int gameMode) {
+static Ticket begin(Obj front,int gameMode,bool group=false) {
     require(front && !ticket && serial!=UINT64_MAX && (gameMode==1 || gameMode==2 || gameMode==5),"native search ownership/mode");
-    require(!ba::get<Obj>(front,"_party") && !ba::get<int32_t>(front,"_pendingInviteResponseRequests") &&
+    Obj party=ba::get<Obj>(front,"_party");
+    require((group?(party && gameMode!=1 && ba::get<int>(party,"PartyType")==1):!party) && !ba::get<int32_t>(front,"_pendingInviteResponseRequests") &&
         !ba::get<int32_t>(front,"_pendingMatchmakingRequests"),
         "native search requires idle public menu");
     Obj invites=ba::get<Obj>(front,"_partyInvites");

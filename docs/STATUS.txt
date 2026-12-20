@@ -1,3 +1,22 @@
+2026-12-20 | 0.7.0 NATIVE PUBLIC TEAM PARTIES
+Two independent private clients and a loopback TLS host passed both
+tools.verify_public_clients --party checks with helper07r and buffered
+inputs. Both runs reached 1250 frames with one authority, separate
+decks and ordinary build commands. Both allies returned through results
+and remained in one party without retaining room capacity. Mode 2 waited
+30.000s for human opponents and filled seats 1 and 3 with AI. Mode 5
+formed after 0.093s. Worker starts took 985 and 991ms. Mode 5 granted
+92 pass XP per test player. Evidence in local/pub07r2 and local/pub07r5.
+The earlier verifier expected parties to disappear. It now checks exact
+party membership and zero room count. A prior automated invite arrived
+while the guest saved a deck. The probe waits for an idle roster.
+The first invitation uses a native request with an authored target,
+then the guest accepts and leader plays through their original panels.
+A normal player-accessible roster path remains to be verified.
+See public-team-parties.txt. 101 server, native worker and installer
+tests passed, followed by eight party tests including two new cases.
+No deployment, relay traffic or user wallet changes.
+
 2026-12-20 | 0.7.0 COMMUNITY TO LAN HANDOFF
 On Windows only a matching GameRelay runtime and config at server startup
 enable local cooperative stop. The launcher reads a short-lived random

@@ -28,6 +28,15 @@ inline Packet enterLoadout(uint32_t id,uint64_t ticket,unsigned mode,uint32_t wa
     require(value.full,"complete public intent required");auto packet=enter(id,ticket,mode,waitMs,value.deck);
     Writer w;w.bytes=std::move(packet.payload);w.selection(value.cosmetics);return {ba_community_wire::EnterLoadout,std::move(w.bytes)};
 }
+inline void bindParty(Packet& packet,const std::string& party,uint64_t leaderTicket) {
+    require(party.size()==32 && leaderTicket && (packet.kind==Enter || packet.kind==ba_community_wire::EnterLoadout),"invalid party search");
+    auto digit=[](char ch)->unsigned {
+        if(ch>='0' && ch<='9')return ch-'0';
+        require(ch>='a' && ch<='f',"invalid party identifier");return ch-'a'+10;
+    };
+    for(size_t i=0;i<32;i+=2)packet.payload.push_back(static_cast<unsigned char>((digit(party[i])<<4)|digit(party[i+1])));
+    for(unsigned i=0;i<8;++i)packet.payload.push_back(static_cast<unsigned char>(leaderTicket>>(8*i)));
+}
 inline Packet cancel(uint32_t id,uint64_t ticket) {
     auto w=request(id,ticket);return {Cancel,std::move(w.bytes)};
 }

@@ -9,9 +9,10 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 import time
+import struct
 import uuid
 
-from . import community_protocol as c, public_protocol as q
+from . import community_protocol as c, public_protocol as q, protocol as p
 from . import loadout_protocol as loadout
 from .community import Rejected, require
 from .diagnostics import failure_fields,validation_reason
@@ -29,6 +30,7 @@ class Entry:
     cosmetics: object = None
     full_loadout: bool = False
     offer: str | None = None
+    party: tuple[str, ...] = ()
 
     @property
     def profile(self):
@@ -74,9 +76,43 @@ class PublicMatchmaking:
         self.publish(entry, q.RETIRED, offer=entry.offer or '', reason=reason)
         self.server.audit('public_ticket_retired', profile=entry.profile, ticket=entry.ticket, reason=reason)
 
+    def retire_waiting(self, entry, reason):
+        for profile in entry.party or (entry.profile,):
+            member = self.entries.get(profile)
+            if member and member.party == entry.party and not member.offer:
+                self.retire(member, reason)
+
+    def party_for(self, session, command):
+        mode = command['mode']
+        require(session.lobby == command.get('party_id'), 'party changed before search')
+        if session.lobby is None:
+            return ()
+        lobby = self.community.member_lobby(session)
+        require(lobby.mode == c.PARTY and mode in (2, 5), 'leave the current activity before public matchmaking')
+        require(len(lobby.members) == 2, 'wait for a teammate before searching')
+        if session.peer.profile_id == lobby.host:
+            require(command['leader_ticket'] == command['ticket'], 'invalid party leader search')
+        else:
+            leader = self.entries.get(lobby.host)
+            require(leader and leader.ticket == command['leader_ticket'], 'party leader search ended')
+        for profile in lobby.members:
+            member = self.community.sessions[profile]
+            require(not member.peer.closed and member.peer.room is None, 'teammate unavailable')
+            other = self.entries.get(profile)
+            if other:
+                require(other.mode == mode and not other.offer and other.party == tuple(lobby.members),
+                        'teammate is in a different search')
+                require(other.command_scheduling == bool(getattr(session.peer, 'command_scheduling_public', False)),
+                        'teammate uses different command scheduling')
+        return tuple(lobby.members)
+
     def dissolve(self, offer, reason, *, remove=()):
         require(offer.phase == q.OFFERED and offer.room is None, 'committed public match cannot be requeued')
         self.offers.pop(offer.id, None)
+        remove = set(remove)
+        for entry in offer.entries:
+            if entry.profile in remove or entry.session.peer.closed:
+                remove.update(entry.party)
         for entry in offer.entries:
             if self.entries.get(entry.profile) is not entry:
                 continue
@@ -94,8 +130,10 @@ class PublicMatchmaking:
         require(not session.saving, 'profile selection is still saving')
         require(not self.server.closing and not self.community.closing, 'server is stopping')
         if kind in (q.ENTER, loadout.ENTER_LOADOUT):
-            require(not self.busy(profile) and session.lobby is None and not session.practicing and session.peer.room is None,
+            require(not self.busy(profile) and not session.practicing and session.peer.room is None,
                     'leave the current activity before public matchmaking')
+            party = self.party_for(session, command)
+            party_lobby = session.lobby
             require(command['ticket'] > session.last_public_ticket, 'public queue ticket was already used')
             require(command['mode'] in self.server.templates and self.server.bot_catalog is not None and
                     self.server.ai_factory is not None, 'server public mode/bot assets unavailable')
@@ -109,18 +147,23 @@ class PublicMatchmaking:
             except OSError as error:
                 self.server.audit('profile_save_failed', profile=profile, **failure_fields(error))
                 raise Rejected('profile save unavailable') from error
-            require(not self.busy(profile) and session.lobby is None and not session.practicing and session.peer.room is None,
+            require(not self.busy(profile) and not session.practicing and session.peer.room is None,
                     'activity changed while saving public selection')
+            require(session.lobby == party_lobby and party == self.party_for(session, command),
+                    'party changed while saving public selection')
             remaining = command['wait_ms']/1000
             entry = Entry(session, command['ticket'], command['mode'], tuple(deck),
                           now-(q.FALLBACK_SECONDS-remaining), now+remaining,
                           command_scheduling=bool(getattr(session.peer, 'command_scheduling_public', False)), cosmetics=cosmetics,
-                          full_loadout=kind == loadout.ENTER_LOADOUT)
+                          full_loadout=kind == loadout.ENTER_LOADOUT, party=party)
             session.last_public_ticket, session.deck, session.cosmetics = entry.ticket, list(deck), cosmetics
             if entry.full_loadout: session.full_loadout = True
             self.entries[profile] = entry
             self.community.cancel_invites(lambda invite: profile in (invite.sender, invite.target), c.BUSY)
             self.publish(entry, q.WAITING, now=now)
+            if party and profile == party[0]:
+                self.community.send(self.community.sessions[party[1]].peer, q.PARTY_SEARCH,
+                                    p.encode_string(party_lobby) + struct.pack('<BQ', entry.mode, entry.ticket))
             self.community.publish_presence()
             self.server.audit('public_queue_entered', profile=profile, ticket=entry.ticket, mode=entry.mode,
                               wait_ms=command['wait_ms'], command_scheduling=entry.command_scheduling)
@@ -135,7 +178,7 @@ class PublicMatchmaking:
             if offer:
                 self.dissolve(offer, 'player cancelled search', remove=(profile,))
             else:
-                self.retire(entry, 'search cancelled')
+                self.retire_waiting(entry, 'search cancelled')
                 self.community.publish_presence()
             return
         require(offer is not None and offer.id == command['match'], 'public match proposal changed')
@@ -166,6 +209,46 @@ class PublicMatchmaking:
             self.offers.pop(offer.id, None)
         self.community.publish_presence()
 
+    def candidates(self, waiting, capacity, now):
+        # A party may have only one submitted deck. Neither player can
+        # receive an offer until both have entered the same search.
+        selected, seen = [], set()
+        for entry in waiting:
+            if entry.profile in seen or self.entries.get(entry.profile) is not entry:
+                continue
+            if entry.party:
+                group = [self.entries.get(profile) for profile in entry.party]
+                if not all(m and m.party == entry.party and m.mode == entry.mode and
+                           m.command_scheduling == entry.command_scheduling and
+                           not m.session.peer.closed and not m.offer for m in group):
+                    if now >= entry.deadline:
+                        self.retire_waiting(entry, 'teammate did not join search')
+                        self.community.publish_presence()
+                    continue
+                group.sort(key=lambda m: (m.entered, m.profile))
+            else:
+                group = [entry]
+            if len(selected) + len(group) <= capacity:
+                selected.extend(group)
+                seen.update(m.profile for m in group)
+        return selected
+
+    @staticmethod
+    def human_seats(offer, slots):
+        if not any(entry.party for entry in offer.entries):
+            return dict(zip(slots, offer.entries))
+        humans = {}
+        for entry in offer.entries:
+            if entry.party and entry.profile == entry.party[0]:
+                first = 0 if 0 not in humans else 1
+                humans[first] = entry
+                humans[first + 2] = next(m for m in offer.entries if m.profile == entry.party[1])
+        free = (slot for slot in slots if slot not in humans)
+        for entry in offer.entries:
+            if not entry.party:
+                humans[next(free)] = entry
+        return humans
+
     def maintain(self, now=None):
         now = self.clock() if now is None else now
         if self.server.closing or self.community.closing:
@@ -181,8 +264,8 @@ class PublicMatchmaking:
                 # Both protocols retain the human-search deadline. Only compatible
                 # peers can share one authoritative input stream; a buffered peer
                 # never silently changes an arrival client's selected match mode.
-                cohorts = [[entry for entry in waiting if entry.command_scheduling == selected]
-                           for selected in (False, True)]
+                cohorts = [self.candidates([entry for entry in waiting if entry.command_scheduling == selected],
+                                           len(human_slots), now) for selected in (False, True)]
                 ready = [group for group in cohorts if group and
                          (len(group) >= len(human_slots) or now >= group[0].deadline)]
                 if not ready:
@@ -190,7 +273,7 @@ class PublicMatchmaking:
                 if self.server.room_count() >= self.server.max_rooms:
                     for entry in waiting:
                         if now >= entry.deadline:
-                            self.retire(entry, 'server match capacity unavailable')
+                            self.retire_waiting(entry, 'server match capacity unavailable')
                     self.community.publish_presence()
                     break
                 selected = min(ready, key=lambda group: (group[0].entered, group[0].profile))
@@ -216,7 +299,7 @@ class PublicMatchmaking:
             require(all(self.entries.get(entry.profile) is entry and not entry.session.peer.closed
                         and entry.session.peer.room is None for entry in offer.entries), 'public player left before setup')
             count, human_slots = q.MODES[offer.mode]
-            humans = dict(zip(human_slots, offer.entries))
+            humans = self.human_seats(offer, human_slots)
             command_modes = {entry.command_scheduling for entry in offer.entries}
             require(len(command_modes) == 1, 'mixed command scheduling peers cannot share a public match')
             command_scheduling = command_modes == {True}
@@ -314,4 +397,4 @@ class PublicMatchmaking:
             if offer.returned == {member.profile for member in offer.entries}:
                 self.offers.pop(offer.id, None)
         else:
-            self.retire(entry, 'public player disconnected')
+            self.retire_waiting(entry, 'public player disconnected')

@@ -36,7 +36,7 @@ static void select(Obj item,int index){
 static void update(){
     if(!ba::unified())return;
     const auto& lobby=native::authority;
-    if(!ba_lan::customCoopAvailable || !ba_community::online || lobby.phase!=wire::Open ||
+    if(lobby.mode==wire::Party || !ba_lan::customCoopAvailable || !ba_community::online || lobby.phase!=wire::Open ||
        native::installedLobby!=lobby.id || lobby.host!=ba_community::welcome.profile ||
        !ba_dedicated_session::inMenu()){
         if(control)reset();

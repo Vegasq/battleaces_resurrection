@@ -204,6 +204,8 @@ async def run(args):
             require(record['process'].poll() is None, 'owned game exited before native return')
             require(not record['task'].done(), 'private bridge exited before native completion')
             record['log'] = read_native_log(game, record['process'].pid, since_tick=record['tick'])
+            if getattr(args, 'party', False):
+                require('kind=23 success=0' not in record['log'], 'native party invitation failed')
             for failure in ('Public client failure:', 'Client lifecycle invariant failed:', 'Practice stopped in ',
                             'LAN normal-build smoke disabled', 'LAN normal-build smoke stopped',
                             'Public result Continue routing failed:'):
@@ -234,6 +236,13 @@ async def run(args):
                           solo_ai_host='server')
             if cosmetic_book:
                 config['local_profile'] = cosmetic_profiles[index]
+            if getattr(args, 'party', False):
+                require(game.is_relative_to(ROOT/'local'), 'party test requires a disposable game copy')
+                folder = game / '.battleaces-resurrection/profiles' / config['local_profile']
+                folder.mkdir(parents=True, exist_ok=False)
+                # This upgraded fixture can use team modes and perform the distinct-deck check.
+                (folder/'ai-ladder.txt').write_bytes(b'1000 -1\n')
+                (folder/'gameconfig-localuser.toml').write_text('[account]\nPlayIntroCinematic = false\n', encoding='ascii')
             parent, child = socket.socketpair(socket.AF_INET)
             sockets.extend((parent, child))
             parent.setblocking(False)
@@ -263,6 +272,15 @@ async def run(args):
             command[command.index('-logFile')+1] = str(output/f'game-{index}.log')
             if '-public-queue-experimental' not in command:
                 command.append('-public-queue-experimental')
+            if '-noaudio' not in command: command.append('-noaudio')
+            if getattr(args, 'party', False):
+                require(args.mode in (2, 5) and args.humans == 2, 'party probe requires two team clients')
+                command.append('-public-party-member-smoke' if index else '-public-party-leader-smoke')
+                for option, value in (('-screen-fullscreen', '0'), ('-screen-width', '1280'), ('-screen-height', '720')):
+                    if option in command:
+                        command[command.index(option)+1] = value
+                    else:
+                        command.extend((option, value))
             command += ['-public-queue-smoke', f'-public-queue-smoke-mode={args.mode}',
                         '-public-queue-smoke-gate='+gate_key, '-lan-smoke', '-lan-audit', '-dedicated-rematch-smoke',
                         '-dedicated-surrender-smoke', '-dedicated-surrender-frame=1200', '-public-team-surrender-smoke',
@@ -355,7 +373,10 @@ async def run(args):
         match, offer = (aborted if args.disconnect else completed)[0]['match'], offered[0]
         require(match == offer['match'] and set(offer['humans']) == set(authenticated), 'human group split across matches')
         total, available_seats = q.MODES[args.mode]
-        expected_seats = set(available_seats[:args.humans])
+        expected_seats = {0, 2} if getattr(args, 'party', False) else set(available_seats[:args.humans])
+        if getattr(args, 'party', False):
+            require(all('PUBLIC PARTY SMOKE two members ready' in row['log'] for row in clients),
+                    'native party not formed before Play')
         full = args.humans == len(available_seats)
         waits = [offer['observed_at']-row['observed_at'] for row in entered]
         require(offer['fallback'] == (not full), 'full/partial human offer policy differs')
@@ -390,7 +411,9 @@ async def run(args):
                     log.count('Client world acquired:') == log.count('owner=remote nativeIdle=1') == 1 and
                     'Public fallback accepted:' not in log and 'owner=local-practice' not in log,
                     'native match/world/return ownership differs')
-            require('PUBLIC QUEUE SMOKE original OnMapSelected:' in log and 'Native search joining signal:' in log and
+            action = ('PUBLIC PARTY SMOKE leader panel Play' if index == 0 else
+                      'Party member joined leader search:') if getattr(args, 'party', False) else 'PUBLIC QUEUE SMOKE original OnMapSelected:'
+            require(action in log and 'Native search joining signal:' in log and
                     'Native search released:' in log, 'original search/loading lifecycle missing')
             require(len(result_routes(log, args.mode)) == (0 if args.disconnect else 1),
                     'native result Continue count differs from completed/aborted flow')
@@ -447,7 +470,17 @@ async def run(args):
             require(time.monotonic() < deadline, 'public match retained queue/room/worker capacity')
             await asyncio.sleep(.05)
         require(not server.community.public.entries and not server.community.public.offers and not server.rooms and
-                not server.community.lobbies, 'completed public match retained queue/room/lobby capacity')
+                not server.room_count(), 'completed public match retained queue/room/lobby capacity')
+        if getattr(args, 'party', False) and not args.disconnect:
+            from server import community_protocol as c
+            groups = list(server.community.lobbies.values())
+            require(len(groups) == 1 and groups[0].mode == c.PARTY and groups[0].phase == c.OPEN
+                    and groups[0].members == [profile for profile, _ in identities]
+                    and all(server.community.sessions[profile].lobby == groups[0].id for profile in groups[0].members),
+                    'party was split or ownership changed after returning')
+            report['party_preserved'] = True
+        else:
+            require(not server.community.lobbies, 'completed public match retained a lobby')
         report.update(passed=True, match=match, received_frames=len(authoritative), clients=evidence,
             full_human_group=full, real_queue_seconds=waits, result=completed[0]['result'] if completed else None,
             bots=manifest['bots'], remote_attempts=attempts, authentications=len(authenticated))
@@ -723,6 +756,7 @@ def main():
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
+    parser.add_argument('--party', action='store_true', help='form a native party before public Play')
     parser.add_argument('--humans', type=int, choices=(2, 3, 4), default=2)
     parser.add_argument('--scheduling', choices=('buffered','arrival'), default='buffered')
     parser.add_argument('--expected-helper-sha256', help='required exact helper identity for arrival qualification')

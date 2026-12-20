@@ -109,15 +109,22 @@ static wire::Player playerFor(const std::string& profile) {
 }
 static std::string candidate(Obj panel,uint64_t key) {
     Obj front=ba_dedicated_session::observedFront;
-    wire::require(!ba::get<bool>(panel,"_inQueue"),"community invitation popup unexpectedly in queue");
     Root party(ba::get<Obj>(front,"_party"));
+    wire::require(!ba::get<bool>(panel,"_inQueue") || (party.get() && ba::get<int>(party.get(),"PartyType")==1),
+        "community invitation popup unexpectedly in queue");
     if(!party.get()) {
         Root incoming(ba::call(front,"get_FirstPartyInvite"));
         auto* record=ba_community_invites::incomingFor(incoming.get());
         if(record && ba_community::alias(record->value.sender)==key)return record->value.sender;
         return {};
     }
-    wire::require(ba::get<int>(party.get(),"PartyType")==3,"community popup unsupported Party");
+    const int partyType=ba::get<int>(party.get(),"PartyType");
+    wire::require(partyType==3 || partyType==1,"community popup unsupported Party");
+    if(partyType==1)for(const auto& item:ba_community_invites::invitations){
+        const auto& invite=item.second->value;
+        if(invite.group() && invite.sender==ba_community::welcome.profile && ba_community::alias(invite.target)==key)
+            return invite.target;
+    }
     Root members(ba::get<Obj>(party.get(),"Members"));const int count=ba_local::count(members.get());
     wire::require(count>=1 && count<=2,"community popup party capacity");
     for(int i=0;i<count;++i) {

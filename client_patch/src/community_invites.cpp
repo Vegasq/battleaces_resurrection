@@ -14,7 +14,7 @@ struct Invitation {
         sender(native::named(v.sender)),target(native::named(v.target)){}
 };
 struct Operation {
-    int kind;uint32_t request=0;bool accepted=false,rejected=false;
+    int kind,groupMode=0;uint32_t request=0;bool accepted=false,rejected=false;
     bool replySettled=false;int counterBefore=-1;
     std::string profile,invitation,lobby;Root message,manager,other;
     Operation(int k,Obj m,Obj owner,std::string p,Obj identity):kind(k),profile(std::move(p)),
@@ -68,7 +68,7 @@ static Invitation* incomingFor(Obj nativeInvite) {
     // retained PartyInvite. Only that exact in-progress delivery may use this
     // early path; ordinary refreshes require the retained object identity.
     if(delivering && nativeInvite && ba::get<Obj>(nativeInvite,"Sender")==delivering->sender.get() &&
-        ba::get<int>(nativeInvite,"PartyType")==3 && ba::get<int>(nativeInvite,"GameMode")==(delivering->value.mode==5?2:delivering->value.mode))return delivering;
+        ba::get<int>(nativeInvite,"PartyType")==delivering->value.partyType() && ba::get<int>(nativeInvite,"GameMode")==delivering->value.displayMode())return delivering;
     return nullptr;
 }
 static bool containsIncoming(Obj front,Obj invite) {
@@ -115,7 +115,7 @@ static void nativeUpdate(Obj front,Invitation& invite,int state,bool hostAccepte
     ba::set<Obj>(message.get(),"playerHandle_",hostAccepted?invite.target.get():invite.sender.get());
     ba::set<int>(message.get(),"inviteState_",state);ba::set<Obj>(message.get(),"frontReceiver_",native::localRaw());
     ba::set<Obj>(message.get(),"partyLeader_",invite.sender.get());
-    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",invite.value.mode==5?2:invite.value.mode);
+    ba::set<int>(message.get(),"partyType_",invite.value.partyType());ba::set<int>(message.get(),"gameMode_",invite.value.displayMode());
     ba::native<void(*)(Obj,Obj,Obj)>(0x3e47c40)(front,message.get(),nullptr);
 }
 static void reconcileParty(Obj front) {
@@ -150,7 +150,7 @@ static void deliverIncoming(Obj front,Invitation& invite) {
     ba::set<Obj>(message.get(),"playerHandle_",invite.sender.get());
     ba::set<int64_t>(message.get(),"expiryTimeUnixMilliseconds_",expiry(front,invite.deadline));
     ba::set<Obj>(message.get(),"frontReceiver_",native::localRaw());
-    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",invite.value.mode==5?2:invite.value.mode);
+    ba::set<int>(message.get(),"partyType_",invite.value.partyType());ba::set<int>(message.get(),"gameMode_",invite.value.displayMode());
     wire::require(!delivering,"nested native invitation delivery");delivering=&invite;
     try{ba::native<void(*)(Obj,Obj,Obj)>(0x3e47f60)(front,message.get(),nullptr);}
     catch(...){delivering=nullptr;throw;}
@@ -170,7 +170,7 @@ static void flush(Obj front) {
                 // Leave releases manager prediction immediately; Party itself
                 // survives until LobbyClosed. Do not append or raise callbacks
                 // into that departing lobby even if its last snapshot matches.
-                if(leaving(invite.value.lobby)) {
+                if(!invite.value.group() && leaving(invite.value.lobby)) {
                     invite.applied=true;
                     ba::log("Community accepted invitation ignored after native Leave: id=%s",invite.value.id.c_str());
                     continue;
@@ -179,9 +179,14 @@ static void flush(Obj front) {
                 bool member=false;for(const auto& row:lobby.members)member|=row.profile==invite.value.target;
                 if(lobby.id!=invite.value.lobby || lobby.host!=invite.value.sender || !member)continue;
                 wire::require(ba::get<Obj>(front,"_party")!=nullptr,"accepted invitation lost host Party");
+                if(invite.value.group())native::installedLobby=lobby.id;
                 nativeUpdate(front,invite,0,true);invite.applied=true;
                 ba::log("Community host accepted invitation: id=%s; native member appended once",invite.value.id.c_str());
-            } else if(invite.value.status!=1)invite.applied=true;
+            } else if(invite.value.status!=1 && !invite.applied) {
+                if(invite.value.group() && ba::get<Obj>(front,"_party"))
+                    nativeUpdate(front,invite,invite.value.status==2?1:2,true);
+                invite.applied=true;
+            }
         } else if(!invite.replies) {
             if(invite.incoming && containsIncoming(front,invite.incoming->get()))nativeUpdate(front,invite,invite.value.status==2?1:2,false);
             invite.incoming.reset();invite.applied=true;
@@ -208,8 +213,10 @@ static void receive(Obj front,const wire::Invitation& value) {
             for(auto& op:operations)if(op->kind==23 && op->request && op->profile==value.target && op->invitation.empty()) {
                 wire::require(!original,"ambiguous outgoing native invitation");original=op.get();
             }
+            if(original && original->groupMode && value.group() && original->groupMode==value.displayMode())
+                original->lobby=value.lobby;
             wire::require(original && original->lobby==value.lobby,"unsolicited outgoing community invitation");
-            original->invitation=value.id;record->sent=std::make_unique<Root>(original->message.get());
+            original->invitation=value.id;if(!value.group())record->sent=std::make_unique<Root>(original->message.get());
             record->manager=std::make_unique<Root>(original->manager.get());
         }
         invitations.emplace(value.id,std::move(record));
@@ -239,7 +246,13 @@ static void enqueue(Obj front,Obj consumer,int kind) {
     const char* handle=kind==25?"partyLeaderHandle_":"playerHandle_";
     const auto profile=profileForRaw(ba::get<Obj>(message.get(),handle));
     auto op=std::make_unique<Operation>(kind,message.get(),owner.get(),profile,native::named(profile));
-    if(kind==23) {
+    if(kind==23 && ba::get<int>(message.get(),"partyType_")==1) {
+        op->groupMode=ba::get<int>(message.get(),"gameMode_");
+        const auto* player=native::player(profile);
+        op->rejected=!ba::unified() || !ba_lan::customCoopAvailable || !player || !player->invitable ||
+            (op->groupMode!=2 && op->groupMode!=5) || native::authority.phase!=wire::None ||
+            pending(profile) || ba::get<Obj>(front,"_party");
+    } else if(kind==23) {
         wire::require(ba::get<int>(message.get(),"partyType_")==3 && ba::get<int>(message.get(),"gameMode_")==native::authority.displayMode(),
             "unsupported native community invitation mode");
         op->rejected=!canInvite(profile);op->lobby=native::authority.id;
@@ -265,7 +278,10 @@ static void enqueue(Obj front,Obj consumer,int kind) {
                 op->rejected=false;op->lobby=prior->lobby;break;
             }
         }
-        if(kind==25)wire::require(ba::get<int>(message.get(),"partyType_")==3,"unsupported native party reply");
+        if(kind==25) {
+            const int type=ba::get<int>(message.get(),"partyType_");
+            wire::require((type==1 || type==3) && (!selected || type==selected->value.partyType()),"unsupported native party reply");
+        }
     }
     if(ba_lan::stopped || !ba_community::online)op->rejected=true;
     operations.push_back(std::move(op));
@@ -277,18 +293,18 @@ static void completeOne(Obj front,Operation* op,bool success,const std::string& 
         if(success) {
             wire::require(invite && object==invite->value.id,"community invite ACK correlation lost");
             invite->acknowledged=true;
-            if(!leaving(op->lobby)) {
+            if(op->groupMode || !leaving(op->lobby)) {
                 Root before(ba::get<Obj>(front,"_party")),response(ba::make("FrontPb","InvitePlayerToPartyResponse"));
-                ba::set<Obj>(response.get(),"playerHandle_",op->other.get());ba::set<int>(response.get(),"partyType_",3);
-                ba::set<bool>(response.get(),"automatedAcceptance_",true);
+                ba::set<Obj>(response.get(),"playerHandle_",op->other.get());ba::set<int>(response.get(),"partyType_",invite->value.partyType());
+                ba::set<bool>(response.get(),"automatedAcceptance_",!op->groupMode);
                 ba::set<int64_t>(response.get(),"expiryTimeUnixMilliseconds_",expiry(front,invite->deadline));
                 ba::native<void(*)(Obj,Obj,int,Obj)>(0x3e477f0)(front,response.get(),0,nullptr);
-                wire::require(ba::get<Obj>(front,"_party")==before.get(),"native invite ACK replaced host Party");
+                wire::require(op->groupMode?ba::get<Obj>(front,"_party")!=nullptr:ba::get<Obj>(front,"_party")==before.get(),"native invite ACK replaced host Party");
             }
         } else {
             // Original error callback RemoveAll(target) can erase a newer valid
             // re-invite. Complete only this exact failed sent request instead.
-            removeSent(op->manager.get(),op->message.get());
+            if(!op->groupMode)removeSent(op->manager.get(),op->message.get());
         }
     } else if(op->kind==25) {
         const bool accepted=success && op->accepted;
@@ -303,7 +319,7 @@ static void completeOne(Obj front,Operation* op,bool success,const std::string& 
         }
         Root response(ba::make("FrontPb","PartyInviteReplyResponse"));
         ba::set<bool>(response.get(),"inParty_",accepted);ba::set<Obj>(response.get(),"inviter_",op->other.get());
-        ba::set<int>(response.get(),"partyType_",3);
+        ba::set<int>(response.get(),"partyType_",ba::get<int>(op->message.get(),"partyType_"));
         if(accepted)for(const auto& member:native::authority.members)
             ba_local::addItem(ba::get<Obj>(response.get(),"members_"),native::named(member.profile));
         const int counter=ba::get<int>(front,"_pendingInviteResponseRequests");
@@ -382,7 +398,7 @@ static void dispatch(Obj front) {
         }
         if(sent++>=4)break;
         const auto id=ba_community::nextRequest();
-        op.request=ba_community::send(op.kind==23?wire::invite(id,op.profile):op.kind==25?wire::reply(id,op.invitation,op.accepted):wire::cancel(id,op.invitation));
+        op.request=ba_community::send(op.kind==23?wire::invite(id,op.profile,op.groupMode):op.kind==25?wire::reply(id,op.invitation,op.accepted):wire::cancel(id,op.invitation));
     }
 }
 static void reset(Obj front) {

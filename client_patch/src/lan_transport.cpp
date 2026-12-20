@@ -360,7 +360,7 @@ static void poll() {
             ba_public::receive(type,payload);
         }
         else if(ba::community() && ba_public::ignoreMatchData() && (type==12 || type==13 || type==14 || type==36 || type==64))continue;
-        else if(ba::community() && (type==41 || type==42 || type==44 || type==53 || type==54 || type==56 || type==68 || type==69))communityMessage(type,payload);
+        else if(ba::community() && (type==41 || type==42 || type==44 || type==53 || type==54 || type==56 || type==68 || type==69 || type==ba_community_wire::PartySearch))communityMessage(type,payload);
         else if(type==11){if(payload.size()!=1 || payload[0]!=ba::lanSlot())throw std::runtime_error("LAN slot mismatch");welcomed=true;ba::log("LAN welcome slot %d",payload[0]);}
         else if(type==ba_community_wire::TeamWelcome) {
             const auto& lobby=ba_community::lobby;

@@ -54,9 +54,11 @@ A checked implementation still needs the paired release tests at the end.
     passed. Native 2v2 also passed with two scripted opposing seats.
 [ ] Confirm ordinary mouse selection and guest display, all difficulty
     options, manual swap, full four-client play and paired releases.
-[ ] Queue parties together in public team modes. Preserve allies through
+[x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
     Never silently split a party or launch two matches for one request.
+[ ] Verify the initial invitation from a normal player-accessible roster,
+    in-game disband and cancel, and both release builds. See STATUS.txt.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified

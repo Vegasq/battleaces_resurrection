@@ -18,6 +18,7 @@ constexpr unsigned char SetLoadout=65,EnterLoadout=66,MatchLoadout=67,LobbyLoado
 constexpr unsigned loadoutVersion=1;
 constexpr unsigned char SetMap=80,mapTag=0x4d;
 constexpr uint32_t mapRevision=3,teamRevision=5;
+constexpr unsigned char Party=128,PartySearch=89;
 constexpr unsigned char SetMode=84,SetSeat=85,SetBot=86,TeamWelcome=87,CoopAvailable=88,teamTag=0x54;
 struct Selection {
     std::array<unsigned char,32> catalog{};
@@ -137,9 +138,14 @@ struct Lobby {
     }
 };
 struct Ack {uint32_t request;unsigned char kind;bool success;std::string reason,object;};
-struct Invitation {unsigned char status;uint32_t milliseconds;std::string id,lobby,sender,target;unsigned char mode=1;};
+struct Invitation {unsigned char status;uint32_t milliseconds;std::string id,lobby,sender,target;unsigned char mode=1;
+    bool group()const{return (mode&Party)!=0;}
+    int partyType()const{return group()?1:3;}
+    int displayMode()const{return group()?(mode&127):mode==5?2:mode;}
+};
 struct Aborted {std::string match,reason;};
-using Event=std::variant<Welcome,Directory,Lobby,Ack,Invitation,Aborted>;
+struct Search {std::string party;unsigned mode;uint64_t ticket;};
+using Event=std::variant<Welcome,Directory,Lobby,Ack,Invitation,Aborted,Search>;
 inline Event decode(unsigned char kind,const Bytes& bytes) {
     Reader r(bytes);Event result;
     switch(kind) {
@@ -185,7 +191,7 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
             require(value.phase!=None,"unexpected empty lobby extension");
             if(tag==teamTag) {
                 value.mode=r.u8();
-                require(value.mode==2 || value.mode==5,"invalid custom team mode");
+                require(value.mode==2 || value.mode==5 || (value.mode==Party && value.phase==Open && count==2),"invalid custom team mode");
                 unsigned used=0;
                 for(auto& member:value.members) {
                     const auto seat=r.u8();
@@ -217,9 +223,14 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
         value.id=r.id();value.lobby=r.id();value.sender=r.id();value.target=r.id();
         if(r.offset!=bytes.size()){
             require(r.u8()==teamTag,"invalid invitation extension");
-            value.mode=r.u8();require(value.mode==2 || value.mode==5,"invalid invitation mode");
+            value.mode=r.u8();require(value.mode==2 || value.mode==5 || value.mode==(Party|2) || value.mode==(Party|5),"invalid invitation mode");
         }
         require(value.sender!=value.target,"community self invitation");result=std::move(value);break;
+    }
+    case PartySearch: {
+        Search value{r.id(),r.u8(),r.u64()};
+        require(value.party.size()==32 && value.ticket && (value.mode==2 || value.mode==5),"invalid party search");
+        result=std::move(value);break;
     }
     case AbortedKind: {Aborted value;value.match=r.id();value.reason=r.text(1024);result=std::move(value);break;}
     default:throw std::runtime_error("unknown community server message");
@@ -242,7 +253,10 @@ inline Packet teamEdit(uint32_t id,const Lobby& lobby,unsigned char kind,int cho
     w.number(choice,1);if(kind==SetBot)w.number(level,1);
     return {kind,std::move(w.bytes)};
 }
-inline Packet invite(uint32_t id,const std::string& profile){auto w=request(id);w.id(profile);return {Invite,std::move(w.bytes)};}
+inline Packet invite(uint32_t id,const std::string& profile,int groupMode=0){
+    require(!groupMode || groupMode==2 || groupMode==5,"unsupported group mode");
+    auto w=request(id);w.id(profile);if(groupMode)w.number(groupMode,1);return {Invite,std::move(w.bytes)};
+}
 inline Packet reply(uint32_t id,const std::string& invitation,bool accept){auto w=request(id);w.id(invitation);w.number(accept,1);return {Reply,std::move(w.bytes)};}
 inline Packet cancel(uint32_t id,const std::string& invitation){auto w=request(id);w.id(invitation);return {Cancel,std::move(w.bytes)};}
 inline Packet setMap(uint32_t id,const Lobby& lobby,unsigned char choice) {

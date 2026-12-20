@@ -20,6 +20,7 @@ MAP_REVISION = 3
 LADDER_REVISION = 4
 LADDER_OFFER, LADDER_REPORT, LADDER_ROSTER = 81, 82, 83
 TEAM_REVISION = 5
+PARTY = 128  # Lobby discriminator only. Never a simulation mode.
 SET_MODE, SET_SEAT, SET_BOT, TEAM_WELCOME = range(84, 88)
 COOP_AVAILABLE = 88
 TEAM_TAG = 0x54
@@ -139,6 +140,9 @@ def decode_command(kind, payload):
             result['slot'], result['difficulty'] = r.number('B'), r.number('B')
     elif kind == INVITE:
         result['target'] = r.key()
+        if r.offset != len(payload):
+            result['group_mode'] = r.number('B')
+            p.require(result['group_mode'] in (2, 5), 'invalid public invitation mode')
     elif kind in (REPLY, CANCEL):
         result['invite'] = r.key()
         if kind == REPLY:

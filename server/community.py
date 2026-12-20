@@ -57,7 +57,7 @@ class Lobby:
 
     @property
     def human_slots(self):
-        return {1: (0, 1), 2: (0, 2, 1, 3), 5: (0, 2)}[self.mode]
+        return {c.PARTY: (0, 2), 1: (0, 1), 2: (0, 2, 1, 3), 5: (0, 2)}[self.mode]
 
     def configure(self, mode):
         self.mode = mode
@@ -187,12 +187,16 @@ class Community:
             self.publish_presence()
 
     def validate_mode(self, mode, profiles):
-        require(mode in (1, 2, 5), 'unsupported custom mode')
+        require(mode in (1, 2, 5, c.PARTY), 'unsupported custom mode')
         require(len(profiles) <= (4 if mode == 2 else 2), 'too many players for this mode')
         if mode == 1:
             return
         require(all(self.sessions[m].peer.client_revision >= c.TEAM_REVISION for m in profiles),
                 'all players need the team lobby update')
+        if mode == c.PARTY:
+            require(self.server.bot_catalog and self.server.ai_factory and any(
+                m in self.server.templates for m in (2, 5)), 'public team modes unavailable')
+            return
         require(mode in self.server.templates and self.server.templates[mode].player_count == 4,
                 'team map unavailable')
         require(mode != 5 or (self.server.ai_factory and self.server.bot_catalog), 'co-op bots unavailable')
@@ -251,6 +255,11 @@ class Community:
     def remove_member(self, profile, lobby):
         session = self.sessions[profile]
         self.cancel_invites(lambda i: i.lobby == lobby.id)
+        if lobby.mode == c.PARTY:
+            for member in lobby.members:
+                entry = self.public.entries.get(member)
+                if entry and not entry.offer:
+                    self.public.retire_waiting(entry, 'teammate left party')
         lobby.members.remove(profile)
         lobby.seats.pop(profile, None)
         lobby.ready.discard(profile)
@@ -258,7 +267,9 @@ class Community:
         session.lobby = None
         self.send(session.peer, loadout.LOBBY_LOADOUT if session.full_loadout else c.LOBBY,
                   c.lobby_state(None, self.sessions, complete=session.full_loadout))
-        if not lobby.members:
+        if lobby.mode == c.PARTY and lobby.members:
+            self.remove_member(lobby.members[0], lobby)
+        elif not lobby.members:
             self.lobbies.pop(lobby.id, None)
         else:
             if lobby.host == profile:
@@ -362,12 +373,13 @@ class Community:
             require(not session.practicing, 'finish practice before creating a lobby')
             self.validate_mode(command['mode'], [profile])
             require(session.lobby is None, 'already in a custom lobby')
+            require(command['mode'] != c.PARTY, 'invite a teammate to start a party')
             require(self.server.room_count() < self.server.max_rooms, 'room capacity reached')
             lobby = Lobby(uuid.uuid4().hex, profile, [profile])
             lobby.configure(command['mode'])
             self.lobbies[lobby.id] = lobby
             session.lobby = lobby.id
-            self.cancel_invites(lambda i: i.target == profile, c.BUSY)
+            self.cancel_invites(lambda i: profile in (i.target, i.sender), c.BUSY)
             self.publish_lobby(lobby)
             self.server.audit('custom_lobby_created', lobby=lobby.id, host=profile)
             return lobby.id
@@ -414,6 +426,15 @@ class Community:
             lobby = self.lobbies.get(invite.lobby)
             require(not session.practicing and not session.saving, 'finish practice or profile save before accepting an invitation')
             require(session.lobby is None, 'already in a custom lobby')
+            if invite.mode & c.PARTY:
+                sender = self.sessions.get(invite.sender)
+                require(sender and not sender.peer.closed and sender.lobby is None and not sender.practicing
+                        and not sender.saving and not self.public.busy(invite.sender), 'party leader unavailable')
+                self.validate_mode(c.PARTY, [invite.sender, profile])
+                lobby = Lobby(invite.lobby, invite.sender, [invite.sender])
+                lobby.configure(c.PARTY)
+                self.lobbies[lobby.id] = lobby
+                sender.lobby = lobby.id
             require(lobby and lobby.host == invite.sender and lobby.phase == c.OPEN and len(lobby.members) < len(lobby.human_slots),
                     'invited lobby is unavailable')
             self.validate_mode(lobby.mode, lobby.members + [profile])
@@ -423,7 +444,9 @@ class Community:
             session.lobby = lobby.id
             lobby.activity = now
             self.resolve_invite(invite, c.ACCEPTED)
-            self.cancel_invites(lambda i: i.target == profile or (i.lobby == lobby.id and len(lobby.members) == len(lobby.human_slots)), c.BUSY)
+            self.cancel_invites(lambda i: profile in (i.sender, i.target) or
+                                (lobby.mode == c.PARTY and lobby.host in (i.sender, i.target)) or
+                                (i.lobby == lobby.id and len(lobby.members) == len(lobby.human_slots)), c.BUSY)
             self.publish_lobby(lobby)
             return lobby.id
         if kind == c.RETURN:
@@ -442,7 +465,16 @@ class Community:
             else:
                 self.publish_lobby(lobby)
             return
-        lobby = self.member_lobby(session, command.get('lobby'))
+        group_mode = command.get('group_mode')
+        if group_mode:
+            require(not session.lobby and not session.practicing and not session.peer.room,
+                    'leave current activity before inviting a teammate')
+            require(group_mode in self.server.templates and not any(i.sender == profile for i in self.invites.values()),
+                    'public mode unavailable or invitation already pending')
+            lobby = Lobby(uuid.uuid4().hex, profile, [profile])
+            lobby.configure(c.PARTY)  # Installed only if accepted.
+        else:
+            lobby = self.member_lobby(session, command.get('lobby'))
         if kind == c.INVITE:
             require(lobby.phase == c.OPEN and lobby.host == profile and len(lobby.members) < len(lobby.human_slots),
                     'only the host of an open lobby can invite')
@@ -455,7 +487,7 @@ class Community:
                     'invitation already pending')
             require(len(self.invites) < 128 and sum(i.sender == profile or i.target == profile for i in self.invites.values()) < 8
                     and sum(i.target == command['target'] for i in self.invites.values()) < 8, 'invitation capacity reached')
-            invite = Invite(uuid.uuid4().hex, lobby.id, profile, command['target'], now + self.invite_timeout, lobby.mode)
+            invite = Invite(uuid.uuid4().hex, lobby.id, profile, command['target'], now + self.invite_timeout, (c.PARTY | group_mode) if group_mode else lobby.mode)
             self.invites[invite.id] = invite
             packet = c.invitation(invite, c.PENDING, int(self.invite_timeout * 1000))
             self.send(session.peer, c.INVITATION, packet)
@@ -468,6 +500,8 @@ class Community:
             self.remove_member(profile, lobby)
             self.publish_presence()
             return
+        require(lobby.mode != c.PARTY and command.get('mode') != c.PARTY,
+                'public parties cannot use custom game controls')
         if kind in (c.SET_MODE, c.SET_SEAT, c.SET_BOT):
             require(session.peer.client_revision >= c.TEAM_REVISION, 'team lobby update required')
             require(lobby.phase == c.OPEN and lobby.revision == command['revision'], 'custom lobby changed')
@@ -588,9 +622,10 @@ class Community:
                 for lobby in list(self.lobbies.values()):
                     if lobby.phase == c.STARTING and now >= lobby.deadline:
                         self.cancel_start(lobby, 'start acknowledgement timed out')
-                    elif lobby.phase == c.OPEN and now - lobby.activity > self.server.lobby_timeout:
-                        for profile in list(lobby.members):
-                            self.remove_member(profile, lobby)
+                    elif (lobby.phase == c.OPEN and now - lobby.activity > self.server.lobby_timeout
+                          and not any(self.public.busy(m) for m in lobby.members)):
+                        while lobby.members:
+                            self.remove_member(lobby.members[0], lobby)
                         self.publish_presence()
         except asyncio.CancelledError:
             pass

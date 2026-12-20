@@ -901,7 +901,8 @@ class DedicatedServer:
         # Public offers reserve one shared match before a worker exists; count
         # the offer once even after its room is installed. Finished worlds free
         # capacity while their players independently return from results.
-        return (len(self.community.lobbies) + sum(offer.phase < public_wire.RESULTS for offer in self.community.public.offers.values())
+        return (sum(lobby.mode != community_wire.PARTY for lobby in self.community.lobbies.values())
+                + sum(offer.phase < public_wire.RESULTS for offer in self.community.public.offers.values())
                 + sum(room.community_lobby is None and room.public_match is None for room in self.rooms.values()))
 
     async def start_custom_match(self, lobby):

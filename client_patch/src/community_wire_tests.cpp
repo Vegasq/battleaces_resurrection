@@ -58,6 +58,11 @@ int main() {
     team.insert(team.end(),{teamTag,2,1,3});
     auto pair=std::get<Lobby>(decode(LobbyKind,team));
     assert(pair.mode==2 && !pair.filled() && pair.assigned(3)->profile=="b");
+    auto group=state.bytes;group[8]=Open;
+    group.insert(group.end(),{teamTag,Party,0,2});
+    assert(std::get<Lobby>(decode(LobbyKind,group)).mode==Party);
+    assert(invite(12,"guest",5).payload.back()==5);
+    rejects([]{invite(12,"guest",1);});
     rejects([]{create(2,3);});
     auto readyPacket=ready(33,lobby,true);assert(readyPacket.kind==Ready);Reader readyReader(readyPacket.payload);
     assert(readyReader.u32()==33 && readyReader.id()=="lobby" && readyReader.u32()==4 && readyReader.flag());readyReader.end();

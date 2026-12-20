@@ -12,6 +12,7 @@ from .community_protocol import Reader
 from . import loadout_protocol as loadout
 
 VERSION = 1
+PARTY_SEARCH = 89
 ENTER, CANCEL, READY, RETURN, STATE, MATCH, FRAME = range(58, 65)
 COMMANDS = frozenset((ENTER, CANCEL, READY, RETURN, loadout.ENTER_LOADOUT))
 WAITING, OFFERED, PREPARING, LOADING, RUNNING, RESULTS, RETIRED = range(7)
@@ -38,18 +39,25 @@ def decode_command(kind, payload):
         p.require(value['mode'] in MODES and value['wait_ms'] <= 30000, 'unsupported public mode/deadline')
         if kind == loadout.ENTER_LOADOUT:
             value['cosmetics'] = loadout.decode(r)
+        if r.offset < len(payload):
+            p.require(len(payload)-r.offset == 24 and value['mode'] in (2, 5), 'invalid party search')
+            value['party_id'] = payload[r.offset:r.offset+16].hex()
+            r.offset += 16
+            value['leader_ticket'] = ticket(r.number('Q'))
     elif kind in (READY, RETURN):
         value['match'] = r.key()
     r.end()
     return value
 
 
-def command(kind, request, generation, *, mode=None, deck=None, match=None, wait_ms=30000, cosmetics=None):
+def command(kind, request, generation, *, mode=None, deck=None, match=None, wait_ms=30000, cosmetics=None, party_id=None, leader_ticket=None):
     body = struct.pack('<IHQ', request, VERSION, ticket(generation))
     if kind in (ENTER, loadout.ENTER_LOADOUT):
         body += bytes((mode,)) + struct.pack('<I', wait_ms) + p.deck_bytes(deck)
         if kind == loadout.ENTER_LOADOUT: body += loadout.encode(cosmetics)
         else: p.require(cosmetics is None, 'legacy public command cannot carry cosmetics')
+        if party_id is not None:
+            body += bytes.fromhex(party_id) + struct.pack('<Q', ticket(leader_ticket))
     elif kind in (READY, RETURN):
         body += p.encode_string(match)
     decode_command(kind, body)

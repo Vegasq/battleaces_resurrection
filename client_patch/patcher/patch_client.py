@@ -122,6 +122,8 @@ DLSS_PRIVACY_PATCHES = [
      'offset': 0x4b281e0, 'before': '40534883ec50', 'after': '31c0c3909090'},
 ]
 COMMUNITY_CALL_HOOKS = [
+    # Native group leader Play in MatchmakingStatusPanelVM.OnAccept.
+    {'name': 'OfflineDedicatedJoinQueue', 'rva': 0x3d247c8, 'offset': 0x3d22dc8, 'before': 'e8e37f1100'},
     # Only the unit availability query in AccountService. This filter can
     # restrict local decks, never grant inventory or change Steam itself.
     {'name': 'OfflineSeriesUnit', 'rva': 0x3e2e4db, 'offset': 0x3e2cadb, 'before': 'e840840500'},
@@ -146,6 +148,9 @@ COMMUNITY_CALL_HOOKS = [
     {'name': 'OfflineCommunityPopupRelease', 'rva': 0x3d5920c, 'offset': 0x3d5780c, 'before': 'e8efab2bfc'},
 ]
 COMMUNITY_TAIL_HOOKS = [
+    # Both original InvitePlayerToPartyRequest overloads use the same consumer.
+    {'name': 'OfflineCommunityEnqueue', 'rva': 0x3e4658d, 'offset': 0x3e44b8d, 'before': 'e9fe7972fe'},
+    {'name': 'OfflineCommunityEnqueue', 'rva': 0x3e46670, 'offset': 0x3e44c70, 'before': 'e91b7972fe'},
     {'name': 'OfflineCommunityPopulate', 'rva': 0x3ca95cd, 'offset': 0x3ca7bcd, 'before': 'e95e050000'},
     {'name': 'OfflineCommunityPopulate', 'rva': 0x3ca983a, 'offset': 0x3ca7e3a, 'before': 'e9f1020000'},
     {'name': 'OfflineCommunityPopulate', 'rva': 0x3ca989f, 'offset': 0x3ca7e9f, 'before': 'e98c020000'},

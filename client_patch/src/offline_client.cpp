@@ -43,7 +43,7 @@ static void update();static void acknowledged(const ba_community_wire::Ack&);
 static bool smokeSelect(int);
 }
 namespace ba_public {
-static bool active();static bool deckLocked();static void start(void*,void*,int);static bool cancel(void*);static void normalizeJoin(void*);
+static bool active();static bool deckLocked();static void start(void*,void*,int,uint64_t=0);static bool cancel(void*);static void normalizeJoin(void*);
 static void update(void*);static void smoke(void*);static void controlReset();static void connectionFailed(const char*);
 static bool receive(unsigned char,const std::vector<unsigned char>&);static bool ignoreMatchData();
 static bool acknowledge(void*,const ba_community_wire::Ack&);

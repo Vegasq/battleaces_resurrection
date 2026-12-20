@@ -1,0 +1,45 @@
+0.7.0 PUBLIC TEAM PARTIES
+
+The Custom lobby and a public party use distinct state. PartyType.Group
+is 1. PartyType.CustomLobby is 3. Original group invitation game modes
+are 2 (2v2) and 5 (2 vs AI). A pending group invitation does not reserve
+a match or create a Custom lobby. An accepted group has two players and
+cannot send Custom Start, team, bot or map edits. Leaving disbands it.
+
+An INVITE request can append the public mode byte after the target. The
+server accepts that form only for a team-capable pair. On the invitation
+snapshot, bit 7 distinguishes a group from a Custom invitation. On lobby
+snapshots, 128 means an open two-member group. It never enters simulation.
+A group does not reserve capacity until its public offer is formed.
+
+The leader uses the original party panel to start. An ENTER or complete
+loadout ENTER carries the 16-byte party ID and the leader's 64-bit search
+ticket. Server message 89 tells the teammate which party, mode and ticket
+are active. The teammate sends an independent ticket and frozen deck with
+that same suffix. The server checks membership before and after profile
+I/O. An old response cannot join the next search. No solo conversion is
+allowed when a party dissolves. The server still requires two separate
+READY acknowledgements and commits exactly once.
+
+Parties occupy 0 and 2, or 1 and 3. Two solos retain their original
+opposing-seat behavior in 2v2. A party that cannot fit stays in the
+queue. At the deadline the server fills empty opposing seats with bots.
+An absent teammate, cancellation or missed acknowledgement releases
+both party tickets. Unaffected players retain their search deadlines.
+After results, both players must finish returning before the next search.
+
+Server tests
+python -m unittest tests.test_public_parties
+
+
+Windows qualification
+Run python -m tools.verify_public_clients with --party --humans 2,
+--mode 2 or 5, --game pointing to a disposable patched installation
+under local, --assets pointing to imported build 37822 server assets,
+and --output pointing to a new private evidence folder. Allow at least
+190 seconds. The fixture seeds separate graduated test profiles, disables
+the intro in each and exercises an independent deck edit on the guest.
+It calls the original Front invite request overload with an authored
+message. It accepts using the guest's native status panel and invokes
+the leader's panel Play action. It does not click a real friend row.
+The original menu button test remains separate for ungrouped searches.

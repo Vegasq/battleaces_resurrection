@@ -12,7 +12,7 @@ struct Current {
     ba_cosmetics::FrozenLoadout appearance;
     uint32_t enterRequest=0,readyRequest=0,cancelRequest=0,returnRequest=0;
     bool lost=false,cancelAck=false,cancelRejected=false,returnAck=false,joining=false,aborting=false,cleanup=false;
-    bool found=false,returning=false;std::string failure;
+    bool found=false,returning=false,group=false;std::string partyId;uint64_t leaderTicket=0;std::string failure;
     Current(uint64_t ticket,int mode,const c::Loadout& selected,Obj f,Obj owner,Obj deck,const ba_cosmetics::FrozenLoadout& frozen,ba_solo_ai::Host host):
         intent(ticket,mode,selected,GetTickCount64()),solo(host),front(f),controller(owner),deckSnapshot(deck),appearance(frozen){}
 };
@@ -69,7 +69,7 @@ static void finishMenu(Obj front,const char* reason,bool disconnect,bool error=f
 }
 static void fallback(Obj front) {
     require(ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server),"server command scheduling test cannot fall back to local AI");
-    require(current && current->intent.mayFallback() && !current->joining,"ambiguous public fallback after READY");
+    require(current && !current->group && current->intent.mayFallback() && !current->joining,"ambiguous public fallback after READY");
     const auto ticket=current->intent.ticket;const int mode=static_cast<int>(current->intent.mode);
     Root controller(current->controller.get());
     Root deck(current->deckSnapshot.get());const auto appearance=current->appearance;
@@ -79,9 +79,16 @@ static void fallback(Obj front) {
     try {ba_practice::startMode(front,controller.get(),mode,ticket,deck.get(),&appearance);}
     catch(...) {ba_match_search::release(ticket,"local fallback failed");throw;}
 }
-static void start(Obj front,Obj controller,int mode) {
+static void start(Obj front,Obj controller,int mode,uint64_t leaderTicket) {
     require(ba::unified() && ba::flag(L"-public-queue-experimental"),"public queue adapter not enabled");
-    const auto host=soloAiHost();
+    const auto& lobby=ba_community_native::authority;
+    Obj party=ba::get<Obj>(front,"_party");
+    const bool group=lobby.mode==c::Party && lobby.phase==c::Open && lobby.filled() &&
+        ba_community_native::installedLobby==lobby.id && party && ba::get<int>(party,"PartyType")==1;
+    if(group && (lobby.host==ba_community::welcome.profile)==(leaderTicket!=0))return;
+    if(!group && leaderTicket)return;
+    if(group && mode==1){ba::log("Public 1v1 requires leaving the group");return;}
+    const auto host=group?ba_solo_ai::Host::Server:soloAiHost();
     if(ba_lan::originalCommandScheduling() && !ba_original_commands::allowsPublic(mode)) {
         ba_match_loading::dismissNotice(errorNotice,"command scheduling scope notice replaced");
         errorNotice=ba_match_loading::begin(ba_match_loading::Source::Dedicated,"original-command-public-scope",ba_match_loading::Stage::Preparing);
@@ -92,8 +99,8 @@ static void start(Obj front,Obj controller,int mode) {
     if(active() || ba_practice::active()){ba::log("Public Play duplicate ignored while an intent/world is active");return;}
     require(ba_local_menu::ready(front) && ba_dedicated_session::inMenu() && ba_client::nativeIdle(front) &&
         ba_client::worldOwner==ba_client::Owner::None && !ba_dedicated_session::joined &&
-        ba_community_native::authority.phase==c::None && ba_community_native::requests.empty() &&
-        ba_community_invites::operations.empty() && !ba::get<Obj>(front,"_party") && ba_lan::bootstrap.empty(),
+        (group || (lobby.phase==c::None && !party)) && ba_community_native::requests.empty() &&
+        ba_community_invites::operations.empty() && ba_lan::bootstrap.empty(),
         "public search requires an idle menu outside Custom");
     require(ba_dedicated_deck::canReady(front),"public selected deck invalid");
     static bool policyLogged=false;
@@ -101,9 +108,10 @@ static void start(Obj front,Obj controller,int mode) {
     if(host==ba_solo_ai::Host::Server)ba::log("Solo AI route: mode=%d host=server publicQueue=1",mode);
     Root deck(ba_dedicated_deck::selectedProto(front));const auto appearance=ba_cosmetics::freezeHuman(front,deck.get());
     const auto selected=ba_cosmetics::wireLoadout(deck.get(),appearance);
-    const auto ticket=ba_match_search::begin(front,mode);
+    const auto ticket=ba_match_search::begin(front,mode,group);
     try {
-        current=std::make_unique<Current>(ticket,mode,selected,front,controller,deck.get(),appearance,host);lastTicket=ticket;
+        current=std::make_unique<Current>(ticket,mode,selected,front,controller,deck.get(),appearance,host);current->group=group;lastTicket=ticket;
+        if(group){current->partyId=lobby.id;current->leaderTicket=leaderTicket?leaderTicket:ticket;}
         if(ba::flag(L"-public-loadout-edit-smoke")) {
             require(ba::flag(L"-public-queue-smoke") && selected.full,"public loadout edit requires explicit full diagnostic");
             ba::log("PUBLIC LOADOUT original frozen deck: %s",ba_catalog::utf8(ba::call(deck.get(),"ToString")).c_str());
@@ -242,6 +250,15 @@ static void smokeCancel(Obj) {
         static_cast<unsigned long long>(intent.ticket),point.c_str(),ba_client::worldOwner==ba_client::Owner::None?1:0);
 }
 static void update(Obj front) {
+    auto& search=ba_community_native::pendingSearch;
+    if(search.ticket) {
+        const auto request=search;search={};
+        if(!current && request.party==ba_community_native::authority.id && ba_client::nativeIdle(front) &&
+           ba_dedicated_session::inMenu() && ba_dedicated_deck::canReady(front) &&
+           ba_rating::load() && ba_ai_ladder::playRoute(ba_rating::profile,request.mode)!=ba_ai_ladder::PlayRoute::TeamLocked)
+            {start(front,nullptr,request.mode,request.ticket);
+             if(current)ba::log("Party member joined leader search: mode=%u",request.mode);}
+    }
     if(!current)return;
     try {
         auto& s=*current;auto& intent=s.intent;
@@ -263,7 +280,7 @@ static void update(Obj front) {
                 if(!ba_client::nativeIdle(front) || !ba_dedicated_session::inMenu() || ba_client::remoteWorld())return;
                 s.joining=false;finishMenu(front,"connection lost after match acceptance",true,true);return;
             }
-            if(intent.mayFallback() && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server)){fallback(front);return;}
+            if(!s.group && intent.mayFallback() && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server)){fallback(front);return;}
             finishMenu(front,"connection lost after READY",true,!intent.cancelled);return;
         }
         if(s.returnRequest) {
@@ -301,7 +318,7 @@ static void update(Obj front) {
         if(solo==ba_solo_ai::Action::RetireOnly) {
             finishMenu(front,"solo AI proposal changed during cancellation",false,true);return;
         }
-        if(intent.retired) {if(intent.mayFallback() && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server)){fallback(front);return;}finishMenu(front,"server retired public ticket",false,true);return;}
+        if(intent.retired) {if(!s.group && intent.mayFallback() && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server)){fallback(front);return;}finishMenu(front,"server retired public ticket",false,true);return;}
         if(s.aborting || (intent.phase==q::Results && !ba_lan::matchEnded)) {
             s.aborting=true;ba_lan::running=false;ba_lan::frames.clear();ba_local::ready.store(false);
             if(intent.phase!=q::Results)return; // Wait for authoritative abort identity/state.
@@ -336,8 +353,10 @@ static void update(Obj front) {
             intent.enter(ba_community::generation);
             c::Loadout selected;selected.deck=intent.deck;selected.full=intent.full;selected.cosmetics=intent.cosmetics;
             const auto request=ba_community::nextRequest();
-            s.enterRequest=ba_community::send(intent.full?q::enterLoadout(request,intent.ticket,intent.mode,intent.remaining(now),selected):
-                q::enter(request,intent.ticket,intent.mode,intent.remaining(now),intent.deck));
+            auto packet=intent.full?q::enterLoadout(request,intent.ticket,intent.mode,intent.remaining(now),selected):
+                q::enter(request,intent.ticket,intent.mode,intent.remaining(now),intent.deck);
+            if(s.group)q::bindParty(packet,s.partyId,s.leaderTicket);
+            s.enterRequest=ba_community::send(packet);
         }
         if(intent.phase==q::Offered && !intent.readySent) {
             intent.ready(now);s.readyRequest=ba_community::send(q::ready(ba_community::nextRequest(),intent.ticket,intent.match));
@@ -346,7 +365,7 @@ static void update(Obj front) {
         }
         if(now-intent.started>=35000 && intent.mayFallback()) {
             s.failure="server queue deadline response unavailable";
-            if(ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server))fallback(front);
+            if(!s.group && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server))fallback(front);
             else finishMenu(front,s.failure.c_str(),true,true);
         }
     } catch(const std::exception& error) {
@@ -418,6 +437,43 @@ static void smoke(Obj front) {
         ba_dedicated_deck::rematchSmokeSelection(front);edited=true;return;
     }
     const int mode=sequence?std::array<int,4>{1,2,5,1}[smokeStarted]:std::stoi(ba::argument(L"-public-queue-smoke-mode=","1"));
+    if(ba::flag(L"-public-party-leader-smoke") || ba::flag(L"-public-party-member-smoke")) {
+        namespace native=ba_community_native;
+        if(!native::installed){ba_client::requestConnect();return;}
+        static bool sent=false;
+        if(!sent && ba::flag(L"-public-party-leader-smoke")) {
+            if(native::directory.players.size()!=2 || !ba_lan::customCoopAvailable || !ba_client::deckReady())return;
+            // Allow the guest's diagnostic menu edit and resulting save to complete.
+            static ULONGLONG settled=0;static uint64_t revision=0;
+            if(revision!=native::directory.revision){revision=native::directory.revision;settled=GetTickCount64()+1000;}
+            if(GetTickCount64()<settled)return;
+            for(const auto& player:native::directory.players)if(player.profile!=ba_community::welcome.profile && player.invitable) {
+                Root message(ba::make("FrontPb","InvitePlayerToPartyRequest"));
+                ba::set<Obj>(message.get(),"playerHandle_",ba::get<Obj>(native::named(player.profile),"playerHandle_"));
+                ba::set<int>(message.get(),"partyType_",1);ba::set<int>(message.get(),"gameMode_",mode);
+                ba::native<void(*)(Obj,Obj,Obj)>(0x3e465a0)(front,message.get(),nullptr);sent=true;ba::log("PUBLIC PARTY SMOKE sent native invite");return;
+            }
+        }else if(!sent) {
+            Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
+            Root received(ba::call(front,"get_FirstPartyInvite"));
+            auto* invite=ba_community_invites::incomingFor(received.get());
+            if(!invite || !invite->value.group())return;
+            sent=true;ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);
+            ba::log("PUBLIC PARTY SMOKE accepted native invite");return;
+        }
+        if(native::authority.mode!=c::Party || native::installedLobby!=native::authority.id || !ba_community_invites::operations.empty())return;
+        Root party(ba::get<Obj>(front,"_party"));
+        require(party.get() && ba::get<int>(party.get(),"PartyType")==1 &&
+            ba_local::count(ba::get<Obj>(party.get(),"Members"))==2,"party membership mismatch");
+        static bool seen=false;if(!seen){seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");}
+        if(ba::flag(L"-public-party-leader-smoke")) {
+            Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
+            ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);
+            require(active(),"native party Play did not enter public search");
+            ba::log("PUBLIC PARTY SMOKE leader panel Play");
+        }
+        ++smokeStarted;return;
+    }
     Root type(ba_tables::reflectedType("MatchmakingButtonVM","Uncapped.UI"));void* args[]={type.get()};
     Root buttons(ba::invoke(ba::find_class("UnityEngine","Resources"),nullptr,"FindObjectsOfTypeAll",1,args));
     if(!buttons.get())return;const auto count=ba::api<uintptr_t(*)(Obj)>("il2cpp_array_length")(buttons.get());require(count<=1024,"public smoke button capacity");
