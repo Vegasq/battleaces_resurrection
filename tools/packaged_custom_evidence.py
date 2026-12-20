@@ -103,12 +103,13 @@ def validate_start_rejection(proof,clients,commands,frozen,lobby):
                 original_negative_callback_released=True,pre_rejection_loadouts_preserved=True)
 
 
-def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=None,start_rejection=None,mode=1):
+def validate(events,clients,*,frozen,commands,expected_rounds=2,ready_expiry=None,start_rejection=None,mode=1,matched=False):
     require(mode in (1,5),'unsupported Custom game mode')
     seats=(0,2) if mode==5 else (0,1)
     if mode==5:
         require(expected_rounds==2 and not ready_expiry and not start_rejection,'unsupported Custom co-op scenario')
-        require(re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=(\d+)',clients[0]['log'])==list('1231014')
+        choices=(1, 2, 3, *range(5, 14), 4 if matched else 14, 1, 0, 1, 14 if matched else 4)
+        require(re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=(\d+)',clients[0]['log'])==[str(i) for i in choices]
                 and re.search(r'CUSTOM TEAMS SMOKE guest mode=5 selector=(?:disabled|hidden) visibleBotMask=3',clients[1]['log']),
                 'co-op mode selection or guest difficulty labels missing')
     require(expected_rounds in (2,21),'unsupported Custom round count')

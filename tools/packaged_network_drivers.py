@@ -137,6 +137,18 @@ def server(*args,**kwargs):
             assert len(report['queue_selections'])<=2,'unexpected additional cancellation diagnostic ticket'
         if event=='match_created':
             room=value.rooms[fields['room']];match=room.match
+            if request.get('custom_matched'):
+                from server.community_protocol import MATCHED_BOTS
+                lobby=value.community.lobbies[room.community_lobby]
+                assert lobby.difficulties=={1:MATCHED_BOTS,3:MATCHED_BOTS}
+                proof={}
+                for seat,target in ((0,1000),(2,100)):
+                    peer=room.peers[seat]
+                    assert peer.reported_rating==1000 and peer.bot_target==target
+                    strength=room.bots[seat+1].choice.strength
+                    assert strength==value.bot_catalog.rated_strength(target)
+                    proof[seat+1]=dict(target=target,strength=strength)
+                report.setdefault('matched_opponents',{})[fields['match']]=proof
             report['frozen_matches'].append(dict(match=fields['match'],game_data_sha256=match.raw_sha256,
                 lobby=room.community_lobby,epoch=value.community.lobbies[room.community_lobby].epoch if room.community_lobby else None,
                 humans={slot:dict(profile=peer.profile_id,name=peer.name) for slot,peer in room.peers.items()},
@@ -352,6 +364,7 @@ def spawn(config,remote,options,child):
         if not request.get('custom_start_rejection'):diagnostic.append('-community-match-duplicate-smoke')
         if request['mode']==5:
             diagnostic.append('-custom-teams-smoke')
+            if request.get('custom_matched'):diagnostic.append('-custom-matched-smoke')
             for key,value in (('-screen-fullscreen','0'),('-screen-width','1280'),('-screen-height','720')):
                 if key in command:command[command.index(key)+1]=value
                 else:diagnostic.extend([key,value])

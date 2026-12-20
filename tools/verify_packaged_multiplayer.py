@@ -359,6 +359,9 @@ def run(args):
     require(not args.real_credentials or args.humans in (2,4),'protected enrollment diagnostic supports two or four humans')
     require(not recovering or args.humans==2,'packaged recovery control requires two human clients')
     require(not args.custom_rematch or args.mode in (1,5) and args.humans==2 and not recovering,'Custom rematch requires two humans and no public fault injection')
+    matched=getattr(args,'custom_matched',False)
+    require(not matched or (args.custom_rematch and args.mode==5 and args.graduated),
+            'matched opponents require graduated Custom co-op rematch')
     if args.custom_rematch and args.mode==5:
         require(args.rc_open and not (args.custom_ready_expiry or args.custom_start_rejection or args.custom_soak or args.timing_probe),
                 'Custom co-op requires a normal paired RC rematch')
@@ -470,6 +473,7 @@ def run(args):
         server_output=output/'server'
         request=dict(package=str(server_package),output=str(server_output),config=str(host_path),timeout=args.timeout,
                      credential_directory=host_config['credential_directory'],party=party,pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,recover_stage=recover_stage,disconnect_after_frame=args.disconnect_after_frame,custom_rematch=args.custom_rematch,custom_ready_expiry=args.custom_ready_expiry,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,timing_probe=args.timing_probe,audit_stages=args.audit_stages,real_credentials=args.real_credentials,rc_open=args.rc_open,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit,worker_socket_audit=args.worker_socket_audit)
+        request['custom_matched']=matched
         if args.outage_running:request.update(recover_stage=None,network_outage=True)
         server_identities=[dict(player_id=value['player_id']) for value in identities] if owner else identities
         server_child=Child(server_package,server_output,drivers.SERVER,request,dict(identities=server_identities));children.append(server_child)
@@ -503,7 +507,7 @@ def run(args):
                 require(not preexisting_sdk_queue and folder.resolve().is_relative_to(game)
                         and profile.startswith('nativestest_'), 'expected a new private profile')
                 folder.mkdir(parents=True, exist_ok=False)
-                (folder/'ai-ladder.txt').write_bytes(b'1000 -1\n')
+                (folder/'ai-ladder.txt').write_bytes(b'1000 100\n' if matched and index==1 else b'1000 -1\n')
                 (folder/'gameconfig-localuser.toml').write_bytes(b'[account]\nPlayIntroCinematic = false\n')
                 report['graduated_fixture'] = True
             paths=(config,) if args.rc_open else (config,placeholder)
@@ -515,7 +519,7 @@ def run(args):
                 report['preexisting_queue_before']=[dict(index=item['index'],profile=item['profile'],
                     root=str(item['root']),files=item['before']) for item in preexisting]
             request=dict(package=str(client_package),game=str(game),output=str(client_output),config=str(config),profile=profile,
-                port=route_port,invite_placeholder=str(placeholder),party=party,pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,mode=args.mode,index=index,gate=gate,visible=args.visible,recover_stage=recover_stage,custom_rematch=args.custom_rematch,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,real_credentials=args.real_credentials,rc_open=args.rc_open,prelaunch_observer=args.prelaunch_observer,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit)
+                port=route_port,invite_placeholder=str(placeholder),party=party,pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,mode=args.mode,index=index,gate=gate,custom_matched=matched,visible=args.visible,recover_stage=recover_stage,custom_rematch=args.custom_rematch,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,real_credentials=args.real_credentials,rc_open=args.rc_open,prelaunch_observer=args.prelaunch_observer,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit)
             if args.outage_running:request['network_outage']=True
             child=Child(client_package,client_output,drivers.CLIENT,request,dict(player_id=identity['player_id']) if owner or args.rc_open else identity);children.append(child)
             records.append(dict(child=child,folder=folder,profile=profile,name=settings['display_name'],player=identity['player_id'],deck_edited=index%2==1))
@@ -818,9 +822,13 @@ def run(args):
             if args.custom_rematch:
                 require(not args.custom_ready_expiry or server_report.get('ready_expiry'),'Ready expiry injection missing')
                 require(not args.custom_start_rejection or server_report.get('start_rejection'),'Start rejection injection missing')
-                report['custom']=custom_evidence.validate(events,records,frozen=frozen,commands=server_report['custom_commands'],expected_rounds=rounds,mode=args.mode,
+                report['custom']=custom_evidence.validate(events,records,frozen=frozen,commands=server_report['custom_commands'],expected_rounds=rounds,mode=args.mode,matched=matched,
                     ready_expiry=server_report.get('ready_expiry') if args.custom_ready_expiry else None,
                     start_rejection=server_report.get('start_rejection') if args.custom_start_rejection else None)
+                if matched:
+                    opponents=server_report.get('matched_opponents',{})
+                    require(set(opponents)=={m['match'] for m in frozen},'missing matched bot evidence')
+                    report['custom']['matched_opponents']=opponents
                 if report.get('graduated_fixture') and rounds==2:
                     from tools.packaged_network_evidence import validate_match_rewards
                     outcomes=[(e['match'],e['result']) for e in events if e['event']=='match_completed']
@@ -976,6 +984,7 @@ if __name__=='__main__':
     parser.add_argument('--audit-stages',action='store_true',help='with two-match timing probe: original audit subcalls and automatic GC windows')
     parser.add_argument('--require-queued-audit',action='store_true',help='require bounded production writer and complete error-free journal drain')
     parser.add_argument('--graduated',action='store_true',help='seed new private profiles past the solo intro for matchmaking')
+    parser.add_argument('--custom-matched',action='store_true',help='select Matched in Custom co-op with 1000 and 100 targets')
     parser.add_argument('--custom-rematch',action='store_true',help='original Custom invite, two human matches, changed-deck rematch, sequential Leave and Quit')
     parser.add_argument('--custom-ready-expiry',action='store_true',help='with RC Custom rematch: hold first Ready past real expiry until native host retries')
     parser.add_argument('--custom-start-rejection',action='store_true',help='with RC Custom rematch: reject first host Start, then original retry and normal Quit')

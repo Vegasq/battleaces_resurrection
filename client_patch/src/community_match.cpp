@@ -746,7 +746,8 @@ static void smoke(Obj front) {
         Root main(ba_community_roster::mainScreen());if(!main.get())return;
         if(ba::unified() && ba::flag(L"-custom-teams-smoke")) {
             // Round-trip through both original choices and every difficulty.
-            constexpr int options[]={1,2,3,5,6,7,8,9,10,11,12,13,14,1,0,1,4};
+            const bool matched=ba::flag(L"-custom-matched-smoke");
+            const int options[]={1,2,3,5,6,7,8,9,10,11,12,13,matched?4:14,1,0,1,matched?14:4};
             constexpr unsigned steps=sizeof(options)/sizeof(options[0]);
             static unsigned step=migrated?steps:0;
             if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;

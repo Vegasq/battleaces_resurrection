@@ -69,13 +69,15 @@ class PackagedCustomEvidenceTests(unittest.TestCase):
                 appearance.update(slots=[[i,0] for i in range(1,18)],catalog_sha256='a'*64)
             match.update(roster=[dict(slot=i,ai_profile_id=i%2) for i in range(4)])
         clients[0]['log']=''.join('CUSTOM TEAMS SMOKE original GameModeDropdown pointer index='+i+'\n'
-                                  for i in '1231014')+clients[0]['log']
+                                  for i in '1 2 3 5 6 7 8 9 10 11 12 13 14 1 0 1 4'.split())+clients[0]['log']
         clients[1]['log']=('CUSTOM TEAMS SMOKE guest mode=5 selector=disabled visibleBotMask=3\n'+
                            clients[1]['log'].replace('seat=1','seat=2').replace('frame400 slot1','frame500 slot2'))
         def verify():
             return validate(events,clients,frozen=frozen,commands=commands,mode=5)
         self.assertEqual(verify()['epochs'],[1,2])
-        for target,key,value in ((frozen[0]['roster'][1],'ai_profile_id',0),
+        for target,key,value in ((clients[0],'log',clients[0]['log'].replace('pointer index=14','pointer index=13')),
+                                 (clients[0],'log',clients[0]['log'].replace('pointer index=5','skipped')),
+                                 (frozen[0]['roster'][1],'ai_profile_id',0),
                                  (frozen[1]['cosmetics']['2'],'slots',[]),
                                  (frozen[1]['decks'],'2',[77]*8),
                                  (clients[1],'log',clients[1]['log'].replace('seat=2','seat=1')),
