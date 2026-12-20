@@ -60,7 +60,7 @@ class PlayChecks {
         SendMessage(form.Handle,0x86,(IntPtr)1,IntPtr.Zero);
         CheckEdge(form);
         foreach(string name in new[]{"profileView","practiceAuto","practiceFixed","practiceGrounds",
-                                     "developerMenu","seasonUnlock","seasonReset","practiceReset","browse"})
+                                     "developerMenu","fundUnits","seasonUnlock","seasonReset","practiceReset","browse"})
             if(field(name).Enabled)throw new Exception(name+" still editable while playing");
         if(!progression)foreach(string key in new[]{"profileView","practiceAuto","practiceGrounds","developerMenu"})
             CheckOptionBackground(field(key));
@@ -385,6 +385,24 @@ class PlayChecks {
             };
             click("settingsTab");scroll("practiceMenu","practiceSave");
             click("progressionTab");scroll("progressMenu","practiceReset");
+            string wallet=Path.Combine(passFolder,"contracts-1.txt");
+            if(!field("progressMenu").ClientRectangle.Contains(field("fundUnits").Bounds))
+                throw new Exception("War Credits button must be visible without scrolling");
+            click("fundUnits");
+            if(!File.ReadAllText(wallet).StartsWith("WC1 22900 0 "))throw new Exception("Fresh wallet not funded");
+            string tail=" 1 20807 1000 0 0 0 544 3 0 0 "+new string('b',32)+"\n";
+            File.WriteAllText(wallet,"WC1 300"+tail);
+            using(var lease=new FileStream(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.Read)) {
+                click("fundUnits");
+                if(File.ReadAllText(wallet)!="WC1 300"+tail)throw new Exception("Funded a locked profile");
+            }
+            click("fundUnits");click("fundUnits");
+            if(File.ReadAllText(wallet)!="WC1 22500"+tail)throw new Exception("Top-up changed progress or double paid");
+            foreach(string original in new[]{"WC1 30000"+tail,"bad record","WC1 50 1099511627775 20807 0 0 0 0 0 0 0 0 -\n"}) {
+                File.WriteAllText(wallet,original);click("fundUnits");
+                if(File.ReadAllText(wallet)!=original)throw new Exception("Replaced an ineligible wallet");
+            }
+            File.Delete(wallet);
             if(field("seasonUnlock").Text!="UNLOCK ALL" || !field("seasonLevel").Text.Contains("0/20"))
                 throw new Exception("Fresh Battle Pass should start in earned mode");
             // Another game may have exited since the panel was opened.

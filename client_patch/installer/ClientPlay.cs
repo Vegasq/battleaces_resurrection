@@ -267,6 +267,12 @@ internal sealed partial class Installer {
     }
 
     void ConnectProgressActions() {
+        fundUnits.Click += delegate {
+            if(installed==null || !ClientIdle)return;
+            try { status.Text=FundBlueprints(installed); }
+            catch(IOException) { status.Text="Close the game and check that your profile is writable."; }
+            catch(Exception e) { status.Text="Could not add War Credits. "+e.Message; }
+        };
         seasonReset.Click += delegate {
             if(installed==null || launching || worker.IsBusy)return;
             // Leave Cancel under the pointer so a double click cannot erase XP.

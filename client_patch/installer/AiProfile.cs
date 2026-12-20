@@ -92,6 +92,57 @@ internal sealed partial class Installer {
                 Encoding.ASCII.GetBytes(reset?"0 0 -\n":data[0]+(all?" 1 ":" 0 ")+data[2]+"\n"));
         }
     }
+    // Persistent bit order in contracts.hpp. The installer test compares every price.
+    static readonly int[] BlueprintPrices = {
+        400,300,500,700,500,700,400,400,700,500,
+        400,200,500,300,500,500,400,500,1500,400,
+        700,700,700,700,1500,400,400,700,400,700,
+        500,500,700,400,700,700,400,400,700,700,
+    };
+
+    static string FundBlueprints(InstalledClient client) {
+        string folder=AiDirectory(client,true);
+        using(var lease=LockProfile(folder)) {
+            string file=Path.Combine(folder,"contracts-1.txt");
+            string record;
+            try {
+                var info=new FileInfo(file);
+                if(info.Length>256 || (info.Attributes & FileAttributes.ReparsePoint)!=0)
+                    throw new InvalidDataException("Invalid War Credits file.");
+                record=File.ReadAllText(file,new UTF8Encoding(false,true));
+            } catch(FileNotFoundException) {
+                // Match ba_contracts::read for a player who hasn't opened the menu yet.
+                if(ReadAiProfile(client)[2]==5)return "All purchasable units are already unlocked.";
+                int day=(int)(DateTime.UtcNow-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalDays;
+                record="WC1 300 0 "+day.ToString(CultureInfo.InvariantCulture)+" 0 0 0 0 0 0 0 0 -\n";
+            }
+            // Let the game migrate older contracts. Never recreate or reset a saved book.
+            Match m=Regex.Match(record,@"\AWC1 (0|[1-9][0-9]{0,9}) (0|[1-9][0-9]{0,12}) ([1-9][0-9]{0,6}) (0|[1-9][0-9]{0,9}) ([01])(?: (?:0|[1-9][0-9]{0,3})){6} (?:-|[0-9a-f]{32})\n\z");
+            if(!m.Success)throw new InvalidDataException("Open the game once to initialize War Credits, then close it.");
+            long balance=Int64.Parse(m.Groups[1].Value,CultureInfo.InvariantCulture);
+            long owned=Int64.Parse(m.Groups[2].Value,CultureInfo.InvariantCulture);
+            long full=(1L<<BlueprintPrices.Length)-1;
+            if(balance>1000000000 || owned>full || (m.Groups[5].Value=="1" && owned!=full) ||
+               Int64.Parse(m.Groups[3].Value,CultureInfo.InvariantCulture)>3000000 ||
+               Int64.Parse(m.Groups[4].Value,CultureInfo.InvariantCulture)>1000000000)
+                throw new InvalidDataException("Invalid War Credits record.");
+            int cost=0, count=0;
+            for(int i=0;i<BlueprintPrices.Length;i++) {
+                if((owned & (1L<<i))!=0)continue;
+                cost+=BlueprintPrices[i];
+                count++;
+            }
+            if(count==0)return "All purchasable units are already unlocked.";
+            if(balance>=cost)return "You already have enough War Credits for every remaining blueprint.";
+            // Replace only the balance. Preserve ownership, contract counters and last match.
+            string next="WC1 "+cost.ToString(CultureInfo.InvariantCulture)+" "+record.Substring(m.Groups[2].Index);
+            PublishProfile(file,Encoding.ASCII.GetBytes(next));
+            return String.Format(CultureInfo.CurrentCulture,
+                "Added {0:N0} War Credits. Buy the remaining {1} {2} in Unit Blueprints.",
+                cost-balance,count,count==1?"unit":"units");
+        }
+    }
+
     static void ResetAiRating(InstalledClient client) { WriteAiProfile(client, -1, true, true); }
     static void SetAiTarget(InstalledClient client, int target, bool proving) { WriteAiProfile(client, target, false, proving); }
 

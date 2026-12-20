@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -15,6 +16,13 @@ from tools import build_client_installer as builder
 
 
 class CombinedSetupTests(unittest.TestCase):
+    def test_blueprint_prices_match_native_bit_order(self):
+        native = (builder.ROOT/'client_patch/src/contracts.hpp').read_text(encoding='utf-8')
+        launcher = (builder.ROOT/'client_patch/installer/AiProfile.cs').read_text(encoding='utf-8')
+        rows = native.split('constexpr Unit units[]={')[1].split('};')[0]
+        prices = launcher.split('BlueprintPrices = {')[1].split('};')[0]
+        self.assertEqual(re.findall(r'"[,]([0-9]+)}', rows), re.findall(r'[0-9]+', prices))
+
     def setUp(self):
         local = builder.ROOT / 'local'
         local.mkdir(exist_ok=True)

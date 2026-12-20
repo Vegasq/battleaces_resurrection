@@ -14,6 +14,7 @@ internal sealed partial class Installer {
     readonly ActionButton settingsTab=new ActionButton(), progressionTab=new ActionButton(), installationTab=new ActionButton();
     readonly ActionButton offlinePlay=new ActionButton();
     readonly ActionButton practiceSave=new ActionButton(), practiceReset=new ActionButton(), discardAi=new ActionButton();
+    readonly ActionButton fundUnits=new ActionButton();
     readonly ActionButton seasonUnlock=new ActionButton(), seasonReset=new ActionButton();
     readonly CheckBox profileView=new OptionCheckBox(), practiceAuto=new OptionCheckBox(), practiceGrounds=new OptionCheckBox();
     readonly NumericUpDown practiceFixed=new RatingInput();
@@ -143,16 +144,21 @@ internal sealed partial class Installer {
         practiceFixed.ValueChanged+=delegate{UpdatePracticeTarget();};
         discardAi.Click+=delegate{LoadAi();UpdateAction();};
 
-        seasonLevel.SetBounds(0,0,880,25);seasonLevel.Font=Face(16,true);progressMenu.Controls.Add(seasonLevel);
-        Hint(progressMenu,"Unlock all 20 season cosmetics or use only earned rewards. You keep earning XP either way.",30,44);
-        Option(progressMenu,seasonUnlock,"UNLOCK ALL",0,79,192,38,0);
-        Option(progressMenu,seasonReset,"RESET PASS",204,79,175,38,1);
-        Hint(progressMenu,"Reset Pass clears season XP and locks all 20 rewards again. Your rating and Proving Grounds wins stay intact.",128,47);
-        Divider(progressMenu,181);
+        Option(progressMenu,fundUnits,"ADD WAR CREDITS",0,4,192,38,0);
+        fundUnits.AccessibleDescription="Add enough War Credits to buy all remaining unit blueprints.";
+        var creditHint=Hint(progressMenu,"Top up your balance to buy every remaining unit in Unit Blueprints. Proving Grounds rewards still require wins.",0,48);
+        creditHint.SetBounds(208,0,676,48);
+        Divider(progressMenu,52);
+        seasonLevel.SetBounds(0,64,880,25);seasonLevel.Font=Face(16,true);progressMenu.Controls.Add(seasonLevel);
+        Hint(progressMenu,"Unlock all 20 season cosmetics or use only earned rewards. You keep earning XP either way.",94,44);
+        Option(progressMenu,seasonUnlock,"UNLOCK ALL",0,143,192,38,1);
+        Option(progressMenu,seasonReset,"RESET PASS",204,143,175,38,2);
+        Hint(progressMenu,"Reset Pass clears season XP and locks all 20 rewards again. Your rating and Proving Grounds wins stay intact.",192,47);
+        Divider(progressMenu,245);
         var rating=new OptionLabel{Text="SHARED RATING",ForeColor=Cyan,Font=Face(16,true)};
-        rating.SetBounds(0,196,490,25);progressMenu.Controls.Add(rating);
-        Hint(progressMenu,"Reset solo and multiplayer MMR to zero, switch to automatic AI and restart Proving Grounds at 0 of 5 wins.",225,45);
-        Option(progressMenu,practiceReset,"RESET RATING",0,276,192,38,2);
+        rating.SetBounds(0,260,490,25);progressMenu.Controls.Add(rating);
+        Hint(progressMenu,"Reset solo and multiplayer MMR to zero, switch to automatic AI and restart Proving Grounds at 0 of 5 wins.",289,45);
+        Option(progressMenu,practiceReset,"RESET RATING",0,340,192,38,3);
         practiceReset.Danger=true;
         ConnectProgressActions();
     }
