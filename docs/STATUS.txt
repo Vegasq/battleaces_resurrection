@@ -1,3 +1,26 @@
+2026-12-20 | CANDIDATE 12 - RECOVERY AND LOCAL INSTALL
+local/gate120 passed seven injected startup refusals, then both clients
+played 1,250 frames. local/gate121 completed Settings tutorial victories
+in modes 3 and 100, reauthenticated and played 1,250 frames in a party.
+The two tutorial replays had 2,707 and 5,219 frames. Both party recordings
+matched. local/rc07/four12 swapped seats 2 and 1 in both directions and
+ran two Custom games with two native clients and two scripted peers.
+These three automated runs used owned teardown after UI verification.
+
+local/rc07/checked12.json passed clean install and 0.6.0 upgrade with
+16 unchanged files. In lancheck1202 both upgraded clients reconnected
+after a foreground restart and completed a new 1,268-frame match.
+The observer exited before the zero-player status refresh. In lancheck1203
+it waited up to ten seconds after client exit for the launcher refresh.
+The repeat passed 1,251 frames, normal Quit, zero players and host stop.
+
+Candidate 12 is now on the local desktop. The client installer preserved
+all 90 monitored files including settings, original files and profiles.
+The LAN server is staged separately with matching packages, checked assets,
+fresh local TLS configuration and two unchanged profile files. Its prior
+folder is intact. Both shortcuts verified. LAN remains stopped. No change
+to the background host, relay pause or public releases. Second PC pending.
+
 2026-12-20 | CANDIDATE 12 - PAIRED LOOPBACK MATCHES
 The following local/rc07 runs passed. Automated controls exercised native
 clients. All exited without forced cleanup. Source, shared settings and

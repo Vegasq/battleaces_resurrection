@@ -114,7 +114,7 @@ A checked implementation still needs the paired release tests at the end.
     with AI fill and 2 vs AI. Verified seats, replays and party return.
 [x] Party popup cleanup at Quit verified with two packaged clients
     in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
-[ ] Verify physical mouse input and final builds. Candidate10 passed the
+[ ] Verify physical mouse input. Candidate 12 passed the automated
     party panel checks on two packaged clients in both public team modes.
     Unity pointer hit leader Play and guest Leave. Guest Play was hidden
     and all three guest matchmaking buttons were locked.
@@ -204,17 +204,18 @@ for the full table. Percentages describe stats, not the chance of winning.
     party 2v2 with AI fill, public party 2 vs AI and Custom Matched.
     Both Custom modes completed rematches. Verified results, saved replays,
     rewards and normal Quit. See STATUS.txt for scope.
-[ ] Repeat Custom four-seat swaps with two test peers on candidate 12.
-    Physical input and live host checks remain under sections 3 and 4.
-[ ] Test tutorial from Settings, consecutive games, failed starts, server
-    restart, reconnect and a clean exit. Check fresh install and upgrade
-    from 0.6.0 with existing profiles, decks, replays and server settings.
-    Candidate10 passed clean install and preserved 16 files on upgrade,
-    including the selected deck and three replays. Separate 0.6.0 RC open backup
-    and 0.7.0 restore preserved two profiles and eight manually carried
-    settings. No automatic in-place server update.
-    Candidate10 foreground restart during 2 vs AI passed with two upgraded
-    clients reconnecting and finishing a new match. See lancheck1010.
+[x] Candidate 12 repeated Custom four-seat swaps with two native clients
+    and two scripted peers, followed by two games. Physical input and
+    live host checks remain under sections 3 and 4.
+[x] Candidate 12 completed both Settings tutorial missions and rejoined
+    a party match. Seven injected startup failures and a successful retry
+    passed separately. Clean install and 0.6.0 upgrade retained 16 tracked
+    files including the deck and three replays. After a foreground restart
+    both upgraded clients reconnected, completed a new game and quit.
+    See gate120, gate121, checked12 and lancheck1203 in STATUS.txt.
+[x] Installed the same paired build locally with a separate LAN folder.
+    Verified both desktop shortcuts, two LAN profiles and saved settings.
+    The second PC requires a matching client before manual LAN checks.
 [ ] Publish only after the paired builds pass. Release notes compared with
     v0.6.0 and the 0.7.0 update article preview verified locally.
     Keep separate archive and unreleased-content work outside this scope.
