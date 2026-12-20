@@ -39,7 +39,28 @@ under local, --assets pointing to imported build 37822 server assets,
 and --output pointing to a new private evidence folder. Allow at least
 190 seconds. The fixture seeds separate graduated test profiles, disables
 the intro in each and exercises an independent deck edit on the guest.
-It calls the original Front invite request overload with an authored
-message. It accepts using the guest's native status panel and invokes
-the leader's panel Play action. It does not click a real friend row.
-The original menu button test remains separate for ungrouped searches.
+The leader invokes the native FriendsListButton through its Click event,
+checks the live FriendVM row and calls the original OnInviteTo2v2 or
+OnInviteTo2vAI action. The guest accepts through the status panel.
+In order, test a guest decline, leader cancellation, acceptance and
+leader disband, then a fresh acceptance. Both clients must retire the
+previous invitation or group before trying again. Only the final
+pair should enter matchmaking. The leader presses Play on the panel. Callback tests do not
+verify mouse hit targets, text clipping or layout.
+
+Player flow
+Connect both players to the same compatible server. Use different
+profiles and finish Proving Grounds on each profile. Open Friends on the main menu and find the other player's
+display name. Use that row's 2v2 or 2 vs AI invite. The other player
+accepts in the original notification. The leader presses Play.
+Custom games still use their own invite picker.
+
+Build 37822 integration
+The active menu node owns UIFriendsListMainScreen. Its FriendPagerVM
+supplies the page size, page number, list lifetime and pooled rows.
+The adapter projects the authenticated directory, excluding self,
+without adding entries to the platform friend list. A row receives a
+handle for its native invitation actions. InGame selects the Front
+request path. Steam invitations, profile and spectate actions are
+unavailable on these rows. The native party actions check access,
+then the adapter checks current identity, availability and mode again.

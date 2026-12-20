@@ -410,6 +410,7 @@ static void update();
 #include "native_quit_smoke.cpp"
 #include "replay_entry.cpp"
 #include "native_settings_notice.cpp"
+#include "party_friends.cpp"
 #include "public_client.cpp"
 #include "remote_profile_smoke.cpp"
 #include "custom_transition_smoke.cpp"

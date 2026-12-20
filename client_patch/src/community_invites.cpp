@@ -8,7 +8,7 @@ namespace wire=ba_community_wire;
 namespace native=ba_community_native;
 struct Invitation {
     wire::Invitation value;ULONGLONG deadline;Root sender,target;
-    std::unique_ptr<Root> incoming,sent,manager;
+    std::unique_ptr<Root> incoming,sent,manager,provisional;
     bool acknowledged=false,applied=false;unsigned replies=0;
     explicit Invitation(const wire::Invitation& v):value(v),deadline(GetTickCount64()+v.milliseconds),
         sender(native::named(v.sender)),target(native::named(v.target)){}
@@ -45,6 +45,10 @@ static bool pending(const std::string& profile) {
         item.second->value.target==profile && item.second->value.status==0)return true;
     for(const auto& op:operations)if(op->kind==23 && op->profile==profile && !op->rejected)return true;
     return false;
+}
+static bool teamsAvailable() {
+    return ba::unified() && ba::flag(L"-public-queue-experimental") && ba_lan::customCoopAvailable &&
+        ba_rating::load() && ba_ai_ladder::playRoute(ba_rating::profile,2)!=ba_ai_ladder::PlayRoute::TeamLocked;
 }
 static bool canInvite(const std::string& profile) {
     const auto* player=native::player(profile);const auto& lobby=native::authority;
@@ -183,8 +187,16 @@ static void flush(Obj front) {
                 nativeUpdate(front,invite,0,true);invite.applied=true;
                 ba::log("Community host accepted invitation: id=%s; native member appended once",invite.value.id.c_str());
             } else if(invite.value.status!=1 && !invite.applied) {
-                if(invite.value.group() && ba::get<Obj>(front,"_party"))
+                // A group invite creates a local party before a lobby exists.
+                // Decline, cancellation and expiry have no lobby snapshot to
+                // close it. Never close a replacement or an accepted party.
+                if(invite.provisional && invite.provisional->get()==ba::get<Obj>(front,"_party") &&
+                   invite.provisional->get() && native::authority.phase==wire::None){
                     nativeUpdate(front,invite,invite.value.status==2?1:2,true);
+                    if(ba::get<Obj>(front,"_party")==invite.provisional->get() &&
+                       ba::get<int>(invite.provisional->get(),"PartyType")==1)
+                        native::closeLobby(front);
+                }
                 invite.applied=true;
             }
         } else if(!invite.replies) {
@@ -249,7 +261,7 @@ static void enqueue(Obj front,Obj consumer,int kind) {
     if(kind==23 && ba::get<int>(message.get(),"partyType_")==1) {
         op->groupMode=ba::get<int>(message.get(),"gameMode_");
         const auto* player=native::player(profile);
-        op->rejected=!ba::unified() || !ba_lan::customCoopAvailable || !player || !player->invitable ||
+        op->rejected=!teamsAvailable() || !player || !player->invitable ||
             (op->groupMode!=2 && op->groupMode!=5) || native::authority.phase!=wire::None ||
             pending(profile) || ba::get<Obj>(front,"_party");
     } else if(kind==23) {
@@ -268,7 +280,18 @@ static void enqueue(Obj front,Obj consumer,int kind) {
         }
         if(selected) {
             op->invitation=selected->value.id;op->lobby=selected->value.lobby;
-            if(kind==25){op->accepted=ba::get<bool>(message.get(),"accepted_");op->rejected=selected->replies!=0;++selected->replies;}
+            if(kind==25){
+                op->accepted=ba::get<bool>(message.get(),"accepted_");
+                op->rejected=selected->replies!=0;++selected->replies;
+                if(op->accepted && selected->value.group() && !teamsAvailable()){
+                    // Settle the real native reply counter and tell the host.
+                    // Otherwise the leader waits for a teammate who cannot queue.
+                    op->accepted=false;
+                    using namespace ba_match_loading;
+                    const auto notice=begin(Source::Dedicated,"party-progression",Stage::Preparing);
+                    error(notice,"Finish Proving Grounds before joining a team.");
+                }
+            }
         } else {
             op->rejected=true;
             // A real Cancel can follow Invite in the same UI update, before
@@ -299,6 +322,7 @@ static void completeOne(Obj front,Operation* op,bool success,const std::string& 
                 ba::set<bool>(response.get(),"automatedAcceptance_",!op->groupMode);
                 ba::set<int64_t>(response.get(),"expiryTimeUnixMilliseconds_",expiry(front,invite->deadline));
                 ba::native<void(*)(Obj,Obj,int,Obj)>(0x3e477f0)(front,response.get(),0,nullptr);
+                if(op->groupMode)invite->provisional=std::make_unique<Root>(ba::get<Obj>(front,"_party"));
                 wire::require(op->groupMode?ba::get<Obj>(front,"_party")!=nullptr:ba::get<Obj>(front,"_party")==before.get(),"native invite ACK replaced host Party");
             }
         } else {

@@ -60,8 +60,10 @@ A checked implementation still needs the paired release tests at the end.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
     Never silently split a party or launch two matches for one request.
-[ ] Verify the initial invitation from a normal player-accessible roster,
-    in-game disband and cancel, and both release builds. See STATUS.txt.
+[x] Native Friends button and live row callbacks in both public modes.
+    Verified decline, invite cancellation, disband and fresh invitation.
+[ ] Verify mouse input, guest lock, cancellation during search, larger
+    directories and both release builds. See STATUS.txt.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified

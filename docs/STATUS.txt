@@ -1,3 +1,24 @@
+2026-12-20 | 0.7.0 FRIENDS AND PUBLIC TEAM INVITATIONS
+The private game now presents server players through the original Friends
+screen and invokes the native FriendVM 2v2 and 2vAI invitation actions.
+The server directory is separate from Steam. Play requires graduation.
+A guest decline originally left a provisional group on the leader
+(local/pub07x). Close only the group created by that specific invite.
+
+Private two-client Windows tests with different graduated profiles,
+original menu callbacks, TLS loopback and native worker. Buffered commands.
+Mode 2 helper07y local/pub07y passed in 126.13 seconds with opposing AI
+after the real queue wait. Mode 5 helper07z local/pub07z passed in 98.48
+seconds. Both runs exercised decline, cancel, disband, then reinvite,
+accept, party Play, 1250 frames, surrender, results and menu return.
+The z verifier also requires action counts and both cleanup receipts.
+Arrival commands helper07z local/pub07z2 mode 2 passed the same sequence
+in 127.38 seconds with 1256 frames. Index audit passed 1646 entries.
+54 unit tests in test_public_parties, test_public_matchmaking and
+test_community passed plus NativePublicSnapshotTests with real assets.
+Open checks include mouse hit targets, more than 32 visible players,
+guest graduation refusal, cancellation during search and packaged clients.
+
 2026-12-20 | 0.7.0 INTERACTIVE TEAM START MEASUREMENTS
 tools.verify_team_startup runs two scripted TLS humans, real bot setup
 and a separate native replay worker. Queue time is simulated, startup

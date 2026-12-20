@@ -250,6 +250,7 @@ static void smokeCancel(Obj) {
         static_cast<unsigned long long>(intent.ticket),point.c_str(),ba_client::worldOwner==ba_client::Owner::None?1:0);
 }
 static void update(Obj front) {
+    if(ba::unified() && ba_dedicated_session::inMenu() && !ba::flag(L"-play-offline"))ba_party_friends::update(front);
     auto& search=ba_community_native::pendingSearch;
     if(search.ticket) {
         const auto request=search;search={};
@@ -440,7 +441,28 @@ static void smoke(Obj front) {
     if(ba::flag(L"-public-party-leader-smoke") || ba::flag(L"-public-party-member-smoke")) {
         namespace native=ba_community_native;
         if(!native::installed){ba_client::requestConnect();return;}
-        static bool sent=false;
+        static bool sent=false,acted=false,formed=false;
+        static unsigned round=0;
+        static ULONGLONG retryAfter=0;
+        const bool leader=ba::flag(L"-public-party-leader-smoke");
+        if(GetTickCount64()<retryAfter)return;
+        if(round<2 && ba_community_invites::finished.size()>round && ba_community_invites::operations.empty()){
+            const auto& final=ba_community_invites::finished[round];
+            require(final.group() && final.status==(round==0?2:3),"party invitation terminal mismatch");
+            require(!ba::get<Obj>(front,"_party") && !ba::call(front,"get_FirstPartyInvite"),"party invitation stale native state");
+            ba::log("PUBLIC PARTY SMOKE invitation retired round=%u",round);
+            ++round;sent=false;acted=false;retryAfter=GetTickCount64()+600;return;
+        }
+        if(round==2 && formed && native::authority.phase==c::None && native::requests.empty()){
+            require(!ba::get<Obj>(front,"_party") && native::installedLobby.empty(),"party disband stale native state");
+            ba::log("PUBLIC PARTY SMOKE disbanded");
+            ++round;sent=false;acted=false;retryAfter=GetTickCount64()+600;return;
+        }
+        if(leader && sent && round==1 && !acted && ba::get<Obj>(front,"_party")){
+            Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
+            acted=true;ba::native<void(*)(Obj,Obj)>(0x3d24910)(panel.get(),nullptr);
+            ba::log("PUBLIC PARTY SMOKE cancel invite");return;
+        }
         if(!sent && ba::flag(L"-public-party-leader-smoke")) {
             if(native::directory.players.size()!=2 || !ba_lan::customCoopAvailable || !ba_client::deckReady())return;
             // Allow the guest's diagnostic menu edit and resulting save to complete.
@@ -448,23 +470,63 @@ static void smoke(Obj front) {
             if(revision!=native::directory.revision){revision=native::directory.revision;settled=GetTickCount64()+1000;}
             if(GetTickCount64()<settled)return;
             for(const auto& player:native::directory.players)if(player.profile!=ba_community::welcome.profile && player.invitable) {
-                Root message(ba::make("FrontPb","InvitePlayerToPartyRequest"));
-                ba::set<Obj>(message.get(),"playerHandle_",ba::get<Obj>(native::named(player.profile),"playerHandle_"));
-                ba::set<int>(message.get(),"partyType_",1);ba::set<int>(message.get(),"gameMode_",mode);
-                ba::native<void(*)(Obj,Obj,Obj)>(0x3e465a0)(front,message.get(),nullptr);sent=true;ba::log("PUBLIC PARTY SMOKE sent native invite");return;
+                namespace ui=ba_practice_settings_ui;
+                static ULONGLONG clicked=0;
+                if(!clicked){
+                    Root menu(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField")),main(ba::get<Obj>(menu.get(),"_mainMenu"));
+                    if(!main.get() || !ui::active(main.get()))return;
+                    Root go(ui::gameObject(main.get())),type(ui::reflectedType("Doozy.Runtime.UIManager.Components","UIButton"));
+                    Root list(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),type.get(),true,nullptr));
+                    for(size_t j=0;j<ui::arrayCount(list.get(),1024);++j){
+                        Obj button=ui::arrayItem(list.get(),j);
+                        Root id(ba::get<Obj>(button,"Id"));if(!id.get())continue;
+                        auto label=ba_catalog::utf8(ba::get<Obj>(id.get(),"Name"));
+                        if(label=="FriendsListScreen" && ui::selectable(button)){
+                            ui::checkButton(button,"FriendsListScreen");
+                            ba::native<void(*)(Obj,Obj)>(0x89fe30)(button,nullptr);
+                            ba::log("PUBLIC PARTY SMOKE original Friends button Click");clicked=GetTickCount64()+600;return;
+                        }
+                    }
+                    return;
+                }
+                if(GetTickCount64()<clicked)return;
+                if(ba_party_friends::owned.size()!=1)return;
+                auto& entry=*ba_party_friends::owned.front();
+                Obj row=entry.row.get();
+                if(!ui::active(row) || entry.profile!=player.profile || !ba::read<bool>(row,mode==2?0x98:0x99))return;
+                require(ba::read<bool>(row,0x69) && ba::call(row,"get_Model")==entry.model.get(),"Friends invite handle mismatch");
+                sent=true;
+                ba::native<void(*)(Obj,Obj)>(mode==2?0x3d01d20:0x3d02170)(row,nullptr);
+                ba::log("PUBLIC PARTY SMOKE Friends row invite mode=%d",mode);return;
             }
         }else if(!sent) {
             Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
             Root received(ba::call(front,"get_FirstPartyInvite"));
             auto* invite=ba_community_invites::incomingFor(received.get());
             if(!invite || !invite->value.group())return;
-            sent=true;ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);
+            if(round==1)return;
+            sent=true;
+            if(round==0){
+                ba::native<void(*)(Obj,Obj)>(0x3d24910)(panel.get(),nullptr);
+                ba::log("PUBLIC PARTY SMOKE declined");return;
+            }
+            ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);
             ba::log("PUBLIC PARTY SMOKE accepted native invite");return;
         }
         if(native::authority.mode!=c::Party || native::installedLobby!=native::authority.id || !ba_community_invites::operations.empty())return;
         Root party(ba::get<Obj>(front,"_party"));
         require(party.get() && ba::get<int>(party.get(),"PartyType")==1 &&
             ba_local::count(ba::get<Obj>(party.get(),"Members"))==2,"party membership mismatch");
+        if(round==2){
+            formed=true;
+            if(leader && !acted){
+                Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
+                static ULONGLONG until=GetTickCount64()+600;if(GetTickCount64()<until)return;
+                acted=true;ba::native<void(*)(Obj,Obj)>(0x3d24910)(panel.get(),nullptr);
+                ba::log("PUBLIC PARTY SMOKE disband requested");
+            }
+            return;
+        }
         static bool seen=false;if(!seen){seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");}
         if(ba::flag(L"-public-party-leader-smoke")) {
             Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;

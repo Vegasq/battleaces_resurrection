@@ -238,6 +238,7 @@ async def run(args):
                 config['local_profile'] = cosmetic_profiles[index]
             if getattr(args, 'party', False):
                 require(game.is_relative_to(ROOT/'local'), 'party test requires a disposable game copy')
+            if not cosmetic_book and game.is_relative_to(ROOT/'local'):
                 folder = game / '.battleaces-resurrection/profiles' / config['local_profile']
                 folder.mkdir(parents=True, exist_ok=False)
                 # This upgraded fixture can use team modes and perform the distinct-deck check.
@@ -377,6 +378,17 @@ async def run(args):
         if getattr(args, 'party', False):
             require(all('PUBLIC PARTY SMOKE two members ready' in row['log'] for row in clients),
                     'native party not formed before Play')
+            for row in clients:
+                for marker in ('invitation retired round=0', 'invitation retired round=1', 'disbanded'):
+                    require(row['log'].count('PUBLIC PARTY SMOKE '+marker) == 1,
+                            'missing or repeated party cleanup: '+marker)
+            leader, guest = (row['log'] for row in clients)
+            require('PUBLIC PARTY SMOKE original Friends button Click' in leader and
+                    leader.count(f'PUBLIC PARTY SMOKE Friends row invite mode={args.mode}') == 4 and
+                    'PUBLIC PARTY SMOKE declined' in guest and 'PUBLIC PARTY SMOKE cancel invite' in leader and
+                    'PUBLIC PARTY SMOKE disband requested' in leader and
+                    guest.count('PUBLIC PARTY SMOKE accepted native invite') == 2,
+                    'native Friends invite, retry or disband action missing')
         full = args.humans == len(available_seats)
         waits = [offer['observed_at']-row['observed_at'] for row in entered]
         require(offer['fallback'] == (not full), 'full/partial human offer policy differs')
