@@ -1,3 +1,35 @@
+2026-12-20 | CANDIDATE10 INSTALL, PUBLIC 1v1 AND HOST PRIORITY
+Nick waived four-human 2v2 verification for this release. No result
+claimed. Public AI fill and Custom with scripted opponents remain covered.
+
+local/rc07/exact10public passed 1225 frames with two packaged clients
+on loopback. Both received 90 XP. The winner received 15 credits and
+the other player 5. Both exited without forced cleanup and the final
+server snapshot showed no sessions, rooms or workers.
+
+local/rc07/checked10.json covers two separate original build 37822 copies.
+The package installer installed 0.7.0 directly on fresh10. On upgrade10
+it installed 0.6.0, then upgraded with settings retained after adding a
+test profile. All 16 files matched byte for byte including the selected
+eight-unit deck, three replays, client config and original backup. Both
+copies ended with the candidate10 helper. No desktop shortcuts changed.
+
+lancheck1001 and lancheck1002 used the combined10 launcher's HostStartInfo
+on loopback. The isolated host ran at Windows base priority 6 after
+startup, matching the observed scheduled host. The first run stopped
+after four starts because the fourth saw no completed test flush during
+bootstrap. Both peers reached START, but that overlap check failed.
+The repeat measured both time in copy I/O and flush completions. A
+separate installation copy was writing during all four trial windows.
+In 2v2 and 2 vs AI the extra copy overlapped bootstrap by 960 and
+962 ms with 0 and 4 MiB flushed respectively. The next two trials ran
+without the extra copy. Worker reports ranged from 944 to 999 ms.
+Max READY round trip 59.76 ms and peak measured ping 0.34 ms.
+All four trials reached START with two scripted peers, deliberately
+disconnected and released their workers. No full games in this probe.
+This leaves boot, Session 0 and relay recovery open. The earlier
+startup incident remains unexplained.
+
 2026-12-20 | CANDIDATE10 CUSTOM DRAG AND LAUNCHER HOVER
 The 6e7e10e diagnostic starts over an occupied row in the original lobby,
 uses Unity begin-drag, drag and end-drag events, and checks the overlapping

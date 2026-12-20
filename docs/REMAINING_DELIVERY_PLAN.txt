@@ -30,7 +30,9 @@ A checked implementation still needs the paired release tests at the end.
     on an isolated host. Check READY acknowledgement and heartbeat delays.
     Fix the measured cause and retest through the relay with two clients.
     Six packaged launcher starts including concurrent file copies passed
-    on loopback. See lancheck882. Boot and background timing remain open.
+    on loopback. See lancheck882. Candidate10 also passed at base priority
+    6 during concurrent copies. See lancheck1002 in STATUS.txt. Boot and
+    scheduled background timing remain open.
 [x] Keep serving other players during a slow worker launch. A controlled
     launch delay reproduced the stall. Late workers are reaped on cancel.
 [x] Client source and native tests cover retry messages for failed startup,
@@ -91,8 +93,10 @@ A checked implementation still needs the paired release tests at the end.
     display with the selector disabled. Two native and two scripted seats.
     Automated Unity drags swapped occupied rows and restored both seats.
     See custom07um-four in STATUS.txt.
-[ ] Confirm physical mouse selection, manual swap,
-    full four-client play and paired releases.
+[ ] Confirm physical mouse selection and manual swapping on paired builds.
+    Nick waived four-human 2v2 verification for 0.7.0 on 2026-12-20.
+    This covers Custom and public 2v2. Keep two-client coverage with
+    scripted opponents in Custom and AI fill in public matchmaking.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
     Never silently split a party or launch two matches for one request.
@@ -131,17 +135,18 @@ A checked implementation still needs the paired release tests at the end.
     live player and game counts, worker time, exit and clean shutdown.
 
 5. Release gate
-[ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human
+[ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill,
     2v2, two-human co-op, custom team modes and party queue on paired builds.
     Verify actual play, results, rewards, rematch and replay.
-    Candidate10 passed public party 2 vs AI and 2v2 with AI fill, plus
-    Custom co-op and 1v1 rematches. See STATUS.txt for scope.
+    Candidate10 passed public 1v1, public party 2 vs AI and 2v2 with
+    AI fill, plus Custom co-op and 1v1 rematches. See STATUS.txt for scope.
     Candidate8 solo 1v1 passed a live queue offer, ticket retirement,
     local play, results, replay save and normal Quit on a loopback host.
 [ ] Test tutorial from Settings, consecutive games, failed starts, server
     restart, reconnect and a clean exit. Check fresh install and upgrade
     from 0.6.0 with existing profiles, decks, replays and server settings.
-    Candidate8 preserved 16 client files. Separate 0.6.0 RC open backup
+    Candidate10 passed clean install and preserved 16 files on upgrade,
+    including the selected deck and three replays. Separate 0.6.0 RC open backup
     and 0.7.0 restore preserved two profiles and eight manually carried
     settings. No automatic in-place server update.
     Candidate8 foreground restart during 2 vs AI passed with two clients
