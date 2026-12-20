@@ -242,10 +242,12 @@ class ProfiledWorkerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_concurrent_profiled_and_normal_workers_are_isolated(self):
         original = worker_client.subprocess
+        spawn = worker_client._spawn_worker
         first, normal, second = await asyncio.gather(self.make('one.json'),
             SimulationWorker.create(b'owned synthetic world', _test_backend=True, working_directory=self.directory),
             self.make('two.json'))
         self.workers.append(normal)
+        self.assertIs(worker_client._spawn_worker, spawn)
         self.assertIs(worker_client.subprocess, original)
         states = await asyncio.gather(*(worker.process_frame(frame(0)) for worker in (first, normal, second)))
         self.assertEqual(states[0].state, states[1].state)
@@ -265,9 +267,11 @@ class ProfiledWorkerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_failure_before_spawn_restores_parent_and_existing_output_is_preserved(self):
         original = worker_client.subprocess
+        spawn = worker_client._spawn_worker
         with self.assertRaises(ValueError):
             await profile.create_profiled_worker(b'', profile_path=self.directory / 'bad.json', _test_backend=True)
         self.assertIs(worker_client.subprocess, original)
+        self.assertIs(worker_client._spawn_worker, spawn)
         existing = self.directory / 'existing.json'; existing.write_text('keep this evidence')
         with self.assertRaises(FileExistsError):
             await self.make(existing.name)
@@ -485,17 +489,20 @@ class HybridProfileConcurrencyTests(unittest.IsolatedAsyncioTestCase):
             calls.append(args)
             return args[6]
         normal.Popen = popen
+        async def spawn(args, directory, environment, close_timeout):
+            self.assertIs(worker_client._spawn_worker, spawn)
+            return worker_client.subprocess.Popen(args, stdin=-1, stdout=-1, stderr=-1, close_fds=True)
         async def create(data, dll=None, **kwargs):
             if kwargs.get('backend') is backend:
                 result = wine_worker.subprocess.Popen(list(hybrid_args), **hybrid_kwargs)
             else:
                 args = [sys.executable, '-I', '-S', '-B', '-u', '-c', profile.WORKER_BOOTSTRAP, str(profile.ROOT), '--stdio']
-                result = worker_client.subprocess.Popen(args, stdin=-1, stdout=-1, stderr=-1, close_fds=True)
+                result = await worker_client._spawn_worker(args, helper.directory, {}, 2)
             await asyncio.sleep(0)
             return result
         with patch.object(wine_worker, 'subprocess', normal), patch.object(worker_client, 'subprocess', normal), \
                 patch.object(profile, '_wine_output', return_value='Z:\\profile.json'), \
-                patch.object(SimulationWorker, 'create', side_effect=create):
+                patch.object(worker_client, '_spawn_worker', spawn), patch.object(SimulationWorker, 'create', side_effect=create):
             results = await asyncio.gather(
                 profile.create_profiled_worker(b'test', profile_path=helper.directory/'hybrid.json',
                     backend=backend, working_directory=helper.directory),

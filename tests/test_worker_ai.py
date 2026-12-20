@@ -190,13 +190,15 @@ class MixedRoomTests(DedicatedFixture):
         await peer.close()
         await wait_until(lambda: room.sim is None and all(worker.closed for worker in self.workers))
 
-    async def test_bot_seat_cannot_be_taken_and_custom_cannot_enable_bots(self):
+    async def test_bot_seat_cannot_be_taken_and_custom_1v1_cannot_enable_bots(self):
         room, peer = await self.mixed()
         intruder = await self.connect(room.name, slot=1, welcome=False)
         self.assertIn(b'unavailable', await intruder.receive(p.ERROR))
         self.assertEqual(set(room.peers), {0})
-        with self.assertRaisesRegex(ValueError, 'Custom'):
-            coordinator.Room(self.server, 'custom', community_lobby='authored', bots=room.bots.values())
+        # Custom 2 vs AI now permits bots. Custom 1v1 still requires two humans.
+        self.assertIsNotNone(self.server.ai_factory)
+        with self.assertRaisesRegex(p.ProtocolError, 'bots require an AI factory and a supported mode'):
+            coordinator.Room(self.server, 'custom', community_lobby='authored', mode=1, bots=room.bots.values())
 
     async def test_bot_prepare_failure_publishes_no_frame_and_reaps_worker(self):
         room, peer = await self.mixed()

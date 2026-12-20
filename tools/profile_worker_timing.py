@@ -8,6 +8,7 @@ Nested metrics are inclusive and must not be added to their parent measurements.
 from __future__ import annotations
 
 import argparse
+import asyncio
 from contextlib import contextmanager
 from functools import wraps
 import hashlib
@@ -87,19 +88,23 @@ class _OneLaunch:
 
     def Popen(self, args, *positional, **kwargs):
         self.restore()
+        if (positional or kwargs.get('stdin') != self.original.PIPE
+                or kwargs.get('stdout') != self.original.PIPE or kwargs.get('stderr') != self.original.PIPE
+                or kwargs.get('close_fds') is not True or kwargs.get('shell', False)):
+            raise RuntimeError('unexpected diagnostic worker command or pipe ownership')
+        return self.original.Popen(self.command(args), **kwargs)
+
+    def command(self, args):
         expected = [sys.executable, '-I', '-S', '-B', '-u', '-c', WORKER_BOOTSTRAP, str(ROOT), '--stdio']
         decoder_arguments = _check_decoder_arguments(self.decoder_arguments)
         allowed_tails = [decoder_arguments] if decoder_arguments else [[], ['--test-backend']]
-        if (not isinstance(args, list) or args[:9] != expected or args[9:] not in allowed_tails
-                or positional or kwargs.get('stdin') != self.original.PIPE
-                or kwargs.get('stdout') != self.original.PIPE or kwargs.get('stderr') != self.original.PIPE
-                or kwargs.get('close_fds') is not True or kwargs.get('shell', False)):
+        if not isinstance(args, list) or args[:9] != expected or args[9:] not in allowed_tails:
             raise RuntimeError('unexpected diagnostic worker command or pipe ownership')
         command = list(args)
         command[6] = PROFILE_BOOTSTRAP
         command.extend(['--profile-output', str(self.output), '--max-records', str(self.max_records),
                         '--thread-sample-interval', str(self.thread_sample_interval)])
-        return self.original.Popen(command, **kwargs)
+        return command
 
 
 GUARDIAN_PROFILE_BOOTSTRAP = "import sys;sys.path.insert(0,sys.argv.pop(1));from tools.profile_worker_timing import guardian_main;sys.exit(guardian_main())"
@@ -256,6 +261,25 @@ async def create_profiled_worker(game_data, dll_path=None, *, profile_path,
         raise RuntimeError('another diagnostic worker launch is active')
     if backend is None:
         proxy = _OneLaunch(module, output, max_records, thread_sample_interval, decoder_arguments)
+        # Direct process creation now runs in an executor. Change only this
+        # task's argv before dispatch, leaving subprocess and its pipes alone.
+        spawn = module._spawn_worker
+        owner = asyncio.current_task()
+
+        async def profiled_spawn(args, directory, environment, close_timeout):
+            if asyncio.current_task() is not owner:
+                return await spawn(args, directory, environment, close_timeout)
+            if module._spawn_worker is not profiled_spawn:
+                raise RuntimeError('diagnostic launch ownership changed')
+            module._spawn_worker = spawn
+            return await spawn(proxy.command(args), directory, environment, close_timeout)
+
+        module._spawn_worker = profiled_spawn
+        try:
+            return await worker_client.SimulationWorker.create(game_data, dll_path, **kwargs)
+        finally:
+            if module._spawn_worker is profiled_spawn:
+                module._spawn_worker = spawn
     else:
         _wine_output(output)
         if kwargs.get('working_directory') is None:
