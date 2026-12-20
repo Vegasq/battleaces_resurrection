@@ -1,3 +1,27 @@
+2026-12-20 | 0.7.0 HOST MODE SELECTION AND TEAM RESULTS
+The native Custom GameModeDropdown has two original choices. The server
+advertises co-op to revision 5 clients when both its team map and bot
+catalog are available. The host can choose 2 vs AI on Easy, Normal or
+Hard for both opponents. Native 1v1 and 2v2 selections keep their own
+receiver. The appended indices are outside the receiver's enum list, so
+the local adapter submits those edits to the server. Five server tests pass.
+
+Private tools.verify_custom_match --unified --coop, helper07m, passed
+two rounds using the original TMP set_value listener for 2v2 then Hard.
+Both native clients recorded mode 5 and agreed on 12 logged frame hashes.
+The server verified both opponents set to Hard. The preceding helper07l
+probe read the native Team 2 names and difficulty. Its hidden screenshots
+were still black. No visual or physical mouse acceptance claimed.
+
+Private tools.verify_custom_match --unified --four-seats, helper07n, passed
+two rounds of mode 2. The native host used three real picker invitations.
+Two native players were on the same team. Two separate authenticated
+scripted connections filled the opposing human seats and sent empty input.
+The native logs agreed on all eight sampled frame hashes. This is not a
+four-client release pass. Both reports cover same-lobby rematch and owned
+diagnostic teardown. Private local/custom07m-coop and local/custom07n-four.
+No install, publication or live server change.
+
 2026-12-20 | 0.7.0 CUSTOM TEAM DEVELOPMENT
 Four loopback tests with synthetic workers cover 2v2, seat swaps, 2 vs AI,
 mixed versions, host transfer, difficulty control, stale edits, timeout,

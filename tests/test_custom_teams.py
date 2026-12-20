@@ -123,3 +123,21 @@ class CustomTeamTests(TeamFixture):
             self.assertIsNone(self.server.community.sessions[peer.profile].peer.room)
         self.server.ai_factory, self.server.public_prepare_timeout = self.ai_factory, 45
         await self.play(lobby, peers)
+
+    async def test_host_can_select_both_bot_levels_through_mode_dropdown(self):
+        host, guest = await self.players(2)
+        for peer in (host, guest):
+            self.assertEqual(await peer.receive(c.COOP_AVAILABLE), b'')
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\1')]
+        await self.invite(host, [guest])
+        old = edit(lobby)
+        await self.command(host, c.SET_MODE, old + bytes((5, 20)), ok=False)
+        self.assertEqual(lobby.mode, 1)
+        await self.command(host, c.SET_MODE, old + bytes((5, 19)))
+        self.assertEqual(lobby.difficulties, {1: 19, 3: 19})
+        await self.command(host, c.SET_MODE, old + bytes((5, 18)), ok=False)
+        await self.command(guest, c.SET_MODE, edit(lobby) + bytes((5, 18)), ok=False)
+        await self.command(host, c.SET_MODE, edit(lobby) + bytes((5, 17)))
+        self.assertEqual(lobby.difficulties, {1: 17, 3: 17})
+        await self.command(host, c.SET_MODE, edit(lobby) + b'\2')
+        self.assertEqual(lobby.assignments(), {0: host.profile, 2: guest.profile})

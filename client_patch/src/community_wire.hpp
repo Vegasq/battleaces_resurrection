@@ -18,7 +18,7 @@ constexpr unsigned char SetLoadout=65,EnterLoadout=66,MatchLoadout=67,LobbyLoado
 constexpr unsigned loadoutVersion=1;
 constexpr unsigned char SetMap=80,mapTag=0x4d;
 constexpr uint32_t mapRevision=3,teamRevision=5;
-constexpr unsigned char SetMode=84,SetSeat=85,SetBot=86,TeamWelcome=87,teamTag=0x54;
+constexpr unsigned char SetMode=84,SetSeat=85,SetBot=86,TeamWelcome=87,CoopAvailable=88,teamTag=0x54;
 struct Selection {
     std::array<unsigned char,32> catalog{};
     std::array<std::pair<uint32_t,uint32_t>,17> slots{};

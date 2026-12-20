@@ -11,7 +11,10 @@ with the team trailer.
 
 Messages use the existing little-endian request ID and encoded strings.
 84 SET_MODE, 85 SET_SEAT and 86 SET_BOT carry lobby ID and u64 revision.
-SET_MODE adds u8 mode (1, 2 or 5). SET_SEAT adds target profile and u8
+SET_MODE adds u8 mode (1, 2 or 5). For mode 5 only, the host may append
+one u8 difficulty to set both bots atomically (17,18,19). Server packet
+88 COOP_AVAILABLE is empty and gates the three host dropdown additions.
+ SET_SEAT adds target profile and u8
 army slot (0 to 3) in mode 2. An occupied slot swaps the two members.
 SET_BOT adds u8 opponent slot (1 or 3) and u8 difficulty (17,18,19) in
 mode 5. The host chooses difficulty. The server draws the named bot and

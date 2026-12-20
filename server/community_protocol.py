@@ -21,6 +21,7 @@ LADDER_REVISION = 4
 LADDER_OFFER, LADDER_REPORT, LADDER_ROSTER = 81, 82, 83
 TEAM_REVISION = 5
 SET_MODE, SET_SEAT, SET_BOT, TEAM_WELCOME = range(84, 88)
+COOP_AVAILABLE = 88
 TEAM_TAG = 0x54
 MAP_TAG = 0x4d
 COMMANDS = {SET_MODE, SET_SEAT, SET_BOT, SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
@@ -130,6 +131,8 @@ def decode_command(kind, payload):
         result['lobby'], result['revision'] = r.key(), r.number('Q')
         if kind == SET_MODE:
             result['mode'] = r.number('B')
+            if result['mode'] == 5 and r.offset < len(payload):
+                result['difficulty'] = r.number('B')
         elif kind == SET_SEAT:
             result['target'], result['slot'] = r.key(), r.number('B')
         else:

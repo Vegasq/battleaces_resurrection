@@ -38,6 +38,10 @@ namespace ba_replay_runtime {static void update(void*);}
 namespace ba_replay_binding {static void observe();}
 namespace ba_webview_probe {static void update(void*);}
 namespace ba_community_wire {struct Ack;struct Aborted;}
+namespace ba_team_modes {
+static void update();static void acknowledged(const ba_community_wire::Ack&);
+static bool smokeSelect(int);
+}
 namespace ba_public {
 static bool active();static bool deckLocked();static void start(void*,void*,int);static bool cancel(void*);static void normalizeJoin(void*);
 static void update(void*);static void smoke(void*);static void controlReset();static void connectionFailed(const char*);
@@ -58,7 +62,6 @@ static void repairStarts(void* data,void* config,Map map);
 }
 namespace ba_community_wire {struct Ack;}
 namespace ba_local_menu {
-static void captureDiagnostic(const std::wstring&);
 static bool ensure(void*);static bool ready(void*);static void restoreIdentity(void*);
 }
 namespace ba_client {
@@ -327,6 +330,7 @@ extern "C" __declspec(dllexport) void OfflineFrontUpdate(void* front,void*) {
         if(unified())ba_client::update(front);
         else if(offlinePractice())ba_practice::offlineUpdate(front);
         else if(lan())lanFrontUpdate(front);
+        if(unified())ba_team_modes::update();
         if(unified())ba_rating::updateUI(front);
         if(unified())ba_pass::updateUI(front);
         if(unified() && flag(L"-replay-browser-proof"))ba_library::exercise();
@@ -411,6 +415,7 @@ static void update();
 #include "custom_transition_smoke.cpp"
 #include "match_loading.cpp"
 #include "practice_maps_ui.cpp"
+#include "team_modes.cpp"
 namespace ba_ace {
 static void leaveMenu();
 static void menu(ba::Obj,ba::Obj,ba::Obj,ULONGLONG);

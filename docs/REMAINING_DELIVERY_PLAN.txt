@@ -49,8 +49,11 @@ A checked implementation still needs the paired release tests at the end.
 [ ] Verify normal host controls, progression, invite flow and mixed builds.
 [ ] Support Custom 2v2. Test invites, switching teams, leaving, rejoining,
     host departure, ready checks, spawn positions, results and rematches.
-[ ] Support Custom 2 vs AI with two invited allies. Add host controls for
-    bot seats and difficulty. Validate allowed teams and bot profiles.
+[x] Native host Game Mode dropdown supports co-op Easy/Normal/Hard.
+    Two human allies and two server-owned opponents. Paired Hard rematch
+    passed. Native 2v2 also passed with two scripted opposing seats.
+[ ] Confirm ordinary mouse selection and guest display, all difficulty
+    options, manual swap, full four-client play and paired releases.
 [ ] Queue parties together in public team modes. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
     Never silently split a party or launch two matches for one request.

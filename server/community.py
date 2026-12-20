@@ -474,10 +474,13 @@ class Community:
             require(lobby.host == profile, 'only the host can change team settings')
             if kind == c.SET_MODE:
                 self.validate_mode(command['mode'], lobby.members)
-                if command['mode'] == lobby.mode:
-                    return lobby.id
-                lobby.configure(command['mode'])
-                self.cancel_invites(lambda i: i.lobby == lobby.id)
+                level = command.get('difficulty')
+                require(level is None or (command['mode'] == 5 and level in (17, 18, 19)), 'invalid bot difficulty')
+                if command['mode'] != lobby.mode:
+                    self.cancel_invites(lambda i: i.lobby == lobby.id)
+                    lobby.configure(command['mode'])
+                if level is not None:
+                    lobby.difficulties = {1: level, 3: level}
             elif kind == c.SET_SEAT:
                 target, slot = command['target'], command['slot']
                 require(lobby.mode == 2 and target in lobby.members and slot in lobby.human_slots, 'invalid team seat')

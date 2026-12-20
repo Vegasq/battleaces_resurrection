@@ -1021,6 +1021,9 @@ class DedicatedServer:
             ladder = peer.community and revision >= community_wire.LADDER_REVISION
             if ladder and not peer.closed:
                 peer.send(community_wire.LADDER_OFFER)
+            if (peer.community and revision >= community_wire.TEAM_REVISION and not peer.closed
+                    and 5 in self.templates and self.ai_factory and self.bot_catalog):
+                peer.send(community_wire.COOP_AVAILABLE)
             if peer.authenticated_tls and revision >= p.LATENCY_CLIENT_REVISION and not peer.closed and not peer.outgoing.full():
                 peer.send(p.LATENCY_AVAILABLE)
                 peer.latency_available = True

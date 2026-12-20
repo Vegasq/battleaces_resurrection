@@ -33,6 +33,7 @@ static bool lobbyReady=false;
 static bool matchEnded=false;
 static bool publicMatch=false; // variable-count input frames, shared with Custom teams
 static unsigned customTeamMode=0;
+static bool customCoopAvailable=false;
 static std::vector<Bytes> publicIdentities;
 static std::string dedicatedMatchId;
 static size_t txPosition=0;
@@ -89,6 +90,7 @@ static void recordReceipt(int frame,int actions,int sim,const char* digest) {
     fprintf(receipts,"%lu\t%s\t%d\t%d\t%d\t%s\n",GetCurrentProcessId(),dedicatedMatchId.c_str(),frame,actions,sim,digest);fflush(receipts);
 }
 static void closeSocket() {
+    customCoopAvailable=false;
     originalCommands.disconnect();originalWelcome.clear();originalDeferred.clear();originalDeferredBytes=0;
     latency={};
     localFrameTiming.reset();
@@ -337,6 +339,10 @@ static void poll() {
         }
         else if(ba::unified() && (type==ba_rating::offer || type==ba_rating::roster)) {
             ba_rating::receive(type,payload,dedicatedMatchId);
+        }
+        else if(type==ba_community_wire::CoopAvailable && ba::unified()){
+            if(!payload.empty() || customCoopAvailable)throw std::runtime_error("unexpected co-op capability");
+            customCoopAvailable=true;
         }
         else if(type==ba_client_status::latencyAvailable) {
             if(!secureMode() || latency.available || !payload.empty())throw std::runtime_error("invalid latency offer");

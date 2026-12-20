@@ -85,6 +85,66 @@ def remote_cosmetic_snapshots(log, catalog, profile, army):
     return rows
 
 
+async def scripted_opponent(remote):
+    """A real admitted human-protocol seat with no player orders."""
+    import struct
+    from server import protocol as p, public_protocol as q
+    from server.admission import authenticate_client
+
+    reader, writer = await remote.connect()
+    request = ready = 0
+    match = None
+
+    async def send(kind, payload):
+        writer.write(p.encode(kind, payload))
+        await writer.drain()
+
+    async def command(kind, payload):
+        nonlocal request
+        request += 1
+        await send(kind, struct.pack('<I', request) + payload)
+
+    try:
+        require(await authenticate_client(reader, writer, remote.token) == remote.player_id,
+                'scripted player was not authenticated')
+        await send(wire.HELLO, wire.hello(remote.player_id, 'Opponent ' + remote.player_id[-4:],
+                                          client_revision=wire.TEAM_REVISION))
+        while True:
+            kind, body = await p.receive(reader)
+            if kind == wire.INVITATION and body[0] == wire.PENDING:
+                await command(wire.REPLY, p.encode_string(wire.Reader(body[5:]).key()) + bytes([1]))
+            elif kind == wire.ACK:
+                require(body[5] == 1, 'scripted opponent lobby action was rejected')
+            elif kind == wire.LOBBY:
+                lobby = wire.Reader(body)
+                lobby.number('Q')
+                phase, epoch = lobby.number('B'), lobby.number('I')
+                if phase == wire.STARTING and epoch > ready:
+                    ready = epoch
+                    await command(wire.READY, p.encode_string(lobby.key()) + struct.pack('<IB', epoch, 1))
+            elif kind == wire.TEAM_WELCOME:
+                require(body[0] == 2 and body[1] in (1, 3), 'scripted opponent assigned wrong team')
+            elif kind == p.MATCH_INFO:
+                match = body.decode('ascii')
+            elif kind == p.BOOTSTRAP:
+                await send(p.LOADED, hashlib.sha256(body).digest())
+            elif kind == p.START:
+                await send(p.INPUT, struct.pack('<I', 0))
+            elif kind == q.FRAME:
+                frame, _ = q.decode_frame(body, 4)
+                await send(p.INPUT, struct.pack('<I', frame + 1))
+            elif kind == p.MATCH_END:
+                require(match and json.loads(body)['match'] == match, 'scripted opponent result mismatch')
+                await command(wire.RETURN, p.encode_string(match))
+                match = None
+            elif kind in (wire.ABORTED, p.ERROR):
+                raise AssertionError('scripted opponent lost the match session')
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
+
 async def run(args):
     require(os.name == 'nt', 'Windows game runtime required')
     rc_open = getattr(args, 'rc_open', False)
@@ -127,7 +187,10 @@ async def run(args):
                 stream.write((json.dumps(value,separators=(',',':'))+'\n').encode('ascii'))
     audit, events, processes, timers, workers, commands = Audit(output), [], [], [], [], []
     bridges, writers, jobs, authenticated = [], [], [], []
-    test_players = [('p_' + secrets.token_hex(16), 'ba1_' + secrets.token_urlsafe(32)) for _ in range(2)]
+    four = getattr(args, 'four_seats', False)
+    participants = 4 if four else 2
+    opponents = []
+    test_players = [('p_' + secrets.token_hex(16), 'ba1_' + secrets.token_urlsafe(32)) for _ in range(participants)]
     class Store:
         def authenticate(self, token):
             for player, expected in test_players:
@@ -201,7 +264,8 @@ async def run(args):
         from server.custom_maps import load_custom_maps
         custom_maps = load_custom_maps(assets, template, args.custom_maps)
         require(custom_maps, 'missing custom map templates')
-    team = getattr(args, 'coop', False)
+    team = getattr(args, 'coop', False) or four
+    require(not four or (not rc_open and not args.coop), 'four-seat check requires private TLS and no co-op flag')
     team_options = {}
     if team:
         require(args.unified and args.scenario == 'normal' and game.is_relative_to(ROOT/'local')
@@ -322,7 +386,14 @@ async def run(args):
                 command[command.index('-logFile')+1] = str(output / f'game-{index}.log')
                 command += [f'-community-match-{role}-smoke', '-lan-smoke',
                             '-dedicated-surrender-smoke', '-dedicated-surrender-frame=160']
-            if team: command.append('-custom-teams-smoke')
+            if team:
+                command.append('-custom-teams-smoke')
+                if four: command.append('-custom-four-smoke')
+                for option, setting in (('-screen-fullscreen','0'),('-screen-width','1280'),('-screen-height','720')):
+                    if option in command:
+                        command[command.index(option)+1]=setting
+                    else:
+                        command.extend([option,setting])
             if '-noaudio' not in command: command.append('-noaudio')
             if custom_maps:
                 command[command.index('-screen-fullscreen') + 1] = '0'
@@ -359,6 +430,13 @@ async def run(args):
             require(not any(marker in log for log in logs for marker in
                 ('Client lifecycle invariant failed:', 'Local menu initialization failed:')),
                 'unified lifecycle failed; inspect retained logs')
+            if four and not opponents and any(len(room.members)==2 for room in server.community.lobbies.values()):
+                for player, token in test_players[2:]:
+                    connection = bridge.Remote('127.0.0.1', address[1], tls.load_client_context(pki['ca'], 'localhost'),
+                                               player, token)
+                    opponents.append(asyncio.create_task(scripted_opponent(connection)))
+            for task in opponents:
+                if task.done(): task.result()
             if team:
                 require(all('Client optional connection unavailable' not in log for log in logs),
                         'co-op transport failure')
@@ -403,17 +481,17 @@ async def run(args):
                 break
             require(time.monotonic() < deadline, 'native custom match flow timed out')
             await asyncio.sleep(.05 if args.scenario == 'loading-abort' else .2)
-        require(len(server.community.sessions) == 2 and len(server.community.lobbies) == 1,
+        require(len(server.community.sessions) == participants and len(server.community.lobbies) == 1,
                 'same community sessions/lobby not preserved')
         lobby = next(iter(server.community.lobbies.values()))
         expected_epochs = 4 if args.scenario == 'timeout' else 3 if aborted_scenario else 2
-        require(lobby.phase == wire.OPEN and lobby.epoch == expected_epochs and len(lobby.members) == 2 and not lobby.room,
+        require(lobby.phase == wire.OPEN and lobby.epoch == expected_epochs and len(lobby.members) == participants and not lobby.room,
                 'custom lobby did not reopen after two epochs')
         completed = [e for e in events if e['event'] == 'match_completed']
         expected_workers = 3 if args.scenario in ('running-abort', 'loading-abort') else 2
         require(len(completed) == 2 and len(workers) == expected_workers and all(w.closed and w.process.poll() == 0 for w in workers),
                 'two authoritative matches/workers did not complete cleanly')
-        require(sum(e['event'] == 'community_joined' for e in events) == 2 and
+        require(sum(e['event'] == 'community_joined' for e in events) == participants and
                 sum(e['event'] == 'custom_lobby_created' for e in events) == 1,
                 'native rematch reconnected or created a different lobby')
         require(sum(e['event'] == 'match_aborted' for e in events) == (1 if aborted_scenario else 0),
@@ -453,7 +531,7 @@ async def run(args):
             require('COMMUNITY MATCH SMOKE guest result observer armed from accepted match:' in logs[1],
                     'delayed guest did not arm its result observer from an accepted match')
         expected_starts = 3 if args.scenario in ('reject', 'timeout') or aborted_scenario else 2
-        expected_readies = 3 if args.scenario == 'timeout' or aborted_scenario else 2
+        expected_readies = 3 if args.scenario == 'timeout' or aborted_scenario else (6 if four else 2)
         require(sum(c['kind'] == wire.START for c in commands) == expected_starts and
                 sum(c['kind'] == wire.READY for c in commands) == expected_readies, 'wire Start/Ready count mismatch')
         if args.scenario in ('reject', 'timeout'):
@@ -470,7 +548,7 @@ async def run(args):
                 minimum_errors=int(args.scenario in ('timeout', 'setup-abort', 'loading-abort') or
                                    (args.scenario == 'reject' and index == 0)))
                 for index, (log, process) in enumerate(zip(logs, processes))]
-        if args.unified: require(sorted(authenticated) == sorted(player for player, _ in test_players), 'expected two authenticated sessions')
+        if args.unified: require(sorted(authenticated) == sorted(player for player, _ in test_players), 'authenticated session count differs')
         if cosmetic_book:
             created_ids = [event['match'] for event in events if event['event'] == 'match_created']
             completed_ids = [event['match'] for event in completed]
@@ -513,18 +591,20 @@ async def run(args):
                 server_frozen_without_native_readback=[match for match in created_ids if match not in expected_native_ids])
         if team:
             expected = {event['match'] for event in completed}
-            require(lobby.mode == 5 and set(lobby.assignments()) == {0, 2} and
-                    [event['mode'] for event in events if event['event']=='match_created'] == [5, 5],
-                    'co-op did not run two team matches')
+            mode = 2 if four else 5
+            require(lobby.mode == mode and (four or lobby.difficulties == {1: 19, 3: 19}) and
+                    set(lobby.assignments()) == ({0, 1, 2, 3} if four else {0, 2}) and
+                    [event['mode'] for event in events if event['event']=='match_created'] == [mode, mode],
+                    'expected two team matches')
             frames = []
             for index, log in enumerate(logs):
-                require(log.count('Custom mode check: native=2 lobby=5') == 2 and
-                        log.count('Battle Pass result: mode=5 ') == 2 and
+                require(log.count(f'Custom mode check: native=2 lobby={mode}') == 2 and
+                        log.count(f'Battle Pass result: mode={mode} ') == 2 and
                         log.count(f' seat={index*2} session=') == 2, 'co-op seat or progression mismatch')
                 frames.append(set(re.findall(r'LAN received frame (\d+).*?sha256=(\w+) match=(\w+)', log)))
             require(frames[0] == frames[1] and {row[2] for row in frames[0]} == expected,
                     'co-op logged frame hashes missing or mismatched')
-            report.update(coop=True, compared_frame_hashes=len(frames[0]))
+            report.update(coop=not four, scripted_opponents=len(opponents), compared_frame_hashes=len(frames[0]))
         report.update(passed=True, lobby=lobby.id, epochs=expected_epochs, completed_matches=completed, commands=commands,
             unified=args.unified, tls_authentications=len(authenticated),
             scenario=args.scenario,
@@ -532,7 +612,7 @@ async def run(args):
             abort_results_delay_seconds=.6 if aborted_scenario else 0,
             duplicate_abort=aborted_scenario, stale_result_and_next_match_abort=old_abort_sent,
             stale_abort_while_returning=return_abort_sent,
-            presence_connections_retained=2, start_ready_ack_delay_seconds=.35)
+            presence_connections_retained=participants, start_ready_ack_delay_seconds=.35)
         if hold_open:
             require(not any(e['event'] in ('public_queue_entered','public_match_offered') for e in events),
                     'Custom-only control entered public matchmaking')
@@ -554,6 +634,8 @@ async def run(args):
         for job in jobs:
             try:report['jobs_before_close'].append(job_accounting(job.handle))
             finally:job.close()
+        for task in opponents: task.cancel()
+        await asyncio.gather(*opponents, return_exceptions=True)
         for task in bridges: task.cancel()
         await asyncio.gather(*bridges, return_exceptions=True)
         for writer in writers:
@@ -590,6 +672,7 @@ def main():
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--timeout', type=int, default=180)
+    parser.add_argument('--four-seats', action='store_true', help='two native players against two scripted human-protocol peers')
     parser.add_argument('--coop', action='store_true', help='switch to 2v2 and co-op, qualify two human allies with native AI')
     parser.add_argument('--unified', action='store_true', help='qualify unified native ownership over real TLS with in-memory test invites')
     parser.add_argument('--rc-open', action='store_true', help='use actual schema4 resolver/self-issued identity and unverified RC TLS admission')

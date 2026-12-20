@@ -189,6 +189,7 @@ static void complete(Obj front,std::unique_ptr<Operation> op,bool success,const 
 static bool acknowledge(Obj front,const wire::Ack& ack) {
     if((ack.kind==wire::SetMode || ack.kind==wire::SetBot) &&
         std::none_of(operations.begin(),operations.end(),[&](const auto& op){return op->request==ack.request;})) {
+        ba_team_modes::acknowledged(ack);
         ba::log("Custom team settings response: kind=%u success=%d",ack.kind,ack.success);return true;
     }
     if(ack.kind==wire::SetMap) {
@@ -614,6 +615,7 @@ static bool openHoldReady(Obj front) {
 static void smoke(Obj front) {
     const bool host=ba::flag(L"-community-match-host-smoke"),guest=ba::flag(L"-community-match-guest-smoke");
     if(!host && !guest)return;
+    const bool four=ba::unified() && ba::flag(L"-custom-teams-smoke") && ba::flag(L"-custom-four-smoke");
     const bool soak=ba::flag(L"-community-match-soak-smoke");
     const unsigned rounds=soak?21u:2u;
     if(soak)wire::require(host!=guest && ba::unified() && !ba_custom_transition::enabled() &&
@@ -661,7 +663,7 @@ static void smoke(Obj front) {
     }
     if(probeStage==4 && recoveredAborts>probeAborts && !awaitingReturn && returnAccepted &&
        native::authority.phase==wire::Open && !ba_dedicated_session::joined) {
-        ba_community_invites::verifyParty(front,2,host);
+        ba_community_invites::verifyParty(front,four?4:2,host);
         wire::require(ba::lanSlot()==-1 && !ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"),"abort retained seat/request");
         probeAborts=recoveredAborts;probeStage=3;
         probeAt=now+(guest && ba::flag(L"-community-match-late-guest-smoke")?4000:1500);
@@ -692,15 +694,9 @@ static void smoke(Obj front) {
             static int requested=0;
             if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
             if(requested && native::authority.mode!=requested)return;
-            const auto path=ba_export::moduleDirectory()+L"investigation\\runtime\\team-lobby-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(requested)+L".png";
-            if(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES) {
-                ba_local_menu::captureDiagnostic(path);probeAt=now+400;return;
-            }
-            if(requested!=5) {
+            if(requested!=(four?2:5)) {
+                if(!ba_team_modes::smokeSelect(requested?4:1))return;
                 requested=requested?5:2;
-                if(requested==2) {
-                    void* args[]={&requested};ba::call(main.get(),"OnGameModeChanged",1,args);
-                }else ba_community::send(wire::teamEdit(ba_community::nextRequest(),native::authority,wire::SetMode,5));
                 ba::log("CUSTOM TEAMS SMOKE mode requested: mode=%d",requested);
                 probeAt=now+800;return;
             }
@@ -714,9 +710,15 @@ static void smoke(Obj front) {
             ba::call(probeButton->get(),"Hide");probeButton.reset();
             ba::log("COMMUNITY MATCH SMOKE host native picker Invite (NOT manual UI input)");break;
         }
-    } else if(probeStage==3 && native::authority.phase==wire::Open && native::authority.members.size()==2 &&
+    } else if(four && host && probeStage==3 && native::authority.phase==wire::Open &&
+              native::authority.members.size()<4 && ba_community_invites::operations.empty() &&
+              native::directory.players.size()==4) {
+        for(const auto& row:native::directory.players)if(ba_community_invites::canInvite(row.profile)){
+            probeStage=1;probeAt=now+500;break;
+        }
+    } else if(probeStage==3 && native::authority.phase==wire::Open && native::authority.members.size()==(four?4u:2u) &&
         native::requests.empty() && ba_community_invites::operations.empty() && !native::installedLobby.empty()) {
-        ba_community_invites::verifyParty(front,2,host);
+        ba_community_invites::verifyParty(front,four?4:2,host);
         if(host) {
             Root main(ba_community_roster::mainScreen());if(!main.get())return;
             if(probeMatches==1 && ba::flag(L"-community-cosmetics-smoke") && !ba_custom_transition::enabled())ba_cosmetics::practiceRematchSmoke(front);
@@ -752,7 +754,7 @@ static void smoke(Obj front) {
         ba::log("COMMUNITY MATCH SMOKE native Continue (NOT manual UI input)");
     } else if(probeStage==6 && !awaitingReturn && returnAccepted && native::authority.phase==wire::Open &&
         !native::installedLobby.empty() && !ba_dedicated_session::joined) {
-        ba_community_invites::verifyParty(front,2,host);
+        ba_community_invites::verifyParty(front,four?4:2,host);
         wire::require(ba::lanSlot()==-1 && !ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"),"community returned seat/request retained");
         ++probeMatches;
         if(ba_custom_transition::enabled()) {
