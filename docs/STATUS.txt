@@ -1,3 +1,16 @@
+2026-12-20 | 0.7.0 PACKAGED LAN DIAGNOSTICS PREVIEW
+Private development preview in local/rc07. Used HostStartInfo from
+combined2 with the isolated packaged Python, separate generated TLS
+identity, packaged server, and two scripted peers on loopback. Both
+reached START with identical game data against native AI. The launcher's
+ReadHostStatus parsed 0 to 2 players, 1 preparing, 1 active, then idle
+with 0 players after intentional disconnect. Worker startup 1,270 ms.
+First trial (1,367 ms) mapped public player loss to a generic abort.
+Fixed and repeated with disconnect advice in lanreal2.log. Pipe closure
+stopped the host. All six LAN launcher tests passed with private assets.
+This was a development package, not the final paired build. Still check
+the rendered status with real packaged game clients and a complete match.
+
 2026-12-20 | 0.7.0 PUBLIC RETRY ON THE SAME CLIENTS
 Private loopback co-op. local/pub07tm demonstrated that both players
 could start separate local AI games after READY and server retirement.

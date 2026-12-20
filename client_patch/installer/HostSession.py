@@ -82,6 +82,7 @@ class LiveStatus:
                 'custom match setup failed': 4,
                 'public match setup failed': 4,
                 'player disconnected': 5,
+                'public player disconnected': 5,
             }.get(fields.get('reason'), 6)
 
     def line(self):

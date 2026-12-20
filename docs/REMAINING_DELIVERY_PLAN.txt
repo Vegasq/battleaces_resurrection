@@ -86,7 +86,9 @@ A checked implementation still needs the paired release tests at the end.
 [ ] Verify real watchdog relaunch after release and boot, relay reachability
     and active player handoff. Existing 0.6.0 hosts need a separate port
     or operator shutdown. Handoff needs no elevation.
-[ ] Verify launcher diagnostics with a packaged client and real match.
+[x] Preview launcher and packaged server showed two scripted players,
+    worker timing, active match and disconnect advice in the status parser.
+[ ] Verify rendered diagnostics with packaged game clients and a full match.
 
 5. Release gate
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human

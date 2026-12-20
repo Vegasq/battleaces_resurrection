@@ -71,6 +71,8 @@ class LanSessionTests(unittest.TestCase):
         server.match_observer(None, 'worker_started', {'elapsed_ms': 1216, 'worker_pid': 12345})
         server.match_observer(None, 'match_aborted', {'reason': 'private_name'})
         self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 1216 6')
+        server.match_observer(None, 'match_aborted', {'reason': 'public player disconnected'})
+        self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 1216 5')
         server.match_observer(None, 'match_aborted', {'reason': 'world loading timeout'})
         self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 1216 2')
 
