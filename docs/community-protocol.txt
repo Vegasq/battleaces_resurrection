@@ -1,6 +1,35 @@
 COMMUNITY SESSION CONTROL V1
 Updated: 2026-10-18. Server implementation: community.py/community_protocol.py.
 
+0.7.0 development | Custom team extension, 2026-12-20
+Revision 5 adds team editing to community clients. A legacy client can
+still create or join Custom 1v1. Modes 2 and 5 require revision 5 from
+every member. A host may change modes only in an open lobby. Mode changes
+cancel pending invitations and reset the map. Team modes use the original
+four-army template. The optional 1v1 map trailer is mutually exclusive
+with the team trailer.
+
+Messages use the existing little-endian request ID and encoded strings.
+84 SET_MODE, 85 SET_SEAT and 86 SET_BOT carry lobby ID and u64 revision.
+SET_MODE adds u8 mode (1, 2 or 5). SET_SEAT adds target profile and u8
+army slot (0 to 3) in mode 2. An occupied slot swaps the two members.
+SET_BOT adds u8 opponent slot (1 or 3) and u8 difficulty (17,18,19) in
+mode 5. The host chooses difficulty. The server draws the named bot and
+deck from the opponent pool. Clients cannot submit arbitrary AI profiles.
+
+Team lobby packets append tag 0x54, u8 mode and one u8 slot per member
+in roster order. Mode 5 adds two difficulty bytes for slots 1 then 3.
+Team invitations append tag 0x54 and u8 mode. Mode 2 fills 0,2,1,3 so
+the first invitee joins the host. Mode 5 accepts only human seats 0 and
+2. A leaving player releases only their seat. The oldest remaining member
+becomes host. Every guest must acknowledge the same start epoch.
+
+After the worker starts, TEAM_WELCOME 87 carries mode, seat and input
+window as u8 values and the 32-byte deck. MATCH_INFO and BOOTSTRAP follow.
+Teams use the variable-count frame packet 64 and the normal Custom return
+flow. The server retires a failed unassigned team launch directly to the
+same open lobby. Custom 1v1 retains its previous wire layout.
+
 Release revision extension2026-11-08:the nested game HELLO now permits a u32
 client compatibility revision after its final room string. Community1/2 and
 WELCOME/directory layouts are unchanged. A missing trailer is legacy0;host

@@ -189,33 +189,14 @@ static Obj validateBootstrap(Obj front) {
     Obj config=ba_lan_bootstrap::required(ba::get<Obj>(data.get(),"gameConfig_"),"public GameConfig missing");
     require(ba::get<int>(config,"gameMode_")==static_cast<int>(s.mode),"public bootstrap mode differs from assignment");
     Obj armies=ba::get<Obj>(config,"armies_");require(ba_local::count(armies)==seat.count,"public bootstrap participant count differs");
-    ba_lan::publicIdentities.clear();std::unique_ptr<Root> local;
-    for(int slot=0;slot<seat.count;++slot) {
-        Obj army=ba_lan_bootstrap::at(armies,slot);
-        require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
-            ba::get<uint32_t>(army,"allianceId_")==static_cast<uint32_t>(slot%2),"public army/alliance changed");
-        Obj players=ba::get<Obj>(army,"players_");require(ba_local::count(players)==1,"public army identity count");
-        Obj identity=ba_lan_bootstrap::at(players,0);
-        Obj named=ba::get<Obj>(identity,"playerHandleWithName_"),id=ba::get<Obj>(named,"playerHandle_");
-        require(ba::get<uint64_t>(id,"steamId_")==static_cast<uint64_t>(slot+1) && ba::get<bool>(id,"isAliased_"),"public aliased seat identity");
-        const bool human=(seat.humanMask&(1u<<slot))!=0;
-        require((ba::get<uint32_t>(identity,"aiProfileId_")==0)==human,"public bot ownership differs from human mask");
-        ba_lan::publicIdentities.push_back(ba_lan::serialize(identity));
-        if(slot==seat.slot) {
-            Obj deck=ba::get<Obj>(army,"deck_"),units=ba::get<Obj>(deck,"units_");
-            require(ba_local::count(units)==8,"public human deck size");
-            for(int i=0;i<8;++i)require(ba_lan_bootstrap::uintAt(units,i)==s.deck[i],"public human bootstrap deck changed");
-            local=std::make_unique<Root>(ba::call(identity,"Clone"));
-        }
-    }
-    require(local && local->get(),"public local identity missing");
+    Root local(ba_lan_bootstrap::validateRoster(armies,seat.count,seat.slot,seat.humanMask,s.deck));
     if(s.full) {
         ba_cosmetics::validateHumanDeck(ba::get<Obj>(ba_lan_bootstrap::at(armies,seat.slot),"deck_"),current->appearance);
         require(ba::get<uint32_t>(ba_lan_bootstrap::at(armies,seat.slot),"portraitId_")==current->appearance.portrait &&
                 ba::get<uint32_t>(ba_lan_bootstrap::at(armies,seat.slot),"bannerId_")==current->appearance.banner,"public bootstrap cosmetic roles differ");
     }
     ba_remote_profiles::freeze(front,config,s.match,s.mode);
-    return local->get();
+    return local.get();
 }
 static void normalizeJoin(Obj action) {
     require(current && current->joining && current->intent.assigned,"public JoinArmy without owned assignment");

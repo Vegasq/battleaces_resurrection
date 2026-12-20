@@ -31,7 +31,8 @@ static Bytes rx,tx,bootstrap;
 static Bytes dedicatedDeck;
 static bool lobbyReady=false;
 static bool matchEnded=false;
-static bool publicMatch=false;
+static bool publicMatch=false; // variable-count input frames, shared with Custom teams
+static unsigned customTeamMode=0;
 static std::vector<Bytes> publicIdentities;
 static std::string dedicatedMatchId;
 static size_t txPosition=0;
@@ -224,7 +225,7 @@ static void sendHello() {
         for(const auto& value:values){if(value.size()>128)throw std::runtime_error("dedicated hello value too long");hello.push_back(static_cast<unsigned char>(value.size()));hello.push_back(0);hello.insert(hello.end(),value.begin(),value.end());}
     }
     // Online rating negotiation is independent of local practice map resources.
-    if(ba::dedicated())append32(hello,ba::community() && ba::unified()?ba_rating::revision:
+    if(ba::dedicated())append32(hello,ba::community() && ba::unified()?ba_community_wire::teamRevision:
         secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
     if(ba::community())hello.insert(hello.begin(),{2,0});
     send(ba::community()?40:ba::dedicated()?21:1,hello);helloSent=true;
@@ -355,6 +356,17 @@ static void poll() {
         else if(ba::community() && ba_public::ignoreMatchData() && (type==12 || type==13 || type==14 || type==36 || type==64))continue;
         else if(ba::community() && (type==41 || type==42 || type==44 || type==53 || type==54 || type==56 || type==68 || type==69))communityMessage(type,payload);
         else if(type==11){if(payload.size()!=1 || payload[0]!=ba::lanSlot())throw std::runtime_error("LAN slot mismatch");welcomed=true;ba::log("LAN welcome slot %d",payload[0]);}
+        else if(type==ba_community_wire::TeamWelcome) {
+            const auto& lobby=ba_community::lobby;
+            if(!ba::unified() || welcomed || payload.size()!=35 || lobby.phase!=ba_community_wire::Loading ||
+               !lobby.filled() || (payload[0]!=2 && payload[0]!=5) || payload[0]!=lobby.mode ||
+               payload[2]<2 || payload[2]>12)throw std::runtime_error("unexpected custom team assignment");
+            const auto* assigned=lobby.assigned(payload[1]);
+            if(!assigned || assigned->profile!=ba_community::welcome.profile)
+                throw std::runtime_error("custom team assignment changed seat");
+            customTeamMode=payload[0];ba::dedicatedAssignedSlot=payload[1];inputWindow=payload[2];
+            dedicatedDeck=Bytes(payload.begin()+3,payload.end());welcomed=true;publicMatch=true;
+        }
         else if(type==31){
             if(!ba::dedicated() || welcomed)throw std::runtime_error("unexpected dedicated welcome");
             const auto settings=ba_wire::parseWelcome(payload,ba::requestedLanSlot());

@@ -42,9 +42,11 @@ A checked implementation still needs the paired release tests at the end.
     repeat click on both fresh and upgraded profiles.
 
 3. Custom games and parties
-[ ] Extend the original Custom 1v1 lobby to four seats. Validate mode,
-    team, host privileges, roster revisions and client compatibility
-    on both ends. Keep Custom 1v1 available to compatible older clients.
+[x] Server and codec support four seats with revision-gated mode edits,
+    host permissions, swaps and 1v1 compatibility. Four loopback tests.
+[x] Two native co-op clients on the same machine reached results and
+    rematched using a diagnostic mode selection. See STATUS.txt.
+[ ] Verify normal host controls, progression, invite flow and mixed builds.
 [ ] Support Custom 2v2. Test invites, switching teams, leaving, rejoining,
     host departure, ready checks, spawn positions, results and rematches.
 [ ] Support Custom 2 vs AI with two invited allies. Add host controls for

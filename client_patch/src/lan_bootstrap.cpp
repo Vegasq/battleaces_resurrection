@@ -180,6 +180,30 @@ static void overlayLan(Obj gameData,Obj dynamic) {
     ba::log("LAN normal GameData prepared; authored initialActions=%d fixed seed=0x42414c414e303031",
         ba_local::count(ba::get<Obj>(gameData,"initialActions_")));
 }
+static Obj validateRoster(Obj armies,int count,int localSlot,unsigned humanMask,const ba_community_wire::Deck& selected) {
+    ba_community_wire::require(ba_local::count(armies)==count,"remote roster count");
+    ba_lan::publicIdentities.clear();std::unique_ptr<Root> local;
+    for(int slot=0;slot<count;++slot) {
+        Obj army=ba_lan_bootstrap::at(armies,slot);
+        ba_community_wire::require(ba::get<uint32_t>(army,"armyId_")==static_cast<uint32_t>(slot) &&
+            ba::get<uint32_t>(army,"allianceId_")==static_cast<uint32_t>(slot%2),"remote army/alliance changed");
+        Obj players=ba::get<Obj>(army,"players_");ba_community_wire::require(ba_local::count(players)==1,"remote army identity count");
+        Obj identity=ba_lan_bootstrap::at(players,0);
+        Obj named=ba::get<Obj>(identity,"playerHandleWithName_"),id=ba::get<Obj>(named,"playerHandle_");
+        ba_community_wire::require(ba::get<uint64_t>(id,"steamId_")==static_cast<uint64_t>(slot+1) && ba::get<bool>(id,"isAliased_"),"remote aliased seat identity");
+        const bool human=(humanMask&(1u<<slot))!=0;
+        ba_community_wire::require((ba::get<uint32_t>(identity,"aiProfileId_")==0)==human,"remote bot ownership differs from human mask");
+        ba_lan::publicIdentities.push_back(ba_lan::serialize(identity));
+        if(slot==localSlot) {
+            Obj deck=ba::get<Obj>(army,"deck_"),units=ba::get<Obj>(deck,"units_");
+            ba_community_wire::require(ba_local::count(units)==8,"remote human deck size");
+            for(int i=0;i<8;++i)ba_community_wire::require(ba_lan_bootstrap::uintAt(units,i)==selected[i],"remote human bootstrap deck changed");
+            local=std::make_unique<Root>(ba::call(identity,"Clone"));
+        }
+    }
+    ba_community_wire::require(local && local->get(),"remote local identity missing");
+    return local->get();
+}
 static void installDeckLan(Obj front,Obj gameData,int slot) {
     if(slot<0 || slot>3)throw std::runtime_error("LAN deck slot outside supported roster");
     Obj config=required(ba::get<Obj>(gameData,"gameConfig_"),"LAN install GameConfig missing");

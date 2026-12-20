@@ -17,7 +17,8 @@ enum Kind : unsigned char { Hello=40,WelcomeKind,DirectoryKind,Create,LobbyKind,
 constexpr unsigned char SetLoadout=65,EnterLoadout=66,MatchLoadout=67,LobbyLoadout=68;
 constexpr unsigned loadoutVersion=1;
 constexpr unsigned char SetMap=80,mapTag=0x4d;
-constexpr uint32_t mapRevision=3;
+constexpr uint32_t mapRevision=3,teamRevision=5;
+constexpr unsigned char SetMode=84,SetSeat=85,SetBot=86,TeamWelcome=87,teamTag=0x54;
 struct Selection {
     std::array<unsigned char,32> catalog{};
     std::array<std::pair<uint32_t,uint32_t>,17> slots{};
@@ -46,7 +47,7 @@ inline void require(bool condition,const char* message) {
 }
 inline bool command(unsigned char kind) {
     // The separately versioned public queue (58..61) uses this shared ACK.
-    return kind==SetMap || kind==Create || (kind>=Invite && kind<=Return) || kind==Refresh || kind==Practice ||
+    return (kind>=SetMode && kind<=SetBot) || kind==SetMap || kind==Create || (kind>=Invite && kind<=Return) || kind==Refresh || kind==Practice ||
         (kind>=58 && kind<=61) || kind==SetLoadout || kind==EnterLoadout;
 }
 inline void key(const std::string& text,bool empty=false) {
@@ -119,15 +120,24 @@ constexpr unsigned char DirectoryPortraits=69;
 struct Welcome {std::string profile;Deck deck;unsigned version=1;};
 struct Player {std::string profile,name;unsigned char status;bool invitable;uint32_t portrait=0;};
 struct Directory {uint64_t revision;std::vector<Player> players;std::array<unsigned char,32> catalog{};bool portraits=false;};
-struct Member {std::string profile;Deck deck;bool ready,returned;bool full=false;Selection cosmetics;};
+struct Member {std::string profile;Deck deck;bool ready,returned;bool full=false;Selection cosmetics;unsigned char seat=0;};
 struct Lobby {
     uint64_t revision=0;unsigned char phase=None;uint32_t epoch=0;
     std::string id,host,match,reason;std::vector<Member> members;
     bool full=false,maps=false;
-    unsigned char mapId=0;
+    unsigned char mapId=0,mode=1;
+    std::array<unsigned char,2> difficulties{18,18};
+    // Native Custom supports only 1v1 and 2v2. Co-op uses the same four
+    // visible seats as 2v2 while its authoritative match remains mode 5.
+    int displayMode()const{return mode==5?2:mode;}
+    bool filled()const{return members.size()==(mode==2?4u:2u);}
+    const Member* assigned(int slot)const{
+        for(const auto& member:members)if(member.seat==slot)return &member;
+        return nullptr;
+    }
 };
 struct Ack {uint32_t request;unsigned char kind;bool success;std::string reason,object;};
-struct Invitation {unsigned char status;uint32_t milliseconds;std::string id,lobby,sender,target;};
+struct Invitation {unsigned char status;uint32_t milliseconds;std::string id,lobby,sender,target;unsigned char mode=1;};
 struct Aborted {std::string match,reason;};
 using Event=std::variant<Welcome,Directory,Lobby,Ack,Invitation,Aborted>;
 inline Event decode(unsigned char kind,const Bytes& bytes) {
@@ -162,19 +172,36 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
         value.revision=r.u64();value.phase=r.u8();value.epoch=r.u32();
         require(value.phase<=Results,"invalid community lobby phase");
         value.id=r.id(true);value.host=r.id(true);value.match=r.id(true);value.reason=r.text(1024);
-        const auto count=r.u8();require(count<=2,"community lobby member capacity");
+        const auto count=r.u8();require(count<=4,"community lobby member capacity");
         bool foundHost=false;
         for(unsigned i=0;i<count;++i) {
-            Member member;member.profile=r.id();member.deck=r.deck();member.full=value.full;
+            Member member;member.seat=static_cast<unsigned char>(i);member.profile=r.id();member.deck=r.deck();member.full=value.full;
             if(member.full)member.cosmetics=r.selection();member.ready=r.flag();member.returned=r.flag();
             for(const auto& previous:value.members)require(previous.profile!=member.profile,"duplicate community member");
             foundHost|=member.profile==value.host;value.members.push_back(std::move(member));
         }
         if(r.offset!=bytes.size()) {
-            require(value.phase!=None && r.u8()==mapTag,"invalid custom map extension");
-            value.maps=true;value.mapId=r.u8();
-            require(value.mapId<=2,"unsupported custom map");
+            const auto tag=r.u8();
+            require(value.phase!=None,"unexpected empty lobby extension");
+            if(tag==teamTag) {
+                value.mode=r.u8();
+                require(value.mode==2 || value.mode==5,"invalid custom team mode");
+                unsigned used=0;
+                for(auto& member:value.members) {
+                    const auto seat=r.u8();
+                    require(seat<4 && !(used&(1u<<seat)) && (value.mode==2 || !(seat%2)),"invalid custom seat");
+                    member.seat=seat;used|=1u<<seat;
+                }
+                if(value.mode==5)for(auto& level:value.difficulties) {
+                    level=r.u8();require(level>=17 && level<=19,"invalid custom bot difficulty");
+                }
+            }else{
+                require(tag==mapTag,"invalid custom map extension");
+                value.maps=true;value.mapId=r.u8();
+                require(value.mapId<=2,"unsupported custom map");
+            }
         }
+        require(value.mode==2 || count<=2,"custom mode capacity exceeded");
         if(value.phase==None)require(!value.revision && !value.epoch && value.id.empty() && value.host.empty() && value.match.empty() && !count,"invalid empty community lobby");
         else require(value.revision && !value.id.empty() && foundHost && count,"invalid community lobby ownership");
         if(value.phase>=Running)require(!value.match.empty(),"community match identity missing");
@@ -188,6 +215,10 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
         Invitation value;value.status=r.u8();value.milliseconds=r.u32();
         require(value.status<=5 && value.milliseconds<=30000,"invalid community invitation status/expiry");
         value.id=r.id();value.lobby=r.id();value.sender=r.id();value.target=r.id();
+        if(r.offset!=bytes.size()){
+            require(r.u8()==teamTag,"invalid invitation extension");
+            value.mode=r.u8();require(value.mode==2 || value.mode==5,"invalid invitation mode");
+        }
         require(value.sender!=value.target,"community self invitation");result=std::move(value);break;
     }
     case AbortedKind: {Aborted value;value.match=r.id();value.reason=r.text(1024);result=std::move(value);break;}
@@ -197,7 +228,20 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
 }
 struct Packet {unsigned char kind;Bytes payload;};
 inline Writer request(uint32_t id){require(id!=0,"community request ID must be positive");Writer w;w.number(id,4);return w;}
-inline Packet create(uint32_t id){auto w=request(id);w.number(1,1);return {Create,std::move(w.bytes)};}
+inline Packet create(uint32_t id,int mode=1){
+    require(mode==1 || mode==2 || mode==5,"unsupported custom mode");
+    auto w=request(id);w.number(mode,1);return {Create,std::move(w.bytes)};
+}
+inline Packet teamEdit(uint32_t id,const Lobby& lobby,unsigned char kind,int choice,const std::string& target={},int level=0){
+    require(lobby.phase==Open && lobby.revision,"custom edit outside open lobby");
+    auto w=request(id);w.id(lobby.id);w.number(lobby.revision,8);
+    if(kind==SetMode)require(choice==1 || choice==2 || choice==5,"invalid custom mode");
+    else if(kind==SetSeat) {
+        require(lobby.mode==2 && choice>=0 && choice<4,"invalid team slot");w.id(target);
+    }else require(kind==SetBot && lobby.mode==5 && (choice==1 || choice==3) && level>=17 && level<=19,"invalid bot");
+    w.number(choice,1);if(kind==SetBot)w.number(level,1);
+    return {kind,std::move(w.bytes)};
+}
 inline Packet invite(uint32_t id,const std::string& profile){auto w=request(id);w.id(profile);return {Invite,std::move(w.bytes)};}
 inline Packet reply(uint32_t id,const std::string& invitation,bool accept){auto w=request(id);w.id(invitation);w.number(accept,1);return {Reply,std::move(w.bytes)};}
 inline Packet cancel(uint32_t id,const std::string& invitation){auto w=request(id);w.id(invitation);return {Cancel,std::move(w.bytes)};}

@@ -49,13 +49,13 @@ static bool pending(const std::string& profile) {
 static bool canInvite(const std::string& profile) {
     const auto* player=native::player(profile);const auto& lobby=native::authority;
     if(!native::installed || ba_lan::stopped || profile==ba_community::welcome.profile || !player || !player->invitable ||
-       lobby.phase!=wire::Open || lobby.host!=ba_community::welcome.profile || lobby.members.size()!=1 ||
+       lobby.phase!=wire::Open || lobby.host!=ba_community::welcome.profile || lobby.filled() ||
        native::installedLobby!=lobby.id || pending(profile))return false;
     for(const auto& op:native::requests)if(op->kind==14 || !op->cancelled)return false;
     return true;
 }
 static bool same(const wire::Invitation& a,const wire::Invitation& b) {
-    return a.id==b.id && a.lobby==b.lobby && a.sender==b.sender && a.target==b.target;
+    return a.mode==b.mode && a.id==b.id && a.lobby==b.lobby && a.sender==b.sender && a.target==b.target;
 }
 static bool leaving(const std::string& lobby) {
     if(native::installedLobby!=lobby)return true;
@@ -68,7 +68,7 @@ static Invitation* incomingFor(Obj nativeInvite) {
     // retained PartyInvite. Only that exact in-progress delivery may use this
     // early path; ordinary refreshes require the retained object identity.
     if(delivering && nativeInvite && ba::get<Obj>(nativeInvite,"Sender")==delivering->sender.get() &&
-        ba::get<int>(nativeInvite,"PartyType")==3 && ba::get<int>(nativeInvite,"GameMode")==1)return delivering;
+        ba::get<int>(nativeInvite,"PartyType")==3 && ba::get<int>(nativeInvite,"GameMode")==(delivering->value.mode==5?2:delivering->value.mode))return delivering;
     return nullptr;
 }
 static bool containsIncoming(Obj front,Obj invite) {
@@ -115,7 +115,7 @@ static void nativeUpdate(Obj front,Invitation& invite,int state,bool hostAccepte
     ba::set<Obj>(message.get(),"playerHandle_",hostAccepted?invite.target.get():invite.sender.get());
     ba::set<int>(message.get(),"inviteState_",state);ba::set<Obj>(message.get(),"frontReceiver_",native::localRaw());
     ba::set<Obj>(message.get(),"partyLeader_",invite.sender.get());
-    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",1);
+    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",invite.value.mode==5?2:invite.value.mode);
     ba::native<void(*)(Obj,Obj,Obj)>(0x3e47c40)(front,message.get(),nullptr);
 }
 static void reconcileParty(Obj front) {
@@ -150,7 +150,7 @@ static void deliverIncoming(Obj front,Invitation& invite) {
     ba::set<Obj>(message.get(),"playerHandle_",invite.sender.get());
     ba::set<int64_t>(message.get(),"expiryTimeUnixMilliseconds_",expiry(front,invite.deadline));
     ba::set<Obj>(message.get(),"frontReceiver_",native::localRaw());
-    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",1);
+    ba::set<int>(message.get(),"partyType_",3);ba::set<int>(message.get(),"gameMode_",invite.value.mode==5?2:invite.value.mode);
     wire::require(!delivering,"nested native invitation delivery");delivering=&invite;
     try{ba::native<void(*)(Obj,Obj,Obj)>(0x3e47f60)(front,message.get(),nullptr);}
     catch(...){delivering=nullptr;throw;}
@@ -240,7 +240,7 @@ static void enqueue(Obj front,Obj consumer,int kind) {
     const auto profile=profileForRaw(ba::get<Obj>(message.get(),handle));
     auto op=std::make_unique<Operation>(kind,message.get(),owner.get(),profile,native::named(profile));
     if(kind==23) {
-        wire::require(ba::get<int>(message.get(),"partyType_")==3 && ba::get<int>(message.get(),"gameMode_")==1,
+        wire::require(ba::get<int>(message.get(),"partyType_")==3 && ba::get<int>(message.get(),"gameMode_")==native::authority.displayMode(),
             "unsupported native community invitation mode");
         op->rejected=!canInvite(profile);op->lobby=native::authority.id;
     } else {
@@ -294,7 +294,7 @@ static void completeOne(Obj front,Operation* op,bool success,const std::string& 
         const bool accepted=success && op->accepted;
         if(accepted) {
             wire::require(invite && invite->value.status==1 && object==invite->value.lobby && native::authority.id==object &&
-                native::authority.members.size()==2 && native::authority.host==invite->value.sender,
+                native::authority.members.size()>=2 && native::authority.host==invite->value.sender,
                 "accepted native reply disagrees with lobby authority");
             wire::require(invite->incoming && containsIncoming(front,invite->incoming->get()),"accepted native reply lost original invitation");
         }

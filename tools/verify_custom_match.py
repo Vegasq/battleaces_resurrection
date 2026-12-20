@@ -201,8 +201,26 @@ async def run(args):
         from server.custom_maps import load_custom_maps
         custom_maps = load_custom_maps(assets, template, args.custom_maps)
         require(custom_maps, 'missing custom map templates')
+    team = getattr(args, 'coop', False)
+    team_options = {}
+    if team:
+        require(args.unified and args.scenario == 'normal' and game.is_relative_to(ROOT/'local')
+                and not (hold_open or custom_maps or cosmetic_book), 'co-op requires a disposable unified pair')
+        from server.ai_rules import RuleBook
+        from server.worker_ai import AISetup
+        from server.bot_catalog import BotCatalog
+        templates = {mode: GameTemplate.load(assets/filename, catalog_path=assets/'unit-catalog.json',
+                     descriptors_path=assets/'descriptors') for mode, filename in
+                     ((1, 'map-1v1.pb.gz'), (2, 'map-2v2.pb.gz'), (5, 'map-2vai.pb.gz'))}
+        templates[1]=template
+        catalog = BotCatalog(assets, template=templates[1], rules=RuleBook(assets))
+        async def ai_factory(data,bots):
+            worker = await SimulationWorker.create(data, assets/'Simulation.dll', working_directory=output, ai=AISetup(assets,bots))
+            workers.append(worker)
+            return worker
+        team_options.update(templates=templates, ai_factory=ai_factory, bot_catalog=catalog)
     server = DedicatedServer(template, ProfileStore(output / 'profiles', template, catalog=cosmetic_book), audit=observe,
-        sim_factory=factory, data_dir=output, lobby_timeout=300, custom_maps=custom_maps, **secure)
+        sim_factory=factory, data_dir=output, lobby_timeout=300, custom_maps=custom_maps, **team_options, **secure)
     original_send = server.community.send
     held = {}
 
@@ -273,7 +291,7 @@ async def run(args):
                 local['local_profile'] = native_profile
                 local['display_name'] = ('Custom Host', 'Custom Guest')[index]
                 if cosmetic_book: local['local_profile']=cosmetic_profiles[index]
-                if custom_maps:
+                if custom_maps or (args.unified and game.is_relative_to(ROOT/'local') and not cosmetic_book):
                     folder = game / '.battleaces-resurrection/profiles' / local['local_profile']
                     folder.mkdir(parents=True, exist_ok=False)
                     (folder/'gameconfig-localuser.toml').write_text('[account]\nPlayIntroCinematic = false\n', encoding='ascii')
@@ -304,6 +322,7 @@ async def run(args):
                 command[command.index('-logFile')+1] = str(output / f'game-{index}.log')
                 command += [f'-community-match-{role}-smoke', '-lan-smoke',
                             '-dedicated-surrender-smoke', '-dedicated-surrender-frame=160']
+            if team: command.append('-custom-teams-smoke')
             if '-noaudio' not in command: command.append('-noaudio')
             if custom_maps:
                 command[command.index('-screen-fullscreen') + 1] = '0'
@@ -340,6 +359,9 @@ async def run(args):
             require(not any(marker in log for log in logs for marker in
                 ('Client lifecycle invariant failed:', 'Local menu initialization failed:')),
                 'unified lifecycle failed; inspect retained logs')
+            if team:
+                require(all('Client optional connection unavailable' not in log for log in logs),
+                        'co-op transport failure')
             if hold_open and 'COMMUNITY OPEN HOLD waiting:' in logs[0] and 'COMMUNITY OPEN HOLD released:' not in logs[0] and not any(c['kind']==wire.START for c in commands):
                 require(len(server.community.lobbies)==1,'waiting Custom lobby disappeared or duplicated')
                 waiting_lobby=next(iter(server.community.lobbies.values()))
@@ -489,6 +511,20 @@ async def run(args):
                                           for match,value in values] for index,values in native_rows.items()},
                 native_full_map_each_completed_match=True, completed_matches=completed_ids,
                 server_frozen_without_native_readback=[match for match in created_ids if match not in expected_native_ids])
+        if team:
+            expected = {event['match'] for event in completed}
+            require(lobby.mode == 5 and set(lobby.assignments()) == {0, 2} and
+                    [event['mode'] for event in events if event['event']=='match_created'] == [5, 5],
+                    'co-op did not run two team matches')
+            frames = []
+            for index, log in enumerate(logs):
+                require(log.count('Custom mode check: native=2 lobby=5') == 2 and
+                        log.count('Battle Pass result: mode=5 ') == 2 and
+                        log.count(f' seat={index*2} session=') == 2, 'co-op seat or progression mismatch')
+                frames.append(set(re.findall(r'LAN received frame (\d+).*?sha256=(\w+) match=(\w+)', log)))
+            require(frames[0] == frames[1] and {row[2] for row in frames[0]} == expected,
+                    'co-op logged frame hashes missing or mismatched')
+            report.update(coop=True, compared_frame_hashes=len(frames[0]))
         report.update(passed=True, lobby=lobby.id, epochs=expected_epochs, completed_matches=completed, commands=commands,
             unified=args.unified, tls_authentications=len(authenticated),
             scenario=args.scenario,
@@ -554,6 +590,7 @@ def main():
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--timeout', type=int, default=180)
+    parser.add_argument('--coop', action='store_true', help='switch to 2v2 and co-op, qualify two human allies with native AI')
     parser.add_argument('--unified', action='store_true', help='qualify unified native ownership over real TLS with in-memory test invites')
     parser.add_argument('--rc-open', action='store_true', help='use actual schema4 resolver/self-issued identity and unverified RC TLS admission')
     parser.add_argument('--ordinary-player', action='store_true', help='use ordinary Start Client options before owned automation')

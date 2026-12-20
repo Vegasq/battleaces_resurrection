@@ -225,7 +225,8 @@ static void verifyParty(Obj front,unsigned count,bool creator) {
         ba_local::count(ba::get<Obj>(party.get(),"Members"))==static_cast<int>(count),"community invite smoke Party mismatch");
     Root predicted(ba::call(owner.get(),"get_PredictedCustomGameLobby"));
     Root state(predicted.get()?ba::call(predicted.get(),"get_CurrentState"):nullptr);
-    wire::require(state.get() && ba_local::count(ba::get<Obj>(state.get(),"members_"))==static_cast<int>(count),
+    wire::require(state.get() && ba::get<int>(state.get(),"gameMode_")==native::authority.displayMode() &&
+        ba_local::count(ba::get<Obj>(state.get(),"members_"))==static_cast<int>(count)+(native::authority.mode==5?2:0),
         "community invite smoke native lobby mismatch");
     wire::require(ba::get<int>(front,"_pendingInviteResponseRequests")==0 &&
         ba_local::count(ba::get<Obj>(owner.get(),"_pendingLobbyPlayerInvites"))==0,"community invitation bookkeeping retained");

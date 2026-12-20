@@ -1,3 +1,31 @@
+2026-12-20 | 0.7.0 CUSTOM TEAM DEVELOPMENT
+Four loopback tests with synthetic workers cover 2v2, seat swaps, 2 vs AI,
+mixed versions, host transfer, difficulty control, stale edits, timeout,
+retry, frames and rematch. The separate 66-test regression run passed 65
+with one opt-in skip. See tests/test_custom_teams.py.
+
+Private helper07j used two hidden native clients, a loopback TLS host and
+the original simulation and AI workers. The original 2v2 selector accepted
+mode 2. It threw on mode 5 in an earlier run because there is no Custom
+co-op configuration. The client now displays the native 2v2 lobby with
+labeled AI opponents. The controlled test selected co-op over the lobby
+protocol, used the native picker and invitation, then played modes 5 / 5.
+Human armies 0 and 2 conceded at frames 160 and 190. All 14 logged frame
+hashes agreed. Both sessions reached results and returned twice on the
+same connections and lobby. Private local/custom07j-coop/verification.json
+and native logs. Diagnostic termination only. The pass recorded mode 1
+for both matches. Correct the recorded mode and retest with host controls.
+Helper07j also passed the two-round native 1v1 regression after disabling
+intro playback in the disposable profiles (local/custom07j-base). With the
+movie enabled the 165-second test window expired during rematch loading.
+
+Helper07k now sends the assigned mode to progression. The committed
+tools.verify_custom_match --unified --coop check passed. Both co-op rounds
+recorded mode 5 on both clients, with 17 matching frame hashes, both workers
+released and both clients reaped. Private local/custom07k-coop. Lobby
+captures were black. A separate visual and player-control check remains.
+No relay, four-client, ordinary mouse input or upgrade claim.
+
 2026-12-20 | 0.7.0 TUTORIAL MENU
 The original General callback entered RGameTutorial01State but sent mode
 3 to the community handler. Its simulation stayed at frame -1 for over

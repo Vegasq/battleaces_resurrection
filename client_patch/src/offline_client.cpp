@@ -58,6 +58,7 @@ static void repairStarts(void* data,void* config,Map map);
 }
 namespace ba_community_wire {struct Ack;}
 namespace ba_local_menu {
+static void captureDiagnostic(const std::wstring&);
 static bool ensure(void*);static bool ready(void*);static void restoreIdentity(void*);
 }
 namespace ba_client {

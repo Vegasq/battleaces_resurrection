@@ -1,7 +1,6 @@
 #pragma once
 #include <memory>
-// Opt-in native lobby and invitation integration. The normal launcher remains
-// on the independently qualified two-player path. AI is not enabled here.
+// Native lobby and invitation integration uses server-owned roster and team snapshots.
 namespace ba_community_native {
 using ba::Obj;using ba_local::Root;
 namespace wire=ba_community_wire;
@@ -121,8 +120,8 @@ static Obj notification() {
     const auto& lobby=authority;
     wire::require(lobby.phase!=wire::None && !lobby.members.empty(),"native community notification requires lobby");
     Root message(ba::make("FrontPb","LobbyStateNotification")),state(ba::make("CommonPb","LobbyState"));
-    ba::set<int>(state.get(),"lobbyStatus_",lobby.phase==wire::Open?(lobby.members.size()==1?1:2):5);
-    ba::set<int>(state.get(),"gameMode_",1);ba::set<Obj>(state.get(),"hostHandle_",named(lobby.host));
+    ba::set<int>(state.get(),"lobbyStatus_",lobby.phase==wire::Open?(lobby.filled()?2:1):5);
+    ba::set<int>(state.get(),"gameMode_",lobby.displayMode());ba::set<Obj>(state.get(),"hostHandle_",named(lobby.host));
     for(size_t i=0;i<lobby.members.size();++i) {
         const auto& profile=lobby.members[i].profile;
         Root member(ba::make("CommonPb","LobbyMember")),service(ba::make("CommonPb","ServiceHandle"));
@@ -130,8 +129,22 @@ static Obj notification() {
         ba::set<Obj>(member.get(),"playerHandle_",named(profile));
         ba::set<Obj>(member.get(),"playerFrontHandle_",service.get());
         ba::set<bool>(member.get(),"isHost_",profile==lobby.host);
-        ba::set<int>(member.get(),"lobbyRole_",1);ba::set<int>(member.get(),"roleSlot_",static_cast<int>(i));
+        ba::set<int>(member.get(),"lobbyRole_",1);ba::set<int>(member.get(),"roleSlot_",static_cast<int>(lobby.members[i].seat));
         ba_local::addItem(ba::get<Obj>(state.get(),"members_"),member.get());
+    }
+    if(lobby.mode==5)for(int slot:{1,3}) {
+        Root bot(ba::make("CommonPb","LobbyMember")),namedBot(ba::make("CommonPb","PlayerHandleWithName"));
+        Root service(ba::make("CommonPb","ServiceHandle")),raw(ba::make("CommonPb","PlayerHandle"));
+        const int level=lobby.difficulties[slot/2];
+        std::string title=std::string("AI ")+std::to_string(slot/2+1)+" - "+(level==17?"Easy":level==18?"Normal":"Hard");
+        ba::set<uint64_t>(raw.get(),"steamId_",static_cast<uint64_t>(slot+1));ba::set<bool>(raw.get(),"isAliased_",true);
+        ba::set<Obj>(namedBot.get(),"playerHandle_",raw.get());
+        ba::set<Obj>(namedBot.get(),"playerName_",ba::str(title.c_str()));
+        ba::set<Obj>(namedBot.get(),"filteredName_",ba::str(title.c_str()));
+        ba::set<Obj>(service.get(),"handle_",ba::str(slot==1?"ai1":"ai3"));
+        ba::set<Obj>(bot.get(),"playerHandle_",namedBot.get());ba::set<Obj>(bot.get(),"playerFrontHandle_",service.get());
+        ba::set<int>(bot.get(),"lobbyRole_",1);ba::set<int>(bot.get(),"roleSlot_",slot);
+        ba_local::addItem(ba::get<Obj>(state.get(),"members_"),bot.get());
     }
     ba::set<Obj>(message.get(),"lobbyState_",state.get());ba::set<Obj>(message.get(),"frontReceiver_",localRaw());
     return message.get();
@@ -193,7 +206,8 @@ static void enqueue(Obj front,Obj consumer) {
     wire::require(message && owner.get(),"community request/manager unavailable");
     unsigned operation=static_cast<unsigned>(kind);
     if(kind==33) {
-        wire::require(ba::get<int>(message,"gameMode_")==1,"only community custom1v1 is supported");
+        const int mode=ba::get<int>(message,"gameMode_");
+        wire::require(mode==1 || (ba::unified() && (mode==2 || mode==5)),"unsupported custom game mode");
         for(const auto& pending:requests)wire::require(pending->kind!=33 || pending->cancelled,"duplicate pending native create");
     } else if(kind==34) {
         Obj actions=ba::get<Obj>(message,"updateActions_");
@@ -237,7 +251,7 @@ static void dispatch(Obj front) {
         const auto id=ba_community::nextRequest();
         if(pending.kind==33) {
             wire::require(authority.phase==wire::None,"native Create dispatched before previous departure");
-            pending.request=ba_community::send(wire::create(id));
+            pending.request=ba_community::send(wire::create(id,ba::get<int>(pending.message.get(),"gameMode_")));
         } else pending.request=ba_community::send(wire::leave(id,authority.id));
         ba::log("Community native transaction dispatched: operation=%u request=%u",pending.kind,pending.request);
     }

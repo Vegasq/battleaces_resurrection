@@ -1,5 +1,8 @@
 """Loopback Custom team sessions with the synthetic four-army worker."""
+import asyncio
 import struct
+
+from tests.test_dedicated_server import wait_until
 
 from server import community_protocol as c, protocol as p
 from tests.test_public_matchmaking import TeamFixture
@@ -91,3 +94,32 @@ class CustomTeamTests(TeamFixture):
         await self.command(other, c.SET_MODE, edit(lobby) + b'\1')
         self.assertEqual(lobby.assignments(), {0: other.profile, 1: replacement.profile})
 
+
+    async def test_coop_startup_timeout_reopens_original_lobby_and_allows_retry(self):
+        peers = await self.players(2)
+        host, guest = peers
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\5')]
+        await self.invite(host, [guest])
+        started, cancelled = asyncio.Event(), asyncio.Event()
+
+        async def slow_factory(*args):
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cancelled.set()
+
+        self.server.ai_factory = slow_factory
+        await self.command(host, c.START, edit(lobby))
+        await self.command(guest, c.READY, key(lobby.id) + struct.pack('<IB', lobby.epoch, 1))
+        await asyncio.wait_for(started.wait(), 3)
+        self.server.public_prepare_timeout = .01
+        await asyncio.wait_for(cancelled.wait(), 3)
+        await wait_until(lambda: lobby.phase == c.OPEN and not self.server.community.launches)
+        self.assertFalse(self.server.rooms)
+        self.assertIsNone(lobby.room)
+        self.assertEqual(lobby.assignments(), {0: host.profile, 2: guest.profile})
+        for peer in peers:
+            self.assertIsNone(self.server.community.sessions[peer.profile].peer.room)
+        self.server.ai_factory, self.server.public_prepare_timeout = self.ai_factory, 45
+        await self.play(lobby, peers)

@@ -12,6 +12,9 @@ struct Operation {
     ba_match_loading::Ticket loadingTicket=0;
     unsigned kind=0,wireKind=0;bool valid=true,cancelled=false;
     bool selectionValid=false;
+    uint64_t editRevision=0;
+    int choice=-1;
+    std::string target;
     wire::Loadout selection;
     ba_cosmetics::FrozenLoadout appearance;
     std::unique_ptr<Root> deckSnapshot;
@@ -68,7 +71,7 @@ static void loadingQueued(Operation& op) {
     // call back here; qualify the click/automatic Ready against current authority.
     if(op.lobby.empty() || awaitingReturn || !activeMatch.empty() || abortRecovery || readySent)return;
     const bool valid=op.kind==15?(lobby.phase==wire::Open && lobby.host==ba_community::welcome.profile &&
-        lobby.members.size()==2 && op.epoch==lobby.epoch+1):
+        lobby.filled() && op.epoch==lobby.epoch+1):
         (lobby.phase==wire::Starting && lobby.host!=ba_community::welcome.profile && op.epoch==lobby.epoch);
     if(!valid)return;
     loading=LoadingAttempt{};loading.lobby=op.lobby;loading.epoch=op.epoch;loading.kind=op.kind;loading.pending=true;
@@ -133,10 +136,24 @@ static void enqueue(Obj front,Obj message,Obj owner) {
         void* args[]={&index};Root action(ba::call(actions,"get_Item",1,args));
         const auto kind=static_cast<unsigned>(ba::get<int>(action.get(),"updateActionsCase_"));
         if(!op->kind)op->kind=kind;
+        if(count==1 && (kind==10 || kind==11)) {
+            op->editRevision=native::authority.revision;
+            if(kind==10) {
+                Root change(ba::call(action.get(),"get_ChangeMode"));
+                op->choice=ba::get<int>(change.get(),"newMode_");
+                op->valid=op->choice==1 || op->choice==2 || op->choice==5;
+            }else{
+                Root change(ba::call(action.get(),"get_UpdateMember"));
+                op->choice=ba::get<int>(change.get(),"roleSlot_");
+                op->valid=native::authority.mode==2 && op->choice>=0 && op->choice<4 && ba::get<int>(change.get(),"role_")==1;
+                if(op->valid)op->target=ba_community_invites::profileForRaw(ba::get<Obj>(change.get(),"playerToChange_"));
+            }
+            break;
+        }
         op->valid&=(kind==15 || kind==16) && kind==op->kind;
     }
     op->epoch=native::authority.epoch+(op->kind==15 && native::authority.phase==wire::Open?1:0);
-    if(op->valid) {
+    if(op->valid && !op->editRevision) {
         op->selectionValid=ba_dedicated_deck::canReady(front);
         if(op->selectionValid) {
             op->deckSnapshot=std::make_unique<Root>(ba_dedicated_deck::selectedProto(front));
@@ -144,7 +161,7 @@ static void enqueue(Obj front,Obj message,Obj owner) {
             op->selection=ba_cosmetics::wireLoadout(op->deckSnapshot->get(),op->appearance);
         }
     }
-    loadingQueued(*op);
+    if(!op->editRevision)loadingQueued(*op);
     ba::log("Community native start queued: kind=%u actions=%d epoch=%u native=%p; deferred callback",op->kind,count,op->epoch,message);
     operations.push_back(std::move(op));
 }
@@ -170,6 +187,10 @@ static void complete(Obj front,std::unique_ptr<Operation> op,bool success,const 
         op->kind,op->epoch,success?1:0,ba::get<Obj>(op->manager.get(),"_pendingLobbyUpdateRequest"));
 }
 static bool acknowledge(Obj front,const wire::Ack& ack) {
+    if((ack.kind==wire::SetMode || ack.kind==wire::SetBot) &&
+        std::none_of(operations.begin(),operations.end(),[&](const auto& op){return op->request==ack.request;})) {
+        ba::log("Custom team settings response: kind=%u success=%d",ack.kind,ack.success);return true;
+    }
     if(ack.kind==wire::SetMap) {
         if(!ack.success)ba::log("Custom map selection rejected: %s",ack.reason.c_str());
         return true;
@@ -181,6 +202,12 @@ static bool acknowledge(Obj front,const wire::Ack& ack) {
     for(auto it=operations.begin();it!=operations.end();++it) {
         auto& op=**it;if(!op.request || op.request!=ack.request)continue;
         wire::require(ack.kind==op.wireKind,"community start acknowledgement kind mismatch");
+        if(op.editRevision) {
+            const bool ok=ack.success && ack.object==op.lobby && native::authority.id==op.lobby &&
+                native::authority.revision>=op.editRevision && native::authority.phase==wire::Open;
+            auto done=std::move(*it);operations.erase(it);
+            complete(front,std::move(done),ok);return true;
+        }
         if((op.wireKind==wire::SetDeck || op.wireKind==wire::SetLoadout) && ack.success){op.request=0;op.wireKind=0;return true;}
         // A successful wire ACK describes the decision then. A later rollback,
         // departure or new epoch may already have superseded it in ordered
@@ -275,6 +302,16 @@ static void dispatch(Obj front) {
         if(!owned(op)) {operations.pop_front();continue;}
         const auto& lobby=native::authority;
         bool valid=op.valid && op.lobby==lobby.id && !op.lobby.empty() && !awaitingReturn && activeMatch.empty() && !abortRecovery;
+        if(op.editRevision) {
+            if(!valid || lobby.phase!=wire::Open || lobby.revision!=op.editRevision ||
+               lobby.host!=ba_community::welcome.profile) {
+                auto done=std::move(operations.front());operations.pop_front();
+                complete(front,std::move(done),false);continue;
+            }
+            const auto kind=op.kind==10?wire::SetMode:wire::SetSeat;
+            op.wireKind=kind;
+            op.request=ba_community::send(wire::teamEdit(ba_community::nextRequest(),lobby,kind,op.choice,op.target));return;
+        }
         const bool duplicate=valid && acceptedLobby==op.lobby && lobby.epoch==op.epoch && lobby.phase>=wire::Starting &&
             (op.kind==15?startEpoch:readyEpoch)==op.epoch;
         if(duplicate) {
@@ -287,7 +324,7 @@ static void dispatch(Obj front) {
         const bool duplicateReady=valid && op.kind==16 && sentReadyLobby==op.lobby && sentReadyEpoch==op.epoch;
         if(duplicateReady)valid=false;
         valid&=op.kind==15?(lobby.phase==wire::Open && lobby.host==ba_community::welcome.profile &&
-            lobby.members.size()==2 && op.epoch==lobby.epoch+1):
+            lobby.filled() && op.epoch==lobby.epoch+1):
             (lobby.phase==wire::Starting && lobby.host!=ba_community::welcome.profile && op.epoch==lobby.epoch);
         if(!valid) {
             const bool rejected=!duplicateReady && op.lobby==lobby.id &&
@@ -351,16 +388,25 @@ static void begin(Obj front) {
     wire::require(ba_lan::welcomed && lobby.match==ba_lan::dedicatedMatchId && native::installedLobby==lobby.id &&
         native::requests.empty() && owner.get() && !ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest") &&
         !ba::get<Obj>(owner.get(),"_pendingCreateLobbyRequest"),"community bootstrap ownership mismatch");
-    const int slot=ba::lanSlot();wire::require(slot>=0 && slot<static_cast<int>(lobby.members.size()) &&
-        lobby.members[slot].profile==ba_community::welcome.profile && ba_lan::dedicatedDeck.size()==32,
+    const int slot=ba::lanSlot();const auto* local=lobby.assigned(slot);
+    wire::require(lobby.filled() && local && local->profile==ba_community::welcome.profile &&
+        ba_lan::customTeamMode==(lobby.mode==1?0:lobby.mode) && ba_lan::dedicatedDeck.size()==32,
         "community frozen seat mismatch");
-    for(size_t i=0;i<8;++i)wire::require(ba_lan::u32(ba_lan::dedicatedDeck,4*i)==lobby.members[slot].deck[i],"community frozen deck mismatch");
-    wire::require(acceptedDeck && acceptedSelection==memberLoadout(lobby.members[slot]),"custom full intent differs from authoritative selection");
+    for(size_t i=0;i<8;++i)wire::require(ba_lan::u32(ba_lan::dedicatedDeck,4*i)==local->deck[i],"community frozen deck mismatch");
+    wire::require(acceptedDeck && acceptedSelection==memberLoadout(*local),"custom full intent differs from authoritative selection");
     wire::require(!lobby.mapId,"This server selected a retired custom map. Switch to Platform 17.");
+    std::unique_ptr<Root> teamIdentity;
+    if(lobby.mode!=1) {
+        Root encoded(ba_lan::byteString(ba_lan::bootstrap)),data(ba_lan_bootstrap::decodeGameDataLan(encoded.get()));
+        Obj config=ba::get<Obj>(data.get(),"gameConfig_");
+        wire::require(ba::get<int>(config,"gameMode_")==lobby.mode,"custom team mode mismatch");
+        teamIdentity=std::make_unique<Root>(ba_lan_bootstrap::validateRoster(
+            ba::get<Obj>(config,"armies_"),4,slot,lobby.mode==5?5u:15u,acceptedSelection.deck));
+    }
     if(acceptedSelection.full) {
         Root encoded(ba_lan::byteString(ba_lan::bootstrap)),data(ba_lan_bootstrap::decodeGameDataLan(encoded.get()));
         Obj config=ba::get<Obj>(data.get(),"gameConfig_"),armies=ba::get<Obj>(config,"armies_");
-        wire::require(ba_local::count(armies)==2,"custom cosmetic bootstrap army count");
+        wire::require(ba_local::count(armies)==(lobby.mode==1?2:4),"custom cosmetic bootstrap army count");
         Obj army=ba_lan_bootstrap::at(armies,slot),deck=ba::get<Obj>(army,"deck_");
         Obj units=ba::get<Obj>(deck,"units_");wire::require(ba_local::count(units)==8,"custom cosmetic bootstrap units missing");
         for(int i=0;i<8;++i)wire::require(ba_lan_bootstrap::uintAt(units,i)==acceptedSelection.deck[i],"custom cosmetic bootstrap units differ");
@@ -375,7 +421,8 @@ static void begin(Obj front) {
     ba::set<Obj>(connection.get(),"address_",ba::str(ba::argument(L"-dedicated-server=").c_str()));
     ba::set<bool>(connection.get(),"isSpectator_",false);
     ba::set<Obj>(message.get(),"createdGame_",connection.get());ba::set<Obj>(message.get(),"playerHandle_",native::localRaw());
-    wire::require(ba::get<int>(front,"_lastCustomGameMode")==1,"community custom mode changed");
+    ba::log("Custom mode check: native=%d lobby=%d",ba::get<int>(front,"_lastCustomGameMode"),lobby.mode);
+    wire::require(ba::get<int>(front,"_lastCustomGameMode")==lobby.displayMode(),"community custom mode changed");
     if(ba::unified())ba_client::acquireRemote(front,lobby.match);
     activeLobby=lobby.id;activeMatch=lobby.match;activeEpoch=lobby.epoch;
     if(loading.pending && loading.lobby==activeLobby && loading.epoch==activeEpoch)
@@ -388,7 +435,11 @@ static void begin(Obj front) {
     native::closeLobbyWithReason(front,3);
     ba_dedicated_session::joined=true;++ba_dedicated_session::startedSessions;
     Root encoded(ba_lan::byteString(ba_lan::bootstrap));
-    Root identity(ba_lan_bootstrap::identityLan(front,slot));
+    Root identity(teamIdentity?teamIdentity->get():ba_lan_bootstrap::identityLan(front,slot));
+    if(teamIdentity){
+        ba::set<Obj>(front,"_playerGameHandle",identity.get());
+        ba::set<Obj>(front,"_currentPlayerName",ba::get<Obj>(ba::get<Obj>(identity.get(),"playerHandleWithName_"),"playerName_"));
+    }
     Obj profile=ba::get<Obj>(ba::get<Obj>(front,"_accountService"),"<ProfileCache>k__BackingField");
     ba::set<uint64_t>(profile,"steamId_",static_cast<uint64_t>(slot+1));
     ba_bootstrap::beginJoined(front,encoded.get(),identity.get(),true);
@@ -637,6 +688,23 @@ static void smoke(Obj front) {
         }
     } else if(probeStage==1 && !native::installedLobby.empty() && native::requests.empty()) {
         Root main(ba_community_roster::mainScreen());if(!main.get())return;
+        if(ba::unified() && ba::flag(L"-custom-teams-smoke")) {
+            static int requested=0;
+            if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
+            if(requested && native::authority.mode!=requested)return;
+            const auto path=ba_export::moduleDirectory()+L"investigation\\runtime\\team-lobby-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(requested)+L".png";
+            if(GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES) {
+                ba_local_menu::captureDiagnostic(path);probeAt=now+400;return;
+            }
+            if(requested!=5) {
+                requested=requested?5:2;
+                if(requested==2) {
+                    void* args[]={&requested};ba::call(main.get(),"OnGameModeChanged",1,args);
+                }else ba_community::send(wire::teamEdit(ba_community::nextRequest(),native::authority,wire::SetMode,5));
+                ba::log("CUSTOM TEAMS SMOKE mode requested: mode=%d",requested);
+                probeAt=now+800;return;
+            }
+        }
         if(!openHoldReady(front))return;
         probeButton=std::make_unique<Root>(ba_community_roster::pickerButton(main.get()));
         ba::native<void(*)(Obj,Obj)>(0x3d62c40)(probeButton->get(),nullptr);probeStage=2;probeAt=now+500;

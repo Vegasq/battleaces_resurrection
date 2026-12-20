@@ -21,7 +21,7 @@ static void prepare(Obj gameData,int slot) {
     plan=Plan{};
     if((!ba::lan() && !ba::offlinePractice()) || !wcsstr(GetCommandLineW(),L"-lan-smoke"))return;
     try {
-        const bool publicTeam=ba::unified() && ba::flag(L"-public-queue-experimental");
+        const bool publicTeam=ba::unified() && (ba::flag(L"-public-queue-experimental") || ba::flag(L"-custom-teams-smoke"));
         if(slot<0 || slot>(publicTeam?3:1))throw std::runtime_error("smoke army slot outside supported roster");
         // All four public seats use an ordinary opening unit. Army number is
         // independent of its selected deck slot; slots2/3 are tech units.
@@ -51,11 +51,11 @@ static void prepare(Obj gameData,int slot) {
 }
 static void enqueue(Obj server,int frame) {
     const int surrenderFrame=atoi(ba::argument(L"-dedicated-surrender-frame=","600").c_str());
-    // The second human ally must also concede to bound a four-human test. Keep
-    // the existing single-seat diagnostic unchanged unless all explicit public
-    // test flags are present. Ordinary launchers never enable these flags.
-    const bool alliedSmoke=ba::unified() && ba::lanSlot()==2 && ba::flag(L"-public-queue-experimental") &&
-        ba::flag(L"-public-queue-smoke") && ba::flag(L"-public-team-surrender-smoke");
+    // Both teammates concede only in explicit public or Custom team tests.
+    const bool alliedSmoke=ba::unified() && ba::lanSlot()==2 &&
+        ((ba::flag(L"-public-queue-experimental") && ba::flag(L"-public-queue-smoke") &&
+        ba::flag(L"-public-team-surrender-smoke")) || (ba::flag(L"-custom-teams-smoke") &&
+        (ba::flag(L"-community-match-host-smoke") || ba::flag(L"-community-match-guest-smoke"))));
     if(ba::dedicated() && (ba::lanSlot()==0 || alliedSmoke) && frame==surrenderFrame+(alliedSmoke?30:0) &&
        ba::flag(L"-dedicated-surrender-smoke")) {
         try {

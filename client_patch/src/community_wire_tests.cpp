@@ -41,6 +41,24 @@ int main() {
     state.id("lobby");state.id("a");state.text("");state.text("");state.number(2,1);
     for(const auto& profile:{"a","b"}){state.id(profile);state.deck({1,2,3,4,5,6,7,8});state.number(profile[0]=='a',1);state.number(0,1);}
     auto lobby=std::get<Lobby>(decode(LobbyKind,state.bytes));assert(lobby.host=="a" && lobby.epoch==4 && lobby.members[0].ready && !lobby.members[1].ready);
+    auto team=state.bytes;
+    team.insert(team.end(),{teamTag,5,0,2,17,19});
+    auto coop=std::get<Lobby>(decode(LobbyKind,team));
+    assert(coop.filled() && coop.mode==5 && coop.assigned(2)->profile=="b" && coop.difficulties[1]==19);
+    coop.phase=Open;
+    assert(teamEdit(44,coop,SetBot,1,{},18).payload.back()==18);
+    rejects([&]{teamEdit(44,coop,SetBot,2,{},18);});
+    rejects([&]{teamEdit(44,coop,SetSeat,3,"a");});
+    for(unsigned badSeat:{0u,1u,3u,4u,255u}){
+        auto invalid=team;invalid[invalid.size()-3]=static_cast<unsigned char>(badSeat);
+        rejects([&]{decode(LobbyKind,invalid);});
+    }
+    team.back()=20;rejects([&]{decode(LobbyKind,team);});
+    team.resize(state.bytes.size());
+    team.insert(team.end(),{teamTag,2,1,3});
+    auto pair=std::get<Lobby>(decode(LobbyKind,team));
+    assert(pair.mode==2 && !pair.filled() && pair.assigned(3)->profile=="b");
+    rejects([]{create(2,3);});
     auto readyPacket=ready(33,lobby,true);assert(readyPacket.kind==Ready);Reader readyReader(readyPacket.payload);
     assert(readyReader.u32()==33 && readyReader.id()=="lobby" && readyReader.u32()==4 && readyReader.flag());readyReader.end();
     auto startPacket=start(34,lobby);Reader startReader(startPacket.payload);
