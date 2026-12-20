@@ -5,11 +5,30 @@
 namespace ba_public_attempt {
 namespace wire=ba_public_wire;
 using wire::require;
+// No arbitrary server text goes into the Unity rich text view.
+inline const char* retryNotice(const std::string& reason,bool lost) {
+    if(reason=="world loading timeout")return "Map loading timed out. Retry Play.";
+    if(reason=="Server simulation startup timed out. Please retry." || reason=="preparation deadline")
+        return "Server startup timed out. Retry Play.";
+    if(reason=="public match setup failed")return "Server could not start the match. Retry Play.";
+    if(reason=="public player disconnected")return "A player disconnected. Retry Play.";
+    if(reason=="server match capacity unavailable")return "Server is full. Retry Play shortly.";
+    if(reason=="server queue deadline response unavailable")return "No queue response. Check your connection.";
+    if(lost)return "Connection lost. Reconnect and retry Play.";
+    return "Match could not start. Retry Play.";
+}
 struct Attempt {
     uint64_t ticket,started,connection=0;
     unsigned mode;wire::Deck deck;
     bool full=false;ba_community_wire::Selection cosmetics;
     int phase=-1;
+    uint64_t readyAt=0;
+    bool preparationExpired(uint64_t now) const {
+        // Include the proposal acknowledgement window and allow the
+        // server's 45 second preparation timer to retire us first.
+        return readySent && !cancelled && !retired && phase!=wire::Results &&
+            phase!=wire::Running && now>=readyAt && now-readyAt>=60000;
+    }
     bool entered=false,readySent=false,committed=false,assigned=false,cancelled=false,retired=false;
     std::string match,reason;
     wire::Assignment seat{};
@@ -36,7 +55,7 @@ struct Attempt {
         require(value.mode==mode,"public mode changed within ticket");
         if(value.phase==wire::Waiting) {
             require(!committed && !assigned && value.match.empty(),"public committed match requeued");
-            match.clear();readySent=false;
+            match.clear();readySent=false;readyAt=0;
         } else if(value.phase==wire::Offered) {
             require(!committed && !assigned && !value.match.empty() && (!readySent || value.match==match),
                 "public offer replaced without retirement");match=value.match;
@@ -51,8 +70,8 @@ struct Attempt {
         }
         phase=value.phase;reason=value.reason;return true;
     }
-    void ready() {
-        require(phase==wire::Offered && !readySent && !cancelled && !retired,"public READY ownership");readySent=true;
+    void ready(uint64_t now=0) {
+        require(phase==wire::Offered && !readySent && !cancelled && !retired,"public READY ownership");readySent=true;readyAt=now;
     }
     bool assignment(uint64_t epoch,const wire::Assignment& value) {
         if(!owns(epoch,value.ticket) || retired)return false;

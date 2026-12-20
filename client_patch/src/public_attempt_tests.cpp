@@ -9,6 +9,22 @@ q::State state(uint64_t ticket,unsigned char phase,const char* match="offer") {
 }
 int main() {
     const q::Deck deck={1,2,3,4,5,6,7,8};
+    using ba_public_attempt::retryNotice;
+    assert(std::string(retryNotice("world loading timeout",false)).find("Map loading")!=std::string::npos);
+    assert(std::string(retryNotice("Server simulation startup timed out. Please retry.",false))==
+        retryNotice("preparation deadline",false));
+    assert(std::string(retryNotice("<unknown>",false)).find('<')==std::string::npos);
+    assert(std::string(retryNotice("",true)).find("Connection lost")!=std::string::npos);
+    Attempt timeout(8,2,deck,100);
+    timeout.enter(3);timeout.state(3,state(8,q::Offered));timeout.ready(5000);
+    assert(!timeout.preparationExpired(64999) && timeout.preparationExpired(65000));
+    timeout.state(3,state(8,q::Waiting,""));
+    assert(!timeout.preparationExpired(66000));
+    timeout.state(3,state(8,q::Offered,"other"));timeout.ready(67000);
+    timeout.state(3,state(8,q::Preparing,"other"));
+    assert(!timeout.preparationExpired(126999) && timeout.preparationExpired(127000));
+    timeout.state(3,state(8,q::Retired,"other"));
+    assert(!timeout.preparationExpired(127001));
     Attempt a(9,2,deck,1000);assert(a.remaining(1000)==30000 && a.remaining(30999)==1 && a.remaining(31000)==0);
     a.enter(4);assert(a.mayFallback());
     assert(!a.state(3,state(9,q::Offered)));assert(!a.state(4,state(8,q::Offered)));

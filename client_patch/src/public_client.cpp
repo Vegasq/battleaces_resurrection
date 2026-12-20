@@ -51,6 +51,8 @@ static void finishMenu(Obj front,const char* reason,bool disconnect,bool error=f
     require(current && !current->joining && ba_client::worldOwner==ba_client::Owner::None &&
         ba_client::nativeIdle(front) && ba_dedicated_session::inMenu(),"public retirement before idle menu");
     const auto ticket=current->intent.ticket;
+    const auto notice=ba_public_attempt::retryNotice(
+        current->failure.empty()?current->intent.reason:current->failure,current->lost);
     ba_match_search::release(ticket,reason);
     if(disconnect)closeControl(front,reason);
     else ba_community_native::restoreIdentity(front);
@@ -62,9 +64,7 @@ static void finishMenu(Obj front,const char* reason,bool disconnect,bool error=f
     forget();
     if(error) {
         errorNotice=ba_match_loading::begin(ba_match_loading::Source::Dedicated,"public-error:"+std::to_string(ticket),ba_match_loading::Stage::Preparing);
-        ba_match_loading::error(errorNotice,ba_lan::originalCommandScheduling()?
-            "Server match test could not start. Check the connection and matching test build.":
-            "Match could not start. Please try again.");
+        ba_match_loading::error(errorNotice,notice);
     }
 }
 static void fallback(Obj front) {
@@ -286,7 +286,7 @@ static void update(Obj front) {
             finishMenu(front,"connection lost after READY",true,!intent.cancelled);return;
         }
         if(s.returnRequest) {
-            if(intent.retired && s.returnAck){++completed;ba::log("PUBLIC QUEUE completed return: match=%s completed=%u seatReleased=1",intent.match.c_str(),completed);finishMenu(front,"returned",false);}
+            if(intent.retired && s.returnAck){++completed;ba::log("PUBLIC QUEUE completed return: match=%s completed=%u seatReleased=1",intent.match.c_str(),completed);finishMenu(front,"returned",false,s.aborting);}
             return;
         }
         smokeCancel(front);
@@ -340,6 +340,13 @@ static void update(Obj front) {
                 returnFromMatch(front,server);
             return;
         }
+        // Only before beginJoined takes native ownership. Disconnect on
+        // expiry so a delayed assignment cannot attach to a later attempt.
+        if(intent.preparationExpired(now)) {
+            s.failure="preparation deadline";
+            finishMenu(front,"preparation deadline",true,true);
+            return;
+        }
         if(intent.committed) {
             if(!s.found){require(ba_match_search::found(intent.ticket),"public commit after local cancellation");s.found=true;}
             begin(front);return;
@@ -352,7 +359,7 @@ static void update(Obj front) {
                 q::enter(request,intent.ticket,intent.mode,intent.remaining(now),intent.deck));
         }
         if(intent.phase==q::Offered && !intent.readySent) {
-            intent.ready();s.readyRequest=ba_community::send(q::ready(ba_community::nextRequest(),intent.ticket,intent.match));
+            intent.ready(now);s.readyRequest=ba_community::send(q::ready(ba_community::nextRequest(),intent.ticket,intent.match));
             ba::log("Public READY sent: ticket=%llu proposal=%s automaticFallbackLocked=1",static_cast<unsigned long long>(intent.ticket),intent.match.c_str());
             smokeCancel(front);
         }
