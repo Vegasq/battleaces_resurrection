@@ -20,6 +20,8 @@ A checked implementation still needs the paired release tests at the end.
     matchmaking. Loopback checks cover retry on the same connections,
     late workers and cancellation while reading the initial state.
     See STATUS.txt for limitations and the native checks.
+[x] Six interactive TLS trials with two scripted players and original AI.
+    Idle and read-load samples, READY, ping and replay in STATUS.txt.
 [ ] Measure cold and warm worker starts from the Windows background task
     and the interactive launcher. Compare idle and busy disk conditions
     on an isolated host. Check READY acknowledgement and heartbeat delays.

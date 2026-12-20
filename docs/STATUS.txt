@@ -1,3 +1,22 @@
+2026-12-20 | 0.7.0 INTERACTIVE TEAM START MEASUREMENTS
+tools.verify_team_startup runs two scripted TLS humans, real bot setup
+and a separate native replay worker. Queue time is simulated, startup
+time uses the Windows performance counter. Six process starts under
+the desktop account, in order 5/2 idle, 5/2 loaded, 5/2 idle.
+Last READY to both bootstraps in ms
+930.44 926.59 949.37 948.17 933.43 1004.66
+Maximum READY acknowledgement 30.61 ms across the six launches,
+28.17 ms on loaded starts. Ping replies during setup took at most
+0.42 ms locally. A 20 ms event-loop timer observed up to 33.73 ms
+between ticks. During loaded trials a background reader read 156 and
+305 MiB of separate game bundles. All pairs agreed with the independent
+replay worker over five frames. Both workers exited with status zero.
+No OS cache reset, cold boot, write contention or relay coverage.
+Private evidence under local/startup07-desktop-a. Windows denied
+registration of an isolated limited S4U task. No task was created,
+no elevation was attempted and the live service was not changed.
+Session 0 and the cause of the two original timeouts remain open.
+
 2026-12-20 | 0.7.0 WAR CREDITS PURCHASE AND RESTART
 Private helper07s with the locally built credits launcher. Ran
 python -m tools.verify_funded_blueprints --game <private game copy>
