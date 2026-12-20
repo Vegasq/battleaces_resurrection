@@ -9,6 +9,8 @@ import struct
 import subprocess
 import sys
 import time
+import threading
+from unittest import mock
 import unittest
 
 from server import simulation_worker as ipc
@@ -67,6 +69,38 @@ class WorkerIsolationTests(unittest.IsolatedAsyncioTestCase):
         for worker in self.workers:
             self.assertIsNotNone(worker.process.poll())
             self.assertFalse(worker._stderr_thread.is_alive())
+
+    async def test_spawn_does_not_block_coordinator_and_reaps_on_cancel(self):
+        # Hold the OS spawn call open. A synchronous Popen prevents both
+        # the coordinator timer and the cancellation from running.
+        loop = asyncio.get_running_loop()
+        entered, release = asyncio.Event(), threading.Event()
+        children = []
+        real = subprocess.Popen
+
+        def slow(*args, **kwargs):
+            loop.call_soon_threadsafe(entered.set)
+            if not release.wait(2):
+                raise AssertionError("coordinator could not service the spawn gate")
+            child = real(*args, **kwargs)
+            children.append(child)
+            return child
+
+        with mock.patch("server.worker_client.subprocess.Popen", slow):
+            pending = asyncio.create_task(self.make())
+            try:
+                await asyncio.wait_for(entered.wait(), 3)
+                pending.cancel()
+                await asyncio.sleep(0)
+                pending.cancel()  # Shutdown can race a player disconnect.
+            finally:
+                release.set()
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(pending, 5)
+        self.assertEqual(len(children), 1)
+        self.assertIsNotNone(children[0].poll())
+        self.assertTrue(all(stream.closed for stream in
+                            (children[0].stdin, children[0].stdout, children[0].stderr)))
 
     async def test_two_workers_have_independent_worlds_and_lifetimes(self):
         first, second = await asyncio.gather(self.make(b"world one"), self.make(b"world two"))

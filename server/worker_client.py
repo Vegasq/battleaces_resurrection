@@ -83,6 +83,48 @@ class _WindowsJob:
             self.handle = None
 
 
+async def _spawn_worker(args, directory, environment, close_timeout):
+    # Process creation can wait for disk and antivirus scans. Keep the loop
+    # available for READY replies, other rooms and the preparation deadline.
+    def launch():
+        return subprocess.Popen(args, cwd=directory, env=environment,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            bufsize=0, close_fds=True)
+
+    def discard(process):
+        try:
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=close_timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=close_timeout)
+        finally:
+            for stream in (process.stdin, process.stdout, process.stderr):
+                stream.close()
+
+    loop = asyncio.get_running_loop()
+    pending = loop.run_in_executor(None, launch)
+    try:
+        return await asyncio.shield(pending)
+    except asyncio.CancelledError:
+        # Cancelling the future cannot stop CreateProcess. Own its result
+        # through shutdown, even if the server cancels this room a second time.
+        async def finish(future):
+            while not future.done():
+                try:
+                    await asyncio.shield(future)
+                except asyncio.CancelledError:
+                    continue
+            return future.result()
+
+        child = await finish(pending)
+        await finish(loop.run_in_executor(None, discard, child))
+        raise
+
+
 def normalize_state(state):
     if not isinstance(state, dict) or type(state.get("frame")) is not int:
         raise WorkerError("invalid worker state")
@@ -196,10 +238,7 @@ class SimulationWorker:
             metadata["state_projection"] = {"version": PROJECTION_VERSION, "step_mode": state_mode}
         nonce = owner = None
         if backend is None:
-            process = subprocess.Popen(args, cwd=working_directory, env=environment,
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-                bufsize=0, close_fds=True)
+            process = await _spawn_worker(args, working_directory, environment, close_timeout)
         else:
             metadata['dll_path'] = backend.translate_path(Path(dll_path).resolve())
             if ai is not None:
