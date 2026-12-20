@@ -178,10 +178,12 @@ for the full table. Percentages describe stats, not the chance of winning.
     match with an Auto 1,000 and a fixed 5. Check rewards and stable ratings.
 [ ] Repeat mixed-strength matchmaking in a live rematch. Check solo play,
     Try Deck, Custom Matched and AI fill on the final paired build.
-[ ] Test beginner pacing with simple play. Check survival under early
-    pressure and whether a novice can win. Adjust pressure if needed.
-    Scripted surrenders verify the match flow only.
-[ ] Finish upgrade checks, release notes and private test instructions.
+[x] Test beginner pacing in the native simulation. Across 1v1 and 2 vs AI,
+    waiting one minute and using only the first unit won 6/6 on Beginner
+    and 6/6 on Easy10p. The same approach lost 6/6 on Normal. See STATUS.txt
+    for commands, timings and limits of scripted evidence.
+[x] Generate 0.7.0 notes and private candidate 11 LAN instructions.
+[ ] Finish upgrade checks.
     Use candidate 11 on both PCs and a fresh server directory. Earlier
     drafts share the version label but predate the new target reporting.
 

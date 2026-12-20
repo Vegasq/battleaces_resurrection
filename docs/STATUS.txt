@@ -1,3 +1,18 @@
+2026-12-20 | BEGINNER PACING
+Ran tools.verify_native_ai with --novice-target 5, 100 and 1000 for modes
+1 and 5, each with --selection-seed 75191, 13 and 72. See local/rc07/novice11b-*.
+The scripted side waited 60 seconds, then ordered one first-slot unit every
+five seconds and sent the group to attack the opposing core every 30 seconds.
+No expansions, upgrades, special abilities or scripted surrender. Native bots
+chose their own commands and could concede. Both allies used the same simple
+policy in co-op. No player core took damage in the first minute.
+Beginner won by the scripted side 6/6 in 118-126 seconds, Easy10p 6/6 in
+119-135 seconds. Normal won against the scripted side 6/6 in 183-212 seconds.
+These times are simulation seconds. This tests a repeatable basic strategy,
+not arbitrary input or the experience of a child. The original bot-only
+control also passed in local/rc07/bot11control. Private instructions in
+local/rc07/Playtest-11.txt and generated release notes in local/notes11.md.
+
 2026-12-20 | CANDIDATE 11 - BEGINNER AND CO-OP
 Local build only. SHA256 of the combined launcher
 99489373D0827362C8D93EE5A0EB3B5F00958C4ECE0FC812FB5F622B33117370
