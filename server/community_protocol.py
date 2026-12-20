@@ -23,6 +23,9 @@ TEAM_REVISION = 5
 PARTY = 128  # Lobby discriminator only. Never a simulation mode.
 SET_MODE, SET_SEAT, SET_BOT, TEAM_WELCOME = range(84, 88)
 COOP_AVAILABLE = 88
+# IDs 17..19 retain the original presets. 20..28 are UI choices only.
+MATCHED_BOTS = 29
+BOT_TARGETS = {MATCHED_BOTS: None, 17: 900, 18: 1000, 19: 2000, 20: 5, **{20+i: i*100 for i in range(1, 9)}}
 TEAM_TAG = 0x54
 MAP_TAG = 0x4d
 COMMANDS = {SET_MODE, SET_SEAT, SET_BOT, SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
@@ -38,6 +41,15 @@ def decode_rating(payload):
     rating = int.from_bytes(payload, 'little')
     p.require(rating <= 2000, 'invalid rating')
     return rating
+
+
+def decode_ladder_report(payload):
+    """The first word is always PvP MMR. The second is the selected bot target."""
+    p.require(len(payload) in (2, 4), 'invalid ladder report length')
+    player = decode_rating(payload[:2])
+    # Older reports contain only MMR. Mirror the client's Auto rounding.
+    target = decode_rating(payload[2:]) if len(payload) == 4 else ((player + 24) // 50) * 50
+    return player, target
 
 
 def ladder_roster(match, peers, count):

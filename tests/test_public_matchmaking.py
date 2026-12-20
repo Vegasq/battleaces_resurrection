@@ -385,6 +385,25 @@ class PublicQueueTests(TeamFixture):
             self.assertEqual([data for kind, data in peer.observed if kind == c.LADDER_ROSTER], [snapshot])
         await self.play_frames(room, peers)
 
+    async def test_coop_pairs_each_bot_with_its_own_human_for_each_match(self):
+        await self.start_public()
+        peers = [await self.online(f'pair_{i}', revision=c.TEAM_REVISION) for i in range(2)]
+        for peer in peers:
+            await peer.receive(c.LADDER_OFFER)
+        for ticket, targets in enumerate(((1000, 100), (100, 1000), (5, 2000)), 1):
+            for i, peer in enumerate(peers):
+                await peer.send(c.LADDER_REPORT, struct.pack('<HH', 1000 if i == 0 else 100, targets[i]))
+                await self.queue(peer, mode=5, ticket=ticket)
+            room = await self.accept(peers)
+            for peer, target in zip(peers, targets):
+                seat = peer.slot ^ 1
+                self.assertEqual(room.bots[seat].choice.strength, self.catalog.rated_strength(target))
+                self.assertEqual(room.peers[peer.slot].reported_rating, 1000 if peer is peers[0] else 100)
+            await self.play_frames(room, peers)
+            await room.finish('authored result', result={'complete': True})
+            for peer in peers:
+                await self.public_command(peer, q.RETURN, match=room.match_id)
+
     async def test_2vai_uses_human_allies_zero_two_and_original_opponent_pool(self):
         await self.start_public()
         for humans in (1, 2):

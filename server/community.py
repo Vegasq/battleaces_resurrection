@@ -509,7 +509,7 @@ class Community:
             if kind == c.SET_MODE:
                 self.validate_mode(command['mode'], lobby.members)
                 level = command.get('difficulty')
-                require(level is None or (command['mode'] == 5 and level in (17, 18, 19)), 'invalid bot difficulty')
+                require(level is None or (command['mode'] == 5 and level in c.BOT_TARGETS), 'invalid bot difficulty')
                 if command['mode'] != lobby.mode:
                     self.cancel_invites(lambda i: i.lobby == lobby.id)
                     lobby.configure(command['mode'])
@@ -524,7 +524,7 @@ class Community:
                 lobby.seats[target] = slot
             else:
                 slot, level = command['slot'], command['difficulty']
-                require(lobby.mode == 5 and slot in (1, 3) and level in (17, 18, 19), 'invalid bot settings')
+                require(lobby.mode == 5 and slot in (1, 3) and level in c.BOT_TARGETS, 'invalid bot settings')
                 lobby.difficulties[slot] = level
             lobby.activity = now
             lobby.ready.clear()

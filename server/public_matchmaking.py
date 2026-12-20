@@ -15,6 +15,7 @@ import uuid
 from . import community_protocol as c, public_protocol as q, protocol as p
 from . import loadout_protocol as loadout
 from .community import Rejected, require
+from .bot_catalog import opposing_target
 from .diagnostics import failure_fields,validation_reason
 
 
@@ -304,11 +305,16 @@ class PublicMatchmaking:
             require(len(command_modes) == 1, 'mixed command scheduling peers cannot share a public match')
             command_scheduling = command_modes == {True}
             names, bots = {entry.session.peer.name for entry in offer.entries}, []
+            # A practice target cannot weaken a human opponent's teammates.
+            # Only all-human-on-one-side matches use player preferences.
+            human_peers = {seat: entry.session.peer for seat, entry in humans.items()}
             for slot in range(count):
                 if slot in humans:
                     continue
                 role = 'teammates' if offer.mode == 5 and slot == 2 else 'opponents'
-                choice = self.server.bot_catalog.choose(offer.mode, role=role, excluded_names=names)
+                strength_target = opposing_target(human_peers, slot)
+                choice = self.server.bot_catalog.choose(offer.mode, role=role, excluded_names=names,
+                                                        target=strength_target)
                 names.add(choice.name)
                 bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice))
             name = 'public_' + offer.id

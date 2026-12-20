@@ -230,8 +230,9 @@ async def run(args):
                 evidence[-1]['human_cosmetics']['captures_requiring_visual_review'] = captures
             if args.offline and manifest.get('practice', {}).get('difficulty_settings'):
                 difficulty_profile = 18 if args.settings_first else args.profile
-                selected = {17: 'easy', 18: 'normal', 19: 'hard'}[difficulty_profile]
-                tuning = 18 if difficulty_profile == 17 else difficulty_profile
+                selected = {17: 'easy', 18: 'normal', 19: 'hard', 20: 'Beginner'}.get(
+                    difficulty_profile, f'Easy{(difficulty_profile-20)*10}p')
+                tuning = 19 if difficulty_profile == 19 else 18
                 require(f'Practice difficulty snapshot: selected={selected} modifierProfile={difficulty_profile} tuningProfile={tuning}' in segment,
                         'match did not snapshot the requested difficulty')
                 require(f'Practice effective AI profile: id={tuning} expectedTableEntry=1 ' in segment,
@@ -317,7 +318,7 @@ def main():
     parser.add_argument('--settings-first', action='store_true', help='cycle actual offline Settings and return with Normal18 before playing')
     parser.add_argument('--loading-ui', action='store_true', help='verify native loading status and retain Unity screenshots')
     parser.add_argument('--focus-local-hq',action='store_true',help='explicit original HQ camera action before owned offline cosmetic capture')
-    parser.add_argument('--profile', type=int, choices=(17, 18, 19), default=17,
+    parser.add_argument('--profile', type=int, choices=range(17, 29), default=17,
                         help='offline difficulty Easy17/Normal18/Hard19; community mode retains raw shipped profile selection')
     parser.add_argument('--require-ai-movement', action='store_true')
     parser.add_argument('--cosmetic-profile', help='owned cosmeticstest_ profile; enables explicit offline human cosmetic diagnostics')

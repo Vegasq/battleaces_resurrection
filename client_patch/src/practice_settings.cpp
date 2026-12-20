@@ -7,11 +7,13 @@ static uint32_t selected=18;
 static bool initialized=false;
 static const char* name(uint32_t value) {
     if(value==17)return "easy";if(value==18)return "normal";if(value==19)return "hard";
+    if(value>=20 && value<=28)return ba_community_wire::difficultyLabel(value);
     throw std::runtime_error("invalid practice difficulty");
 }
 static uint32_t profile(const std::string& value) {
     if(value=="17")return 17;if(value=="18")return 18;if(value=="19")return 19;
-    throw std::runtime_error("practice AI profile must be17,18 or19");
+    for(uint32_t id=20;id<=28;++id)if(value==std::to_string(id))return id;
+    throw std::runtime_error("practice AI preset outside 17..28");
 }
 static std::wstring settingsPath() {
     wchar_t path[32768];const DWORD length=GetModuleFileNameW(ba::module,path,32768);
@@ -35,7 +37,7 @@ static bool load(uint32_t& value) {
     if(read) {
         std::string text(data,count); // Accept ordinary Windows or Unix line endings.
         std::string normalized;for(char c:text)if(c!='\r')normalized+=c;
-        for(uint32_t candidate:{17u,18u,19u}) {
+        for(uint32_t candidate=17;candidate<=28;++candidate) {
             if(normalized==std::string("schema=1\ndifficulty=")+name(candidate)+"\n") {value=candidate;return true;}
         }
     }

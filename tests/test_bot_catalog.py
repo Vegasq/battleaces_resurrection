@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 import uuid
 
-from server.bot_catalog import BotCatalog, Q32, cosmetic_keys
+from server.bot_catalog import BotCatalog, Q32, cosmetic_keys, opposing_target
 from server.game_data import GameDataError, GameTemplate, decode_frame, encode_deck, encode_frame, encode_player_input
 from server.protobuf_wire import field_bytes, field_packed_uint, field_uint, get_bytes, get_repeated_bytes, get_uint, replace_fields
 from tests.synthetic import template
@@ -55,6 +55,35 @@ class BotCatalogTests(unittest.TestCase):
 
     def load(self):
         return BotCatalog(self.directory, template=template())
+
+    def test_solo_and_competitive_bot_seats(self):
+        child = SimpleNamespace(bot_target=5)
+        adult = SimpleNamespace(bot_target=1000)
+        self.assertEqual([opposing_target({0: child}, i) for i in (1, 2, 3)], [5, 1000, 5])
+        self.assertEqual(opposing_target({0: child, 1: adult}, 3), 1000)
+        self.assertEqual(opposing_target({0: child, 2: adult}, 1), 5)
+        self.assertEqual(opposing_target({0: child, 2: adult}, 3), 1000)
+        self.assertEqual(opposing_target({0: adult, 2: child}, 3), 5)
+        self.assertEqual(opposing_target({0: SimpleNamespace(bot_target=0)}, 1), 0)
+        self.assertEqual(opposing_target({0: object()}, 1), 1000)
+
+    def test_beginner_strength_bands(self):
+        self.data['strengths'][0].update(resource_q=3865470464, damage_q=3865470464, health_q=3865470464)
+        self.write()
+        book = self.load()
+        for level in range(1, 11):
+            for scale in book.rated_strength(100 * level):
+                self.assertAlmostEqual(scale / Q32, level / 10, places=6)
+        self.assertAlmostEqual(book.rated_strength(5)[0] / Q32, .0525, places=6)
+        self.assertAlmostEqual(book.rated_strength(0)[0] / Q32, .05, places=6)
+        for target, preset in ((900, 17), (1000, 18), (2000, 19)):
+            self.assertEqual(book.rated_strength(target), book.strengths[preset])
+        strengths = [book.rated_strength(i) for i in range(2001)]
+        self.assertTrue(all(min(a) > 0 and all(x <= y for x, y in zip(a, b))
+                            for a, b in zip(strengths, strengths[1:])))
+        for bad in (-1, 2001, True, 99.5):
+            with self.assertRaises(ValueError):
+                book.rated_strength(bad)
 
     def test_weighted_compatible_profile_random_name_and_independent_strength(self):
         book = self.load()

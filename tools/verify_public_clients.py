@@ -34,7 +34,7 @@ from server.credentials import AuthenticationError
 from server.cosmetics import CosmeticCatalog
 from server.dedicated_server import Audit, DedicatedServer
 from server.game_data import GameTemplate, decode_frame, decode_player_input
-from server.protobuf_wire import get_repeated_bytes, get_uint, parse_fields
+from server.protobuf_wire import get_bytes, get_repeated_bytes, get_uint, parse_fields
 from server.profiles import ProfileStore
 from server.worker_ai import AISetup
 from server.worker_client import SimulationWorker, _WindowsJob
@@ -188,6 +188,10 @@ async def run(args):
     pki_folder = output/'ephemeral-pki'
     pki = generate_test_pki(pki_folder)
     audit, events, workers, clients, sockets = Audit(output), [], [], [], []
+    targets = getattr(args, 'bot_targets', None)
+    if targets:
+        require(args.mode == 5 and args.humans == 2 and not cosmetic_book and game.is_relative_to(ROOT/'local')
+                and all(0 <= x <= 2000 for x in targets), 'bot targets require two private co-op clients')
     complete_tutorial = getattr(args, 'complete_tutorial', False)
     tutorial = getattr(args, 'tutorial_first', False) or complete_tutorial
     startup_retry = getattr(args, 'startup_retry', False)
@@ -238,6 +242,34 @@ async def run(args):
     def observe(event, **fields):
         events.append(dict(event=event, observed_at=time.monotonic(), **fields))
         audit(event, **fields)
+        if event == 'match_created' and targets:
+            try:
+                room = server.rooms[fields['room']]
+                proof = {}
+                for seat, peer in room.peers.items():
+                    index, = (i for i, (profile, _) in enumerate(identities) if profile == peer.profile_id)
+                    target = targets[index]
+                    enemy = seat ^ 1
+                    expected = catalog.rated_strength(target)
+                    require(peer.reported_rating == 1000 and peer.bot_target == target and
+                            room.bots[enemy].choice.strength == expected, f'incorrect per-player bot target seat={seat} reported={peer.reported_rating} selected={peer.bot_target} expected={target}')
+                    army = room.match.armies_by_slot[enemy]
+                    original = templates[5].armies[get_uint(army, 1)]
+                    modified = templates[5]._bot_strength(original, expected, set())
+                    actual = get_bytes(army, 7)
+                    reference = get_bytes(modified, 7)
+                    # The worker allocates unique buff IDs across armies. Compare their effects.
+                    def effects(modifiers):
+                        if not modifiers:
+                            return None
+                        return (get_uint(modifiers, 1), [get_repeated_bytes(b, 2)
+                                                       for b in get_repeated_bytes(modifiers, 2)])
+                    require(effects(actual) == effects(reference), 'incorrect frozen bot army modifiers')
+                    proof[enemy] = dict(seat=seat, target=target, strength=expected)
+                require(set(proof) == {1, 3}, 'missing paired enemy')
+                report.setdefault('bot_pairings', []).append(proof)
+            except Exception:
+                report['bot_pairing_error'] = traceback.format_exc()
         if event == 'match_created' and cosmetic_book:
             room = server.rooms[fields['room']]
             frozen_matches.append(dict(match=fields['match'], profiles={slot:peer.profile_id for slot, peer in room.peers.items()},
@@ -350,7 +382,8 @@ async def run(args):
                 folder = game / '.battleaces-resurrection/profiles' / config['local_profile']
                 folder.mkdir(parents=True, exist_ok=False)
                 # This upgraded fixture can use team modes and perform the distinct-deck check.
-                (folder/'ai-ladder.txt').write_bytes(b'1000 -1\n')
+                target = targets[index] if targets else -1
+                (folder/'ai-ladder.txt').write_bytes(f'1000 {target}\n'.encode('ascii'))
                 (folder/'gameconfig-localuser.toml').write_text('[account]\nPlayIntroCinematic = false\n', encoding='ascii')
             parent, child = socket.socketpair(socket.AF_INET)
             sockets.extend((parent, child))
@@ -676,6 +709,9 @@ async def run(args):
             report['party_preserved'] = True
         else:
             require(not server.community.lobbies, 'completed public match retained a lobby')
+        if targets:
+            require(report.get('bot_pairings') and not report.get('bot_pairing_error'),
+                    report.get('bot_pairing_error', 'missing bot pairings'))
         report.update(passed=True, match=match, received_frames=len(authoritative), clients=evidence,
             full_human_group=full, real_queue_seconds=waits, result=completed[0]['result'] if completed else None,
             bots=manifest['bots'], remote_attempts=attempts, authentications=len(authenticated))
@@ -953,6 +989,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--bot-targets', nargs=2, type=int, help='verify paired co-op AI targets and frozen modifiers')
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
     parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')
     parser.add_argument('--complete-tutorial', action='store_true', help='play the Settings tutorial to completion before matchmaking')

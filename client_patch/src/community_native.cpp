@@ -137,7 +137,7 @@ static Obj notification() {
         Root bot(ba::make("CommonPb","LobbyMember")),namedBot(ba::make("CommonPb","PlayerHandleWithName"));
         Root service(ba::make("CommonPb","ServiceHandle")),raw(ba::make("CommonPb","PlayerHandle"));
         const int level=lobby.difficulties[slot/2];
-        std::string title=std::string("AI ")+std::to_string(slot/2+1)+" - "+(level==17?"Easy":level==18?"Normal":"Hard");
+        std::string title=std::string("AI ")+std::to_string(slot/2+1)+" - "+ba_community_wire::difficultyLabel(level);
         ba::set<uint64_t>(raw.get(),"steamId_",static_cast<uint64_t>(slot+1));ba::set<bool>(raw.get(),"isAliased_",true);
         ba::set<Obj>(namedBot.get(),"playerHandle_",raw.get());
         ba::set<Obj>(namedBot.get(),"playerName_",ba::str(title.c_str()));

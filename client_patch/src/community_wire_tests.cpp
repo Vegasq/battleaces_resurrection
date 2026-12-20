@@ -53,7 +53,12 @@ int main() {
         auto invalid=team;invalid[invalid.size()-3]=static_cast<unsigned char>(badSeat);
         rejects([&]{decode(LobbyKind,invalid);});
     }
-    team.back()=20;rejects([&]{decode(LobbyKind,team);});
+    for(unsigned char level=17;level<=29;++level){
+        team.back()=level;
+        assert(std::get<Lobby>(decode(LobbyKind,team)).difficulties[1]==level);
+        assert(teamEdit(44,coop,SetBot,1,{},level).payload.back()==level);
+    }
+    team.back()=30;rejects([&]{decode(LobbyKind,team);});
     team.resize(state.bytes.size());
     team.insert(team.end(),{teamTag,2,1,3});
     auto pair=std::get<Lobby>(decode(LobbyKind,team));

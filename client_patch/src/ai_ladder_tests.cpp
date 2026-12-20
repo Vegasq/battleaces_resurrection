@@ -95,18 +95,31 @@ int main() {
     constexpr std::int64_t easy = 10;
     constexpr std::int64_t normal = 20;
     constexpr std::int64_t hard = 40;
-    assert(strength(0, easy, normal, hard) == easy);
+    assert(strength(0, easy, normal, hard) == 1);
     assert(strength(1000, easy, normal, hard) == normal);
     assert(strength(2000, easy, normal, hard) == hard);
-    assert(strength(500, easy, normal, hard) == 15);
+    assert(strength(900, easy, normal, hard) == easy);
+    assert(strength(950, easy, normal, hard) == 15);
+    const auto authored = INT64_C(3865470464);
+    for (int i=1;i<=10;++i) {
+        const auto delta=10*strength(100*i, authored, q32, q32)-q32*i;
+        assert(delta>=-1100 && delta<=1100);
+    }
+    auto prior=strength(0, authored, q32, q32);
+    assert(prior > q32/21 && strength(5,authored,q32,q32)<q32/18);
+    for(int target=0;target<=2000;++target) {
+        auto value=strength(target, authored, q32, q32);
+        assert(value>=prior && value<=q32);
+        prior=value;
+    }
     assert(strength(1500, easy, normal, hard) == 30);
     // Odd Q32 deltas use exact integer nearest rounding, with halves upward.
-    assert(strength(500, 1, 2, 3) == 2);
+    assert(strength(950, 1, 2, 3) == 2);
     std::int64_t previous = strength(0, easy, normal, hard);
     for (int rating = 1; rating <= upper; ++rating) {
         const auto current = strength(rating, easy, normal, hard);
         assert(current >= previous);
-        assert(current >= easy && current <= hard);
+        assert(current >= 1 && current <= hard);
         previous = current;
     }
 

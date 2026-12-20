@@ -44,6 +44,13 @@ class CommunityTests(DedicatedFixture):
         self.assertFalse(any(k == c.LADDER_OFFER for k, data in second.observed))
         self.assertFalse(any(k == c.LADDER_ROSTER for peer in (first, second) for k, data in peer.observed))
 
+    def test_ai_target_separate_from_human_rating(self):
+        self.assertEqual(c.decode_ladder_report(struct.pack('<HH', 1500, 5)), (1500, 5))
+        self.assertEqual(c.decode_ladder_report(struct.pack('<H', 125)), (125, 100))
+        for value in (b'', b'x', bytes(3), bytes(5), struct.pack('<HH', 0, 2001), struct.pack('<HH', 2001, 5)):
+            with self.assertRaises(p.ProtocolError):
+                c.decode_ladder_report(value)
+
     def test_ladder_packet_bounds(self):
         for payload in (b'', b'1', b'123', struct.pack('<H', 2001)):
             with self.assertRaises(p.ProtocolError):

@@ -46,6 +46,13 @@ constexpr unsigned version=1,gameVersion=3,maxPlayers=136;
 inline void require(bool condition,const char* message) {
     if(!condition)throw std::runtime_error(message);
 }
+constexpr int practiceCount=12, teamOptionCount=2+practiceCount+1;
+inline const char* difficultyLabel(int id) {
+    static const char* labels[]={"Easy","Normal","Hard","Beginner","Easy10p","Easy20p","Easy30p",
+                                 "Easy40p","Easy50p","Easy60p","Easy70p","Easy80p","Matched"};
+    require(id>=17 && id<=29,"invalid AI preset");
+    return labels[id-17];
+}
 inline bool command(unsigned char kind) {
     // The separately versioned public queue (58..61) uses this shared ACK.
     return (kind>=SetMode && kind<=SetBot) || kind==SetMap || kind==Create || (kind>=Invite && kind<=Return) || kind==Refresh || kind==Practice ||
@@ -199,7 +206,7 @@ inline Event decode(unsigned char kind,const Bytes& bytes) {
                     member.seat=seat;used|=1u<<seat;
                 }
                 if(value.mode==5)for(auto& level:value.difficulties) {
-                    level=r.u8();require(level>=17 && level<=19,"invalid custom bot difficulty");
+                    level=r.u8();require(level>=17 && level<=29,"invalid custom bot difficulty");
                 }
             }else{
                 require(tag==mapTag,"invalid custom map extension");
@@ -249,7 +256,7 @@ inline Packet teamEdit(uint32_t id,const Lobby& lobby,unsigned char kind,int cho
     if(kind==SetMode)require(choice==1 || choice==2 || choice==5,"invalid custom mode");
     else if(kind==SetSeat) {
         require(lobby.mode==2 && choice>=0 && choice<4,"invalid team slot");w.id(target);
-    }else require(kind==SetBot && lobby.mode==5 && (choice==1 || choice==3) && level>=17 && level<=19,"invalid bot");
+    }else require(kind==SetBot && lobby.mode==5 && (choice==1 || choice==3) && level>=17 && level<=29,"invalid bot");
     w.number(choice,1);if(kind==SetBot)w.number(level,1);
     return {kind,std::move(w.bytes)};
 }

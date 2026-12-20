@@ -34,7 +34,9 @@ static bool load() {
 }
 static void publish() {
     if(relayGeneration!=ba_community::generation || !ba_community::online || !load() || published==profile.player)return;
-    ba_lan::send(report,{static_cast<unsigned char>(profile.player),static_cast<unsigned char>(profile.player>>8)});
+    // Keep the human rating separate from the local Auto/fixed bot target.
+    ba_lan::send(report,{static_cast<unsigned char>(profile.player),static_cast<unsigned char>(profile.player>>8),
+        static_cast<unsigned char>(profile.opponent),static_cast<unsigned char>(profile.opponent>>8)});
     published=profile.player;
 }
 static void receive(unsigned char type,const Bytes& payload,const std::string& matchId) {

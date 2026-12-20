@@ -5,7 +5,7 @@
 namespace ba_practice_settings_ui {
 using ba::Obj;using ba_local::Root;
 static const char* titleText="AI Difficulty";
-static const char* helpText="Choose the opponent for Try Deck vs AI. Changes apply to your next match.";
+static const char* helpText="Try Deck strength: Beginner 5%, Easy10p to Easy80p, Easy 90%, Normal or Hard.";
 static const char* saveFailureText="AI difficulty changed for this session, but could not be saved.";
 static unsigned releases=0;
 static bool smokePassed=false,smokeFailed=false,errorReported=false;
@@ -124,7 +124,7 @@ static Obj receiverFor(Obj vm) {
     return receiver.get();
 }
 static Obj boxRegion(uint32_t value) {
-    require(value>=17 && value<=19,"practice difficulty outside supported range");int number=static_cast<int>(value);
+    require(value>=17 && value<=28,"practice difficulty outside supported range");int number=static_cast<int>(value);
     return ba::api<Obj(*)(Obj,void*)>("il2cpp_value_box")(ba::find_class("CommonPb","Region"),&number);
 }
 static void project(Row& target) {
@@ -162,8 +162,8 @@ static Row* acquire(Obj vm,Obj original) {
     auto title=localText(parent.get(),"RegionText",71470908507430912LL);
     auto help=localText(parent.get(),"RegionInfoText",71471914653851648LL);
     Root projection(ba::make("Uncapped.UI","RegionSettingModel"));
-    Root values(ba::api<Obj(*)(Obj,uintptr_t)>("il2cpp_array_new")(ba::find_class("System","Enum"),3));
-    for(uint32_t i=0;i<3;++i) {
+    Root values(ba::api<Obj(*)(Obj,uintptr_t)>("il2cpp_array_new")(ba::find_class("System","Enum"),ba_community_wire::practiceCount));
+    for(uint32_t i=0;i<ba_community_wire::practiceCount;++i) {
         Root value(boxRegion(17+i));Obj* slot=reinterpret_cast<Obj*>(static_cast<char*>(values.get())+0x20+i*sizeof(Obj));
         ba::api<void(*)(Obj,Obj*,Obj)>("il2cpp_gc_wbarrier_set_field")(values.get(),slot,value.get());
     }
@@ -196,12 +196,14 @@ static void populate(Row& target,int selected,int* selectedIndex) {
     require(options.get() && values.get(),"practice dropdown native lists missing");
     // Construct all labels before touching either native list. The original
     // outer method retains its listener and SetValue(index,false)/caption work.
-    Root easy(optionData("Easy")),normal(optionData("Normal")),hard(optionData("Hard"));
-    ba::call(options.get(),"Clear");ba::call(values.get(),"Clear");Obj labels[]={easy.get(),normal.get(),hard.get()};
-    for(int i=0;i<3;++i) {
-        ba_local::addItem(options.get(),labels[i]);int value=17+i;void* args[]={&value};ba::call(values.get(),"Add",1,args);
+    std::vector<std::unique_ptr<Root>> labels;
+    for(int i=0;i<ba_community_wire::practiceCount;++i)
+        labels.push_back(std::make_unique<Root>(optionData(ba_community_wire::difficultyLabel(17+i))));
+    ba::call(options.get(),"Clear");ba::call(values.get(),"Clear");
+    for(int i=0;i<ba_community_wire::practiceCount;++i) {
+        ba_local::addItem(options.get(),labels[i]->get());int value=17+i;void* args[]={&value};ba::call(values.get(),"Add",1,args);
     }
-    require(selected>=17 && selected<=19,"practice dropdown projected enum value");*selectedIndex=selected-17;
+    require(selected>=17 && selected<=28,"practice dropdown projected enum value");*selectedIndex=selected-17;
 }
 static void disableRow() {
     if(!row)return;row->failed=true;
@@ -247,7 +249,7 @@ extern "C" __declspec(dllexport) void OfflinePracticeSettingsApply(void* model,i
     if(ba::localMenu() && blockedRow && blockedRow->get()==vm) {
         try {
             require(unityThread() && blockedModel && blockedModel->get()==model && row && row->model.get()==model && !row->releasing && !row->failed,"practice selection owner unavailable");
-            require(value>=17 && value<=19,"practice selection value outside difficulty range");
+            require(value>=17 && value<=28,"practice selection value outside difficulty range");
             row->saved=ba_practice_settings::choose(static_cast<uint32_t>(value));project(*row);
             ba::native<void(*)(Obj,Obj)>(0x3d19540)(row->vm.get(),nullptr);
             textValue(*row->help,row->saved?helpText:saveFailureText);
@@ -377,24 +379,24 @@ static void verify(uint32_t expected) {
     require(integer(value.get())==static_cast<int>(expected) && integer(receiverValue.get())==static_cast<int>(expected),"practice settings bound enum mismatch");
     Root dropdown(ba::get<Obj>(row->receiver.get(),"_tmpDropdown"));require(active(dropdown.get()),"practice difficulty dropdown hidden");
     Root options(ba::call(dropdown.get(),"get_options")),values(ba::get<Obj>(row->receiver.get(),"_dropdownEnumValues"));
-    require(ba_local::count(options.get())==3 && ba_local::count(values.get())==3,"practice difficulty option count mismatch");
-    const char* labels[]={"Easy","Normal","Hard"};
-    for(int i=0;i<3;++i) {
+    require(ba_local::count(options.get())==ba_community_wire::practiceCount && ba_local::count(values.get())==ba_community_wire::practiceCount,"practice difficulty option count mismatch");
+    const auto labelFor=ba_community_wire::difficultyLabel;
+    for(int i=0;i<ba_community_wire::practiceCount;++i) {
         Root option(item(options.get(),i)),label(ba::call(option.get(),"get_text")),key(item(values.get(),i));
-        require(ba_catalog::utf8(label.get())==labels[i] && integer(key.get())==17+i,"practice difficulty option/mapping mismatch");
+        require(ba_catalog::utf8(label.get())==labelFor(17+i) && integer(key.get())==17+i,"practice difficulty option/mapping mismatch");
     }
     require(ba::get<int>(dropdown.get(),"m_Value")==static_cast<int>(expected)-17,"practice difficulty selected index mismatch");
     Root caption(ba::get<Obj>(dropdown.get(),"m_CaptionText")),captionText(ba::call(caption.get(),"get_text"));
     Root title(ba::call(row->title->text.get(),"get_text")),help(ba::call(row->help->text.get(),"get_text"));
-    require(ba_catalog::utf8(captionText.get())==labels[expected-17] && ba_catalog::utf8(title.get())==titleText &&
+    require(ba_catalog::utf8(captionText.get())==labelFor(expected) && ba_catalog::utf8(title.get())==titleText &&
         ba_catalog::utf8(help.get())==helpText && active(row->title->text.get()) && active(row->help->text.get()),"practice difficulty rendered text mismatch");
     require(!ba::get<Obj>(row->title->localizer.get(),"m_StringReference") && !ba::get<Obj>(row->help->localizer.get(),"m_StringReference"),"practice difficulty localizer still subscribed");
     require(row->saved,"practice settings smoke persistence failed");regionSnapshot->verify();
     ba::log("PRACTICE SETTINGS SMOKE readback: title=AI Difficulty options=Easy,Normal,Hard profile=%u selected=%s caption=%s region=%d persistentRegion=%d originalModel=1",
-        expected,ba_practice_settings::name(expected),labels[expected-17],regionSnapshot->currentValue,regionSnapshot->persistentValue);
+        expected,ba_practice_settings::name(expected),labelFor(expected),regionSnapshot->currentValue,regionSnapshot->persistentValue);
 }
 static void selectDifficulty(uint32_t value) {
-    require(row && !row->failed && value>=17 && value<=19,"practice smoke selection ownership");
+    require(row && !row->failed && value>=17 && value<=28,"practice smoke selection ownership");
     Root dropdown(ba::get<Obj>(row->receiver.get(),"_tmpDropdown"));require(active(dropdown.get()),"practice smoke dropdown inactive");
     int index=static_cast<int>(value)-17;void* args[]={&index};ba::call(dropdown.get(),"set_value",1,args);
     ba::log("PRACTICE SETTINGS SMOKE original TMP dropdown set_value: index=%d profile=%u",index,value);
@@ -430,7 +432,11 @@ static void update(Obj front) {
         } else if(smokeStage==2) {
             verify(ba_practice_settings::selection());selectDifficulty(17);next(3,now);
         } else if(smokeStage==3) {
-            verify(17);selectDifficulty(19);next(4,now);
+            verify(17);selectDifficulty(20);next(20,now);
+        } else if(smokeStage>=20 && smokeStage<=28) {
+            verify(smokeStage);
+            if(smokeStage<28){selectDifficulty(smokeStage+1);next(smokeStage+1,now);}
+            else{selectDifficulty(19);next(4,now);}
         } else if(smokeStage==4) {
             verify(19);selectDifficulty(18);next(5,now);
         } else if(smokeStage==5) {

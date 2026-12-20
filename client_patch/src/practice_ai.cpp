@@ -141,10 +141,15 @@ static Strength authoredStrength(uint32_t difficulty) {
     return {resources,damage,health};
 }
 static Strength matchStrength() {
-    if(state.mode==4)return authoredStrength(state.bots.front().difficulty);
+    int target=state.ladder.opponent;
+    if(state.mode==4) {
+        const auto preset=state.bots.front().difficulty;
+        if(preset<=19)return authoredStrength(preset);
+        target=preset==20?5:100*(static_cast<int>(preset)-20);
+    }
     const auto easy=authoredStrength(17),normal=authoredStrength(18),hard=authoredStrength(19);
     const auto interpolate=[&](int64_t Strength::*field) {
-        return ba_ai_ladder::strength(state.ladder.opponent,easy.*field,normal.*field,hard.*field);
+        return ba_ai_ladder::strength(target,easy.*field,normal.*field,hard.*field);
     };
     return {interpolate(&Strength::resources),interpolate(&Strength::damage),interpolate(&Strength::health)};
 }
@@ -262,10 +267,10 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
     for(uint32_t army=1;army<participants();++army) {
         Bot bot;bot.army=army;
         // Keep the nearest named preset for diagnostics. The match uses the exact rating.
-        bot.difficulty=mode!=4?17+(state.ladder.opponent+500)/1000:ba::localMenu()?ba_practice_settings::selection():
+        bot.difficulty=mode!=4?(state.ladder.opponent<=900?17:state.ladder.opponent<1500?18:19):ba::localMenu()?ba_practice_settings::selection():
             ba_practice_settings::profile(ba::argument(L"-practice-ai-profile=","17"));
         // Easy uses working Normal tactics plus Easy's authored strength.
-        bot.profile=ba::localMenu() && bot.difficulty==17?18:bot.difficulty;
+        bot.profile=ba::localMenu() && (bot.difficulty==17 || bot.difficulty>=20)?18:bot.difficulty;
         if(state.map==ba_practice_maps::Map::Desert)bot.name+=" "+std::to_string(army);
         state.bots.push_back(std::move(bot));
     }
@@ -390,7 +395,11 @@ static void consume(Obj front,Obj request,Obj data) {
     ba_practice_maps::repairStarts(data,config,state.map);
     if(ba::localMenu()) {
         const auto strength=matchStrength();
-        for(const auto& bot:state.bots)applyDifficultyModifiers(config,bot,strength);
+        for(const auto& bot:state.bots) {
+            // In the four-army layout the local human is 0 and their ally is 2.
+            const bool ally=participants()==4 && bot.army==2;
+            applyDifficultyModifiers(config,bot,ally?authoredStrength(18):strength);
+        }
     }
     Obj armies=ba::get<Obj>(config,"armies_");
     require(ba_local::count(armies)==static_cast<int>(participants()),"local AI primary map army count mismatch");

@@ -1,7 +1,7 @@
 """Validate locally exported bot data and freeze a profile-compatible selection.
 
-Weighted profile/uniform deck selection, English random names and uniform
-supported strength are replacement policy, not the retired service's RNG.
+The replacement service selects compatible decks and names separately
+from the bot strength chosen for each seat.
 """
 from __future__ import annotations
 
@@ -80,6 +80,17 @@ class BotChoice:
     deck_message: bytes
     difficulty: str
     strength: tuple[int, int, int]
+
+
+def opposing_target(humans, slot):
+    """Pair adjacent seats. Solo uses one target for both enemies, never for allies."""
+    if not humans or any(seat % 2 == slot % 2 for seat in humans):
+        return 1000
+    peer = humans.get(slot ^ 1)
+    if peer is None and len(humans) == 1:
+        peer = next(iter(humans.values()))
+    target = getattr(peer, 'bot_target', None)
+    return 1000 if target is None else target
 
 
 class BotCatalog:
@@ -165,7 +176,22 @@ class BotCatalog:
         require(set(strengths) == {17, 18, 19} and strengths[18] == (Q32, Q32, Q32), 'missing difficulty or changed Normal baseline')
         self.profiles, self.modes, self.strengths = map(MappingProxyType, (profiles, modes, strengths))
 
-    def choose(self, mode, *, role='opponents', excluded_names=(), difficulty=None, randbelow=secrets.randbelow):
+    def rated_strength(self, target):
+        """Match ai_ladder.hpp exactly, including Q32 nearest rounding."""
+        require(type(target) is int and 0 <= target <= 2000, 'invalid bot target')
+
+        def scale(easy, normal, hard):
+            first = max(1, (easy + 4) // 9)
+            anchors = ((0, (first + 1) // 2), (100, first), (900, easy), (1000, normal), (2000, hard))
+            for (start, low), (end, high) in zip(anchors, anchors[1:]):
+                if target <= end:
+                    span = end - start
+                    return low + ((high - low) * (target - start) + span // 2) // span
+
+        return tuple(map(scale, self.strengths[17], self.strengths[18], self.strengths[19]))
+
+    def choose(self, mode, *, role='opponents', excluded_names=(), difficulty=None, target=None,
+               randbelow=secrets.randbelow):
         require(type(mode) is int and mode in self.modes and role in ('opponents', 'teammates'), 'unsupported bot selection mode/role')
         # Explicit replacement policy: mode5 has no shipped teammate pool. Use
         # the shipped team-mode ally profile, preserving mode5 opponent tactics.
@@ -190,7 +216,11 @@ class BotCatalog:
             name, portrait, banner = names[randbelow(len(names))], self.portraits[randbelow(len(self.portraits))], self.banners[randbelow(len(self.banners))]
             message = replace_fields(deck.message, {3: [field_bytes(3, field_packed_uint(3, (portrait, banner)))]})
         choices = ('easy', 'normal', 'hard')
-        difficulty = choices[randbelow(3)] if difficulty is None else difficulty
+        if target is not None:
+            strength = self.rated_strength(target)
+            difficulty = 'easy' if target <= 900 else 'normal' if target < 1500 else 'hard'
+        else:
+            difficulty = choices[randbelow(3)] if difficulty is None else difficulty
         require(difficulty in choices, 'unsupported bot difficulty')
         return BotChoice(profile, source_mode, name, portrait, banner, deck, message, difficulty,
-                         self.strengths[17+choices.index(difficulty)])
+                         strength if target is not None else self.strengths[17+choices.index(difficulty)])

@@ -136,7 +136,15 @@ inline std::int64_t strength(int opponent, std::int64_t easy,
                              std::int64_t normal, std::int64_t hard) {
     validateRating(opponent);
     validateStrengths(easy, normal, hard);
-    if (opponent <= 1000) return interpolate(opponent, 0, 1000, easy, normal);
+    // Keep this integer curve identical to BotCatalog.rated_strength.
+    // The shipped Easy preset anchors 900. Reserve the bottom for beginners.
+    if (opponent <= 900) {
+        const auto first = (easy + 4) / 9;
+        const auto low = first > 0 ? first : INT64_C(1);
+        if(opponent <= 100) return interpolate(opponent, 0, 100, (low+1)/2, low);
+        return interpolate(opponent, 100, 900, low, easy);
+    }
+    if (opponent <= 1000) return interpolate(opponent, 900, 1000, easy, normal);
     return interpolate(opponent, 1000, 2000, normal, hard);
 }
 

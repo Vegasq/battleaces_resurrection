@@ -75,6 +75,7 @@ class Peer:
         self.name = None
         self.client_revision = 0
         self.reported_rating = None
+        self.bot_target = None
         self.community = False
         self.community_version = community_wire.VERSION
         self.next_input = 0
@@ -920,10 +921,13 @@ class DedicatedServer:
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
             bots = []
             if lobby.mode == 5:
+                from .bot_catalog import opposing_target
                 names = {peer.name for peer in humans.values()}
                 for slot in (1, 3):
-                    difficulty = {17: 'easy', 18: 'normal', 19: 'hard'}[lobby.difficulties[slot]]
-                    choice = self.bot_catalog.choose(5, excluded_names=names, difficulty=difficulty)
+                    target = community_wire.BOT_TARGETS[lobby.difficulties[slot]]
+                    if target is None:
+                        target = opposing_target(humans, slot)
+                    choice = self.bot_catalog.choose(5, excluded_names=names, target=target)
                     names.add(choice.name)
                     bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice))
             room = Room(self, name, community_lobby=lobby.id, mode=lobby.mode, bots=bots, map_id=lobby.map_id,
@@ -1036,7 +1040,7 @@ class DedicatedServer:
             while not peer.closed:
                 kind, payload = await p.receive(reader)
                 if kind == community_wire.LADDER_REPORT and ladder:
-                    peer.reported_rating = community_wire.decode_rating(payload)
+                    peer.reported_rating, peer.bot_target = community_wire.decode_ladder_report(payload)
                 elif kind == p.LATENCY_PING:
                     peer.reply_to_latency_probe(payload)
                 elif peer.community:

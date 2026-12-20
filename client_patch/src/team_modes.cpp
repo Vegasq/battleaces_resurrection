@@ -77,23 +77,27 @@ static void update(){
             if(ba_local::count(values.get())!=2 || ui::integer(ui::item(values.get(),0))!=1 ||
                ui::integer(ui::item(values.get(),1))!=2)return;
             fitTeamRows(item.get());
-            Root easy(ui::optionData("2 vs AI - Easy")),normal(ui::optionData("2 vs AI - Normal")),hard(ui::optionData("2 vs AI - Hard"));
-            control=std::make_unique<Root>(item.get());firstExtra=std::make_unique<Root>(easy.get());
-            for(Obj extra:{easy.get(),normal.get(),hard.get()})ba_local::addItem(options.get(),extra);
+            std::vector<std::unique_ptr<Root>> extras;
+            for(int id=17;id<=29;++id) {
+                auto label=std::string("2 vs AI - ")+wire::difficultyLabel(id);
+                extras.push_back(std::make_unique<Root>(ui::optionData(label.c_str())));
+            }
+            control=std::make_unique<Root>(item.get());firstExtra=std::make_unique<Root>(extras[0]->get());
+            for(auto& extra:extras)ba_local::addItem(options.get(),extra->get());
             revision=0;
             ba::log("Custom native GameModeDropdown: 1v1, 2v2, co-op Easy/Normal/Hard");
-        }else if(count!=5 || !control || control->get()!=item.get() || !firstExtra ||
+        }else if(count!=wire::teamOptionCount || !control || control->get()!=item.get() || !firstExtra ||
                  ui::item(options.get(),2)!=firstExtra->get())return;
         const int expected=lobby.mode==5?2+lobby.difficulties[0]-17:lobby.mode-1;
         if(lobby.members.size()>2) {
             select(item.get(),expected);
-            for(int i=4;i>=2;--i){void* args[]={&i};ba::call(options.get(),"RemoveAt",1,args);}
+            for(int i=wire::teamOptionCount-1;i>=2;--i){void* args[]={&i};ba::call(options.get(),"RemoveAt",1,args);}
             reset();return;
         }
         if(pending)return;
         if(revision!=lobby.revision){select(item.get(),expected);revision=lobby.revision;return;}
         const int current=ba::get<int>(item.get(),"m_Value");
-        if(current==shown || current<0 || current>=5 || !ba_community_match::operations.empty())return;
+        if(current==shown || current<0 || current>=wire::teamOptionCount || !ba_community_match::operations.empty())return;
         if(current<2 && !(lobby.mode==5 && current==1))return; // native 1v1/2v2 listener
         Root allowed(ba::call(item.get(),"IsInteractable"));
         if(!*ba::api<bool*(*)(Obj)>("il2cpp_object_unbox")(allowed.get())){select(item.get(),expected);return;}
@@ -129,7 +133,7 @@ static bool smokeGuest(){
             for(int bot=0;bot<2;++bot){
                 const int level=lobby.difficulties[bot];
                 const std::string expected=std::string("AI ")+std::to_string(bot+1)+" - "+
-                    (level==17?"Easy":level==18?"Normal":"Hard");
+                    ba_community_wire::difficultyLabel(level);
                 if(text.find(expected)!=std::string::npos)mask|=1<<bot;
             }
         }
@@ -199,6 +203,7 @@ static void smokeSwap(Obj main,int from,int to){
 static bool smokeSelect(int index){
     if(!control || pending || !revision || !ui::active(control->get()))return false;
     static ULONGLONG settle=0;
+    static bool scrolled=false;
     if(GetTickCount64()<settle)return false;
     Root dropdown(control->get());
     if(!ba_match_loading::boolean(ba::call(dropdown.get(),"IsInteractable")))return false;
@@ -206,16 +211,26 @@ static bool smokeSelect(int index){
         ba_practice_maps::smokeClick(dropdown.get(),true,nullptr,nullptr,true);
         wire::require(ba_match_loading::boolean(ba::call(dropdown.get(),"get_IsExpanded")),
             "Custom host pointer failed to open GameModeDropdown");
-        settle=GetTickCount64()+350;
+        scrolled=false;settle=GetTickCount64()+350;
         return false;
     }
     Root items(ba::get<Obj>(dropdown.get(),"m_Items"));
-    wire::require(items.get() && ba_local::count(items.get())==5 && index>=0 && index<5,
+    wire::require(items.get() && ba_local::count(items.get())==wire::teamOptionCount && index>=0 && index<wire::teamOptionCount,
         "Custom game mode dropdown rows");
     Root row(ba_bootstrap::item(items.get(),index));
     Root toggle(ba::get<Obj>(row.get(),"m_Toggle"));
     wire::require(toggle.get() && ui::active(toggle.get()) &&
         ba_match_loading::boolean(ba::call(toggle.get(),"IsInteractable")),"Custom game mode row disabled");
+    if(!scrolled) {
+        Root type(ui::reflectedType("UnityEngine.UI","ScrollRect"));
+        void* find[]={type.get()};
+        Root scroll(ba::call(toggle.get(),"GetComponentInParent",1,find));
+        wire::require(scroll.get(),"Custom dropdown missing scroll view");
+        float fraction=1.f-static_cast<float>(index)/(wire::teamOptionCount-1);
+        void* args[]={&fraction};
+        ba::call(scroll.get(),"set_verticalNormalizedPosition",1,args);
+        scrolled=true;settle=GetTickCount64()+200;return false;
+    }
     ba_practice_maps::smokeClick(toggle.get(),true,nullptr,nullptr,true);
     wire::require(ba::get<int>(dropdown.get(),"m_Value")==index,"Custom pointer selected wrong game mode");
     ba::log("CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=%d",index);

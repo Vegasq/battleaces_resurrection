@@ -59,7 +59,7 @@ class PlayChecks {
             throw new Exception("Losing focus added a native frame");
         SendMessage(form.Handle,0x86,(IntPtr)1,IntPtr.Zero);
         CheckEdge(form);
-        foreach(string name in new[]{"profileView","practiceAuto","practiceFixed","practiceGrounds",
+        foreach(string name in new[]{"profileView","practiceAuto","practiceFixed","practiceGrounds","aiPresets","beginnerAi",
                                      "developerMenu","fundUnits","seasonUnlock","seasonReset","practiceReset","browse"})
             if(field(name).Enabled)throw new Exception(name+" still editable while playing");
         if(!progression)foreach(string key in new[]{"profileView","practiceAuto","practiceGrounds","developerMenu"})
@@ -453,7 +453,19 @@ class PlayChecks {
                 throw new Exception("New player placement options or starting league are incorrect");
             CheckOptionBackground(grounds);
             var number=(NumericUpDown)field("practiceFixed");
+            var presets=(ComboBox)field("aiPresets");
+            var commitPreset=typeof(ComboBox).GetMethod("OnSelectionChangeCommitted",BindingFlags.NonPublic|BindingFlags.Instance);
+            int[] targets={5,100,200,300,400,500,600,700,800,900,1000,2000};
+            if(presets.Items.Count!=targets.Length)throw new Exception("Missing bot strength preset");
+            for(int preset=0;preset<targets.Length;++preset){
+                presets.SelectedIndex=preset;
+                commitPreset.Invoke(presets,new object[]{EventArgs.Empty});
+                if(number.Value!=targets[preset])throw new Exception("Incorrect AI preset target");
+            }
+            click("beginnerAi");
+            if(number.Value!=5 || presets.SelectedIndex!=0)throw new Exception("Beginner did not select 5");
             number.Value=1375;
+            if(presets.SelectedIndex!=-1)throw new Exception("Custom AI target mislabeled as a preset");
             ((Panel)field("practiceMenu")).AutoScrollPosition=System.Drawing.Point.Empty;
             WheelDown(number);
             if(number.Value!=1375 || ((Panel)field("practiceMenu")).AutoScrollPosition.Y>=0)

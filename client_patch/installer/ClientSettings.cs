@@ -13,10 +13,12 @@ internal sealed partial class Installer {
 
     readonly ActionButton settingsTab=new ActionButton(), progressionTab=new ActionButton(), installationTab=new ActionButton();
     readonly ActionButton offlinePlay=new ActionButton();
-    readonly ActionButton practiceSave=new ActionButton(), practiceReset=new ActionButton(), discardAi=new ActionButton();
+    readonly ActionButton practiceSave=new ActionButton(), practiceReset=new ActionButton(), discardAi=new ActionButton(), beginnerAi=new ActionButton();
     readonly ActionButton fundUnits=new ActionButton();
     readonly ActionButton seasonUnlock=new ActionButton(), seasonReset=new ActionButton();
     readonly CheckBox profileView=new OptionCheckBox(), practiceAuto=new OptionCheckBox(), practiceGrounds=new OptionCheckBox();
+    readonly ComboBox aiPresets=new ComboBox();
+    static readonly int[] aiTargets={5,100,200,300,400,500,600,700,800,900,1000,2000};
     readonly NumericUpDown practiceFixed=new RatingInput();
     readonly Panel practiceMenu=new Panel(), progressMenu=new Panel();
     readonly Label practiceRating=new OptionLabel(), practiceHelp=new OptionLabel(), groundsHelp=new OptionLabel(), seasonLevel=new OptionLabel();
@@ -126,8 +128,25 @@ internal sealed partial class Installer {
         practiceFixed.BackColor=Input;practiceFixed.ForeColor=White;
         practiceFixed.BorderStyle=BorderStyle.FixedSingle;practiceFixed.TextAlign=HorizontalAlignment.Center;
         practiceFixed.AccessibleName="Fixed AI rating";
-        practiceFixed.AccessibleDescription="Turn off automatic rating to set a fixed opponent strength for solo practice.";
+        practiceFixed.AccessibleDescription="Set bot strength for solo or co-op play. Beginner sets 5.";
         practiceMenu.Controls.Add(practiceFixed);
+        aiPresets.SetBounds(302,169,202,32);
+        aiPresets.Font=Face(14,true);
+        aiPresets.BackColor=Input;aiPresets.ForeColor=White;
+        aiPresets.DropDownStyle=ComboBoxStyle.DropDownList;
+        aiPresets.AccessibleName="AI difficulty preset";
+        aiPresets.Items.AddRange(new object[]{"Beginner","Easy10p","Easy20p","Easy30p","Easy40p",
+            "Easy50p","Easy60p","Easy70p","Easy80p","Easy (90%)","Normal","Hard"});
+        aiPresets.SelectionChangeCommitted+=delegate{
+            int presetIndex=aiPresets.SelectedIndex;
+            if(presetIndex<0)return;
+            practiceAuto.Checked=false;
+            practiceFixed.Value=aiTargets[presetIndex];
+        };
+        practiceMenu.Controls.Add(aiPresets);
+        Option(practiceMenu,beginnerAi,"BEGINNER (5)",520,166,204,36,8);
+        beginnerAi.AccessibleDescription="Set fixed AI rating to 5. Choose Save AI Settings to apply.";
+        beginnerAi.Click+=delegate{practiceAuto.Checked=false;practiceFixed.Value=5;};
         Divider(practiceMenu,209);
         Option(practiceMenu,practiceGrounds,"Proving Grounds",0,219,495,26,3);
         Hint(practiceMenu,"",250,46,groundsHelp);
@@ -301,13 +320,15 @@ internal sealed partial class Installer {
     }
     void UpdatePracticeTarget() {
         if(readingOptions)return;
-        practiceAuto.Enabled=practiceReset.Enabled=aiAvailable;
+        practiceAuto.Enabled=practiceReset.Enabled=beginnerAi.Enabled=aiAvailable;
+        aiPresets.Enabled=aiAvailable;
+        aiPresets.SelectedIndex=practiceAuto.Checked?-1:Array.IndexOf(aiTargets,(int)practiceFixed.Value);
         practiceFixed.Enabled=aiAvailable && !practiceAuto.Checked;
         practiceGrounds.Enabled=aiAvailable && practiceAuto.Checked;
         practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
         practiceAuto.AccessibleDescription=practiceHelp.Text=practiceAuto.Checked
-            ? "Match solo opponents to your MMR. Turn this off to choose a fixed rating for practice."
-            : "Choose a fixed opponent rating below. Solo games pause MMR changes and Proving Grounds. Human matches still count.";
+            ? "Match bots to your MMR. In co-op each player sets one opponent. Choose Beginner for a gentle start, then save."
+            : "Each player sets one opponent. 100 = 10%, 900 = Easy, 1,000 = Normal. Fixed pauses solo MMR and Proving Grounds.";
         practiceGrounds.AccessibleDescription=groundsHelp.Text=!practiceAuto.Checked
             ? "Turn on automatic AI to resume the series. Your wins are saved."
             : practiceGrounds.Checked

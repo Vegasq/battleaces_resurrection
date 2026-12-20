@@ -653,7 +653,7 @@ async def run(args):
             expected = {event['match'] for event in completed}
             mode = 2 if four else 5
             choices = re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=(\d+)', logs[0])
-            require(choices == (['1'] if four else list('1231014')), 'team-mode selection sequence differs')
+            require(choices == (['1'] if four else [str(i) for i in (1, 2, 3, *range(5, 15), 1, 0, 1, 4)]), 'team-mode selection sequence differs')
             if four:
                 swaps = re.findall(r'CUSTOM TEAMS SMOKE pointer swap from=(\d+) to=(\d+) hit=1 overlap=1', logs[0])
                 require(swaps == [('2', '1'), ('1', '2')] and 'CUSTOM TEAMS SMOKE pointer swap' not in logs[1] and

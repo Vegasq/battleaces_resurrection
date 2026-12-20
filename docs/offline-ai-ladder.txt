@@ -1,5 +1,5 @@
 LEAGUES, PROVING GROUNDS AND PROFILE RATINGS
-Build 37822, Resurrection 0.5.1 branch, 2026-12-14
+Build 37822, Resurrection 0.7.0 development branch, 2026-12-20
 
 Using the launcher
 
@@ -23,7 +23,8 @@ How the ladder works
 
   Local solo matches across the three modes share the profile rating.
   They include local matches after a normal online search. In 2v2 and
-  2vAI all bot armies use the same strength, including the AI teammate.
+  2vAI the friendly bot stays at Normal. The AI opponents use the
+  player's target. See team-modes.txt for public and Custom co-op.
   Try Deck still honors General > AI difficulty. Server-hosted bot matches,
   replays and Try Deck are outside the ladder. Human matches are covered below.
 
@@ -38,9 +39,11 @@ How the ladder works
   loss. Aborted sessions, missing winners and fixed practice do not score.
   Fixed practice pauses solo changes only. It has no effect on human scoring.
 
-  The three original authored profiles 17, 18 and 19 anchor 0, 1000 and
-  2000. Between them, interpolate the game's fixed-point resource, damage
-  and health multipliers independently. Bot tactics, names and decks can
+  The original profiles 17, 18 and 19 anchor 900, 1000 and 2000.
+  The low end runs from about 5% at zero through 10% at 100, then
+  increases by ten percentage points per 100 until Normal. Beginner
+  uses target 5 (about 5.25%). Interpolate resource income, damage
+  and maximum health independently using fixed-point arithmetic. Bot tactics, names and decks can
   still vary. These are local strength ratings. There are no measured
   population percentiles or guarantees of a 50 percent win rate.
   See practice-difficulty.txt for original profile evidence.
@@ -69,7 +72,10 @@ Network matches
   The updated packaged client advertises community revision 4, including
   revision 3 map support. The host offers the ladder with packet 81. Only
   after this offer does a client send packet 82 with its current unsigned
-  little-endian 16-bit rating, bounded to 0..2000. An unreadable profile
+  little-endian 16-bit rating followed by a separate 16-bit AI target.
+  Both values are bounded to 0..2000. A two-byte report uses the Auto
+  target for that rating. Only the first word affects human Elo.
+  An unreadable profile
   opts out. Reports live on that connection and are refreshed after changes.
   No account database or authoritative rating service is involved.
 

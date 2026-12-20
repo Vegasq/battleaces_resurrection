@@ -116,6 +116,21 @@ class CustomTeamTests(TeamFixture):
         self.assertEqual({slot: bot.choice.difficulty for slot, bot in room.bots.items()}, {1: 'easy', 3: 'hard'})
         await self.command(host, c.SET_BOT, edit(lobby) + bytes((1, 18)), ok=False)
 
+    async def test_custom_matched_and_explicit_presets(self):
+        peers = await self.players(2)
+        for peer, rating in zip(peers, (1000, 100)):
+            await peer.receive(c.LADDER_OFFER)
+            await peer.send(c.LADDER_REPORT, struct.pack('<HH', rating, rating))
+        host, guest = peers
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, bytes([1]))]
+        await self.invite(host, [guest])
+        for level in range(17, 30):
+            await self.command(host, c.SET_MODE, edit(lobby) + bytes([5, level]))
+            self.assertEqual(lobby.difficulties, {1: level, 3: level})
+        room = await self.play(lobby, peers)
+        for slot, target in ((1, 1000), (3, 100)):
+            self.assertEqual(room.bots[slot].choice.strength, self.catalog.rated_strength(target))
+
     async def test_older_clients_and_host_departure(self):
         host, other, replacement = await self.players(3)
         legacy = await self.online('legacy', revision=c.LADDER_REVISION)
@@ -168,7 +183,7 @@ class CustomTeamTests(TeamFixture):
         lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\1')]
         await self.invite(host, [guest])
         old = edit(lobby)
-        await self.command(host, c.SET_MODE, old + bytes((5, 20)), ok=False)
+        await self.command(host, c.SET_MODE, old + bytes((5, 30)), ok=False)
         self.assertEqual(lobby.mode, 1)
         await self.command(host, c.SET_MODE, old + bytes((5, 19)))
         self.assertEqual(lobby.difficulties, {1: 19, 3: 19})

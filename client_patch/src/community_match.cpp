@@ -745,9 +745,10 @@ static void smoke(Obj front) {
     } else if(probeStage==1 && !native::installedLobby.empty() && native::requests.empty()) {
         Root main(ba_community_roster::mainScreen());if(!main.get())return;
         if(ba::unified() && ba::flag(L"-custom-teams-smoke")) {
-            static unsigned step=migrated?7:0;
             // Round-trip through both original choices and every difficulty.
-            constexpr int options[]={1,2,3,1,0,1,4};
+            constexpr int options[]={1,2,3,5,6,7,8,9,10,11,12,13,14,1,0,1,4};
+            constexpr unsigned steps=sizeof(options)/sizeof(options[0]);
+            static unsigned step=migrated?steps:0;
             if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
             const auto& lobby=native::authority;
             if(step){
@@ -755,7 +756,7 @@ static void smoke(Obj front) {
                 if(lobby.mode!=(last<2?last+1:5))return;
                 if(last>=2 && (lobby.difficulties[0]!=last+15 || lobby.difficulties[1]!=last+15))return;
             }
-            if(step<(four?1u:7u)) {
+            if(step<(four?1u:steps)) {
                 if(!ba_team_modes::smokeSelect(options[step]))return;
                 ++step;probeAt=now+800;return;
             }
