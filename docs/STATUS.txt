@@ -1,3 +1,19 @@
+2026-12-20 | CANDIDATE 11 - BEGINNER AND CO-OP
+Local build only. SHA256 of the combined launcher
+99489373D0827362C8D93EE5A0EB3B5F00958C4ECE0FC812FB5F622B33117370
+Use matching client and server builds. Existing desktop installs unchanged.
+79 AI and matchmaking tests plus 8 strength tests passed. Native controls
+passed 131 checks across all presets and a repeated Normal baseline
+(local/rc07/strength11all). A lethal hit records only remaining health.
+Party runs pair11c/d/e verified 100/1000, 1000/100 and 5/5. In packaged
+loopback run lancheck1101 both replays agreed on Normal and Beginner,
+with human stats unchanged. Both clients received 5 credits and 92 XP,
+kept their ratings and quit normally after scripted surrender.
+Launcher saved and reopened fixed 5. General exposed twelve presets.
+Custom also offered Matched and completed two Hard games (custom11a).
+Beginner win difficulty, mixed live rematches and release gates remain open.
+See REMAINING_DELIVERY_PLAN.txt sections 5 and 6.
+
 2026-12-20 | SOLO HANDOFF AND NEW DIFFICULTY SCOPE
 local/rc07/lancheck1011 passed on the candidate10 fresh install.
 The online solo 1v1 ticket retired before local play. Results, replay,

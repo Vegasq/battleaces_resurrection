@@ -7,15 +7,17 @@ def fixture():
         return dict(primary=primary,secondary=secondary,primary_gathered=primary,secondary_gathered=secondary,
                     current_supply=0,max_supply=200,primary_lost=0,secondary_lost=0)
     levels={}
-    for name,ratio in (('easy',s.Q32//2),('normal',s.Q32),('hard',s.Q32*3//2)):
-        resource_ratio=ratio if name=='easy' else s.Q32
+    for name,target in s.TARGETS.items():
+        if name=='normal-repeat':continue
+        ratio=s.Q32*3//2 if name=='hard' else s.Q32*max(5,target//10)//100
+        resource_ratio=min(ratio,s.Q32)
         samples=[dict(frame=200,resources={str(a):resources(400,400) for a in (0,1)}),
                  dict(frame=600,resources={'0':resources(1400,600),'1':resources(400+(1000*resource_ratio>>32),400+(200*resource_ratio>>32))})]
         hits={}
         for slot in (0,1):
             health=(1000*ratio>>32) if slot else 1000
             before=dict(id=100+slot,army=slot,type=7,max_health=health,current_damage=0,position=[slot,0,0])
-            damage=(100*ratio>>32) if not slot else 100
+            damage=(100*ratio>>32) if not slot else min(100,health)
             hits[str(slot)]=dict(frame=20,before=before,after=dict(before,current_damage=damage),
                 attacker=dict(id=101-slot,army=1-slot,type=7,position=[1-slot,0,0]),live_units=[1,1],delta=damage)
         levels[name]=dict(strength=[resource_ratio,ratio,ratio],income=dict(samples=samples,closed=True),combat=dict(hits=hits,build_count=2,closed=True))
@@ -24,6 +26,14 @@ def fixture():
 
 class BotStrengthTests(unittest.TestCase):
     def test_complete_authored_controls_pass(self):self.assertTrue(all(s.assess(fixture()).values()))
+
+    def test_lethal_hit_must_exactly_deplete_beginner_health(self):
+        for error in (-1, 1):
+            sample=fixture()
+            hit=sample['beginner']['combat']['hits']['1']
+            hit['delta']+=error
+            hit['after']['current_damage']+=error
+            self.assertFalse(s.assess(sample)['beginner_damage_to_1'])
 
     def test_ineffective_income_or_human_contamination_cannot_pass(self):
         for level,army in (('easy','1'),('easy','0')):

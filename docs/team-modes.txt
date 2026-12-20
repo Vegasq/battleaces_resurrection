@@ -1,7 +1,7 @@
 TEAM MODES - BUILD 37822 CONTRACT
-0.7.0 planned difficulty changes, 2026-12-20
+0.7.0 candidate 11 difficulty changes, 2026-12-20
 See section 5 of REMAINING_DELIVERY_PLAN.txt for implementation and tests.
-The settings below are targets. Candidate10 still uses the earlier rules.
+Candidate 11 uses the following presets. Candidate 10 uses the earlier rules.
 
 Preset      Target   Income   Damage   Health
 Beginner         5    5.25%    5.25%    5.25%

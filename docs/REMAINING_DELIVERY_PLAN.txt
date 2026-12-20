@@ -140,43 +140,50 @@ A checked implementation still needs the paired release tests at the end.
     live player and game counts, worker time, exit and clean shutdown.
 
 5. Beginner difficulty and per-player AI matching
-Added 2026-12-20 for 0.7.0. Work in progress. Candidate10 predates this
-change. Use team-modes.txt for the target values and earlier build behavior.
+Updated 2026-12-20. Candidate 11 implements the new rules. See team-modes.txt
+for the full table. Percentages describe stats, not the chance of winning.
 
-[ ] Give beginners room to learn. Share one strength curve between local
+[x] Give beginners room to learn. Share one strength curve between local
     and server simulations. Scale bot resource income, damage and health.
     Use ten 100-point bands through 1,000. Keep numeric entries between
     presets. Start near 5% at zero and make a fixed 5 a gentle first game.
     Preserve Easy at 900 (90%), Normal at 1,000 (100%) and Hard at 2,000
     (normal income, 115% damage and health). Keep interpolation above Normal.
-[ ] Offer Beginner (5) and Easy10p, Easy20p, Easy30p, Easy40p, Easy50p,
+[x] Offer Beginner (5) and Easy10p, Easy20p, Easy30p, Easy40p, Easy50p,
     Easy60p, Easy70p and Easy80p at 100 through 800. Keep existing Easy,
-    Normal and Hard. Show the names and numbers in launcher settings and
-    the applicable in-game difficulty selectors. Save and restore choices.
-[ ] Pair each public 2 vs AI player with one opponent using that player's
+    Normal and Hard. Show names and targets in the launcher and preset
+    names in the applicable in-game selectors. Save and restore choices.
+[x] Pair each public 2 vs AI player with one opponent using that player's
     own Auto or fixed target. A 1,000 and 100 pair gets one Normal and one
     Easy10p. Never average the pair or give both bots the lower target.
-    Cover parties and separately queued allies, either order and rematches.
+    Check parties in both orders and separately queued allies in server tests.
     One fixed choice affects only its owner's opposing bot. Team combat
     remains shared. No forced targeting or isolated lanes.
-[ ] Apply the curve to local and server solo 1v1, solo team modes, public
+[x] Apply the curve to local and server solo 1v1, solo team modes, public
     AI fill, Custom co-op and Try Deck. Allow Custom hosts to choose
     matched or explicit difficulty. Show guests the correct selection.
     Keep AI allies useful. When humans face each other, give AI fill a
     neutral strength so one player cannot weaken the other side's ally.
     Keep scripted tutorial missions and authored Proving Grounds rosters.
-[ ] Send the bot target separately from the human rating. Keep PvP Elo,
+[x] Send the bot target separately from the human rating. Keep PvP Elo,
     queue order, human stats and fixed-practice scoring rules intact.
     Validate targets, handle missing reports and preserve saved ratings.
     Continue to require paired versions. Test mixed versions only for refusal.
-[ ] Check every preset, rounding and bounds on both implementations.
-    Verify a real low-target game and the 1,000/100 pairing using actual
-    army modifiers, including a rematch and swapped player order. Check
-    the beginner can survive early pressure and defeat the bots with simple
-    play. Review pacing if the reduced stats alone are insufficient.
-[ ] Rebuild the paired launcher, client and server. Repeat affected menu,
-    persistence, upgrade, party, Custom, replay and reward checks. Include
-    the new controls in the release notes and the private test instructions.
+[x] Build the paired candidate 11 launcher, client and server. Check the
+    launcher and in-game selectors, saved Beginner target, Custom guest
+    controls and two consecutive Custom Hard games. Verify all 12 presets
+    in native combat and income tests, including lethal hits and rounding.
+[x] Verify 1,000/100 and 100/1,000 in party play and 5/5 at low strength.
+    Both packaged clients also recorded Normal and Beginner in the same
+    match with an Auto 1,000 and a fixed 5. Check rewards and stable ratings.
+[ ] Repeat mixed-strength matchmaking in a live rematch. Check solo play,
+    Try Deck, Custom Matched and AI fill on the final paired build.
+[ ] Test beginner pacing with simple play. Check survival under early
+    pressure and whether a novice can win. Adjust pressure if needed.
+    Scripted surrenders verify the match flow only.
+[ ] Finish upgrade checks, release notes and private test instructions.
+    Use candidate 11 on both PCs and a fresh server directory. Earlier
+    drafts share the version label but predate the new target reporting.
 
 6. Release gate
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill,

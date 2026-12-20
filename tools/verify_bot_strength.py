@@ -4,7 +4,9 @@ import argparse,hashlib,json,subprocess,time
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-LEVELS=('easy','normal','hard','normal-repeat')
+TARGETS={'easy':900,'normal':1000,'hard':2000,'normal-repeat':1000,
+         'beginner':5,**{f'easy{i}p':10*i for i in range(10,90,10)}}
+LEVELS=tuple(TARGETS)
 Q32=1<<32
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -13,7 +15,7 @@ def require(value,message):
 
 def assess(levels):
     """Independent comparisons: actual deltas, human control and Normal repeat."""
-    require(set(levels)==set(LEVELS),'four strength/control records required')
+    require(set(levels)==set(LEVELS),'all difficulty and control records required')
     normal=levels['normal'];checks={}
     def gains(record,army):
         samples={s['frame']:s for s in record['income']['samples']}
@@ -46,8 +48,10 @@ def assess(levels):
             require(before['id']==after['id'] and before['army']==int(target) and attacker['army']==1-int(target),
                     'hit ownership differs')
             factor=damage if target=='0' else Q32
-            checks[level+'_damage_to_'+target]=hit['delta']==(baseline['delta']*factor)>>32
             expected_health=(baseline['before']['max_health']*(health if target=='1' else Q32))>>32
+            # Current damage caps at the target's total HP on a lethal first hit.
+            expected_hit=(baseline['delta']*factor)>>32
+            checks[level+'_damage_to_'+target]=hit['delta']==min(expected_hit,expected_health)
             checks[level+'_target_health_'+target]=before['max_health']==after['max_health']==expected_health
             geometry=lambda h:(h['frame'],h['before']['id'],h['before']['type'],h['before']['position'],
                                h['attacker']['id'],h['attacker']['type'],h['attacker']['position'])
@@ -71,8 +75,7 @@ def experiment(assets):
         return field_bytes(1,field_bytes(1,group)+field_bytes(3,command))
     records={}
     for level in LEVELS:
-        index=LEVELS.index(level) if level!='normal-repeat' else 1
-        bot=replace(choice,difficulty=LEVELS[index],strength=catalog.strengths[17+index])
+        bot=replace(choice,difficulty=level,strength=catalog.rated_strength(TARGETS[level]))
         match=template.build_match([dict(slot=0,name='Human control'),dict(slot=1,name=bot.name,ai_profile_id=bot.profile)],
             {0:bot.deck.units,1:bot.deck.units},seed=162,game_name='strength-control',bot_choices={1:bot})
         def join(slot):
