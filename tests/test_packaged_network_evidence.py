@@ -8,6 +8,33 @@ from tools import packaged_network_drivers as drivers
 
 
 class PackagedNetworkEvidenceTests(unittest.TestCase):
+    def test_rewards_are_persisted_once_for_the_correct_team_and_match(self):
+        import tempfile
+        from pathlib import Path
+        from tools.packaged_network_evidence import validate_public_rewards
+        key='a'*32
+        outcome=dict(game_over_frame=1200,winning_alliance=1,complete=True)
+        log=('Contracts result: day=200 win=1 built=10 kills=3 bonus=100 total=100 credits=35 balance=335\n'
+             f'Battle Pass result: mode=2 frame=1200 earned=190 xp=190 tier=0 all=0 match={key}\n')
+        with tempfile.TemporaryDirectory() as root:
+            folder=Path(root)
+            wallet=folder/'contracts-1.txt'
+            wallet.write_text(f'WC1 335 123 200 100 0 1 1 1 0 0 0 {key}\n','ascii')
+            season=folder/'battle-pass-1.txt'
+            season.write_text(f'190 0 {key}\n','ascii')
+            def check(text=log,seat=3):
+                return validate_public_rewards(text,folder,2,seat,key,outcome)
+            self.assertEqual(check()['credits'],35)
+            for text,seat in [(log,2),(log*2,3),(log.replace('credits=35','credits=36'),3),
+                              (log.replace('frame=1200','frame=1210'),3)]:
+                with self.subTest(seat=seat,text=text),self.assertRaises(AssertionError):
+                    check(text,seat)
+            season.write_text(f'189 0 {key}\n','ascii')
+            with self.assertRaises(AssertionError):check()
+            season.write_text(f'190 0 {key}\n','ascii')
+            wallet.write_text(wallet.read_text('ascii').replace(key,'b'*32),'ascii')
+            with self.assertRaises(AssertionError):check()
+
     def test_party_requires_same_leader_group_and_single_play(self):
         from server.community_protocol import OPEN,PARTY
         from tools.packaged_network_evidence import validate_party

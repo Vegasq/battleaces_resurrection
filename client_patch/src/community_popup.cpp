@@ -208,8 +208,19 @@ extern "C" __declspec(dllexport) void OfflineCommunityPopupRelease(uint16_t slot
     if(ba::community())try {
         using namespace ba_community_popup;
         if(owned && owned->object.get()==object) {
-            validate(object);wire::require(slot==4 && ba::get<Obj>(owned->owner.get(),"_pool")==pool,"community popup release pool");
-            clear();owned.reset();ba::log("Community popup released: ownedModels=0");
+            wire::require(GetCurrentThreadId()==ba_dedicated_session::unityThread && slot==4 && pool &&
+                exact(object,"Uncapped.UI","MatchmakingStatusPanelVM") &&
+                ba::get<Obj>(owned->owner.get(),"_pool")==pool,"community popup release pool");
+            // Unity can unbind the panel before returning it to the pool on Quit.
+            // Drop only our retained references once the panel is inactive.
+            const bool initialized=live(object);
+            const bool bound=ba::read<bool>(object,0x50);
+            if(initialized && bound){
+                validate(object);
+                clear();
+            }
+            owned.reset();
+            ba::log("Community popup released: ownedModels=0 live=%d bound=%d",initialized,bound);
         }
     }catch(const std::exception& e){ba_lan::fail("community popup release",e);}
     ba::native<void(*)(uint16_t,ba::Obj,ba::Obj,ba::Obj)>(0x13e00)(slot,interfaceClass,pool,object);

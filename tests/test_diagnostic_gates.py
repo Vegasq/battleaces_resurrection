@@ -69,6 +69,12 @@ class DiagnosticGateTests(unittest.TestCase):
         self.assertEqual(native_lifecycle_failure('Custom leave gate sharing retry exceeded 1000ms'),
                          'Custom leave gate sharing retry exceeded 1000ms')
 
+    def test_quit_detects_popup_release_failure_even_after_confirmation(self):
+        prefix='NATIVE QUIT original confirmation dispatch: thread=1\n'
+        marker='Client optional connection unavailable in community popup release:'
+        self.assertEqual(native_lifecycle_failure(prefix+marker+' community popup panel ownership'),marker)
+        self.assertIsNone(native_lifecycle_failure(prefix+'Community popup released: ownedModels=0 live=0 bound=0'))
+
     def test_brief_gate_contention_is_not_a_diagnostic_failure(self):
         self.assertIsNone(native_lifecycle_failure('COMMUNITY LEAVE gate busy: win32=32 retryBoundMs=1000\n'
             'COMMUNITY LEAVE gate busy settled: attempts=3 elapsedMs=62 strictReader=1'))

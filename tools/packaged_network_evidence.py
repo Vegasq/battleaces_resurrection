@@ -66,6 +66,28 @@ def validate_native_selections(clients,frozen):
     return choices
 
 
+def validate_public_rewards(log,folder,mode,seat,match,result):
+    """One finished public game on a fresh graduated diagnostic profile."""
+    frame=result['game_over_frame']
+    winner=result['winning_alliance']
+    require(result['complete'] and winner in (0,1) and frame>0,'missing native outcome for rewards')
+    won=int(seat%2==winner)
+    contracts=re.findall(r'Contracts result: day=(\d+) win=(\d+) built=\d+ kills=\d+ bonus=(\d+) total=(\d+) credits=(\d+) balance=(\d+)',log)
+    season=re.findall(r'Battle Pass result: mode=(\d+) frame=(\d+) earned=(\d+) xp=(\d+) tier=\d+ all=(\d+) match=([0-9a-f]+)',log)
+    require(len(contracts)==len(season)==1,'expected one wallet and season award on a fresh profile')
+    day,actual_win,bonus,total,credits,balance=map(int,contracts[0])
+    expected=min(frame//240,50)+(10 if won and frame>=1200 else 0)+bonus//5
+    xp=min(frame*3//40,900)+bonus
+    require(actual_win==won and total==bonus and credits==expected and balance==300+credits,
+            'credit award differs from match result or starting wallet')
+    require(season[0]==tuple(map(str,(mode,frame,xp,xp,0,match))),'season award differs from match result')
+    wallet=(folder/'contracts-1.txt').read_text('ascii').split()
+    require(len(wallet)==13 and wallet[:2]==['WC1',str(balance)] and wallet[3:5]==[str(day),str(total)]
+            and wallet[-1]==match,'wallet not committed to the completed match')
+    require((folder/'battle-pass-1.txt').read_text('ascii')==f'{xp} 0 {match}\n','season award not persisted')
+    return dict(seat=seat,won=bool(won),frame=frame,credits=credits,xp=xp,contract_bonus=bonus)
+
+
 def validate_party(search,returned,clients):
     from server.community_protocol import PARTY,OPEN
     players=[r['player'] for r in clients]

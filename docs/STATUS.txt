@@ -1,3 +1,32 @@
+2026-12-20 | PACKAGED CLIENT CLEANUP AND PUBLIC REWARDS
+Private trialtu builds. With two party members in 2 vs AI (pair5b,
+1,257 frames) and 2v2 with AI fill (pair2b, 1,254 frames), both native
+clients quit normally. The pool release hook saw live=1 bound=1 during
+ordinary popup release and live=0 bound=0 at shutdown. The latter drops
+retained references without writing into unbound UI. The verifier checks
+the complete native log after process exit, including late failures.
+The change is not in LAN playtest 1.
+
+The graduated public tests now compare end frame, alliance, match ID,
+credit and XP calculations with result logs and both saved files. Applied
+the check to retained pair5a, pair2a and pair5b profiles. Passed in-run on
+pair2b (5 credits, 92 XP each) and solo1b (public 1v1, 1,221 frames,
+winner 15 credits, loser 5, both 90 XP). All used disposable local profiles.
+Custom 1v1 (custom1b) passed the invite, two 1,220-frame matches,
+changed decks, both results, native Leave order and clean exit. Both
+clients reported 90 XP from each round, reaching 180 after the rematch.
+The test server no longer opens a dashboard on port 47624.
+
+2026-12-20 | 0.7.0 TWO-PC LAN CO-OP
+Owner confirmed a successful 2 vs AI game on the LAN draft. The host
+log at 17:07:21 UTC showed two public mode 5 entries. From the offer
+to preparation took 34 ms. The worker started in 983 ms. Initial state
+took 14 ms, then loading took 8,459 ms. Both human slots loaded and
+submitted commands. The game ended normally at 899 frames. The worker
+was released and both tickets retired with returned to menu. The local
+client logged profile, contract and season updates. No assertion about
+the remote save file, party invitations, 2v2 or background relay.
+
 2026-12-20 | 0.7.0 LAN DRAFT PARTY TESTS
 local/pub07tt2 passed with --party --party-cancel --mode 2. The leader
 cancelled before assignment. Both searches retired without READY or a

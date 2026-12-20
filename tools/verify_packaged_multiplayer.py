@@ -145,7 +145,8 @@ def native_lifecycle_failure(text):
     markers=('Public client failure:','Client lifecycle invariant failed:','Public result Continue routing failed:',
              'Native Quit probe failed:','Offline initialization failed:','LAN normal-build smoke disabled',
              'LAN normal-build smoke stopped','COMMUNITY LEAVE gate open refused:',
-             'Custom leave gate sharing retry exceeded 1000ms')
+             'Custom leave gate sharing retry exceeded 1000ms',
+             'Client optional connection unavailable in community popup release:')
     return next((marker for marker in markers if marker in text),None)
 
 
@@ -743,6 +744,9 @@ def run(args):
                 row['pid']=child.native['pid'];row['log']=read_native_log(game,row['pid'],since_tick=child.native['launch_tick'])
                 trace=quit_probe.current_trace_rows((row['folder']/'quit-trace.jsonl').read_bytes(),row['pid'],child.native['launch_tick'])
                 require([r['event'] for r in trace]==['armed','Show.dispatch','Show.return','OnConfirm.dispatch','OnConfirm.return'],'original menu Quit trace invalid')
+                # A client can log a failure after the last live poll, during teardown.
+                failure=native_lifecycle_failure(row['log'])
+                require(failure is None,f'native lifecycle failed before exit: {failure}')
                 row['full_log']=row['log'];(child.output/'native.log').write_text(row['log'],encoding='utf-8')
                 row['receipts']=rows(game/'investigation/runtime'/f'dedicated-receipts-{row["pid"]}-{final["match"]}.tsv')
                 row['audit']=rows(game/'investigation/runtime'/f'lan-audit-{row["pid"]}-{final["match"]}.tsv')
@@ -840,6 +844,11 @@ def run(args):
                 report['match']=validate(selected,records,mode=args.mode,party=party,ticket=2 if recovering or args.cancel_waiting else 1,expected_decks=native_selections)
                 if native_selections is not None:report['native_selections']=native_selections
                 require(final['full_loadout_seats']==report['match']['human_seats'],'bundled native clients lost complete human loadouts')
+                if report.get('graduated_fixture'):
+                    from tools.packaged_network_evidence import validate_public_rewards
+                    outcome=report['match']['result']
+                    report['public_rewards']=[validate_public_rewards(row['full_log'],row['folder'],args.mode,
+                        evidence['seat'],final['match'],outcome) for row,evidence in zip(records,report['match']['clients'],strict=True)]
                 if report['match']['bot_seats']:
                     report['bot_fill']=validate_bot_fill(events,final,server_report['workers'][-1]['ai'],
                         recording_from_proof(replay_bytes,records[-1]['replay']),bot_seats=report['match']['bot_seats'])

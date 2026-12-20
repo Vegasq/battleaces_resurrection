@@ -15,6 +15,9 @@ A checked implementation still needs the paired release tests at the end.
     Both workers timed out after the players disconnected. A local copy
     was using the host disk. The effect on startup remains unconfirmed.
     Both modes passed five frames on isolated servers with the same assets.
+[x] Two PCs played public 2 vs AI on the foreground 0.7.0 LAN host.
+    Both loaded and returned to the menu. Background hosting and relay
+    testing remain open below.
 [x] Public server recovery in source. Cancel abandoned startup and retire
     both tickets on timeout. The initial 45-second budget starts after
     matchmaking. Loopback checks cover retry on the same connections,
@@ -85,8 +88,9 @@ A checked implementation still needs the paired release tests at the end.
     retry in the same clients and complete with the same party.
 [x] Paired LAN draft tested with two native party members in public 2v2
     with AI fill and 2 vs AI. Verified seats, replays and party return.
-[ ] Verify mouse input, guest lock and final release builds. Resolve the
-    party popup warning after Quit. See STATUS.txt.
+[x] Party popup cleanup at Quit verified with two packaged clients
+    in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
+[ ] Verify mouse input, guest lock and final release builds.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified
