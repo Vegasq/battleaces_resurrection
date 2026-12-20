@@ -194,7 +194,10 @@ async def run(args):
                 and all(0 <= x <= 2000 for x in targets), 'bot targets require two private co-op clients')
     complete_tutorial = getattr(args, 'complete_tutorial', False)
     tutorial = getattr(args, 'tutorial_first', False) or complete_tutorial
-    startup_retry = getattr(args, 'startup_retry', False)
+    elapsed_retry = getattr(args, 'elapsed_startup_retry', False)
+    startup_retry = elapsed_retry or getattr(args, 'startup_retry', False)
+    stalled = asyncio.Event()
+    stall_cancelled = asyncio.Event()
     failures = [
         ('Server simulation startup timed out. Please retry.', 'Server startup timed out. Retry Play.'),
         ('public match setup failed', 'Server could not start the match. Retry Play.'),
@@ -277,6 +280,15 @@ async def run(args):
                            for slot, value in room.match.cosmetics_by_slot.items()}))
 
     async def factory(data, bots=None):
+        if elapsed_retry and not stalled.is_set():
+            stalled.set()
+            try:
+                # Let the production room deadline expire without changing its clock.
+                await asyncio.sleep(65)
+                raise RuntimeError('server failed to cancel the stalled factory')
+            except asyncio.CancelledError:
+                stall_cancelled.set()
+                raise
         worker = await SimulationWorker.create(data, assets/'Simulation.dll', working_directory=output,
                                                ai=AISetup(assets, bots) if bots else None)
         workers.append(worker)
@@ -322,13 +334,16 @@ async def run(args):
     try:
         port = (await server.start('127.0.0.1', 0))[1]
         if startup_retry:
-            # Inject only terminal reasons after both READYs. The last attempt
-            # runs a real worker. This tests presentation, not the timeout clock.
+            # Optionally exercise the server timer on attempt one. Inject
+            # the remaining reasons after READY, then run a real worker.
             public = server.community.public
             launch = public.launch
             injected = []
             async def controlled_launch(offer):
                 if len(injected) == len(failures):
+                    return await launch(offer)
+                if elapsed_retry and not injected:
+                    injected.append(offer.id)
                     return await launch(offer)
                 reason = failures[len(injected)][0]
                 require(offer.phase == q.PREPARING and offer.room is None and
@@ -528,7 +543,18 @@ async def run(args):
                 require(notices == [(str(i), msg) for i, (_, msg) in enumerate(failures, 1)] and
                         row['log'].count('PUBLIC QUEUE SMOKE original OnMapSelected:') == len(offered),
                         'startup error presentation or retry differed: '+str(notices))
-            report['injected_startup_failures'] = failures
+            if elapsed_retry:
+                timeouts = [r for r in events if r['event'] == 'match_preparation_timeout']
+                retired = [r for r in events if r['event'] == 'public_ticket_retired' and r['ticket'] == 1]
+                require(len(timeouts) == len(aborted) == 1 and stall_cancelled.is_set() and
+                        timeouts[0]['match'] == aborted[0]['match'] == injected[0] and
+                        timeouts[0]['stage'] == 'worker_create' and 45000 <= timeouts[0]['elapsed_ms'] < 60000 and
+                        len(retired) == 2 and {r['profile'] for r in retired} == {p for p, _ in identities} and
+                        all(r['reason'] == failures[0][0] for r in retired),
+                        'expected a single production deadline, cancellation and two retired tickets')
+                report['elapsed_startup_timeout_ms'] = timeouts[0]['elapsed_ms']
+                aborted = []  # The verified first attempt precedes the successful retry.
+            report['injected_startup_failures'] = failures[1:] if elapsed_retry else failures
             offered, entered = offered[-1:], entered[-2:]
         if party_cancel:
             retired = [r for r in events if r['event'] == 'public_ticket_retired' and r['ticket'] == 1]
@@ -995,6 +1021,8 @@ def main():
     parser.add_argument('--bot-targets', nargs=2, type=int, help='verify paired co-op AI targets and frozen modifiers')
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
     parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')
+    parser.add_argument('--elapsed-startup-retry', action='store_true',
+                        help='run the startup retry probe with a real 45-second first timeout')
     parser.add_argument('--complete-tutorial', action='store_true', help='play the Settings tutorial to completion before matchmaking')
     parser.add_argument('--tutorial-first', action='store_true', help='enter and leave Settings tutorial before matchmaking')
     parser.add_argument('--party-cancel', action='store_true', help='cancel a 2v2 party search and retry')

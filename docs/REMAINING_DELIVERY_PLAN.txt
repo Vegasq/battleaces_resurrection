@@ -46,6 +46,10 @@ A checked implementation still needs the paired release tests at the end.
     disconnects and load timeouts, plus a 60-second pre-join READY limit.
 [x] Both native menus showed seven injected startup errors after READY.
     Each retried without restarting. Attempt eight completed in one room.
+[x] Both native clients completed 2 vs AI and 2v2 after a 22 s worker
+    delay. A separate 2 vs AI run hit the real 45 s preparation limit,
+    retired both tickets and verified recovery without a new login.
+    See slow125, slow122 and elapsed12a in STATUS.txt.
 [x] Paired preview2 lost one client during loading. Verified both notices,
     reconnect by the dropped client, surviving session, co-op retry and Quit.
 [x] General > Play Tutorial in an isolated unified offline client. Reached

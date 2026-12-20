@@ -1,3 +1,33 @@
+2026-12-20 | ORIGINAL CLIENT TIMING AND CANDIDATE 12 DEADLINES
+The original desktop log for the failed morning pair shows mode 5 READY,
+PREPARING 187 ms later, then a community acknowledgement timeout exactly
+15 s after READY. No READY acknowledgement was logged. For mode 2 the
+READY acknowledgement arrived after 2,297 ms and ping replies continued.
+The server recorded disconnects 21.571 and 41.500 s after preparation,
+before either WorkerTimeout report. Windows Application Hang 1002 at
+07:21:49 local was a later game process started at 07:19:16. This does
+not establish why the two original workers stalled.
+
+local/slow125 and slow122 used candidate 12 native helpers and a source
+server with a 22 s sleep on its worker creation thread before Popen.
+Two native clients per test. Worker times 22,993 and 22,990 ms. Both
+modes acknowledged READY in 0 and 31 ms by client log ticks. Each client
+received four pings before joining. Peak ping 158.577 ms. Both clients
+joined after 23,047 ms in 2 vs AI and 23,016 ms in 2v2 with AI fill.
+Completed 1,250 and 1,221 frames respectively. See local/checkslow12.py.
+
+tools.verify_public_clients --elapsed-startup-retry --mode 5 --humans 2
+with the private game copy and imported assets passed in local/elapsed12a.
+Held the first simulation factory pending with the default deadline.
+The server timed out at 45,012 ms in worker_create, cancelled the factory,
+aborted the room and retired both first tickets. Six subsequent synthetic
+failures exercised other messages. Both clients showed all seven notices,
+used fresh tickets without reconnecting and completed 1,250 frames on
+attempt eight. Worker cleanup passed. All three runs used forced cleanup
+of owned clients after results. No desktop install or production changes.
+32 matchmaking and party tests passed. The skipped native snapshot test
+passed separately with BA_RUN_NATIVE_WORKER_TESTS=1 and imported assets.
+
 2026-12-20 | CANDIDATE 12 - UNSIGNED RELEASE REHEARSAL
 GitHub v0.6.0 remains latest. Draft v0.7.0-test.1 still carries the
 earlier 17a499ca installer. The desktop launcher and Downloads candidate
