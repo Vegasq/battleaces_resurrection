@@ -19,7 +19,7 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 
 For future signed releases, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game and stop any server running in that launcher first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
 
-Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. If versions differ, both appear beside the connection status. **Play Offline** starts one session with your saved player settings even if the server is down.
+Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. Online play requires matching client and server versions. If **Check** shows **Mismatch**, install the same release on all PCs and the host, then check again. **Play Offline** starts one session with your saved player settings even if the server is down.
 
 **Settings** has AI and Proving Grounds options. **Progression** holds the Battle Pass and rating reset. **Install** holds the game folder, deck reset, reinstall and uninstall. **Changelog** has the release notes.
 
@@ -135,7 +135,7 @@ Open **Server** in the same launcher. Choose your build 37822 game folder and a 
 
 ### Play on the same network
 
-The LAN controls require **0.6.0 or later**. On 0.5.0, use the [standalone server](#run-a-standalone-server). The 0.6.0 launcher can also open an existing 0.5.0 server folder.
+Updating the launcher leaves existing server folders unchanged. Use a server installed by this build, or choose an empty folder and select **Install Server**. Keep your old folder as a backup. Replace early 0.7.0 playtest builds on all PCs, including the host.
 
 ![Server tab with a sample Ethernet adapter, game port and room limit](docs/media/updates/lan-060.webp)
 

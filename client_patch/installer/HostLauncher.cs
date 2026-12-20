@@ -183,11 +183,8 @@ internal sealed partial class Installer {
             root[1]==':' && (root[2]=='\\' || root[2]=='/');
     }
 
-    // Only launch the embedded build or a reviewed, manifest-pinned server.
-    const string Stable050="d62e67cb6a4fd804633fc0ef4d929980c87bb56a80da483959fc0c8df55fa434";
-    const string PreviewMaps051="f6f7bded1731c925a35d805e74441f61a658b8ebd428ccedc4f677d66a8a907d";
-    const string Preview051="12528d47c2dea6b34e308f8f8d12c74f9c552d5a9755c2221674d2a7be8d411d";
-    const string PreviewProfiles051="d63186fb2994436c946d0be0cba48716598a79960401a57822c9b7add0ba53a7";
+    // The launcher must never start a legacy server for a new client.
+    sealed class DifferentServerBuild : IOException {}
     static bool InspectServer(string root) {
         if (!LocalDirectory(root)) throw new IOException();
         if (!Directory.Exists(root) && !File.Exists(root)) return false;
@@ -195,9 +192,7 @@ internal sealed partial class Installer {
         using (var items=Directory.EnumerateFileSystemEntries(root).GetEnumerator())
             if (!items.MoveNext()) return false;
         string manifest=Path.Combine(root,PackageManifest);
-        if (!MatchesFile(manifest,PackageDigest(true)) && !MatchesFile(manifest,Stable050) &&
-            !MatchesFile(manifest,Preview051) && !MatchesFile(manifest,PreviewMaps051) &&
-            !MatchesFile(manifest,PreviewProfiles051)) throw new InvalidDataException();
+        if (!MatchesFile(manifest,PackageDigest(true))) throw new DifferentServerBuild();
         var meta=ReadState(manifest,1024*1024);
         var files=Field(meta,"files") as Dictionary<string,object>;
         if (Field(meta,"product") as string!="server" || files==null || !files.ContainsKey("program/runtime/python.exe") ||
@@ -282,11 +277,16 @@ internal sealed partial class Installer {
         HostStage(HostState.Checking,"Checking the server folder...");
         Task.Run(()=>{
             bool? found;
+            string invalid="Select a matching installed server with game data or a new empty local folder. Existing files are preserved.";
             try { found=InspectServer(folder); }
+            catch (DifferentServerBuild) {
+                found=null;
+                invalid="Server build mismatch. Choose an empty folder and install this launcher's server. The old folder stays intact.";
+            }
             catch (Exception) { found=null; }
             OnForm(()=>{
                 if (!Server || IsDisposed || checkId!=folderCheck || worker.IsBusy) return;
-                if (!found.HasValue) HostStage(HostState.Invalid,"Select a matching installed server with game data or a new empty local folder. Existing files are preserved.");
+                if (!found.HasValue) HostStage(HostState.Invalid,invalid);
                 else HostStage(found.Value ? HostState.Installed : HostState.New, found.Value ?
                     "Choose the adapter, port and room limit, then select Start Server." : fresh);
             });

@@ -31,6 +31,15 @@ class TestTabs {
          field("useHost").Enabled || field("restartHost").Enabled || ((NumericUpDown)field("gamePort")).Value!=47623)
           throw new Exception("Wrong LAN setup defaults");
       var flags=BindingFlags.NonPublic|BindingFlags.Static;
+      var inspect=type.GetMethod("InspectServer",flags);
+      string old=Path.Combine(root,"Older Server");
+      Directory.CreateDirectory(old);
+      if((bool)inspect.Invoke(null,new object[]{old}))throw new Exception("Empty folder reported installed");
+      string oldFile=Path.Combine(old,"package-manifest.json");
+      File.WriteAllText(oldFile,"{}");
+      try {inspect.Invoke(null,new object[]{old});throw new Exception("Other build accepted");}
+      catch(TargetInvocationException ex){if(ex.InnerException.GetType().Name!="DifferentServerBuild")throw;}
+      if(File.ReadAllText(oldFile)!="{}")throw new Exception("Old server modified");
       var pause=Path.Combine(root,"disabled");
       var lease=type.GetMethod("TemporaryFlag",flags);
       var managed=type.GetMethod("ManagedHost",flags);

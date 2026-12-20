@@ -27,7 +27,7 @@ If you used 0.5.0 or an early 0.6.0 test build, download the new launcher once. 
 
 ### For hosts
 
-1. Open **Server**. Choose an empty folder outside the game directory and select **Install Server**, or browse to an existing 0.5.0 or 0.6.0 server folder.
+1. Open **Server**. Select the server installed by this launcher or choose a new empty folder outside the game directory and select **Install Server**. Keep any older installation as a backup.
 2. Choose the Ethernet or Wi-Fi address on your shared network, check the port and room limit, then select **Start Server**.
 3. When the status reads **Online**, use **Copy Address**. Other players on the same network can paste it into **Client → Play → Server Address**. To join from the host, select **Use on This PC**. Select **Save Changes**, then **Play**.
 4. Leave the launcher open or minimized while playing. Select **Stop Server** when everyone is done.

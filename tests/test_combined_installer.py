@@ -47,6 +47,8 @@ class CombinedSetupTests(unittest.TestCase):
         self.assertIn(f'https://battleaces.c0ffee.dev/updates/{PACKAGE_VERSION}/', body)
         self.assertIn('https://discord.gg/WXCjxf4TXa', body)
         self.assertIn('**Save Changes**', body)
+        self.assertIn('Online play requires the same release', body)
+        self.assertNotIn('existing 0.5.0 or 0.6.0 server folder', body)
         self.assertIn('release-manifest.json.sig', body)
         self.assertNotIn('Install / Update', body)
         self.assertIn('### Since ', body)

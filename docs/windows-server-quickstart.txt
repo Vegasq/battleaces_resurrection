@@ -8,9 +8,11 @@ without signing in a player. Invite-only servers keep their original behavior.
 
 Open BattleAces-Launcher-0.7.0.exe and select Server. For a new host,
 choose an empty folder outside the game folder and select Install Server.
-You can also select an existing 0.5.0 or 0.6.0 server folder.
+Reuse a server folder only if it was installed by the same build.
+Updating the launcher does not update older server folders. Keep those
+as backups. Install the matching server in a separate empty folder.
 
-Use 0.7.0 on both the server and the clients for team lobbies.
+Use the same release on the server and clients for all online play.
 Check the player and match counts before using Stop or Restart.
 An older background host can retain the port. Choose another port
 or have its operator stop the old host before starting a LAN game.
@@ -18,7 +20,7 @@ or have its operator stop the old host before starting a LAN game.
 For LAN play, choose the Ethernet or Wi-Fi address shared with other PCs.
 Check the port and Max Rooms, then select Start Server. Once Online,
 select Copy Address and share it with the other players. Use on This PC
-fills in your own Client tab. Select Install / Update to save the address.
+fills in your own Client tab. Select Save Changes to save the address.
 Keep the launcher open or minimized. Choose Stop Server when finished.
 The launcher leaves router and firewall rules alone. For dedicated hosts
 use the standalone Start Server.exe and its own configuration.
