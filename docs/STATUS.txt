@@ -1,3 +1,23 @@
+2026-12-20 | MATCHED CUSTOM REMATCH ON CANDIDATE 12
+local/rc07/matched12b passed two 3,050-frame games via the native Matched
+dropdown. One 1,000 Auto profile and one 1,000 profile set to fixed 100.
+Both clients returned and quit normally. Both matches retained the same
+lobby and player seats. Native supply peaks were 60 vs 4 and 109 vs 4.
+Both clients recorded both replays. Decoding each saved GameData confirmed
+full stats on human seats 0/2 and Normal seat 1. Only seat 3 had 429496718
+Q32 for income, damage and health. Rechecked with the new validator.
+The first matched12 test ended at 1,250 frames, too early for seat 3 to
+produce in game one. The longer check retains the production requirement.
+Candidate 12 instructions saved beside the installer in Downloads.
+
+The earlier lancheck1103 solo replay used profile 64. local/extend12.py
+replayed the original 3,600 frames before the diagnostic surrender, then
+continued with native AI and an idle human in a separate simulation.
+Move orders appeared at frames 9,746 and 9,751 and seven units moved by
+9,800. The generated AI cadence differed from the original recording.
+This establishes movement is possible with these modifiers. It does not
+establish when that live client would have issued its first movement order.
+
 2026-12-20 | CANDIDATE 12 - CURRENT DECK SLOT
 Reproduced the native picker showing Equip with Remove when the selected
 unit occupied the current slot. In local/tutorial-check-060 the diagnostic

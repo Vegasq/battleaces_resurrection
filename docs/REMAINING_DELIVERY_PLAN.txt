@@ -182,15 +182,18 @@ for the full table. Percentages describe stats, not the chance of winning.
 [x] Two live co-op games in the same two clients with Try Deck between.
     The 1,000 and 100 players swapped seats. Their bot strengths followed.
     Separate offline Try Deck verified Beginner core health and Continue.
-[ ] Check solo play, Custom Matched and AI fill on the final paired build.
+[x] Candidate 12 Custom Matched and rematch verified with two packaged
+    clients. All four replays retained individual Normal and Easy10p stats.
+[ ] Check solo play and AI fill on the final paired build.
     Candidate 11 passed public 2v2 with AI fill and public 1v1. Solo passed
-    the local handoff, fixed 5 modifiers and Quit. Autonomous movement was
-    unconfirmed at 5 in the first 3,600 frames. Keep this check open.
+    the local handoff, fixed 5 modifiers and Quit. At 5 the live game had
+    no movement orders in 3,600 frames. A separate headless continuation
+    moved seven units after 9,746 frames. See STATUS.txt for the distinction.
 [x] Test beginner pacing in the native simulation. Across 1v1 and 2 vs AI,
     waiting one minute and using only the first unit won 6/6 on Beginner
     and 6/6 on Easy10p. The same approach lost 6/6 on Normal. See STATUS.txt
     for commands, timings and limits of scripted evidence.
-[x] Generate 0.7.0 notes and private candidate 11 LAN instructions.
+[x] Generate 0.7.0 notes and private candidate 12 LAN instructions.
 [x] Candidate 11 passed fresh install and a 0.6.0 client upgrade. All 16
     compared files survived unchanged including deck settings and replays.
     Use candidate 12 on both PCs and a fresh server directory. Earlier
