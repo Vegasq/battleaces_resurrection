@@ -320,7 +320,7 @@ static void update() {
     }
 }
 
-static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,Obj face=nullptr) {
+static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,Obj face=nullptr,bool bubble=false) {
     using ba_match_loading::require;
     const auto point=screenPoint(control,.5f,.5f,face);
 
@@ -351,7 +351,23 @@ static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,O
     Root target(ba::get<Obj>(hit.get(),"m_GameObject"));
     ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
         ba_practice_settings_ui::objectName(target.get()).c_str());
-    if((clickTrigger || face) && target.get()!=expected.get()) {
+    if(bubble && target.get()!=expected.get()){
+        // TMP labels and checkmark graphics can be the top raycast hit.
+        // Resolve the closest input handlers up the actual hit hierarchy.
+        for(const char* name:{"IPointerDownHandler","IPointerClickHandler"}){
+            Root type(ba_tables::reflectedType(name,ns));
+            void* find[]={type.get()};
+            Obj current=target.get(),receiver=nullptr;
+            for(int depth=0;current && depth<16;++depth){
+                Root parts(ba::call(current,"GetComponents",1,find));
+                if(parts.get() && ba_catalog::length(parts.get())){receiver=current;break;}
+                Root transform(ba::call(current,"get_transform"));
+                Root parent(ba::call(transform.get(),"get_parent"));
+                current=parent.get()?ba::call(parent.get(),"get_gameObject"):nullptr;
+            }
+            require(receiver==expected.get(),"Custom dropdown pointer intercepted by another control");
+        }
+    }else if((clickTrigger || face) && target.get()!=expected.get()) {
         namespace ui=ba_practice_settings_ui;
         require(face || ui::objectName(target.get())=="TooltipHitBox","unexpected Warpath hit");
         Root graphic(ba::call(target.get(),"get_transform"));

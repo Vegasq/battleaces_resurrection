@@ -601,7 +601,7 @@ async def run(args):
         if team:
             expected = {event['match'] for event in completed}
             mode = 2 if four else 5
-            choices = re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown set_value index=(\d+)', logs[0])
+            choices = re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=(\d+)', logs[0])
             require(choices == (['1'] if four else list('1231014')), 'team-mode selection sequence differs')
             if four:
                 require('CUSTOM TEAMS SMOKE host swapped opponents and restored original seats' in logs[0],

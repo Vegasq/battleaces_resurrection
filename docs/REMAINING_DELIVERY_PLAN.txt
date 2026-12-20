@@ -77,7 +77,9 @@ A checked implementation still needs the paired release tests at the end.
     Hard twice. Native MovePlayer swapped and restored two occupied seats.
 [x] Guest co-op difficulty labels and locked selector, failed worker
     rollback, retry and two Hard results in the same lobby.
-[ ] Confirm ordinary mouse selection, guest 2v2 display, manual swap,
+[x] Unity pointer input on all five Game Mode choices plus guest 2v2
+    display with the selector disabled. Two native and two scripted seats.
+[ ] Confirm physical mouse selection, manual swap,
     full four-client play and paired releases.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.

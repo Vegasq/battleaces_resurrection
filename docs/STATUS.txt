@@ -1,3 +1,19 @@
+2026-12-20 | CUSTOM TEAM MODE POINTER CHECKS
+local/custom07ub-coop reproduced a blocked Hard row. At the center of
+that row Unity's first raycast hit was Blocker. The original template
+was 150 units high with 40-unit rows. Five options exceeded its height.
+The host now sizes the inactive template from the original toggle.
+Unity still owns the popup, options, focus, click handling and dismissal.
+
+local/custom07uc-coop passed with the new height and Unity pointer
+events at each row center. Chose 2v2, Easy, Normal, 2v2, 1v1, 2v2 and
+Hard. The guest saw the two Hard labels and a disabled mode selector.
+Two games completed with results and Continue. local/custom07uc-four
+passed again with the host choosing 2v2 by pointer, disabled guest
+selector, two native clients and two scripted opponents. The host's
+MovePlayer call swapped occupied seats and restored them. Synthetic
+pointer input does not verify physical drag and drop or four human PCs.
+
 2026-12-20 | BOTH TUTORIAL MISSIONS AND CONNECTED RETURN
 local/pub07tz passed tools.verify_public_clients --complete-tutorial
 --party --mode 5 --humans 2 --timeout 900 in 541 seconds. Private build

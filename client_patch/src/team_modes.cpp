@@ -29,6 +29,27 @@ static Obj find(Obj main){
     if(!item || ui::objectName(item)!="GameModeDropdown" || !ui::active(item))return nullptr;
     return item;
 }
+// The original two-choice popup clips the bottom of the expanded list.
+// Size its inactive template from the actual Toggle. TMP shrinks the live
+// popup to its content when the lobby goes back to two choices.
+static void fitTeamRows(Obj dropdown){
+    Root panel(ba::call(dropdown,"get_template"));
+    wire::require(panel.get(),"Custom GameModeDropdown template");
+    Root type(ui::reflectedType("UnityEngine.UI","Toggle"));
+    bool inactive=true;void* find[]={type.get(),&inactive};
+    Root toggle(ba::call(panel.get(),"GetComponentInChildren",2,find));
+    wire::require(toggle.get(),"Custom GameModeDropdown template row");
+    Root row(ba::call(toggle.get(),"get_transform"));
+    using Rect=ba_practice_maps::Rect;
+    const float height=ba_catalog::unbox<Rect>(ba::call(row.get(),"get_rect")).height;
+    const float current=ba_catalog::unbox<Rect>(ba::call(panel.get(),"get_rect")).height;
+    wire::require(height>0 && height<512 && current>0,"Custom dropdown dimensions");
+    int vertical=1;float needed=height*6; // five rows plus viewport padding
+    if(current<needed){
+        void* args[]={&vertical,&needed};ba::call(panel.get(),"SetSizeWithCurrentAnchors",2,args);
+        ba::log("Custom GameModeDropdown fitted: prior=%.1f row=%.1f template=%.1f",current,height,needed);
+    }
+}
 static void select(Obj item,int index){
     void* args[]={&index};ba::call(item,"SetValueWithoutNotify",1,args);ba::call(item,"RefreshShownValue");
     shown=index;
@@ -55,6 +76,7 @@ static void update(){
             Root values(ba::get<Obj>(receiver.get(),"_dropdownEnumValues"));
             if(ba_local::count(values.get())!=2 || ui::integer(ui::item(values.get(),0))!=1 ||
                ui::integer(ui::item(values.get(),1))!=2)return;
+            fitTeamRows(item.get());
             Root easy(ui::optionData("2 vs AI - Easy")),normal(ui::optionData("2 vs AI - Normal")),hard(ui::optionData("2 vs AI - Hard"));
             control=std::make_unique<Root>(item.get());firstExtra=std::make_unique<Root>(easy.get());
             for(Obj extra:{easy.get(),normal.get(),hard.get()})ba_local::addItem(options.get(),extra);
@@ -118,8 +140,27 @@ static bool smokeGuest(){
 }
 static bool smokeSelect(int index){
     if(!control || pending || !revision || !ui::active(control->get()))return false;
-    void* args[]={&index};ba::call(control->get(),"set_value",1,args);
-    ba::log("CUSTOM TEAMS SMOKE original GameModeDropdown set_value index=%d",index);
+    static ULONGLONG settle=0;
+    if(GetTickCount64()<settle)return false;
+    Root dropdown(control->get());
+    if(!ba_match_loading::boolean(ba::call(dropdown.get(),"IsInteractable")))return false;
+    if(!ba_match_loading::boolean(ba::call(dropdown.get(),"get_IsExpanded"))){
+        ba_practice_maps::smokeClick(dropdown.get(),true,nullptr,nullptr,true);
+        wire::require(ba_match_loading::boolean(ba::call(dropdown.get(),"get_IsExpanded")),
+            "Custom host pointer failed to open GameModeDropdown");
+        settle=GetTickCount64()+350;
+        return false;
+    }
+    Root items(ba::get<Obj>(dropdown.get(),"m_Items"));
+    wire::require(items.get() && ba_local::count(items.get())==5 && index>=0 && index<5,
+        "Custom game mode dropdown rows");
+    Root row(ba_bootstrap::item(items.get(),index));
+    Root toggle(ba::get<Obj>(row.get(),"m_Toggle"));
+    wire::require(toggle.get() && ui::active(toggle.get()) &&
+        ba_match_loading::boolean(ba::call(toggle.get(),"IsInteractable")),"Custom game mode row disabled");
+    ba_practice_maps::smokeClick(toggle.get(),true,nullptr,nullptr,true);
+    wire::require(ba::get<int>(dropdown.get(),"m_Value")==index,"Custom pointer selected wrong game mode");
+    ba::log("CUSTOM TEAMS SMOKE original GameModeDropdown pointer index=%d",index);
     return true;
 }
 }
