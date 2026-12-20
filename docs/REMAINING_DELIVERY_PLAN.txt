@@ -184,11 +184,11 @@ for the full table. Percentages describe stats, not the chance of winning.
     Separate offline Try Deck verified Beginner core health and Continue.
 [x] Candidate 12 Custom Matched and rematch verified with two packaged
     clients. All four replays retained individual Normal and Easy10p stats.
-[ ] Check solo play and AI fill on the final paired build.
-    Candidate 11 passed public 2v2 with AI fill and public 1v1. Solo passed
-    the local handoff, fixed 5 modifiers and Quit. At 5 the live game had
-    no movement orders in 3,600 frames. A separate headless continuation
-    moved seven units after 9,746 frames. See STATUS.txt for the distinction.
+[x] Candidate 12 passed solo queue handoff at Auto 1,000 and public 2v2
+    with AI fill. Solo movement, replay, rewards and Quit verified.
+    For the earlier fixed 5 probe see STATUS.txt. The live three-minute
+    sample ended before any movement orders. An extended native simulation
+    observed orders after eight minutes.
 [x] Test beginner pacing in the native simulation. Across 1v1 and 2 vs AI,
     waiting one minute and using only the first unit won 6/6 on Beginner
     and 6/6 on Easy10p. The same approach lost 6/6 on Normal. See STATUS.txt
@@ -200,13 +200,12 @@ for the full table. Percentages describe stats, not the chance of winning.
     drafts share the version label but predate the new target reporting.
 
 6. Release gate
-[ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill,
-    two-human co-op, custom team modes and party queue on paired builds.
-    Verify actual play, results, rewards, rematch and replay.
-    Candidate10 passed public 1v1, public party 2 vs AI and 2v2 with
-    AI fill, plus Custom co-op and 1v1 rematches. See STATUS.txt for scope.
-    Candidate10 solo 1v1 passed a live queue offer, ticket retirement,
-    local play, results, replay save and normal Quit on a loopback host.
+[x] Paired candidate 12 passed solo AI, Custom 1v1, public 1v1, public
+    party 2v2 with AI fill, public party 2 vs AI and Custom Matched.
+    Both Custom modes completed rematches. Verified results, saved replays,
+    rewards and normal Quit. See STATUS.txt for scope.
+[ ] Repeat Custom four-seat swaps with two test peers on candidate 12.
+    Physical input and live host checks remain under sections 3 and 4.
 [ ] Test tutorial from Settings, consecutive games, failed starts, server
     restart, reconnect and a clean exit. Check fresh install and upgrade
     from 0.6.0 with existing profiles, decks, replays and server settings.

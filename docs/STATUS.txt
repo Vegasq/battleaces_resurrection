@@ -1,3 +1,19 @@
+2026-12-20 | CANDIDATE 12 - PAIRED LOOPBACK MATCHES
+The following local/rc07 runs passed. Automated controls exercised native
+clients. All exited without forced cleanup. Source, shared settings and
+package checks passed. No desktop or public server changes.
+- lancheck1201/solo released its queue ticket before local 1v1. Normal AI
+  profile 63 issued movement orders. Result and Continue, replay 2,320
+  frames, rating persisted 1,000 to 968, 9 credits, 173 XP and normal Quit.
+- team12 public party 2v2 with AI fill, 1,253 frames.
+- one12 Custom 1v1, two rounds of 1,220 frames with deck change.
+- public12 public 1v1, 1,224 frames.
+- coop12 public party 2 vs AI, 1,255 frames.
+- matched12b Custom Matched, two rounds of 3,050 frames as detailed below.
+Multiplayer checks included both players' saved replays, reward records,
+result callbacks and original Quit. Replay structure and frame counts
+were checked. No manual playback or physical mouse claim.
+
 2026-12-20 | MATCHED CUSTOM REMATCH ON CANDIDATE 12
 local/rc07/matched12b passed two 3,050-frame games via the native Matched
 dropdown. One 1,000 Auto profile and one 1,000 profile set to fixed 100.
