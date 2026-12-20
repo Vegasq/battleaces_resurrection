@@ -8,9 +8,11 @@ import json
 import os
 from pathlib import Path
 import platform
+import secrets
 import ssl
 import sys
 import tempfile
+import time
 
 from .configuration import load_config, ConfigurationError
 from .assets import verify_assets, AssetError, ASSET_FAILURES
@@ -204,13 +206,80 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
                     await audit.aclose()
 
 
+def managed_directory(config_path):
+    """Only the user's configured relay host opts into cooperative handoff."""
+    if os.name != 'nt' or not os.environ.get('LOCALAPPDATA'):
+        return None
+    folder = Path(os.environ['LOCALAPPDATA']) / 'BattleAcesResurrection' / 'GameRelay'
+    try:
+        with (folder / 'relay.json').open(encoding='utf-8-sig') as stream:
+            settings = json.loads(stream.read(65536))
+        if (Path(settings['host_config']).resolve() == config_path.resolve()
+                and Path(settings['runtime']).resolve() == Path(sys.executable).resolve()):
+            return folder
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        pass
+    return None
+
+
+async def serve_managed(config, version, folder):
+    """One local cooperative stop request per live host. Never signal a PID."""
+    ready = asyncio.Event()
+    server = None
+
+    def attach(value):
+        nonlocal server
+        server = value
+        ready.set()
+
+    ident = secrets.token_hex(16)
+    status = folder / 'community.status'
+    temporary = folder / (ident + '.tmp')
+    request = folder / (ident + '.stop')
+    running = asyncio.create_task(run(config, package_version=version, on_server=attach))
+    started = asyncio.create_task(ready.wait())
+    try:
+        await asyncio.wait((running, started), return_when=asyncio.FIRST_COMPLETED)
+        if running.done():
+            return await running
+        while not running.done():
+            players = sum(1 for p in server.peers if p.profile_id and not p.closed)
+            try:
+                temporary.write_text(f'{ident} {config.listen_port} {players}', encoding='ascii')
+                temporary.replace(status)
+                if (folder / 'disabled').is_file() and request.is_file() and abs(time.time() - request.stat().st_mtime) <= 15:
+                    # Recheck the number confirmed by the operator before disconnecting players.
+                    with request.open('rb') as stream:
+                        if stream.read(16) == str(players).encode('ascii'):
+                            return
+            except OSError:
+                pass  # Missing or locked local controls must not interrupt gameplay.
+            await asyncio.wait((running,), timeout=1)
+        return await running
+    finally:
+        started.cancel()
+        running.cancel()
+        await asyncio.gather(started, running, return_exceptions=True)
+        try:
+            temporary.unlink(missing_ok=True)
+            if ready.is_set() and status.read_bytes().startswith(ident.encode('ascii') + b' '):
+                status.unlink()
+        except OSError:
+            pass
+
+
 def main(argv=None, *, package_version='development'):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--check', action='store_true', help='check assets/storage and native worker without opening a public listener')
     args = parser.parse_args(argv)
     try:
-        asyncio.run(run(load_config(args.config), check_only=args.check, package_version=package_version))
+        config = load_config(args.config)
+        folder = None if args.check else managed_directory(args.config)
+        if folder is not None:
+            asyncio.run(serve_managed(config, package_version, folder))
+        else:
+            asyncio.run(run(config, check_only=args.check, package_version=package_version))
         return 0
     except KeyboardInterrupt:
         return 0

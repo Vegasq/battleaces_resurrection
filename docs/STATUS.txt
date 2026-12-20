@@ -1,3 +1,18 @@
+2026-12-20 | 0.7.0 COMMUNITY TO LAN HANDOFF
+On Windows only a matching GameRelay runtime and config at server startup
+enable local cooperative stop. The launcher reads a short-lived random
+session identifier, port and player count. The server requires a pause
+and a matching count. Neither program kills a process or elevates.
+The launcher creates an exclusive delete-on-close disabled file when
+recovery was enabled. It waits for the supervisor lock to clear, keeps
+the pause over LAN restarts and leaves prior manual pauses alone.
+A private Windows probe using the compiled launcher methods and a real
+loopback host rejected an incorrect count, stopped on the correct count,
+released its socket and removed the temporary pause. 35 installer,
+LAN, hybrid configuration and audit tests passed. Supervisor lock state
+does not prove public connectivity. The live watchdog, relay, scheduled
+task, host and user's pause file were unchanged.
+
 2026-12-20 | 0.7.0 FOREGROUND LAN RESTART
 The launcher warns before stopping or restarting and waits for its own
 child to exit. A different listener retains its port. The foreground

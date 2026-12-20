@@ -147,3 +147,48 @@ class LanSessionTests(unittest.TestCase):
             for _ in range(2):
                 asyncio.run(cycle(lan.configuration(root, settings)))
                 self.assertEqual(path.read_bytes(), original)
+
+    def test_managed_stop_requires_pause_current_session_and_confirmed_count(self):
+        from server import host
+
+        async def check(root):
+            cleaned = asyncio.Event()
+            peer = SimpleNamespace(profile_id='private', closed=False)
+
+            async def run(config, *, on_server, package_version):
+                on_server(SimpleNamespace(peers=[peer]))
+                try:
+                    await asyncio.Future()
+                finally:
+                    cleaned.set()
+
+            status = root / 'community.status'
+            with patch.object(host, 'run', run):
+                task = asyncio.create_task(host.serve_managed(SimpleNamespace(listen_port=47623), '0.7.0', root))
+                try:
+                    async with asyncio.timeout(8):
+                        while not status.exists():
+                            await asyncio.sleep(.01)
+                        ident, port, players = status.read_text().split()
+                        self.assertEqual((port, players), ('47623', '1'))
+                        self.assertEqual(len(ident), 32)
+                        current = root / (ident + '.stop')
+                        current.write_text('1')
+                        await asyncio.sleep(1.1)
+                        self.assertFalse(task.done())
+                        current.write_text('0')
+                        (root / 'disabled').touch()
+                        (root / ('f'*32 + '.stop')).write_text('1')
+                        await asyncio.sleep(1.1)
+                        self.assertFalse(task.done())
+                        current.write_text('1')
+                        await task
+                        self.assertTrue(cleaned.is_set())
+                        self.assertFalse(status.exists())
+                        self.assertTrue((root / 'disabled').exists())
+                finally:
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
+
+        with tempfile.TemporaryDirectory() as folder:
+            asyncio.run(check(Path(folder)))

@@ -20,7 +20,7 @@ internal sealed partial class Installer {
     bool restartAfterStop;
     int hostPlayers=-1;
     string liveSummary="";
-    Label hostState, joinAddress, hostHelp;
+    Label hostState, joinAddress, hostHelp, recoveryState;
     readonly Timer folderDelay = new Timer();
     enum HostState { New, Checking, Invalid, Installed, Starting, Running, Stopping }
     HostState hostStateValue;
@@ -72,7 +72,8 @@ internal sealed partial class Installer {
         NumberInput(rooms,"MAX ROOMS",800,64,4);
         Caption("HOW TO JOIN",612,396,340,23,Cyan,15,true);
         var guide=Caption("On each PC, open Client > Play. Paste the shared address, then select Save Changes and Play. Keep the host launcher open during the match.",
-            612,424,353,107,White,15);
+            612,424,353,89,White,15);
+        recoveryState=Caption("",612,514,353,34,Muted,13);
         guide.TextAlign=ContentAlignment.TopLeft;
         Place(refreshHost,"REFRESH NETWORKS",34,599,195,34);
         Place(restartHost,"RESTART SERVER",425,599,175,34);
@@ -261,6 +262,9 @@ internal sealed partial class Installer {
         hostHelp.Text=ip=="127.0.0.1" ? "This PC only. Select a LAN adapter to host for other computers." :
             "Use this address on the same network. Allow the server on private networks if Windows asks. UPnP is off.";
         if (live && liveSummary.Length!=0) hostHelp.Text=liveSummary;
+        recoveryState.Text=File.Exists(Path.Combine(RelayRoot,"relay.json")) ?
+            "Recovery "+(File.Exists(Path.Combine(RelayRoot,"disabled"))?"paused":"enabled")+
+            "   /   Relay supervisor "+(RelayBusy(RelayRoot)?"busy":"idle") : "";
         status.Text=hostDetail;
     }
 
@@ -365,13 +369,101 @@ internal sealed partial class Installer {
         return true;
     }
 
+
+    static readonly string RelayRoot=Path.Combine(Path.GetDirectoryName(Preferences),"GameRelay");
+    FileStream recoveryLease;
+
+    static bool RelayBusy(string root) {
+        string path=Path.Combine(root,"relay.lock");
+        try {
+            using(File.Open(path,FileMode.Open,FileAccess.Read,FileShare.None)) return false;
+        } catch (FileNotFoundException) { return false; }
+          catch (DirectoryNotFoundException) { return false; }
+          catch (IOException) { return true; }
+          catch (UnauthorizedAccessException) { return true; }
+    }
+
+    static string ManagedHost(string root,int port,out int players) {
+        players=-1;
+        try {
+            var file=new FileInfo(Path.Combine(root,"community.status"));
+            if(!file.Exists || file.Length>64 || Math.Abs((DateTime.UtcNow-file.LastWriteTimeUtc).TotalSeconds)>5)
+                return null;
+            string[] fields=File.ReadAllText(file.FullName).Split(' ');
+            Guid id;int bound,count;
+            if(fields.Length!=3 || !Guid.TryParseExact(fields[0],"N",out id) ||
+               !Int32.TryParse(fields[1],out bound) || bound!=port ||
+               !Int32.TryParse(fields[2],out count) || count<0 || count>136) return null;
+            players=count;
+            return id.ToString("N");
+        } catch (IOException) { return null; }
+          catch (UnauthorizedAccessException) { return null; }
+    }
+
+    static FileStream TemporaryFlag(string path) {
+        // The OS releases only our own new file, including after a launcher crash.
+        return new FileStream(path,FileMode.CreateNew,FileAccess.Write,
+                              FileShare.Read|FileShare.Delete,4096,FileOptions.DeleteOnClose);
+    }
+
+    static bool WaitForHandoff(string root,string ip,int port,string id,int players,
+                               System.Threading.CancellationToken cancel) {
+        for(int i=0;RelayBusy(root);i++)
+            if(i>=60 || cancel.WaitHandle.WaitOne(200)) return false;
+        if(cancel.IsCancellationRequested || !File.Exists(Path.Combine(root,"disabled"))) return false;
+        if(id==null) return !PortInUse(ip,port);
+        int current;
+        if(ManagedHost(root,port,out current)!=id || current!=players) return false;
+        string path=Path.Combine(root,id+".stop");
+        using(var request=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read)) {
+            var message=Encoding.ASCII.GetBytes(players.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            request.Write(message,0,message.Length);
+            request.Flush();
+        }
+        try {
+            for(int i=0;i<75;i++) {
+                if(cancel.WaitHandle.WaitOne(200)) return false;
+                if(!PortInUse(ip,port) && !File.Exists(Path.Combine(root,"community.status"))) return true;
+                if(ManagedHost(root,port,out current)==id && current!=players) return false;
+            }
+        } finally { File.Delete(path); }
+        return false;
+    }
+
+
+    void ReleaseRecovery() {
+        if(recoveryLease!=null) { recoveryLease.Dispose(); recoveryLease=null; }
+    }
+
     void StartHost() {
         string folder=serverFolder.Text.Trim().Replace('/','\\'), ip=HostIP;
         int port=(int)gamePort.Value, limit=(int)rooms.Value;
         if (Hosting()) return;
-        if (PortInUse(ip,port)) {
-            HostStage(HostState.Installed,"Port "+port+" is in use on this address. Choose a free port or stop the other host in its launcher.");
+        bool occupied=PortInUse(ip,port);
+        bool shared=port==47623 && File.Exists(Path.Combine(RelayRoot,"relay.json"));
+        int confirmedCount=-1;
+        string identity=occupied && shared ? ManagedHost(RelayRoot,port,out confirmedCount) : null;
+        string pause=Path.Combine(RelayRoot,"disabled");
+        if (occupied && identity==null) {
+            ReleaseRecovery();
+            HostStage(HostState.Installed,"Port "+port+" is in use. Choose another port or stop the other host in its launcher.");
             return;
+        }
+        if (shared && (occupied || !File.Exists(pause))) {
+            string notice=occupied ? "Stop the community server and disconnect "+confirmedCount+" connected player(s)? " : "";
+            notice+=File.Exists(pause) ? "Recovery is paused and will remain paused." :
+                "Pause automatic recovery and the relay until this LAN session ends? Recovery will then resume.";
+            if (MessageBox.Show(this,notice,"Switch to LAN hosting",MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) {
+                ReleaseRecovery();
+                return;
+            }
+            try {
+                if (!File.Exists(pause)) recoveryLease=TemporaryFlag(pause);
+            } catch (Exception) {
+                HostStage(HostState.Installed,"Cannot pause recovery. Choose a different LAN port.");
+                return;
+            }
         }
         liveSummary="";hostPlayers=-1;
         activeEndpoint=Endpoint(ip,port);
@@ -383,6 +475,11 @@ internal sealed partial class Installer {
             try {
                 if (!InspectServer(folder)) throw new InvalidDataException();
                 if (owner.IsCancellationRequested) { error=null; return; }
+                if(shared && !WaitForHandoff(RelayRoot,ip,port,identity,confirmedCount,owner.Token)) {
+                    error=owner.IsCancellationRequested ? null :
+                        "Cannot switch hosts. Check player count, recovery and port, or choose another port.";
+                    return;
+                }
                 using (var process=new Process()) {
                     process.StartInfo=HostStartInfo(folder,ip,port,limit);
                     process.Start();
@@ -421,9 +518,10 @@ internal sealed partial class Installer {
                 OnForm(()=>{
                     hostStop=null;
                     owner.Dispose();
-                    HostStage(HostState.Installed,error ?? "Server stopped. Player data is saved.");
                     bool restart=restartAfterStop && !closeAfterStop && error==null;
                     restartAfterStop=false;
+                    if(!restart) ReleaseRecovery();
+                    HostStage(HostState.Installed,error ?? "Server stopped. Player data is saved.");
                     if (closeAfterStop && error==null) Close();
                     closeAfterStop=false;
                     if (restart && !IsDisposed) StartHost();

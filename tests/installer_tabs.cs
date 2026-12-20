@@ -30,6 +30,24 @@ class TestTabs {
       if(field("changes").Visible || !field("network").Visible || field("copyHost").Enabled ||
          field("useHost").Enabled || field("restartHost").Enabled || ((NumericUpDown)field("gamePort")).Value!=47623)
           throw new Exception("Wrong LAN setup defaults");
+      var flags=BindingFlags.NonPublic|BindingFlags.Static;
+      var pause=Path.Combine(root,"disabled");
+      var lease=type.GetMethod("TemporaryFlag",flags);
+      var managed=type.GetMethod("ManagedHost",flags);
+      var record=Path.Combine(root,"community.status");
+      string id=Guid.NewGuid().ToString("N");
+      using(var hold=(FileStream)lease.Invoke(null,new object[]{pause})) {
+        if(!File.Exists(pause))throw new Exception("Pause invisible");
+        try {lease.Invoke(null,new object[]{pause});throw new Exception("Pause replaced");}
+        catch(TargetInvocationException ex){if(!(ex.InnerException is IOException))throw;}
+        File.WriteAllText(record,id+" 47623 3");
+        var args2=new object[]{root,47623,null};
+        if((string)managed.Invoke(null,args2)!=id || (int)args2[2]!=3)throw new Exception("Managed host not found");
+        File.SetLastWriteTimeUtc(record,DateTime.UtcNow.AddMinutes(-1));
+        if(managed.Invoke(null,args2)!=null)throw new Exception("Stale host accepted");
+        File.Delete(record);
+      }
+      if(File.Exists(pause))throw new Exception("Pause not released");
       var parse=type.GetMethod("ReadHostStatus", BindingFlags.NonPublic|BindingFlags.Static);
       var fields=new object[]{"BA_LAN_STATUS 3 1 2 2310 2",null,null};
       if(!(bool)parse.Invoke(null,fields) || (int)fields[1]!=3 || !fields[2].ToString().Contains("2310 ms") ||
