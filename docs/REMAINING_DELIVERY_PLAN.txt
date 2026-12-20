@@ -126,11 +126,14 @@ A checked implementation still needs the paired release tests at the end.
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human
     2v2, two-human co-op, custom team modes and party queue on paired builds.
     Verify actual play, results, rewards, rematch and replay.
+    Candidate8 solo 1v1 passed a live queue offer, ticket retirement,
+    local play, results, replay save and normal Quit on a loopback host.
 [ ] Test tutorial from Settings, consecutive games, failed starts, server
     restart, reconnect and a clean exit. Check fresh install and upgrade
     from 0.6.0 with existing profiles, decks, replays and server settings.
-    Candidate8 preserved 16 client files in a private upgrade. Server
-    settings migration remains unverified.
+    Candidate8 preserved 16 client files. Separate 0.6.0 RC open backup
+    and 0.7.0 restore preserved two profiles and eight manually carried
+    settings. No automatic in-place server update.
 [ ] Publish only after the paired builds pass. Compare release notes against
     0.6.0. Keep separate archive and unreleased-content work outside this scope.
 

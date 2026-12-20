@@ -1,3 +1,26 @@
+2026-12-20 | CANDIDATE8 HANDOFF AND STANDALONE RESTORE
+local/rc07/lancheck81 supersedes the cancelled exact8bot test for
+the default solo 1v1 path. The real hidden launcher started its paired
+server on loopback and the bundled client joined with local AI selected.
+The native search accepted fallback after 30078 ms. Ticket 1 retired
+before READY and local practice. Host events showed a single offer,
+retirement and departure with no remote match or worker. The local
+game reached results and Continue, saved a replay with 2972 input
+messages, then confirmed Quit. Both game and host stopped cleanly.
+This used an isolated live endpoint adapter and automated native input.
+Shared user settings and replay channels were unchanged.
+
+local/rc07/restore81 used the actual 0.6.0 server backup command with
+two synthetic test profiles and matching assets. The 0.7.0 server
+verified and restored that snapshot into a fresh directory, then passed
+the native worker check. Both profile records matched. The old tree
+was unchanged after backup. The new host used its own TLS key. Bind
+address, game port, UPnP, room limit, input window, dashboard port,
+log backup count and explicit scheduling preference were carried across
+manually in the new config and verified after restore. No live account
+or service migrated. All 21 state backup tests passed with Windows
+private storage checks enabled. See windows-server-quickstart.txt.
+
 2026-12-20 | MATCHING 0.7.0 PACKAGES AT 9e5de3f
 The LAN Server tab now rejects all legacy package folders, including
 the old 0.5.x exceptions. Use the current launcher on every PC and

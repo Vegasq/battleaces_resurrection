@@ -266,6 +266,30 @@ diagnostics can affect timing and are unnecessary for ordinary play.
 
 4. BACK UP AND RESTORE PLAYER STATE
 
+Moving a standalone RC open host from 0.6.0 to 0.7.0
+
+1. Stop the old host. Use its own backup command below and an absolute
+   snapshot path. Leave the old installation intact.
+2. Install the matching 0.7.0 host in a separate empty folder. Use its
+   own config/host.json, assets and TLS files. To initialize a missing
+   config without starting a listener, open Command Prompt in the new
+   installation folder and run this single line.
+
+   program\runtime\python.exe -I -B -c "from server.rc_host import initialize; initialize('config/host.json','assets/build-37822')"
+
+3. Carry over the intended host settings by hand while stopped. Compare
+   listen_host, listen_port, max_rooms, input_window, dashboard_host,
+   dashboard_port, upnp_port_mapping, log_backups and any explicit
+   experimental_command_scheduling setting. Keep the new host's paths
+   and access mode. The snapshot does not transfer these settings.
+4. From the new package run verify-backup and restore below with the
+   absolute snapshot path. Choose a destination that does not exist.
+   Run check with the restored host.json and use that same --config
+   when starting the standalone host. Keep the new installation because
+   the restored configuration references its assets and TLS files.
+   The launcher LAN button uses its own configuration and does not
+   automatically select a standalone restore.
+
 Stop the host with Ctrl+C (or Stop-Service for an installed service), wait for it
 to stop, then create a new snapshot under the same Windows account:
 
