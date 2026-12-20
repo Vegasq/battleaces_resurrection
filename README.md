@@ -53,7 +53,17 @@ Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search
 | **Try Deck vs AI** | Start immediately on your PC. In **Edit Deck**, choose Platform 17, Test Grid, Desert or a local practice map. |
 | **1v1 or 2v2** | Search for players for up to 30 seconds. AI fills remaining seats. |
 | **2vAI** | A second player can join as your teammate during the same search window. |
-| **Custom** | Invite other people connected to the same server. These rooms are human-only. |
+| **Custom** | Invite players on the same server for 1v1, 2v2 or two players vs AI. |
+
+### Team play in 0.7.0
+
+For parties and Custom team modes, update the server and all players to 0.7.0.
+
+- **Custom** — The host selects **Game Mode**. Choose **2v2** for four human players or **2 vs AI** for two teammates against Easy, Normal or Hard bots. Invite the remaining players and start once the human seats are full.
+- **Public matchmaking** — After both teammates unlock team modes, open **Friends** and invite a player for 2v2 or 2vAI. Once they accept, the leader selects **Play**. You stay on the same team through bot fill.
+- **If a start fails** — After the server accepts both players, a failed start returns you to the menu. Wait for the error, then retry **Play**. If you lost the connection, reconnect first.
+
+In **Client → Progression**, select **Add War Credits** to cover your unowned blueprints. Buy the units you want in Collection. This leaves your Proving Grounds and pass progress unchanged.
 
 You can keep the community address saved for solo play. By default, matches with only one human run locally and stay out of server match history. Matches with other players run on the host.
 

@@ -1,14 +1,14 @@
-BATTLE ACES RESURRECTION 0.6.0 - WINDOWS LAUNCHER
+BATTLE ACES RESURRECTION 0.7.0 - WINDOWS LAUNCHER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Run BattleAces-Launcher-0.6.0.exe. Client is selected by default.
+Run BattleAces-Launcher-0.7.0.exe. Client is selected by default.
 After installation, click Play. When you reopen the launcher, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.
 The launcher stays open while you play. Closing it leaves the game running.
-When a newer stable release is public, select Download in the launcher to
-open the launcher download in your browser. Updates are never automatic.
+Close the game and stop any server running in the launcher before
+selecting Update To for a signed release. Update dedicated hosts separately.
 For LAN play, paste the host's address into Server Address, including
 the port if supplied. If you are hosting, choose Use on This PC on the
 Server tab instead. Save with Install / Update and choose Play. To return
@@ -19,7 +19,18 @@ Version reporting requires an updated RC server. Earlier hosts can show
 Reachable without a version. A failed check does not block installation.
 Leave the address blank for offline play. See CHANGELOG.txt for details.
 
-The 0.6.0 client works with the 0.5.0 server. On a home network, you can keep
+For team lobbies, update the server and all players to 0.7.0.
+In Custom, the host chooses Game Mode. Select 2v2 for four human seats
+or 2 vs AI for two players against Easy, Normal or Hard AI.
+For public matchmaking, unlock team modes on both profiles. Invite your
+teammate in Friends. After they accept, the leader selects Play.
+If match startup fails after acceptance, retry Play from the menu.
+
+In the launcher, Client > Progression > Add War Credits tops up the cost
+of unowned blueprints. Spend the credits in Collection.
+In the game, General > Play Tutorial runs locally.
+
+On a home network, you can keep
 the public hostname in the launcher. When the router reports its own public
 address and a matching Battle Aces UPnP lease, the client checks the local
 server's TLS certificate against the public connection. A match lets it use
@@ -85,7 +96,7 @@ Solo AI games run on your PC by default,even with a server IP saved. Public
 1v1/2v2/2vAI search for human players for up to 30 seconds,then fill open seats
 with AI. In 2vAI,this gives another human time to join as your co-op teammate.
 If you are the only human,the client leaves the server offer before starting
-the local game. Games with other human players stay online. Custom is human-only.
+the local game. Games with other human players stay online.
 Try Deck starts immediately and remains local. Local games do not enter the
 server's match history.
 
@@ -96,7 +107,7 @@ To opt into server-hosted solo AI,close the game and set "solo_ai_host": "server
 in .battleaces-resurrection/client-config.json. Use "local" to restore the
 default. Missing settings also default to local;updates preserve your choice.
 The normal desktop shortcut enables the new command-arrival scheduling for
-every server-hosted match:Custom1v1,public1v1,2v2 and2vAI. For server AI testing,
+Custom and public matches. For server AI testing,
 set solo_ai_host to server as above,then use that same normal shortcut. No special
 test launcher is required. Explicitly local AI remains local. Both human players
 need compatible scheduling clients and the same selected server. The client can
@@ -182,7 +193,7 @@ It can take several minutes on a slow drive;keep setup open. No game files are
 included and no Python/developer runtime installation is required.
 After installation,use Start Client.cmd for all play. On first use without
 settings,it opens setup. Try Deck vs AI works without a server. Public modes use
-local AI when unavailable or fill missing seats after30seconds;Custom is human-only.
+local AI when unavailable or fill missing seats after 30 seconds.
 Use Save settings for a name/IP edit,Test connection for the saved server,and
 Restore original to remove the patch while retaining personal saves.
 Close the game before installation/update/restore.
@@ -292,8 +303,8 @@ open. Startup can take longer on a cold game installation. Ordinary launch enabl
 no scripted production, surrender, Continue or heavy diagnostic captures.
 Current source candidates enable public1v1/2v2/2vAI and installed cosmetic
 selection through Start Client. Public play uses local AI when no server is
-configured/available,and server queues fill missing opponents after30s. Custom
-is human-only. Ordinary-feature mode/team/fault and final package/manual checks
+configured/available,and server queues fill missing opponents after 30 seconds.
+Ordinary-feature mode/team/fault and final package/manual checks
 are still in qualification;see ordinary-player-client.txt in the source checkout.
 Older frozen previews retain their own compatibility.json source/feature scope.
 

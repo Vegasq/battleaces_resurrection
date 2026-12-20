@@ -1,3 +1,14 @@
+## 0.7.0
+
+### Since 0.6.0
+
+- **Custom games** Choose 2v2 in Game Mode for four players. To play together against the computer, choose 2 vs AI and pick Easy, Normal or Hard.
+- **Team invitations** Finish Proving Grounds on both profiles and connect to the same 0.7.0 server. Open Friends and invite a teammate for 2v2 or 2 vs AI. Once they accept, the leader selects Play. You'll stay together when the server fills empty opposing seats with bots.
+- **War Credits** In Client → Progression, select Add War Credits to cover the remaining cost of unowned blueprints. Pick the units you want in Collection. Your Proving Grounds wins and pass progress stay the same.
+- **Tutorial** General → Play Tutorial starts a local tutorial even when you're connected to a server. You can leave and play online again without restarting the game.
+- **Match startup** A slow match start no longer holds up the entire server. Failed starts release the matchmaking slots so players can retry.
+- **LAN hosting** Restart a launcher-managed server without entering the settings again. Check the player count, pending and active matches, startup time and last failure in the launcher. An unrelated application using the same port stays running.
+
 ## 0.6.0
 
 ### Since 0.5.0
