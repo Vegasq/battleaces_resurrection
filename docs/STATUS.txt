@@ -1,3 +1,20 @@
+2026-12-20 | 0.7.0 CONNECTED TUTORIAL QUIT TO PARTY PLAY
+tools.verify_public_clients --tutorial-first --party --mode 5 --humans 2
+Private TLS loopback, graduated profiles, original callbacks, no mouse.
+First two runs local/pub07ta and ta2 reached the first expansion, quit
+through OnDisconnectQuitGame, reauthenticated and started team play.
+The initial verifier assumed one world. A second check exposed a real
+release failure in UIShowContextMenu on pager release at TransitionOut.
+The leader stayed in RGameMainMenuState while simulating the match and
+missed results. Guest results worked. Neither run qualifies.
+
+helper07tb local/pub07tb passed in 124.80 seconds. Release owned Friends
+rows via ClearCurrentPage before joining while the menu is still live.
+No NullReferenceException. Both reached RGameInGameState, agreed with
+the server on 1250 frames, reached results and continued. The tutorial
+client logged in twice, the guest once. This tests quitting, not winning
+the tutorial. The verifier now also rejects that Unity exception.
+
 2026-12-20 | 0.7.0 FRIENDS AND PUBLIC TEAM INVITATIONS
 The private game now presents server players through the original Friends
 screen and invokes the native FriendVM 2v2 and 2vAI invitation actions.

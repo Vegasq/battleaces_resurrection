@@ -382,9 +382,11 @@ async def run(args):
         if tutorial:
             expected_logins.append(identities[0][0])
             progress = clients[0]['log']
+            unity = (output/'game-0.log').read_text(encoding='utf8', errors='replace')
             require(progress.count('owner=tutorial match=') == progress.count('owner=tutorial nativeIdle=1') == 1 and
-                    (output/'game-0.log').read_text(encoding='utf8', errors='replace').count(
-                        'Enter Objective: 2_Expand_2_Built') == 1, 'tutorial objective or release missing')
+                    unity.count('Enter Objective: 2_Expand_2_Built') == 1, 'tutorial objective or release missing')
+            require('NullReferenceException:' not in unity and 'Tutorial smoke failed' not in progress,
+                    'tutorial or subsequent menu lifecycle failed')
             for marker in ('Tutorial smoke starting with authenticated deck', 'Tutorial smoke General callback invoked',
                            'owner=tutorial match=', 'Tutorial smoke invoked native disconnect quit',
                            'reason=tutorial returned', 'Tutorial smoke returned with authenticated deck',
@@ -481,7 +483,7 @@ async def run(args):
                                'RECOVERY SMOKE original OnConfirm returned; modalStillOwned=1 queued=1',
                                'Dedicated retry modal released on later update:',
                                'Dedicated session reset: match='+match,
-                               f'Client world released: generation={2 if tutorial and index == 0 else 1} owner=remote nativeIdle=1',
+                               'Client world released: generation=1 owner=remote nativeIdle=1',
                                'Public intent retired: ticket=1 reason=connection lost after match acceptance nativeIdle=1 disconnect=1')
                     positions = [log.find(value, offset) for value in markers]
                     require(all(left >= 0 and right > left for left, right in zip(positions, positions[1:])),

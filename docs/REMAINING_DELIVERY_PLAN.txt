@@ -36,9 +36,10 @@ A checked implementation still needs the paired release tests at the end.
     the menu and reached the same objective again in one process.
 [x] Connected client reached the first objective, quit the tutorial,
     reconnected and started a public 2 vs AI match on the same profile.
-[!] After quitting, Friends teardown raised an exception on the leader
-    during the next match. Simulation ran but the results screen was lost.
-[ ] Verify full tutorial completion, normal return and the next results.
+[x] Release the Friends page before joining. Connected tutorial quit,
+    reauthentication, four party invitations and a full public co-op match
+    passed with results and Continue on both clients. See STATUS.txt.
+[ ] Verify full tutorial completion and normal return.
 
 2. Launcher and local progression
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.
