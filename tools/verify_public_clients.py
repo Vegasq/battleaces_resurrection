@@ -872,6 +872,9 @@ async def run(args):
                 received_frames=len(authoritative), survivor_sessions_retained=0 if args.practice_between else len(survivors),
                 after_offline_practice=args.practice_between,
                 journal_human_builds=journal_builds(output/'matches'/fresh_match/'frames.bin', fresh_evidence, len(authoritative), scheduling=scheduling))
+            if targets:
+                require(len(report['bot_pairings']) == 2 and not report.get('bot_pairing_error'),
+                        report.get('bot_pairing_error', 'replacement bot matching missing'))
             report.update(remote_attempts=attempts, authentications=len(authenticated))
         if cosmetic_book:
             expected_matches = 2 if args.retry else 1

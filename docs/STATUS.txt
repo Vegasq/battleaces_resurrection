@@ -1,3 +1,19 @@
+2026-12-20 | CANDIDATE 11 - REMATCH, TRY DECK AND UPGRADE
+local/mixed11a passed with two independently queued native clients, each
+playing Try Deck at its saved Normal setting between two 2 vs AI games.
+Each co-op match verified 1,250 frames per client. In the first match
+bot seats 1 and 3 had targets 1,000 and 100. In the second they had 100
+and 1,000, matching the changed player order. Checked both server reports
+and frozen army modifiers on each match. Automated results and Continue,
+owned process cleanup. No physical input or internet claim.
+Offline local/practice11a passed 1,800 frames with Beginner profile 20,
+bot core health 1,049 vs human 20,000 and all three modifiers 225485777
+in Q32. Automated surrender, results and Continue. Separate from pacing.
+local/rc07/checked11.json verified fresh client installation and upgrade
+from 0.6.0 with identical candidate 11 helper hashes. All 16 compared
+files retained including the selected eight-unit deck and three replays.
+All runs used isolated copies. Desktop installation unchanged.
+
 2026-12-20 | BEGINNER PACING
 Ran tools.verify_native_ai with --novice-target 5, 100 and 1000 for modes
 1 and 5, each with --selection-seed 75191, 13 and 72. See local/rc07/novice11b-*.
