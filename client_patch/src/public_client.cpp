@@ -401,7 +401,7 @@ static bool smokeGate(bool practice) {
         else ba::log(practice?"PUBLIC QUEUE SMOKE waiting for practice gate: key=%s idleMenu=1":retry?"PUBLIC QUEUE SMOKE waiting for retry gate: key=%s idleMenu=1":
             "PUBLIC QUEUE SMOKE waiting for shared gate: key=%s idleMenu=1",key.c_str());}
     const ULONGLONG limit=(stage==1 && ba::flag(L"-public-practice-transition-smoke")) ||
-        ba::flag(L"-public-wait-tutorial-smoke")?600000:180000;
+        ba::flag(L"-public-wait-tutorial-smoke")?900000:180000;
     require(GetTickCount64()-began<limit,"public diagnostic start gate timed out");
     wchar_t module[32768];const DWORD length=GetModuleFileNameW(ba::module,module,32768);
     require(length && length<32768,"public diagnostic installation path unavailable");

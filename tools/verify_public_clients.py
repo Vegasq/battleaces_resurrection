@@ -93,6 +93,39 @@ def journal_builds(path, clients, frames, *, scheduling='buffered'):
     return found
 
 
+def tutorial_replays(game,output,report,log):
+    """Match the post-tutorial recording to the host and check both local victories."""
+    import gzip
+    import zlib
+    from server.protobuf_wire import parse_fields, get_uint
+    from tools.replay_retention import api_path
+    from tools.verify_native_storage import replay_evidence
+
+    initial=gzip.decompress((output/'matches'/report['match']/'bootstrap.pb.gz').read_bytes())
+    victories=re.findall(r'Tutorial native result observed: frame=(\d+) mode=(\d+) winner=0',log)
+    require([mode for _,mode in victories]==['3','100'],'missing tutorial victories')
+    expected=sorted(int(frame)+1 for frame,_ in victories)
+    recordings=[]
+    for index,args in enumerate(report['client_arguments']):
+        profile,=[arg.split('=',1)[1] for arg in args if arg.startswith('-local-profile=')]
+        directory=game/'.battleaces-resurrection/profiles'/profile/'AutoSaveReplays'
+        require(directory.resolve().is_relative_to(game.resolve()),'replays outside private game')
+        local=[]
+        remote=[]
+        for file in directory.glob('*.rep'):
+            raw=api_path(file).read_bytes()
+            proof=replay_evidence(raw)
+            fields=parse_fields(zlib.decompress(raw,-15),max_bytes=16*1024*1024,max_fields=16384)
+            frames=[get_uint(field.value,1) for field in fields if field.number==2]
+            require(frames==list(range(len(frames))),'noncontiguous replay after tutorial')
+            online=next(field.value for field in fields if field.number==1)==initial
+            (remote if online else local).append(len(frames))
+            recordings.append(dict(client=index,online=online,**proof))
+        require(remote==[report['received_frames']] and sorted(local)==(expected if not index else []),
+                'tutorial or post-tutorial recording differs from observed results')
+    return recordings
+
+
 async def run(args):
     game, assets, output = args.game.resolve(), args.assets.resolve(), args.output.resolve()
     scheduling = getattr(args, 'scheduling', 'buffered')
@@ -493,6 +526,8 @@ async def run(args):
             require('NullReferenceException:' not in unity and 'Tutorial smoke failed' not in progress,
                     'tutorial or subsequent menu lifecycle failed')
             if complete_tutorial:
+                require(re.findall(r'Tutorial native result observed: frame=\d+ mode=(\d+) winner=(\d+)',progress)
+                        == [('3','0'),('100','0')], 'expected two native tutorial victories')
                 require('Exit Objective: FinalComplete reason Complete' in unity and
                         'Tutorial smoke invoked native disconnect quit' not in progress,
                         'tutorial victory not observed')
@@ -642,6 +677,8 @@ async def run(args):
         report.update(passed=True, match=match, received_frames=len(authoritative), clients=evidence,
             full_human_group=full, real_queue_seconds=waits, result=completed[0]['result'] if completed else None,
             bots=manifest['bots'], remote_attempts=attempts, authentications=len(authenticated))
+        if complete_tutorial:
+            report['tutorial_replays']=tutorial_replays(game,output,report,clients[0]['log'])
         if not args.disconnect:
             report['journal_human_builds'] = journal_builds(output/'matches'/match/'frames.bin', evidence, len(authoritative), scheduling=scheduling)
         else:

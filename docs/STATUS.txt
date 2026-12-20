@@ -1,3 +1,21 @@
+2026-12-20 | BOTH TUTORIAL MISSIONS AND CONNECTED RETURN
+local/pub07tz passed tools.verify_public_clients --complete-tutorial
+--party --mode 5 --humans 2 --timeout 900 in 541 seconds. Private build
+helper07tz. Started at General > Play Tutorial with an authenticated deck.
+Native victories at frames 5,375 and 2,632. Continue from each result,
+same player authenticated again, party invitations, then 1,250 co-op
+frames and return together. Both leased tutorial worlds released.
+Read back four native recordings after the run with tutorial_replays.
+Local recordings had 5,376 and 2,633 contiguous frames. Both network
+recordings had 1,250 and matched the host's decompressed bootstrap.
+Structural readback only. No claim of watching the recordings in-game.
+
+The private diagnostic sets the HUD's deck visibility input, invokes
+native hover handlers, reads unit production counts, and issues build,
+attack and rally commands. It never writes objective or victory flags.
+The isolated second-mission test shortcut was removed before this run.
+Physical controls and final packaged qualification remain separate.
+
 2026-12-20 | PACKAGED CLIENT CLEANUP AND PUBLIC REWARDS
 Private trialtu builds. With two party members in 2 vs AI (pair5b,
 1,257 frames) and 2v2 with AI fill (pair2b, 1,254 frames), both native

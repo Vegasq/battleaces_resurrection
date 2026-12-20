@@ -46,7 +46,9 @@ A checked implementation still needs the paired release tests at the end.
     reauthentication, four party invitations and a full public co-op match
     passed with results and Continue on both clients. See STATUS.txt.
 [x] First tutorial victory, Continue and transition to the second intro.
-[ ] Finish the second tutorial mission and verify normal menu return.
+[x] Connected General > Play Tutorial through two victories, result
+    screens, reauthentication, party co-op and four replay readbacks.
+    The test drives HUD actions directly. Verify physical input separately.
 
 2. Launcher and local progression
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.

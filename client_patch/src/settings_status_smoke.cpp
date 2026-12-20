@@ -173,19 +173,77 @@ static void tutorialActions(){
         };
         auto has=[&](const char* part){return label.find(part)!=std::string::npos;};
         const bool expansion=has("_Expand_") && has("_2_Build");
-        const bool produce=condition("UnitTypeProduced") && !expansion && label!="2_Expand_2_Built";
+        const bool missionTwo=ba_client::tutorialMode==100;
+        Obj pair=missionTwo?condition("TwoUnitTypesProduced"):nullptr;
+        Obj show=missionTwo?condition("ShowIntelligenceBar"):nullptr;
+        Obj hover=missionTwo?condition("MouseoverIntelligenceBarUnit"):nullptr;
+        Obj release=missionTwo?condition("WaitIntelligenceBarRelease"):nullptr;
+        Obj intel=show?show:hover?hover:release;
+        const bool produce=(pair || condition("UnitTypeProduced")) && !expansion && label!="2_Expand_2_Built";
         const bool tech=condition("TechUpCondition")!=nullptr;
         static unsigned attempts=0;
         static auto& alternate=*new std::unique_ptr<Root>();
+        static uint64_t lease=0;
+        if(lease!=ba_client::worldLease){
+            alternate.reset();prior.clear();lease=ba_client::worldLease;
+        }
         if(label!=prior){
             deadline=due+90000;attempts=0;prior=label;
             ba::log("Tutorial smoke objective=%s frame=%d",label.c_str(),ba::read<int>(sim,0xac));
-        }else if(!produce && !tech && !expansion && !condition("SetRallyPointCondition") &&
+        }else if(!intel && !produce && !tech && !expansion && !condition("SetRallyPointCondition") &&
             !condition("CastAbilityOnMapCondition") && !has("_SelectAll") && !has("_SelectHQ"))return;
         ++attempts;
-        if(produce){
+        if(intel){
+            // Private input driver only. Exercise the HUD on the active simulation
+            // without sending keyboard or pointer events to the user's desktop.
+            Root bar(ba::get<Obj>(intel,"_intelligenceBar"));
+            if(!bar.get())return;
+            ui::require(ui::exact(bar.get(),"Uncapped.UI","UIIntelligenceBar") &&
+                ba::get<Obj>(bar.get(),"_simulation")==sim,"tutorial intel HUD ownership");
+            if(release && ba::get<bool>(bar.get(),"<IsMouseHover>k__BackingField")){
+                uint64_t empty=0;void* params[]={&empty};
+                ba::call(bar.get(),"OnEndHoverPlayerDeckUnit",1,params);
+            }
+            ba::set<bool>(bar.get(),"_showDecks",!release);
+            if(hover){
+                const int side=ba::get<int>(hover,"ArmyId");
+                const uint32_t id=ba::get<uint32_t>(hover,"UnitType");
+                Root data(ba::get<Obj>(sim,"_staticGameData"));
+                ui::require(data.get() && (side==0 || side==1) && id,"tutorial hover target");
+                Root entity(ba::native<Obj(*)(Obj,uint32_t,Obj)>(0x3e720b0)(data.get(),id,nullptr));
+                ui::require(entity.get() && ba::read<uint32_t>(entity.get(),0x10)==id,"tutorial hover config");
+                struct {Obj config;int armyId;int padding;} signal{entity.get(),side,0};
+                void* params[]={&signal};
+                ba::call(bar.get(),"OnStartHoverPlayerDeckUnit",1,params);
+            }
+        }else if(produce){
             uint32_t unit=75;
-            if(has("4_Tech") || has("5_Attack"))unit=76;
+            if(missionTwo){
+                if(pair){
+                    Obj changed=ba::get<Obj>(sim,"FrameUpdatedEvent");
+                    Root listeners(ba::call(changed,"GetInvocationList"));
+                    Obj tracker=nullptr;
+                    for(size_t n=0;n<ba_catalog::length(listeners.get());++n){
+                        Obj target=ba::call(ba_catalog::arrayAt(listeners.get(),n),"get_Target");
+                        if(target && ba::klass(target)==ba::find_class("Uncapped.Systems","ConditionStatsTrackingSystem")){
+                            tracker=target;break;
+                        }
+                    }
+                    ui::require(tracker,"tutorial production tracker");
+                    auto missing=[&](bool first){
+                        uint32_t id=ba::get<uint32_t>(pair,first?"UnitType1":"UnitType2");
+                        Obj filter=ba::get<Obj>(pair,first?"_filter1":"_filter2");
+                        void* args[]={&army,&id,filter,pair};
+                        int produced=ba_catalog::unbox<int>(ba::call(tracker,"UnitProduced",4,args));
+                        int needed=ba::get<int>(pair,first?"RequiredCountNumber1":"RequiredCountNumber2");
+                        if(attempts%6==1)ba::log("Tutorial smoke counts unit=%u produced=%d required=%d",id,produced,needed);
+                        return produced<needed?id:0u;
+                    };
+                    uint32_t first=missing(true),second=missing(false);
+                    unit=first?first:second;
+                    if(!unit)return;
+                }else unit=ba::get<uint32_t>(condition("UnitTypeProduced"),"UnitType");
+            }else if(has("4_Tech") || has("5_Attack"))unit=76;
             else if(has("6_Build") || has("7_Attack"))unit=74;
             else if(!has("3a_") && !has("3b_"))unit=attempts%3==0?74:attempts%3==1?76:75;
             auto key=tutorialKeys.at(unit);
@@ -197,12 +255,12 @@ static void tutorialActions(){
             alignas(8) unsigned char empty[24]={};bool met=false;
             bool queued=ba::native<bool(*)(Obj,Obj,Obj,bool*,const void*,Obj)>(0x3b15510)
                 (game.get(),player,ability.get(),&met,empty,nullptr);
-            if(attempts==1 || attempts%10==0)ba::log("Tutorial smoke production unit=%u queued=%d",unit,queued);
+            if(attempts==1 || attempts%10==0)ba::log("Tutorial smoke production unit=%u queued=%d met=%d",unit,queued,met);
         }else if(auto rally=condition("SetRallyPointCondition")){
             Root target(ba::get<Obj>(rally,"MapTarget"));ui::require(target.get(),"tutorial rally target");
             // The game compares the previous and current rally positions.
-            // If the first order did not move it, use the earlier expansion
-            // as a temporary destination before returning to the target.
+            // If the first order did not move it, briefly rally at this
+            // mission's earlier expansion or attack marker before retrying.
             Obj destination=attempts%3==2 && alternate?alternate->get():target.get();
             ui::require(!alternate || alternate->get()!=target.get(),"tutorial needs a distinct rally point");
             void* params[]={&army,destination};ba::call(owner.get(),"SetRallyPoint",2,params);
@@ -214,6 +272,7 @@ static void tutorialActions(){
             due+=4500;
         }else if(auto attack=condition("CastAbilityOnMapCondition")){
             Root target(ba::get<Obj>(attack,"MapTarget"));ui::require(target.get(),"tutorial attack target");
+            if(missionTwo && !alternate)alternate=std::make_unique<Root>(target.get());
             void* params[]={target.get(),&army,&army};ba::call(owner.get(),"AttackMove",3,params);due+=3000;
         }else if(has("_SelectAll")){
             Root selector(ba::get<Obj>(ba::owner,"<UnitSelector>k__BackingField"));
@@ -232,10 +291,10 @@ static void tutorialActions(){
     }
     Root data(ba::call(ba::owner,"get_MatchDataManager"));
     Obj info=ba::get<Obj>(data.get(),"_matchInfo");
-    Root state(ba::read<Obj>(ba::owner,0x2f8));
+    Root state(ba::read<Obj>(ba::owner,ba_client::tutorialMode==100?0x300:0x2f8));
     ba::log("Tutorial smoke waiting: mode=%d completed=%d ui=%d success=%d sent=%d",
         info?ba::get<int>(info,"GameMode"):-1,info && ba::get<bool>(info,"MatchCompleted"),
-        ba::read<bool>(state.get(),0x40),ba::read<bool>(state.get(),0x41),ba::read<bool>(state.get(),0x42));
+        ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x22:0x40),ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x23:0x41),ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x25:0x42));
     due=GetTickCount64()+1000;
 }
 static void update(Obj front) {
@@ -282,14 +341,14 @@ static void update(Obj front) {
                 due=now+1000;
                 Obj server=ba::read<Obj>(front,0xd8);
                 if(!server || !ba_dedicated_session::worldIdle(server))return;
-                Root state(ba::read<Obj>(ba::owner,0x2f8));
+                Root state(ba::read<Obj>(ba::owner,ba_client::tutorialMode==100?0x300:0x2f8));
                 Obj post=ba::get<Obj>(ba::owner,"<UIPostGameController>k__BackingField");
                 Obj fsm=post?ba::get<Obj>(post,"_fsm"):nullptr;
                 Obj result=post?ba::get<Obj>(post,"_matchResultState"):nullptr;
                 Obj current=fsm?ba::get<Obj>(fsm,"_currentState"):nullptr;
                 ba::log("Tutorial smoke postgame=%s ui=%d success=%d sent=%d",
-                    current?ba_dedicated_session::className(current):"none",ba::read<bool>(state.get(),0x40),
-                    ba::read<bool>(state.get(),0x41),ba::read<bool>(state.get(),0x42));
+                    current?ba_dedicated_session::className(current):"none",ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x22:0x40),
+                    ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x23:0x41),ba::read<bool>(state.get(),ba_client::tutorialMode==100?0x25:0x42));
                 if(!result || current!=result)return;
                 Obj vm=ba::get<Obj>(result,"_matchResultVM"),nav=vm?ba::get<Obj>(vm,"_navigationStack"):nullptr;
                 static uint64_t continued=0;

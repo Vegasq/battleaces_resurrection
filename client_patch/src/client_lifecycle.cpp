@@ -85,7 +85,8 @@ static void tutorialResult(Obj front){
     static uint64_t observed=0;
     if(observed!=worldLease){
         observed=worldLease;
-        ba::log("Tutorial native result observed: frame=%d",ba::read<int>(sim,0xac));return;
+        ba::log("Tutorial native result observed: frame=%d mode=%d winner=%u",ba::read<int>(sim,0xac),
+            tutorialMode,ba::get<uint32_t>(info,"WinningAllianceId"));return;
     }
     if(!ba_practice::completionListener(server,data))return;
     Obj game=ba::get<Obj>(front,"_playerGameHandle");
