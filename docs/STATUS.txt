@@ -1,3 +1,24 @@
+2026-12-20 | CLEAN CANDIDATE4 AT 09ac763
+local/rc07/upgrade4 installed the 0.6.0 payload and received a test
+profile with three native recordings and a deck backup before upgrade.
+The candidate4 patch preserved all 16 tracked files including client
+configuration and original backups. See local/rc07/up4-verified.json.
+local/rc07/fund4.log passed repeat funding, purchase and restart for
+two more disposable profiles through the combined4 launcher.
+
+local/rc07/local1uc initially sent a fresh profile into Proving Grounds.
+That is expected for 1v1 but the public queue test requires graduation.
+Added an explicit --graduated fixture. local1ucb then passed the public
+1v1 local AI fallback with no configured host, result, Continue, replay
+(3,053 frames) and natural Quit. This is separate from the fresh path.
+
+local/rc07/lancheck2 exercised the embedded host session with two packaged
+game clients and a completed party match. Verified the launcher's parser,
+both replays and payouts. lancheck3 also used the actual launcher form.
+It showed the correct transitions and stopped cleanly, but gave LAN advice
+on loopback and the external test lost the child process exit code.
+Retest with a retained process handle and updated guidance.
+
 2026-12-20 | CUSTOM TEAM MODE POINTER CHECKS
 local/custom07ub-coop reproduced a blocked Hard row. At the center of
 that row Unity's first raycast hit was Blocker. The original template

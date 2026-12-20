@@ -20,7 +20,7 @@ internal sealed partial class Installer {
     bool restartAfterStop;
     int hostPlayers=-1;
     string liveSummary="";
-    Label hostState, joinAddress, hostHelp, recoveryState;
+    Label hostState, joinAddress, hostHelp, recoveryState, joinGuide;
     readonly Timer folderDelay = new Timer();
     enum HostState { New, Checking, Invalid, Installed, Starting, Running, Stopping }
     HostState hostStateValue;
@@ -71,10 +71,9 @@ internal sealed partial class Installer {
         NumberInput(gamePort,"GAME PORT",612,65535,47623);
         NumberInput(rooms,"MAX ROOMS",800,64,4);
         Caption("HOW TO JOIN",612,396,340,23,Cyan,15,true);
-        var guide=Caption("On each PC, open Client > Play. Paste the shared address, then select Save Changes and Play. Keep the host launcher open during the match.",
-            612,424,353,89,White,15);
+        joinGuide=Caption("",612,424,353,89,White,15);
         recoveryState=Caption("",612,514,353,34,Muted,13);
-        guide.TextAlign=ContentAlignment.TopLeft;
+        joinGuide.TextAlign=ContentAlignment.TopLeft;
         Place(refreshHost,"REFRESH NETWORKS",34,599,195,34);
         Place(restartHost,"RESTART SERVER",425,599,175,34);
         Place(useHost,"USE ON THIS PC",241,599,172,34);
@@ -145,7 +144,8 @@ internal sealed partial class Installer {
         };
         refreshHost.Click += delegate { Networks(HostIP); InspectHost(); };
         copyHost.Click += delegate {
-            try { Clipboard.SetText(activeEndpoint); status.Text="Address copied. Share it with the other players."; }
+            try { Clipboard.SetText(activeEndpoint); status.Text=HostIP=="127.0.0.1" ?
+                "Address copied. Only this PC can connect." : "Address copied. Share it with the other players."; }
             catch (System.Runtime.InteropServices.ExternalException) { status.Text="Clipboard busy. Copy the address shown above."; }
         };
         useHost.Click += delegate {
@@ -258,6 +258,9 @@ internal sealed partial class Installer {
         copyHost.Enabled=live;
         useHost.Visible=Combined;
         useHost.Enabled=live;
+        joinGuide.Text=ip=="127.0.0.1" ?
+            "Only this PC can connect. To play with another PC, choose an Ethernet or Wi-Fi adapter before starting the server." :
+            "On each PC, open Client > Play. Paste the shared address, then select Save Changes and Play. Keep the host launcher open during the match.";
         joinAddress.Text=live ? activeEndpoint : Endpoint(ip,(int)gamePort.Value);
         hostHelp.Text=ip=="127.0.0.1" ? "This PC only. Select a LAN adapter to host for other computers." :
             "Use this address on the same network. Allow the server on private networks if Windows asks. UPnP is off.";
@@ -356,7 +359,7 @@ internal sealed partial class Installer {
             players<0 || players>136 || starting<0 || active<0 || starting>64 || active>64 ||
             starting+active>64 || elapsed< -1 || elapsed>3600000 || code<0 || code>6) return false;
         string[] advice={
-            "Share the address on your LAN. Keep the launcher open.",
+            "Keep the launcher open during the match.",
             "Last start timed out. Check disk activity and retry.",
             "Map loading timed out. Check both clients and retry.",
             "Player input stalled. Check the network and reconnect.",

@@ -345,6 +345,15 @@ def _run(args,endpoint=None):
     if preferences:require(not (args.replay_retention or args.native_replay_faults or args.expect_long_replay),'saved-profile run requires ordinary replay policy')
     profile=preferences.profile if preferences else owned_profile(args.expect_long_replay)
     folder=game/'.battleaces-resurrection/profiles'/profile
+    graduated=getattr(args,'graduated',False)
+    if graduated:
+        require(not preferences and not args.replay_retention and not args.native_replay_faults and
+                not args.expect_long_replay and args.mode in (1,2,5) and
+                folder.resolve().is_relative_to(game) and profile.startswith('nativestest_'),
+                'public queue requires a fresh private graduated fixture')
+        folder.mkdir(parents=True,exist_ok=False)
+        (folder/'ai-ladder.txt').write_bytes(b'1000 -1\n')
+        (folder/'gameconfig-localuser.toml').write_bytes(b'[account]\nPlayIntroCinematic = false\n')
     prior_replays=snapshot(folder/'AutoSaveReplays') if preferences else None
     retention_fixture=replay_retention.prepare(folder/'AutoSaveReplays',args.replay_retention,ROOT/'local') if args.replay_retention else None
     codec_fixture=replay_codec_fixtures.prepare(folder/'AutoSaveReplays',ROOT/'local') if args.native_replay_faults else None
@@ -383,7 +392,7 @@ def _run(args,endpoint=None):
     shared=args.shared_settings.resolve()
     def channels():return dict(toml=startup.shared_state(shared),replays=snapshot(shared.parent/'AutoSaveReplays'),
                                backup=snapshot(shared.parent/'StorageSyncBackup'))
-    report=dict(passed=False,scope=__doc__,mode=args.mode,expect_long_replay=args.expect_long_replay,
+    report=dict(passed=False,scope=__doc__,mode=args.mode,graduated_fixture=graduated,expect_long_replay=args.expect_long_replay,
         connection_state=args.connection_state,availability_fixture_before=availability_before,
         native_replay_readback=args.native_replay_readback,
         native_replay_faults=args.native_replay_faults,codec_fixture=codec_fixture,
@@ -574,6 +583,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('package','game','output','shared-settings','helper-build-receipt'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--timeout',type=int,default=300)
+    parser.add_argument('--graduated',action='store_true',help='seed a fresh profile past Proving Grounds to test public AI fallback')
     parser.add_argument('--rc-settings',action='store_true',help='qualify schema4 RC settings with blank address or owned failure endpoint')
     parser.add_argument('--verified-ca',type=Path,help='authored local CA for the verified-mode failure cells')
     parser.add_argument('--mode',type=int,choices=(1,2,4,5),default=4,help='1v1,2v2,Try Deck,2vAI respectively')
