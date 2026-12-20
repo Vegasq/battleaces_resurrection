@@ -1,3 +1,29 @@
+2026-12-20 | EXACT VERSION REQUIREMENT AT d3bc780
+Nick requires matching client and server versions. This supersedes the
+earlier mixed-build gameplay plan. Stop after rejection for any mismatch.
+The initial 0.7.0 draft lacks the new version field. Replace it on every
+machine, including the server. Do not mix it with candidate7.
+
+The client and server in local/rc07/combined7 passed both embedded
+payload checks. The launcher disabled Play for simulated server versions
+0.6.0, 0.7.1 and 0.7.0-test.1 and restored Play for 0.7.0. Both targeted
+installer checks passed, including Play Offline availability. 90 Python
+protocol, package, admission and lobby tests passed. The 0.6.0 decoder
+rejected a candidate7 HELLO with extra hello fields before gameplay.
+local/notice07uj3 used a different server version with minimum revision
+zero. The server rejected admission with no worker. The native notice
+persisted 12 seconds with input unblocked and local AI ran 200 frames.
+Log and server audit only. The hidden window did not save a screenshot
+in notice07uj2. The first notice07uj profile entered Proving Grounds.
+
+local/rc07/exact7coop used matching candidate7 packages with two native
+clients, Hard AI, full invite, host mode selection and deck edit. Both
+rounds passed 1250 frame receipts and 126 common state samples per
+client, both replays and both 5-credit and 92-XP awards per player.
+Both clients left, confirmed Quit and exited without forced cleanup.
+This was local loopback. User installations and the hosted draft were
+left unchanged.
+
 2026-12-20 | PACKAGED CUSTOM WITH CANDIDATE6 AT 7e8f4f1
 tools.verify_packaged_multiplayer --rc-open --graduated --custom-rematch
 with --mode 5 passed in local/rc07/custom6c. Two packaged native allies

@@ -65,9 +65,10 @@ A checked implementation still needs the paired release tests at the end.
     host permissions, swaps and 1v1 compatibility. Four loopback tests.
 [x] Two native co-op clients on the same machine reached results and
     rematched using a diagnostic mode selection. See STATUS.txt.
-[ ] Verify host controls, progression and invites on matching packages.
+[x] Host mode controls, invites, saved credits and XP on matching packages.
     Exact package versions are mandatory on every online connection.
     Test mismatches only for rejection. No mixed-release gameplay matrix.
+    See STATUS.txt for candidate7 and the separate manual checks below.
 [x] Four scripted Custom seats with invites, swaps, host departure during
     ready checks, rejoin, stale READY rejection, cancellation and new start.
     Legacy 1v1 member blocked team changes until leaving.

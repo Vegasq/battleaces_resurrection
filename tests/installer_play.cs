@@ -273,8 +273,15 @@ class PlayChecks {
             type.GetMethod("ShowResult",flags).Invoke(form,new[]{different});
             if(field("activity").Text!="")throw new Exception("Stale counts after a legacy response");
             if(!field("remoteVersion").Text.Contains("Client 1.2-test") || !field("remoteVersion").Text.Contains("Server 0.5.0") ||
-               !primary.Enabled || !field("offlinePlay").Visible || !field("offlinePlay").Enabled)
-                throw new Exception("Version mismatch must show both versions and keep Play Offline available");
+               primary.Enabled || !field("offlinePlay").Visible || !field("offlinePlay").Enabled ||
+               field("connection").Text!="Mismatch" || !field("status").Text.Contains("same version"))
+                throw new Exception("Version mismatch must block online Play and keep Play Offline available");
+            report("Checking...");
+            if(primary.Enabled)throw new Exception("Pending probe cleared a version mismatch");
+            var same=Activator.CreateInstance(probeType,flags,null,new object[]{"Online","1.2-test",83},null);
+            type.GetMethod("ShowResult",flags).Invoke(form,new[]{same});
+            if(!primary.Enabled || field("connection").Text!="Online" || field("status").Text.Contains("same version"))
+                throw new Exception("Matching version did not restore online Play");
             report("Unreachable");
             if(primary.Enabled || primary.Text!="PLAY" || !field("offlinePlay").Enabled ||
                !field("settingsTab").Enabled || !field("profileView").Enabled ||
