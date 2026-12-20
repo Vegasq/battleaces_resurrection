@@ -29,6 +29,13 @@ body { background: linear-gradient(150deg,#10283a,transparent 640px),var(--ink) 
 .lead h1 { margin-top: 18px; font-size: clamp(42px,4.7vw,72px) }
 .lead .summary { font-size: clamp(18px,1.5vw,21px); margin-top: 20px }
 .features { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; row-gap: 54px; padding-block: 50px; border-top: 1px solid var(--rule); position: relative }
+@media (min-width: 881px) {
+  .feature:last-child:nth-child(odd) {
+    grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: center; column-gap: clamp(30px,4vw,64px);
+  }
+  .feature:last-child:nth-child(odd) h2 { margin-top: 0 }
+}
 .features:empty { display: none }
 .features::before { content: ""; position: absolute; width: 130px; height: 3px; top: -2px; background: linear-gradient(90deg,var(--gold) 100px,transparent 100px 107px,var(--gold) 107px 115px,transparent 115px 122px,var(--gold) 122px) }
 .feature h2 { font-size: clamp(30px,2.6vw,41px); margin-top: 22px }

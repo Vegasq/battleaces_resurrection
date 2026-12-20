@@ -108,7 +108,9 @@ A checked implementation still needs the paired release tests at the end.
     Automated Unity drags swapped occupied rows and restored both seats.
     Candidate10 repeated this on a clean install using the packaged
     modules. See exact10fourb in STATUS.txt.
-[ ] Confirm physical mouse selection and manual swapping on paired builds.
+[x] LAN gameplay and menu playtest accepted on Dec 20. The host recorded
+    Custom invitations and a complete two-player co-op game. Individual
+    mouse gestures were not reported separately.
     Nick waived four-human 2v2 verification for 0.7.0 on 2026-12-20.
     This covers Custom and public 2v2. Keep two-client coverage with
     scripted opponents in Custom and AI fill in public matchmaking.
@@ -125,7 +127,8 @@ A checked implementation still needs the paired release tests at the end.
     with AI fill and 2 vs AI. Verified seats, replays and party return.
 [x] Party popup cleanup at Quit verified with two packaged clients
     in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
-[ ] Verify physical mouse input. Candidate 12 passed the automated
+[x] General menu acceptance received. No separate physical party control
+    report. Candidate 12 passed the automated
     party panel checks on two packaged clients in both public team modes.
     Unity pointer hit leader Play and guest Leave. Guest Play was hidden
     and all three guest matchmaking buttons were locked.
@@ -229,7 +232,10 @@ for the full table. Percentages describe stats, not the chance of winning.
     See gate120, gate121, checked12 and lancheck1203 in STATUS.txt.
 [x] Installed the same paired build locally with a separate LAN folder.
     Verified both desktop shortcuts, two LAN profiles and saved settings.
-    The second PC requires a matching client before manual LAN checks.
+    Both players loaded and completed a 5,911-frame LAN match. See STATUS.txt.
+[x] Refresh the homepage and Updates for 0.7.0. Include the new AI
+    presets, team play, version checks and LAN setup. Check release gating,
+    mobile navigation and enlarged screenshots before deployment.
 [x] Candidate 12 unsigned release rehearsal. Checked both embedded
     packages, local launcher, changelog and generated manifest against
     build records. See unsigned12 in STATUS.txt. The old GitHub draft

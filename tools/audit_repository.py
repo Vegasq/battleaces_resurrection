@@ -77,6 +77,7 @@ DOC_MEDIA = {
     "docs/media/updates/contracts.webp": (40576, "5f290e8f5c39c2f227ed5680286d6fc4d1bac35ba2494523ac6c590a9ad3633c"),
     "docs/media/updates/daily-rewards.webp": (59716, "ad3f16c6acca46a86d3ce8890fc18a06bffc07b18a6da444776d13574297ef8c"),
     "docs/media/updates/desert.webp": (243284, "74d9d9fad563eb9935d5e21d33becf2d99e58dba31abd17b702122c88ba29b8d"),
+    "docs/media/updates/beginner-070.webp": (193672, "30ae7742552cf82c4f1f5408995009d841b046989b5a89a8a9e94ffe13c39e8a"),
     "docs/media/updates/hosting-070.webp": (210270, "6757955369dd06eb9ff71d4362f0d13f986a2e0d6ebbf9a5e28a08f27b2a432c"),
     "docs/media/updates/versions-070.webp": (193106, "7a9af51e7bd5e6c1dc54891fa00e40af1b421b439f5a074b78163e932a184fe8"),
     "docs/media/updates/credits-070.webp": (195826, "14f7074fe2e33612f68016cbb7f0d6c4e916349adf44bfcd9559c426dd2c04ab"),

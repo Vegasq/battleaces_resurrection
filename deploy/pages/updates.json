@@ -6,21 +6,28 @@
         "image": "hosting-070",
         "anchor": "team-play",
         "title": "Team up for 2v2 or 2 vs AI",
-        "description": "Connect to the same server and finish Proving Grounds on both profiles. Open Friends, invite your teammate and have the leader select Play. For a private match, choose 2v2 in Custom Game or pick Easy, Normal or Hard for 2 vs AI. The Server tab shows how many players are connected and which matches are starting or in play.",
+        "description": "Invite a friend to take on another team or practice together against bots. Once both players finish Proving Grounds, join the same server, open Friends and send an invitation. The party leader picks the mode and selects Play.",
         "alt": "The Server tab shows two connected players, one active match, the last startup time and controls to copy the address or restart the host."
+      },
+      {
+        "image": "beginner-070",
+        "anchor": "difficulty",
+        "title": "Two players, two AI difficulties",
+        "description": "For a first game, pick 2 vs AI – Beginner in Custom. To mix skill levels, choose 2 vs AI – Matched instead. Each player can set a rating in Client → Settings and select Save AI Settings. Choose Normal (1,000) and Easy10p (100) to face one of each. Both bots can attack either player.",
+        "alt": "Client Settings with Automatic AI rating off and Beginner selected at a fixed rating of 5."
       },
       {
         "image": "versions-070",
         "anchor": "versions",
         "title": "Check both versions before you play",
-        "description": "Select Check to compare your client with the host. If you see Mismatch, install the same release on every PC and set up the matching server in a new empty folder. Replace early 0.7.0 test builds too. You can still choose Play Offline or replay the tutorial from General settings.",
+        "description": "For LAN play, open Server on one PC, install into an empty folder and select Start Server. Share the address with Copy Address. On each PC, paste it in Client → Play and select Check. If you see Mismatch, update all clients and the host to the same release. Replace early test builds too.",
         "alt": "The Play tab compares client 0.7.0 with server 0.6.0. A yellow Mismatch warning appears, Play is disabled and Play Offline remains available."
       },
       {
         "image": "credits-070",
         "anchor": "war-credits",
         "title": "Choose which units to unlock",
-        "description": "Open Client → Progression and select Add War Credits to cover the cost of every blueprint you still need. Buy the units you want in Collection. Adding credits leaves your Battle Pass XP and Proving Grounds wins unchanged.",
+        "description": "Select Add War Credits in Client → Progression to cover the blueprints you still need. Buy your favorites in Collection, then open Edit Deck. The current unit shows Remove, a unit from another slot offers Swap and a new unit offers Equip.",
         "alt": "Add War Credits appears at the top of Progression, above the separate Battle Pass controls."
       }
     ]

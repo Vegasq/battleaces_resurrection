@@ -145,6 +145,29 @@ class PagesTests(unittest.TestCase):
         for ref in re.findall(r'(?:href|src)="(updates/[^"]+)"', home):
             self.assertIn(ref, files)
 
+    def test_team_homepage_and_update_ship_with_the_matching_launcher(self):
+        previous = published('0.6.0', 'Launcher')
+        for preview in (False, True):
+            home = site.render(previous, preview=preview)
+            self.assertNotIn('play-paths', home)
+            self.assertNotIn('2 vs AI – Matched', home)
+        release = published('0.7.0', 'Launcher')
+        home = site.render(release)
+        pages = site.update_files('v0.7.0', False, release['published_at'])
+        article = pages['updates/0.7.0/index.html'].decode()
+        self.assertIn(b'0.7.0/index.html', pages['updates/index.html'])
+        self.assertNotIn('noindex', article)
+        self.assertIn('What’s new in 0.7.0', home)
+        self.assertIn('BattleAces-Launcher-0.7.0.exe', home)
+        self.assertIn('2 vs AI – Matched', home)
+        self.assertIn('2 vs AI – Matched', article)
+        self.assertIn('beginner-070.webp', article)
+        for anchor in ('team-play', 'difficulty', 'versions'):
+            self.assertIn('href="updates/0.7.0/index.html#'+anchor+'"', home)
+            self.assertIn('<section id="'+anchor+'"', article)
+        for marker in ('@@', '<!-- teams -->', '<!-- classic -->'):
+            self.assertNotIn(marker, home)
+
     def test_prerelease_links_and_feature_bookmarks_survive_publication(self):
         # Exercise the same transitions after the real catalog has been dated.
         catalog = json.loads((site.SOURCE / 'updates.json').read_text(encoding='utf-8'))

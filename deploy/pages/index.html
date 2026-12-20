@@ -6,7 +6,8 @@
             <span class="logo"><img src="logo.png" width="640" height="360" alt="Battle Aces"></span>
             <span class="subtitle">Resurrection</span>
           </h1>
-          <p>Play Battle Aces again with the community patch. Join friends online, host a LAN game or practice against AI.</p>
+          <!-- classic --><p>Play Battle Aces again with the community patch. Join friends online, host a LAN game or practice against AI.</p><!-- end -->
+          <!-- teams --><p>Team up for 2v2 or take on the bots together. Pick a difficulty for each player, from Beginner to Hard.</p><!-- end -->
           <div class="actions">
             <a class="button gold" href="@@DOWNLOAD@@" data-download><svg aria-hidden="true"><use href="#download"/></svg>Download <!-- launcher -->launcher<!-- end --><!-- installer -->patch<!-- end --></a>
             <a class="button outline" href="https://discord.gg/WXCjxf4TXa"><svg aria-hidden="true"><use href="#discord"/></svg>Join Discord</a>
@@ -23,6 +24,11 @@
         </div>
       </div>
     </section>
+    <!-- teams --><nav class="play-paths wrap" aria-label="Ways to play">
+      <a href="updates/0.7.0/index.html#team-play"><strong>Play with a friend</strong><span>Invite a teammate for 2v2 or 2 vs AI.</span></a>
+      <a href="updates/0.7.0/index.html#difficulty"><strong>Practice together</strong><span>Start on Beginner or mix two AI levels.</span></a>
+      <a href="updates/0.7.0/index.html#versions"><strong>Host a LAN game</strong><span>Match versions and share your address.</span></a>
+    </nav><!-- end -->
     <section id="install" class="guide wrap" aria-labelledby="guide-title">
       <h2 id="guide-title">How to install</h2>
       <p class="requires">You need your own copy of <strong>Battle Aces build 37822</strong>. The patch doesn't include the game.</p>
@@ -82,9 +88,18 @@
           <summary>How do I play with friends?</summary>
           <p>Use the same server address on each PC. Once everyone is online, create a <strong>Custom</strong> room and choose <strong>Invite Friend</strong>. To host your own game, see the <a href="@@GUIDE@@#host-a-game">hosting guide</a>.</p>
         </details>
+        <!-- teams --><details>
+          <summary>Can we play at different skill levels?</summary>
+          <p>Yes. In <strong>Client → Settings</strong>, each player can select a fixed AI rating and choose <strong>Save AI Settings</strong>. In Custom, select <strong>2 vs AI – Matched</strong>. Public 2 vs AI also pairs each player with one bot. Both opponents can attack either of you.</p>
+          <p>For a gentle first match, select <strong>2 vs AI – Beginner</strong> in Custom. To earn solo MMR and Proving Grounds wins again, turn Automatic AI rating back on.</p>
+        </details>
+        <details>
+          <summary>Why does the launcher say Mismatch?</summary>
+          <p>All players and the server need the same release. Update each client, then install the matching server in a new empty folder. Keep the old server folder as a backup. <a href="updates/0.7.0/index.html#versions">See the version check</a>.</p>
+        </details><!-- end -->
         <details>
           <summary>How do I update or remove the patch?</summary>
-          <!-- launcher --><p>Coming from 0.5.0 or an early 0.6.0 test build? Close the game, run the <a data-download href="@@DOWNLOAD@@">latest launcher</a>, select your existing game folder and choose <strong>Update</strong>. Keep your <code>.battleaces-resurrection</code> folder with the game to preserve your progress.</p>
+          <!-- launcher --><p>Close the game, run the <a data-download href="@@DOWNLOAD@@">latest launcher</a>, select your existing game folder and choose <strong>Update</strong>. Keep your <code>.battleaces-resurrection</code> folder with the game to preserve your progress.</p>
           <p>For future signed releases, close the game, stop any server running in the launcher and select <strong>Update To</strong> in the banner. The launcher verifies the download, updates your client and restarts. Update dedicated servers separately.</p>
           <p>To restore the original files, open <strong>Client → Install</strong> and choose <strong>Uninstall Patch</strong>.</p><!-- end -->
           <!-- installer --><p>Close the game, run the <a data-download href="@@DOWNLOAD@@">latest installer</a> and choose the same folder. Choose <strong>Install / Update</strong> to update or <strong>Uninstall Patch</strong> to restore the original files. Back up the <code>.battleaces-resurrection</code> folder before moving the game.</p><!-- end -->

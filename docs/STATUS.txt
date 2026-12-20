@@ -1,3 +1,18 @@
+2026-12-20 | TWO-PLAYER LAN ACCEPTANCE AND WEBSITE
+The tester played a game, tried the menus and accepted the important
+flows. The candidate 12 host recorded two loaded worlds and a completed
+5,911-frame mode 5 match with two bots. Worker start took 945 ms.
+Custom invitations were resolved. No separate physical drag, party
+button or cursor observations were reported. Keep the existing automated
+evidence for those controls. No claim of boot or public relay recovery.
+
+The 0.7.0 homepage links directly to team play, mixed AI and LAN hosting.
+The article includes a capture of the saved Beginner preset on candidate
+12 with a disposable example profile. The other three launcher captures
+are from earlier 0.7.0 builds. Public navigation follows the stable tag.
+The simulated publication date in the local preview is for testing only.
+The live site and GitHub release have not been changed.
+
 2026-12-20 | ORIGINAL CLIENT TIMING AND CANDIDATE 12 DEADLINES
 The original desktop log for the failed morning pair shows mode 5 READY,
 PREPARING 187 ms later, then a community acknowledgement timeout exactly

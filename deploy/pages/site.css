@@ -90,6 +90,24 @@ h1 { max-width: 465px; line-height: 1 }
 #activity::before { content: ""; display: inline-block; margin-right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #5ce6b2; vertical-align: 2px }
 .meta { flex-wrap: wrap }
 
+.play-paths {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0;
+  padding-block: 26px; align-items: stretch; text-transform: none; letter-spacing: normal;
+}
+.play-paths a { display: block; padding: 5px clamp(14px,2vw,32px); position: relative }
+.play-paths a + a { border-left: 1px solid var(--rule) }
+.play-paths a:first-child { padding-left: 0 }
+.play-paths a:last-child { padding-right: 0 }
+.play-paths strong { color: var(--gold); font: italic 800 clamp(21px,1.9vw,29px)/1.1 var(--display); text-transform: uppercase }
+.play-paths strong::after { content: " ↗"; color: var(--blue); font-style: normal }
+.play-paths span { display: block; color: var(--text); font: 500 16px/1.4 Barlow,Arial,sans-serif; margin-top: 6px }
+.play-paths a:is(:hover,:focus-visible) strong { color: white }
+@media (max-width: 800px) {
+  .play-paths { grid-template-columns: 1fr; padding-block: 8px }
+  .play-paths a { padding: 16px 0 }
+  .play-paths a + a { border-left: none; border-top: 1px solid var(--rule) }
+  .play-paths strong::after { position: absolute; right: 2px }
+}
 .guide { padding-block: 58px 65px; position: relative }
 .guide::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg,var(--gold) 120px,transparent 120px 127px,var(--gold) 127px 135px,transparent 135px 142px,var(--gold) 142px 147px,transparent 147px) }
 h2 { font: italic 800 clamp(36px,3.6vw,52px)/1 var(--display); letter-spacing: .3px; text-transform: uppercase; gap: 18px }
@@ -223,7 +241,7 @@ footer a { color: #e3edf6; text-decoration: none }
 @media (max-width: 810px) { .nav .faq-link { display: none } }
 @media (max-width: 650px) {
   .nav { justify-content: center; flex-direction: column; padding-top: 9px }
-  .nav nav { justify-content: center; gap: 0 clamp(10px,4vw,22px); font-size: 16px }
+  .nav nav { justify-content: center; gap: 0 clamp(8px,3vw,20px); font-size: clamp(12px,3.75vw,16px); letter-spacing: .2px }
   .nav .how { display: none }
 }
 
