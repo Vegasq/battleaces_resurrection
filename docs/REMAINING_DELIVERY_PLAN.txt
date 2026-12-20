@@ -36,6 +36,10 @@ A checked implementation still needs the paired release tests at the end.
 [x] Candidate 12 passed ten foreground starts on two fresh launcher hosts.
     Both modes passed with idle and busy disks. See lancheck1225 and
     lancheck1222 in STATUS.txt. The original timeout remains unexplained.
+[x] Desktop baseline for the scheduled task comparison. Four fresh hosts
+    started by the isolated recovery script passed 12 starts including
+    first workers under disk load. See probe12b in STATUS.txt.
+    Session 0 timing and recovery at boot are still pending.
 [x] Keep serving other players during a slow worker launch. A controlled
     launch delay reproduced the stall. Late workers are reaped on cancel.
 [x] Client source and native tests cover retry messages for failed startup,

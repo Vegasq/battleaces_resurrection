@@ -1,3 +1,28 @@
+2026-12-20 | CANDIDATE 12 - WATCHDOG DESKTOP BASELINE
+local/rc07/probe12b used four fresh loopback hosts with the recovery
+script in single-run mode. The script copy used a private port and relay
+directory. An exclusive test lock suppressed forwarding. All hosts ran
+in Session 1 at base priority 8. The test checked each worker's parent
+and session while alive. All 12 workers ran at normal priority. Each
+pair of scripted TLS clients reached START with identical initial state,
+then disconnected. Worker releases, handoff, stopped events and host
+exit code zero verified. In probe12a the test incorrectly held its relay
+lock during handoff. The launcher refused as designed. The corrected run
+paused the isolated supervisor and released the lock before handoff.
+
+Mode 2 with AI fill and mode 5 each ran on two fresh hosts. One ran idle,
+idle, busy and the other busy, busy, idle. Host ready in 2,797-2,882 ms.
+First worker idle/busy in ms was 951/927 for mode 2 and 937/939 for mode 5.
+All idle workers took 933-1,228 ms and loaded workers 927-965 ms. During
+busy starts 10-12 MiB completed with flushes and I/O overlapped 904-931 ms.
+Final READY to both initial states peaked at 1,243.47 ms idle and 980.68 ms
+busy. Maximum READY acknowledgement 13.87 ms and ping 0.36 ms.
+
+Local comparison harness retained in local/probe12.py and probe12.ps1.
+python -m local.checkprobe12 probe12b rechecked events against all 12 rows.
+A second dataset must come from Session 0 to compare. No task registered,
+no reboot, no live relay. A fresh host does not imply a cold disk cache.
+
 2026-12-20 | CANDIDATE 12 - PRIVATE RELAY RECOVERY
 local/rc07/tunnel12a used an isolated copy of the desktop watchdog,
 loopback SSH forwarding and separate server data. With concurrent copies
