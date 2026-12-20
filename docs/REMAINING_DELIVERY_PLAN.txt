@@ -89,6 +89,8 @@ A checked implementation still needs the paired release tests at the end.
     rollback, retry and two Hard results in the same lobby.
 [x] Unity pointer input on all five Game Mode choices plus guest 2v2
     display with the selector disabled. Two native and two scripted seats.
+    Automated Unity drags swapped occupied rows and restored both seats.
+    See custom07um-four in STATUS.txt.
 [ ] Confirm physical mouse selection, manual swap,
     full four-client play and paired releases.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
@@ -104,7 +106,7 @@ A checked implementation still needs the paired release tests at the end.
     with AI fill and 2 vs AI. Verified seats, replays and party return.
 [x] Party popup cleanup at Quit verified with two packaged clients
     in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
-[ ] Verify physical mouse input and final builds. Candidate9 passed the
+[ ] Verify physical mouse input and final builds. Candidate10 passed the
     party panel checks on two packaged clients in both public team modes.
     Unity pointer hit leader Play and guest Leave. Guest Play was hidden
     and all three guest matchmaking buttons were locked.
@@ -132,6 +134,8 @@ A checked implementation still needs the paired release tests at the end.
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human
     2v2, two-human co-op, custom team modes and party queue on paired builds.
     Verify actual play, results, rewards, rematch and replay.
+    Candidate10 passed public party 2 vs AI and 2v2 with AI fill, plus
+    Custom co-op and 1v1 rematches. See STATUS.txt for scope.
     Candidate8 solo 1v1 passed a live queue offer, ticket retirement,
     local play, results, replay save and normal Quit on a loopback host.
 [ ] Test tutorial from Settings, consecutive games, failed starts, server

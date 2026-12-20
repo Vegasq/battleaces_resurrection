@@ -1,3 +1,26 @@
+2026-12-20 | CANDIDATE10 CUSTOM DRAG AND LAUNCHER HOVER
+The 6e7e10e diagnostic starts over an occupied row in the original lobby,
+uses Unity begin-drag, drag and end-drag events, and checks the overlapping
+drop target before releasing. local/custom07um-four confirmed host drags
+2 to 1 and 1 to 2, authoritative seat changes and restoration, no guest
+swap and two matches in the same lobby. Two native clients and two
+scripted opponents. This test drives Unity events programmatically.
+It does not establish physical mouse behavior or four human players.
+
+Both embedded payload checks passed for local/rc07/combined10.
+SHA256 2c30a2e5e6d598eb9e907e13ff9c1b7e825440526ed8953050cde0c709990006
+The identical BattleAces-Launcher-0.7.0-candidate10.exe in Downloads
+passed tests/installer_tabs.cs. Client, Server, Editor, Install, Check
+and Close retained the default Windows cursor handle on enter and leave.
+Hover highlighting changed correctly. Monitor rendering remains unverified.
+The desktop shortcut still opens the prior draft. No installed changes.
+
+Matching 0.7.0 packages passed four loopback runs with two clients.
+Under local/rc07, exact10ai and exact10team completed public party
+2 vs AI and 2v2 with AI fill. exact10custom and exact10one completed
+Custom co-op and 1v1 with a rematch each. Six matches, no forced cleanup.
+All four reports verified unchanged sources, packages and shared channels.
+
 2026-12-20 | CANDIDATE9 PARTY PANEL AND UPDATE PREVIEW
 The 92997bd diagnostic routes leader Play through Unity's EventSystem.
 It checks the original status panel after the invite, including the
