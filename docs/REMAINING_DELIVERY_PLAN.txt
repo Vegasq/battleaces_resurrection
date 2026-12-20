@@ -38,8 +38,9 @@ A checked implementation still needs the paired release tests at the end.
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.
     Top up the cost of unowned blueprints once under the profile lock.
     Keep purchases manual and leave Proving Grounds and pass XP unchanged.
-[ ] Include it in the paired release and verify a purchase, restart and
-    repeat click on both fresh and upgraded profiles.
+[x] Fresh and upgraded private fixtures bought Wasp in Collection,
+    restarted and retained their purchase and balance after repeat funding.
+[ ] Repeat with the paired release launcher on a real 0.6.0 upgrade copy.
 
 3. Custom games and parties
 [x] Server and codec support four seats with revision-gated mode edits,

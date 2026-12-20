@@ -1,6 +1,7 @@
 #pragma once
 static void exercise(Obj main,Obj root,ULONGLONG now) {
     static int stage=0;
+    static int openingBalance=0;
     static ULONGLONG due=now+3000;
     if(now<due || stage<0)return;
     due=now+1450;
@@ -17,6 +18,7 @@ static void exercise(Obj main,Obj root,ULONGLONG now) {
         };
         switch(stage) {
         case 0:
+            openingBalance=wallet::current.balance;
             ba_rating::capture(L"wallet");
             if(ba::flag(L"-credit-collection"))stage=16;
             break;
@@ -83,7 +85,11 @@ static void exercise(Obj main,Obj root,ULONGLONG now) {
                     unlocked=ba::get<bool>(item,"_unitOwned") && !ba::get<bool>(vm,"_isLocked");
             }
             require(unlocked,"purchased blueprint still locked in Collection");break;}
-        default:require(wallet::current.owns(1) && wallet::current.balance==0,"purchase mismatch");
+        default:
+            if(ba::flag(L"-credit-topup-proof"))
+                require(wallet::current.owns(0) && wallet::current.balance==openingBalance-wallet::units[0].price,
+                        "funded Collection purchase mismatch");
+            else require(wallet::current.owns(1) && wallet::current.balance==0,"purchase mismatch");
             ba::log("CREDITS PROOF done");stage=-1;return;
         }
         ++stage;

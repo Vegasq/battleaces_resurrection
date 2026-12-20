@@ -1,3 +1,15 @@
+2026-12-20 | 0.7.0 WAR CREDITS PURCHASE AND RESTART
+Private helper07s with the locally built credits launcher. Ran
+python -m tools.verify_funded_blueprints --game <private game copy>
+--launcher <private launcher exe> under local. The test calls the
+launcher funding method, opens Collection, selects Wasp, confirms
+the 400-credit price, verifies the Collection unlock, closes, restarts
+and calls the funding method again. Fresh 300 -> 22900 -> 22500.
+Upgraded fixture with Gunbot 250 -> 22600 -> 22200. Both retained the
+exact wallet after restart and repeat funding. UI click, profile lock
+and visibility are covered separately by tests/installer_play.cs.
+This used synthetic profiles only. Paired installer upgrade remains open.
+
 2026-12-20 | 0.7.0 NATIVE PUBLIC TEAM PARTIES
 Two independent private clients and a loopback TLS host passed both
 tools.verify_public_clients --party checks with helper07r and buffered
