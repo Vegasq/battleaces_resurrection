@@ -15,9 +15,9 @@ You need **Windows x64** and your own copy of **Battle Aces build 37822**. The l
 3. Enter your player name. For online play, choose **`be.sendsignal.cc`** from the **Server Address** dropdown. Leave the field blank for offline play.
 4. Select **Install** for a new patch or **Update** for an older installation. Verification can take a few minutes. When **Play** appears, select it to launch.
 
-**Upgrading from 0.5.0 or an early 0.6.0 test build?** Download the stable launcher once it’s available and choose your existing game folder. A new build with the same version number won’t trigger an automatic update.
+**Upgrading from a playtest?** Download the stable launcher and update your existing game folder. Early 0.7.0 builds display the same version and won’t trigger an automatic update. Update your server separately.
 
-For future signed releases, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game and stop any server running in that launcher first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
+For signed updates from the stable 0.6.0 launcher, open **Battle Aces Resurrection** from your desktop and select **Update To** in the banner. Close the game and stop any server running in that launcher first. The launcher verifies the download, applies the client patch and restarts. You can cancel while it downloads. Update dedicated servers separately.
 
 Once verified, **Client → Play** shows your current league, MMR and earned Warpath progress. Type a server address or use the dropdown to switch between the community server and recent LAN addresses. Choose **Save Changes** after editing your name or server. Online play requires matching client and server versions. If **Check** shows **Mismatch**, install the same release on all PCs and the host, then check again. **Play Offline** starts one session with your saved player settings even if the server is down.
 
@@ -57,11 +57,13 @@ Outside Proving Grounds, use **Play Offline** beside **Play** to skip the search
 
 ### Team play in 0.7.0
 
-For parties and Custom team modes, update the server and all players to 0.7.0.
+Online play requires the same release on the server and every PC. Use **Check** in the launcher to compare versions.
 
-- **Custom** — The host selects **Game Mode**. Choose **2v2** for four human players or **2 vs AI** for two teammates against Easy, Normal or Hard bots. Invite the remaining players and start once the human seats are full.
+- **Custom** — The host selects **Game Mode**. Choose **2v2** for four human players or **2 vs AI** for two teammates against bots. Choose **Beginner** for a gentle first game or **Matched** for individual opponents. Invite the remaining players and start once the human seats are full.
 - **Public matchmaking** — After both teammates unlock team modes, open **Friends** and invite a player for 2v2 or 2vAI. Once they accept, the leader selects **Play**. You stay on the same team through bot fill.
 - **If a start fails** — After the server accepts both players, a failed start returns you to the menu. Wait for the error, then retry **Play**. If you lost the connection, reconnect first.
+
+In public **2 vs AI** and Custom **2 vs AI – Matched**, each teammate sets one opposing bot’s difficulty. Use **Client → Settings** to choose Auto or a fixed AI rating and select **Save AI Settings**. For example, 1,000 and 100 give you one Normal and one Easy10p opponent. Both enemies can attack either teammate.
 
 In **Client → Progression**, select **Add War Credits** to cover your unowned blueprints. Buy the units you want in Collection. This leaves your Proving Grounds and pass progress unchanged.
 

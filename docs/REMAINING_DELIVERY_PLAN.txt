@@ -25,7 +25,7 @@ A checked implementation still needs the paired release tests at the end.
     See STATUS.txt for limitations and the native checks.
 [x] Six interactive TLS trials with two scripted players and original AI.
     Idle and read-load samples, READY, ping and replay in STATUS.txt.
-[ ] Measure cold and warm worker starts from the Windows background task
+[ ] Follow-up after release. Measure cold and warm worker starts from the Windows background task
     and the interactive launcher. Compare idle and busy disk conditions
     on an isolated host. Check READY acknowledgement and heartbeat delays.
     Fix the measured cause and retest through the relay with two clients.
@@ -149,7 +149,9 @@ A checked implementation still needs the paired release tests at the end.
 [x] Candidate 12 repeated both modes with concurrent copies across an
     isolated tunnel reconnect. A party match with two native clients
     passed after host recovery. See tunnel12a in STATUS.txt.
-[ ] Verify scheduled recovery at boot and through the live relay.
+[x] The scheduled recovery task started 0.7.0 in Session 0 after the
+    upgrade. Local and public TLS status verified with the same certificate.
+[ ] Follow-up after release. Verify scheduled recovery after a reboot.
     Isolated desktop watchdog polling, takeover with two authenticated
     peers, same-port LAN hosting, recovery after release and external
     pause preservation passed. See guard85d in STATUS.txt.
