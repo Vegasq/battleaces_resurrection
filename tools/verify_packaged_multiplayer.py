@@ -485,6 +485,13 @@ def run(args):
                 placeholder.write_bytes(b'authored nonsecret placeholder; stdin fixture only\n')
                 settings.update(server_host='127.0.0.1',server_port=route_port,server_name='localhost',ca_bundle=str(pki['ca']),credential_file=str(placeholder))
                 config.write_text(json.dumps(settings,indent=2)+'\n')
+            if getattr(args, 'graduated', False):
+                require(not preexisting_sdk_queue and folder.resolve().is_relative_to(game)
+                        and profile.startswith('nativestest_'), 'expected a new private profile')
+                folder.mkdir(parents=True, exist_ok=False)
+                (folder/'ai-ladder.txt').write_bytes(b'1000 -1\n')
+                (folder/'gameconfig-localuser.toml').write_bytes(b'[account]\nPlayIntroCinematic = false\n')
+                report['graduated_fixture'] = True
             paths=(config,) if args.rc_open else (config,placeholder)
             configs.extend(paths)
             for path in paths:config_bytes[str(path)]=path.read_bytes()
@@ -929,6 +936,7 @@ if __name__=='__main__':
     parser.add_argument('--timing-probe',action='store_true',help='RC Custom audit/status/loop timing; with --custom-soak also enforce21-match cadence bounds')
     parser.add_argument('--audit-stages',action='store_true',help='with two-match timing probe: original audit subcalls and automatic GC windows')
     parser.add_argument('--require-queued-audit',action='store_true',help='require bounded production writer and complete error-free journal drain')
+    parser.add_argument('--graduated',action='store_true',help='seed new private profiles past the solo intro for matchmaking')
     parser.add_argument('--custom-rematch',action='store_true',help='original Custom invite, two human matches, changed-deck rematch, sequential Leave and Quit')
     parser.add_argument('--custom-ready-expiry',action='store_true',help='with RC Custom rematch: hold first Ready past real expiry until native host retries')
     parser.add_argument('--custom-start-rejection',action='store_true',help='with RC Custom rematch: reject first host Start, then original retry and normal Quit')

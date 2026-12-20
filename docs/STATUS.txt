@@ -1,3 +1,19 @@
+2026-12-20 | 0.7.0 PACKAGED RECOVERY AND FIRST TUTORIAL RESULT
+local/rc07/multi2/verification.json passed in 128.985 s. Paired preview2
+packages with helper07tp, two graduated test clients and private TLS
+invite fixtures. --recover-loading dropped one client after acceptance.
+That client showed connection loss and reconnected. The other kept its
+session and showed peer loss. Verified both Unity labels in the native
+logs. Aborted at zero frames, retired the worker and started a distinct
+match in the same processes. Human slots 0 and 2, bots 1 and 3. Finished
+1,250 frames with results, Continue, replay checks and native Quit.
+No forced cleanup. This is not a relay or background service trial.
+
+local/pub07tp reached the final objective through normal player commands,
+observed MatchCompleted and released the obsolete disconnected login
+dialog after cleanup. Original Continue advanced to RGameTutorial02State.
+Stopped at its intro. The second mission and menu return remain open.
+
 2026-12-20 | 0.7.0 CUSTOM LOBBY LIFETIME AND PACKAGING TESTS
 Seven test_custom_teams cases passed using scripted peers and the
 synthetic worker. A host left during readiness, rejoined the same

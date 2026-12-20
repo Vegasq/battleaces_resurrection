@@ -32,7 +32,8 @@ A checked implementation still needs the paired release tests at the end.
     disconnects and load timeouts, plus a 60-second pre-join READY limit.
 [x] Both native menus showed seven injected startup errors after READY.
     Each retried without restarting. Attempt eight completed in one room.
-[ ] Confirm actual connection loss and map-load abort, retry and reconnect.
+[x] Paired preview2 lost one client during loading. Verified both notices,
+    reconnect by the dropped client, surviving session, co-op retry and Quit.
 [x] General > Play Tutorial in an isolated unified offline client. Reached
     the first objective, left through native disconnect quit, returned to
     the menu and reached the same objective again in one process.
@@ -41,7 +42,8 @@ A checked implementation still needs the paired release tests at the end.
 [x] Release the Friends page before joining. Connected tutorial quit,
     reauthentication, four party invitations and a full public co-op match
     passed with results and Continue on both clients. See STATUS.txt.
-[ ] Verify full tutorial completion and normal return.
+[x] First tutorial victory, Continue and transition to the second intro.
+[ ] Finish the second tutorial mission and verify normal menu return.
 
 2. Launcher and local progression
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.
