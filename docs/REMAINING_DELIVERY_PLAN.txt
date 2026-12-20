@@ -69,9 +69,10 @@ A checked implementation still needs the paired release tests at the end.
 [x] Four scripted Custom seats with invites, swaps, host departure during
     ready checks, rejoin, stale READY rejection, cancellation and new start.
     Legacy 1v1 member blocked team changes until leaving.
-[ ] Finish native departure, ready-check and spawn-position tests.
-    Guest Leave Game, re-invite, same lobby and two co-op results passed.
-    Check host departure and departure during READY with native clients.
+[x] Native guest Leave Game, host departure during READY, promotion,
+    stale READY rejection and same-lobby re-invite and rematch. Verified
+    all four starting cores on both alliance views in co-op and 2v2.
+    Two clients plus scripted opponents for 2v2. See STATUS.txt.
 [x] Native host Game Mode dropdown supports co-op Easy/Normal/Hard.
     Two human allies and two server-owned opponents. Paired Hard rematch
     passed. Native 2v2 also passed with two scripted opposing seats.

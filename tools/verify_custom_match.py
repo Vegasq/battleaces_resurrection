@@ -60,6 +60,38 @@ def source_hashes():
     return result
 
 
+def team_starts(folder):
+    """Compare each authored core with both alliance views of frame zero."""
+    import gzip
+    import math
+    from server.native_simulation import canonical_snapshot
+    from server.protobuf_wire import get_bytes, get_repeated_bytes, get_uint, signed64
+    from tools.map_template import FIXED_SCALE
+
+    expected = {}
+    for action in get_repeated_bytes(gzip.decompress((folder / 'bootstrap.pb.gz').read_bytes()), 2):
+        spawn = get_bytes(action, 2)
+        if not spawn or get_uint(spawn, 1) != 3:  # Core
+            continue
+        seat = get_uint(spawn, 2)
+        require(seat not in expected, 'duplicate team core')
+        point = get_bytes(spawn, 3, required=True)
+        expected[seat] = tuple(signed64(get_uint(point, axis)) / FIXED_SCALE for axis in (1, 2, 3))
+    require(set(expected) == set(range(4)) and len(set(expected.values())) == 4, 'missing or overlapping cores')
+    for seat, point in expected.items():
+        require(math.dist(point, expected[seat ^ 2]) < min(math.dist(point, expected[i])
+                for i in (seat ^ 1, seat ^ 3)), 'nearest core belongs to the other team')
+    for viewer in (0, 1):
+        data = (folder / 'snapshots' / f'00000000-{viewer}.bin').read_bytes()
+        state = canonical_snapshot(data, viewer, include_entities=True)
+        require(state['frame'] == 0 and state['local_alliance'] == viewer, 'wrong starting snapshot')
+        cores = [entity for entity in state['entities'] if entity['type'] == 3]
+        require(len(cores) == 4 and {e['army'] for e in cores} == set(expected), 'starting army missing a core')
+        for entity in cores:
+            require(math.dist(entity['position'], expected[entity['army']]) < .001, 'core outside authored start')
+    return expected
+
+
 def remote_cosmetic_snapshots(log, catalog, profile, army):
     """Bind each native full-map readback to its preceding match/army proof."""
     rows, pending, seen = [], None, set()
@@ -267,7 +299,9 @@ async def run(args):
         require(custom_maps, 'missing custom map templates')
     team = getattr(args, 'coop', False) or four
     require(not four or (not rc_open and not args.coop), 'four-seat check requires private TLS and no co-op flag')
-    rejoin = getattr(args, 'rejoin', False)
+    migrate = getattr(args, 'host_leave', False)
+    rejoin = migrate or getattr(args, 'rejoin', False)
+    host_departed = asyncio.Event()
     require(not rejoin or (team and not four and args.scenario == 'normal'), 'rejoin requires normal co-op')
     team_options = {}
     if team:
@@ -325,6 +359,10 @@ async def run(args):
         if 'cosmetics' in record:
             value=record['cosmetics'];record['cosmetics']=dict(catalog_sha256=value.catalog_sha256,slots=value.slots)
         commands.append(dict(profile=session.peer.profile_id, kind=kind, **record))
+        if migrate and kind == wire.READY and not injected:
+            injected = True
+            await asyncio.wait_for(host_departed.wait(), 8)
+            now = time.monotonic()
         if not injected and ((args.scenario == 'reject' and kind == wire.START) or
                              (args.scenario == 'timeout' and kind == wire.READY)):
             injected = True
@@ -332,7 +370,16 @@ async def run(args):
                 raise Rejected('qualification: host start rejected')
             await asyncio.sleep(server.community.start_timeout + .5)
             now = time.monotonic()
+        departure = migrate and kind == wire.LEAVE
+        if departure:
+            room = next(iter(server.community.lobbies.values()))
+            require(room.phase == wire.STARTING and room.host == session.peer.profile_id == test_players[0][0],
+                    'expected original host departure during READY')
         result = await original_apply(session, kind, command, now)
+        if departure:
+            require(room.phase == wire.OPEN and room.host == test_players[1][0] and not room.ready and room.epoch == 2,
+                    'host migration retained stale ready state')
+            host_departed.set()
         if args.scenario == 'stale-abort' and injected and kind == wire.RETURN and not return_abort_sent:
             return_abort_sent = True
             # The first client has reset local match state and sent RETURN, but
@@ -395,6 +442,7 @@ async def run(args):
                             '-dedicated-surrender-smoke', '-dedicated-surrender-frame=160']
             if team:
                 command.append('-custom-teams-smoke')
+                if migrate: command.append('-custom-host-leave-smoke')
                 if rejoin: command.append('-custom-rejoin-smoke')
                 if four: command.append('-custom-four-smoke')
                 for option, setting in (('-screen-fullscreen','0'),('-screen-width','1280'),('-screen-height','720')):
@@ -493,7 +541,7 @@ async def run(args):
                 'same community sessions/lobby not preserved')
         lobby = next(iter(server.community.lobbies.values()))
         # Pre-assignment failures also invalidate the first READY epoch.
-        expected_epochs = 4 if args.scenario == 'timeout' or team_setup else 3 if aborted_scenario else 2
+        expected_epochs = 4 if migrate or args.scenario == 'timeout' or team_setup else 3 if aborted_scenario else 2
         require(lobby.phase == wire.OPEN and lobby.epoch == expected_epochs and len(lobby.members) == participants and not lobby.room,
                 'custom lobby did not reopen at the expected epoch')
         completed = [e for e in events if e['event'] == 'match_completed']
@@ -539,8 +587,8 @@ async def run(args):
         if args.late_guest_probe:
             require('COMMUNITY MATCH SMOKE guest result observer armed from accepted match:' in logs[1],
                     'delayed guest did not arm its result observer from an accepted match')
-        expected_starts = 3 if args.scenario in ('reject', 'timeout') or aborted_scenario or team_setup else 2
-        expected_readies = 3 if args.scenario == 'timeout' or aborted_scenario or team_setup else (6 if four else 2)
+        expected_starts = 3 if migrate or args.scenario in ('reject', 'timeout') or aborted_scenario or team_setup else 2
+        expected_readies = 3 if migrate or args.scenario == 'timeout' or aborted_scenario or team_setup else (6 if four else 2)
         require(sum(c['kind'] == wire.START for c in commands) == expected_starts and
                 sum(c['kind'] == wire.READY for c in commands) == expected_readies, 'wire Start/Ready count mismatch')
         if args.scenario in ('reject', 'timeout') or team_setup:
@@ -614,11 +662,19 @@ async def run(args):
                     [event['mode'] for event in events if event['event']=='match_created'] == [mode, mode],
                     'expected two team matches')
             if rejoin:
-                for log, marker in zip(logs, ('host retained lobby', 'guest left cleanly'), strict=True):
+                if migrate:
+                    require('CUSTOM REJOIN original host left during READY' in logs[0]
+                            and 'Community native start completed: kind=16 epoch=1 success=0 oldPendingReleased=1' in logs[1]
+                            and 'Match start was cancelled. Please try again.' in logs[1],
+                            'obsolete READY did not settle on the promoted client')
+                    require(injected and host_departed.is_set() and lobby.host == test_players[1][0]
+                            and [c['profile'] for c in commands if c['kind'] == wire.START] ==
+                            [test_players[i][0] for i in (0, 1, 1)], 'host transfer or restart failed')
+                for log, marker in zip(logs[::-1] if migrate else logs, ('host retained lobby', 'guest left cleanly'), strict=True):
                     require(f'CUSTOM REJOIN {marker}' in log and log.count('CUSTOM REJOIN same lobby restored') == 1
                             and 'CUSTOM REJOIN same lobby restored' in log.partition('Community native custom match joined:')[0],
                             'native guest departure or rejoin not observed')
-                report['native_guest_rejoined'] = True
+                report['native_host_migrated' if migrate else 'native_guest_rejoined'] = True
             expected_mask = 0 if four else 3
             require(re.search(rf'CUSTOM TEAMS SMOKE guest mode={mode} selector=(?:disabled|hidden) visibleBotMask={expected_mask}', logs[1]),
                     'guest game mode lock or co-op labels not observed')
@@ -630,6 +686,10 @@ async def run(args):
                 frames.append(set(re.findall(r'LAN received frame (\d+).*?sha256=(\w+) match=(\w+)', log)))
             require(frames[0] == frames[1] and {row[2] for row in frames[0]} == expected,
                     'co-op logged frame hashes missing or mismatched')
+            require(all(lobby.assignments()[i*2] == test_players[i][0] for i in range(2)),
+                    'native team profiles misplaced')
+            require({row[2] for row in frames[0] if row[0] == '0'} == expected, 'missing native frame zero')
+            report['starting_cores'] = {match: team_starts(output / 'matches' / match) for match in sorted(expected)}
             report.update(coop=not four, scripted_opponents=len(opponents), compared_frame_hashes=len(frames[0]))
         report.update(passed=True, lobby=lobby.id, epochs=expected_epochs, completed_matches=completed, commands=commands,
             unified=args.unified, tls_authentications=len(authenticated),
@@ -699,6 +759,7 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--timeout', type=int, default=180)
     parser.add_argument('--four-seats', action='store_true', help='two native players against two scripted human-protocol peers')
+    parser.add_argument('--host-leave', action='store_true', help='leave during READY, promote guest and re-invite original host')
     parser.add_argument('--rejoin', action='store_true', help='leave and rejoin the co-op lobby before starting')
     parser.add_argument('--coop', action='store_true', help='switch to 2v2 and co-op, qualify two human allies with native AI')
     parser.add_argument('--unified', action='store_true', help='qualify unified native ownership over real TLS with in-memory test invites')

@@ -627,7 +627,9 @@ static bool openHoldReady(Obj front) {
     return true;
 }
 static void smoke(Obj front) {
-    const bool host=ba::flag(L"-community-match-host-smoke"),guest=ba::flag(L"-community-match-guest-smoke");
+    static bool migrated=false;
+    const bool host=ba::flag(L"-community-match-host-smoke")!=migrated;
+    const bool guest=ba::flag(L"-community-match-guest-smoke")!=migrated;
     if(!host && !guest)return;
     const bool four=ba::unified() && ba::flag(L"-custom-teams-smoke") && ba::flag(L"-custom-four-smoke");
     const bool soak=ba::flag(L"-community-match-soak-smoke");
@@ -695,6 +697,21 @@ static void smoke(Obj front) {
     static bool rejoined=false;
     static std::string rejoinLobby;
     const bool rejoin=ba::flag(L"-custom-rejoin-smoke") && ba::flag(L"-custom-teams-smoke") && !four;
+    const bool migrate=rejoin && ba::flag(L"-custom-host-leave-smoke");
+    if(migrate && !migrated && probeStage==4 && native::authority.phase==wire::Starting){
+        if(host && (!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest")))return;
+        rejoinLobby=native::installedLobby;
+        migrated=true;probeStage=12;
+        if(host){
+            Root screen(ba_community_roster::mainScreen());
+            // Start can release the Custom screen before its ACK. Never
+            // call a released view. Exercise the native manager in that case.
+            if(screen.get())ba::call(screen.get(),"LeaveGame");
+            else ba::native<void(*)(Obj,bool,Obj)>(0x3cab820)(owner.get(),false,nullptr);
+            ba::log("CUSTOM REJOIN original host left during READY");
+        }
+        return;
+    }
     if(rejoin && probeStage==12){
         if(guest){
             if(native::authority.phase!=wire::None || !native::installedLobby.empty() || !native::requests.empty())return;
@@ -703,6 +720,7 @@ static void smoke(Obj front) {
             probeStage=0;
         }else{
             if(native::authority.phase!=wire::Open || native::authority.members.size()!=1 ||
+                !operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest") ||
                 !native::requests.empty() || !ba_community_invites::operations.empty())return;
             wire::require(native::installedLobby==rejoinLobby,"Custom host lost lobby on Leave");
             bool available=false;
@@ -727,7 +745,7 @@ static void smoke(Obj front) {
     } else if(probeStage==1 && !native::installedLobby.empty() && native::requests.empty()) {
         Root main(ba_community_roster::mainScreen());if(!main.get())return;
         if(ba::unified() && ba::flag(L"-custom-teams-smoke")) {
-            static unsigned step=0;
+            static unsigned step=migrated?7:0;
             // Round-trip through both original choices and every difficulty.
             constexpr int options[]={1,2,3,1,0,1,4};
             if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
@@ -762,7 +780,7 @@ static void smoke(Obj front) {
         ba_community_invites::verifyParty(front,four?4:2,host);
         if(ba::flag(L"-custom-teams-smoke")){
             if(guest && !ba_team_modes::smokeGuest()){probeAt=now+150;return;}
-            if(rejoin && !rejoined){
+            if(rejoin && !rejoined && (!migrate || migrated)){
                 if(rejoinLobby.empty()){
                     // Let the Custom screen finish entering before the guest leaves.
                     static ULONGLONG leaveAt=now+1500;

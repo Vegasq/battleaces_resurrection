@@ -1,3 +1,23 @@
+2026-12-20 | HOST DEPARTURE DURING READY AND TEAM STARTS
+tools.verify_custom_match --unified --coop --host-leave passed in
+local/custom07uix-coop. The test delays the guest READY until the
+host departs. The original Custom screen was already released after
+Start in custom07uh-coop. The diagnostic now uses the native manager
+in that case. It does not simulate clicking Leave on a loading screen.
+The server advanced from epoch 1 to 2 and cleared readiness. The
+promoted guest saw cancellation and released its rejected READY.
+The new host invited the original host back and started epochs 3 and
+4. Both native clients reached results and Continue in both games.
+
+local/custom07uix-four also passed two games with two native allies
+and two scripted peers. Each verification.json records starting_cores
+for both rounds. Checked authored positions against the frame-zero
+Simulation snapshots from both alliances, nearest allied cores, native
+profile seats 0 and 2 and matching frame-zero input hashes. This does
+not verify the camera view or four human players. Corrupting a copy
+in memory with a missing, duplicate, offset or swapped core failed the
+check. All 24 test_custom*.py cases passed.
+
 2026-12-20 | PARTY GUEST BUTTONS
 local/pub07ud passed 2 vs AI. local/pub07ug passed 2v2 with AI fill,
 cancel before assignment, retry and return. Both saw 1250 frames.
