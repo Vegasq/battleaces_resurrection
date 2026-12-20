@@ -1,3 +1,10 @@
+2026-12-20 | SOLO HANDOFF AND NEW DIFFICULTY SCOPE
+local/rc07/lancheck1011 passed on the candidate10 fresh install.
+The online solo 1v1 ticket retired before local play. Results, replay,
+natural Quit and unchanged source checks passed. No forced cleanup.
+This run predates the new bot difficulty requirements in roadmap section 5.
+Candidate10 remains a baseline and does not contain the beginner feature.
+
 2026-12-20 | CANDIDATE10 FRESH CUSTOM AND UPGRADED LAN RECOVERY
 local/rc07/exact10fourb used the clean fresh10 installation, candidate10
 server Python runtime, packaged server and client transport modules, and

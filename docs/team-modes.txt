@@ -1,5 +1,32 @@
 TEAM MODES - BUILD 37822 CONTRACT
-0.7.0 difficulty selection, 2026-12-20
+0.7.0 planned difficulty changes, 2026-12-20
+See section 5 of REMAINING_DELIVERY_PLAN.txt for implementation and tests.
+The settings below are targets. Candidate10 still uses the earlier rules.
+
+Preset      Target   Income   Damage   Health
+Beginner         5    5.25%    5.25%    5.25%
+Easy10p        100      10%      10%      10%
+Easy20p        200      20%      20%      20%
+Easy30p        300      30%      30%      30%
+Easy40p        400      40%      40%      40%
+Easy50p        500      50%      50%      50%
+Easy60p        600      60%      60%      60%
+Easy70p        700      70%      70%      70%
+Easy80p        800      80%      80%      80%
+Easy           900      90%      90%      90%
+Normal        1000     100%     100%     100%
+Hard          2000     100%     115%     115%
+
+Interpolate from 5% at zero through 10% at 100. Between 100 and 1,000
+each 100 points adds ten percentage points. Above Normal only damage
+and health increase. These are nominal multipliers, not win probabilities.
+
+In matched 2 vs AI, pair seats 0 and 1, then 2 and 3. Two humans at
+1,000 and 100 face a 100% and a 10% bot. Swapping humans swaps the
+targets. A fixed 5 replaces only that player's target. Both opponents
+can still attack either ally. Explicit Custom presets override matching.
+
+Candidate10 behavior before this change
 
 Public server 2 vs AI rolls each bot independently. Easy, Normal and
 Hard have equal probability. Neither human's MMR enters the roll.
