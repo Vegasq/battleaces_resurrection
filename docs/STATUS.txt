@@ -1,3 +1,21 @@
+2026-12-20 | UPGRADE AND FUNDING AT b81a4d1
+Repeated the clean 0.6.0 install to candidate5 upgrade in local/rc07/upgrade5.
+All 16 tracked files matched byte for byte (up5-verified.json). The combined5
+launcher funded 40 units for 22600 credits on a fresh profile and 39 for
+22350 on an existing profile. Both bought Wasp and passed the restart and
+repeat-funding checks (fund5.log). Repeat on the final release build.
+
+2026-12-20 | LAUNCHER AND PAIRED CO-OP AT b81a4d1
+local/rc07/lancheck4 used the combined5 Server tab with a disposable
+candidate5 host on loopback. Start Server, two packaged clients in a
+party, public 2 vs AI, result, Continue, Quit, Stop Server. The six
+rendered states live-0 through live-5 showed 0 to 2 players, Starting 1,
+Active 1, idle and 0 players. Last start 1031 ms. The loopback hint
+explained how to select a LAN adapter. The client driver exited 0 and
+the launcher confirmed the server stopped. Both replays decoded with
+identical game data and 1256 input frames. Each ally received 5 credits
+and 92 XP. See game-result.json and lancheck4.log. No relay involved.
+
 2026-12-20 | CLEAN CANDIDATE4 AT 09ac763
 local/rc07/upgrade4 installed the 0.6.0 payload and received a test
 profile with three native recordings and a deck backup before upgrade.

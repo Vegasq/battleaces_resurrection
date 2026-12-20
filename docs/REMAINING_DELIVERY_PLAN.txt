@@ -110,7 +110,8 @@ A checked implementation still needs the paired release tests at the end.
     or operator shutdown. Handoff needs no elevation.
 [x] Preview launcher and packaged server showed two scripted players,
     worker timing, active match and disconnect advice in the status parser.
-[ ] Verify rendered diagnostics with packaged game clients and a full match.
+[x] Rendered diagnostics during a full packaged co-op match. Verified
+    live player and game counts, worker time, exit and clean shutdown.
 
 5. Release gate
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human
