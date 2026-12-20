@@ -1,3 +1,33 @@
+2026-12-20 | CANDIDATE10 RECOVERY THROUGH AN ISOLATED SSH RELAY
+Private runs local/rc07/tunnel10b and tunnel10c used desktop copies of
+the host watchdog and relay supervisor with isolated configuration,
+Windows OpenSSH reverse forwarding and a loopback AsyncSSH endpoint.
+The copies used temporary keys, separate ports, an explicit PowerShell
+path and loopback-only bindings. No live relay, public listener, boot
+or Session 0 exercise. The first fixture tunnel10a stopped at SSH
+authentication because the temporary key inherited broad permissions.
+The repeats restricted their temporary key to the test account.
+
+Both runs started 2 vs AI with two scripted peers. After a deliberate
+tunnel disconnect, the supervisor re-established forwarding in 2.33
+and 2.47 seconds. Two fresh peers reached public 2v2 with AI fill.
+These probes disconnected at START. The launcher then requested an
+idle managed shutdown, held the temporary pause for seven seconds
+and released it. The watchdog restored a different host and tunnel
+37.26 and 36.48 seconds after release, respectively. The first repeat
+checked a scripted co-op start. The second launched two full matching
+0.7.0 clients through the restored tunnel for a public party match.
+
+tunnel10c server events show both worlds loaded, worker startup 1212 ms,
+loading 9102 ms, match_completed at next frame 1257 and worker release.
+Both clients returned to the menu, saved 5 credits and 92 XP each,
+recorded 1257 input messages with equal replay game data hashes and
+exited through Quit. Both game and launcher exit codes were zero.
+See game-result.json, both client-driver.json files and data/logs/events.jsonl.
+This checks new connections after recovery, not resuming an active game.
+Temporary keys were removed and test supervisors stopped. The existing
+host and its maintenance pause were left in place.
+
 2026-12-20 | CANDIDATE10 INSTALL, PUBLIC 1v1 AND HOST PRIORITY
 Nick waived four-human 2v2 verification for this release. No result
 claimed. Public AI fill and Custom with scripted opponents remain covered.

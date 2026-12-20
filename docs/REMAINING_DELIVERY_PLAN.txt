@@ -124,6 +124,10 @@ A checked implementation still needs the paired release tests at the end.
     session on its port. Display pause and relay supervisor lock state.
     Confirm player count, preserve external pauses and release the
     temporary pause automatically. Unrecognized listeners stay running.
+[x] Candidate10 restored an isolated SSH tunnel after disconnection and
+    restored both host and tunnel after a managed shutdown. Two packaged
+    clients completed a party match through the restored loopback relay.
+    See tunnel10c in STATUS.txt.
 [ ] Verify scheduled recovery at boot and through the live relay.
     Isolated desktop watchdog polling, takeover with two authenticated
     peers, same-port LAN hosting, recovery after release and external
@@ -136,7 +140,7 @@ A checked implementation still needs the paired release tests at the end.
 
 5. Release gate
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill,
-    2v2, two-human co-op, custom team modes and party queue on paired builds.
+    two-human co-op, custom team modes and party queue on paired builds.
     Verify actual play, results, rewards, rematch and replay.
     Candidate10 passed public 1v1, public party 2 vs AI and 2v2 with
     AI fill, plus Custom co-op and 1v1 rematches. See STATUS.txt for scope.
