@@ -114,9 +114,11 @@ A checked implementation still needs the paired release tests at the end.
     session on its port. Display pause and relay supervisor lock state.
     Confirm player count, preserve external pauses and release the
     temporary pause automatically. Unrecognized listeners stay running.
-[ ] Verify real watchdog relaunch after release and boot, relay reachability
-    and active player handoff. Existing 0.6.0 hosts need a separate port
-    or operator shutdown. Handoff needs no elevation.
+[ ] Verify scheduled recovery at boot and through the live relay.
+    Isolated desktop watchdog polling, takeover with two authenticated
+    peers, same-port LAN hosting, recovery after release and external
+    pause preservation passed. See guard85d in STATUS.txt.
+    Existing 0.6.0 hosts need a separate port or operator shutdown.
 [x] Preview launcher and packaged server showed two scripted players,
     worker timing, active match and disconnect advice in the status parser.
 [x] Rendered diagnostics during a full packaged co-op match. Verified

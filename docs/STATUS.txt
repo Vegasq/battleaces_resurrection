@@ -1,3 +1,30 @@
+2026-12-20 | POINTER FOLLOW-UP AND TIMED WATCHDOG RECOVERY
+The user photo showed a stretched cursor on the Server tab. The process
+observed during diagnosis was the original candidate8 launcher. Matching
+a hand handle in the earlier check did not verify the on-screen symptom.
+The new candidate8-arrow wrapper inherits the default pointer, retaining
+button hover colors. Nine combined launcher tests passed. The tab test
+now dispatches enter and leave on six controls including Server, checking
+pointer stability and hover state. DrawIconEx gave the arrow on a button.
+Physical display confirmation remains open. Both embedded payloads
+verified and match candidate8. Launcher SHA256
+796dce710e05c8239a2d133c80041d5f183f6f2453ab0d56393e7f2ebdec0c51.
+
+local/rc07/guard85c and guard85d used disposable managed host settings
+and candidate8 packages. The hidden desktop test copied the installed
+watchdog to a private directory. For the timed trial only the hardcoded
+listener port changed. The relay lock stood in for the SSH supervisor.
+Two authenticated TLS peers joined. A stale count of one was refused.
+After confirmation for two the host closed both sessions. The launcher
+host session used the same port through a watchdog poll. On release the
+30-second recovery loop launched another community process, ready after
+25.59 seconds. Two peers authenticated again. A separate external pause
+survived shutdown and another poll. Both hosts logged normal shutdown.
+The disposable poller was stopped after the harness exited because it
+held the output pipe. The scheduled task and actual relay pause were
+left alone. These checks exercise the launcher methods after confirmation,
+not a physical dialog, a boot, Session 0 or a public relay connection.
+
 2026-12-20 | WINDOWS POINTER AND ACTIVE LAN RESTART
 The candidate8 launcher used the WinForms monochrome hand. The updated
 launcher uses the shared Windows IDC_HAND on buttons, option checkboxes

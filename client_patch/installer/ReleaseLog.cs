@@ -88,8 +88,6 @@ internal sealed class ReleaseLog : Control {
         else { Capture = dragging = true; dragOffset = e.Y-thumb.Top; }
     }
     protected override void OnMouseMove(MouseEventArgs e) {
-        Cursor next = maximum > 0 && e.X >= Width-Rail ? LauncherPointer.Link : Cursors.Default;
-        if (Cursor != next) Cursor = next;
         if (dragging) ScrollTo((e.Y-dragOffset)*maximum/Math.Max(1,Height-thumb.Height));
     }
     protected override void OnMouseUp(MouseEventArgs e) { Capture = dragging = false; }
