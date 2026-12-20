@@ -154,6 +154,11 @@ async def run(args):
     pki_folder = output/'ephemeral-pki'
     pki = generate_test_pki(pki_folder)
     audit, events, workers, clients, sockets = Audit(output), [], [], [], []
+    tutorial = getattr(args, 'tutorial_first', False)
+    if tutorial:
+        require(game.is_relative_to(ROOT/'local') and not cosmetic_book and not args.disconnect and
+                not args.retry and not args.practice_between and args.humans == 2,
+                'tutorial probe requires a disposable two-player qualification')
     authenticated, attempts = [], [0]*args.humans
     identities = [('p_'+secrets.token_hex(16), 'ba1_'+secrets.token_urlsafe(32)) for _ in range(args.humans)]
 
@@ -234,6 +239,8 @@ async def run(args):
             config = dict(game_directory=game, server_host='127.0.0.1', server_port=port,
                           display_name=f'Human Client {index+1}', room='community', local_profile='nativeprobe_'+secrets.token_hex(8),
                           solo_ai_host='server')
+            if tutorial and index == 0:
+                config['local_profile'] = 'checktutorial_'+secrets.token_hex(6)
             if cosmetic_book:
                 config['local_profile'] = cosmetic_profiles[index]
             if getattr(args, 'party', False):
@@ -290,6 +297,8 @@ async def run(args):
                 if '-local-cosmetics-experimental' not in command:
                     command.append('-local-cosmetics-experimental')
                 command += ['-community-cosmetics-smoke', '-human-cosmetics-smoke']
+            if tutorial and index == 0:
+                command += ['-tutorial-menu-smoke', '-tutorial-menu-return-smoke', '-public-tutorial-first-smoke']
             if index == 1:
                 command.append('-public-queue-smoke-edit-deck')
             if args.disconnect and index == 0:
@@ -369,7 +378,20 @@ async def run(args):
                     'injected team disconnect did not abort exactly its shared match')
         else:
             require(len(completed) == 1 and not aborted, 'shared match did not complete normally')
-        require(sorted(authenticated) == sorted(player for player, token in identities) and attempts == [1]*args.humans,
+        expected_logins = [player for player, token in identities]
+        if tutorial:
+            expected_logins.append(identities[0][0])
+            progress = clients[0]['log']
+            require(progress.count('owner=tutorial match=') == progress.count('owner=tutorial nativeIdle=1') == 1 and
+                    (output/'game-0.log').read_text(encoding='utf8', errors='replace').count(
+                        'Enter Objective: 2_Expand_2_Built') == 1, 'tutorial objective or release missing')
+            for marker in ('Tutorial smoke starting with authenticated deck', 'Tutorial smoke General callback invoked',
+                           'owner=tutorial match=', 'Tutorial smoke invoked native disconnect quit',
+                           'reason=tutorial returned', 'Tutorial smoke returned with authenticated deck',
+                           'PUBLIC QUEUE SMOKE shared gate released'):
+                require(marker in progress, 'missing tutorial evidence: '+marker)
+                progress = progress.split(marker, 1)[1]
+        require(sorted(authenticated) == sorted(expected_logins) and attempts == ([2, 1] if tutorial else [1]*args.humans),
                 'authentication/connection ownership differs')
         match, offer = (aborted if args.disconnect else completed)[0]['match'], offered[0]
         require(match == offer['match'] and set(offer['humans']) == set(authenticated), 'human group split across matches')
@@ -420,7 +442,8 @@ async def run(args):
                         'LAN submitted frame ' not in log, 'public human client did not use negotiated arrival input')
             require(log.count('Public native match joined:') == 1 and
                     log.count('PUBLIC QUEUE completed return:') == (0 if args.disconnect and index == 0 else 1) and
-                    log.count('Client world acquired:') == log.count('owner=remote nativeIdle=1') == 1 and
+                    log.count('Client world acquired:') == (2 if tutorial and index == 0 else 1) and
+                    log.count('owner=remote nativeIdle=1') == 1 and
                     'Public fallback accepted:' not in log and 'owner=local-practice' not in log,
                     'native match/world/return ownership differs')
             action = ('PUBLIC PARTY SMOKE leader panel Play' if index == 0 else
@@ -458,7 +481,7 @@ async def run(args):
                                'RECOVERY SMOKE original OnConfirm returned; modalStillOwned=1 queued=1',
                                'Dedicated retry modal released on later update:',
                                'Dedicated session reset: match='+match,
-                               'Client world released: generation=1 owner=remote nativeIdle=1',
+                               f'Client world released: generation={2 if tutorial and index == 0 else 1} owner=remote nativeIdle=1',
                                'Public intent retired: ticket=1 reason=connection lost after match acceptance nativeIdle=1 disconnect=1')
                     positions = [log.find(value, offset) for value in markers]
                     require(all(left >= 0 and right > left for left, right in zip(positions, positions[1:])),
@@ -768,6 +791,7 @@ def main():
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
+    parser.add_argument('--tutorial-first', action='store_true', help='enter and leave Settings tutorial before matchmaking')
     parser.add_argument('--party', action='store_true', help='form a native party before public Play')
     parser.add_argument('--humans', type=int, choices=(2, 3, 4), default=2)
     parser.add_argument('--scheduling', choices=('buffered','arrival'), default='buffered')

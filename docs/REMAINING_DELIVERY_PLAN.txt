@@ -34,7 +34,11 @@ A checked implementation still needs the paired release tests at the end.
 [x] General > Play Tutorial in an isolated unified offline client. Reached
     the first objective, left through native disconnect quit, returned to
     the menu and reached the same objective again in one process.
-[ ] Verify connected entry, completion, normal return and reconnection.
+[x] Connected client reached the first objective, quit the tutorial,
+    reconnected and started a public 2 vs AI match on the same profile.
+[!] After quitting, Friends teardown raised an exception on the leader
+    during the next match. Simulation ran but the results screen was lost.
+[ ] Verify full tutorial completion, normal return and the next results.
 
 2. Launcher and local progression
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.

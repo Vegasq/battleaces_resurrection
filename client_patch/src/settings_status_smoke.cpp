@@ -124,13 +124,23 @@ static bool released() {
     retired.reset();ba::log("SETTINGS STATUS SMOKE released: nativeOwnerReleased=1 ownedChildDestroyed=1");return true;
 }
 static void update(Obj front) {
-    if(ba::flag(L"-tutorial-menu-smoke") && ba::unified() && ba::flag(L"-play-offline") &&
+    const bool online=ba::flag(L"-public-tutorial-first-smoke") && ba::flag(L"-public-queue-smoke") &&
+        ba::flag(L"-tutorial-menu-return-smoke") && !ba::flag(L"-play-offline");
+    if(ba::flag(L"-tutorial-menu-smoke") && ba::unified() && (ba::flag(L"-play-offline") || online) &&
         ba::argument(L"-local-profile=","").rfind("checktutorial_",0)==0 && !finished) {
         try {
             const auto now=GetTickCount64();
             if(!deadline){next(0,3000);return;}
             if(now<due)return;
             ui::require(now<deadline,"tutorial smoke deadline");
+            if(online && stage==0){
+                if(!ba_community_native::installed || !ba_client::deckReady() || !ba_client::nativeIdle(front))return;
+                if(generation){
+                    returned=true;finished=true;
+                    ba::log("Tutorial smoke returned with authenticated deck");return;
+                }
+                ba::log("Tutorial smoke starting with authenticated deck");
+            }
             if(stage==0) {
                 if(ba_local_menu::ready(front) && ba_dedicated_session::inMenu() && ui::openSettings())next(1,1000);
             }else if(stage==1) {

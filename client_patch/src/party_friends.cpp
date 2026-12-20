@@ -32,6 +32,23 @@ static void forget(){
     }
     owned.clear();revision=0;
 }
+static void releasePage(){
+    if(owned.empty())return;
+    Root view(screen());
+    if(view.get()){
+        Root pager(ba::get<Obj>(view.get(),"_pagerVM"));
+        if(roster::initialized(pager.get())){
+            Root items(ba::call(pager.get(),"get_CurrentPageVMs"));
+            if(items.get() && ba_local::count(items.get())==int(owned.size())){
+                for(int i=0;i<int(owned.size());++i)
+                    if(ui::item(items.get(),i)!=owned[i]->row.get())return;
+                ba::call(pager.get(),"ClearCurrentPage");
+                ba::log("Community Friends rows released before menu teardown");
+            }
+        }
+    }
+    forget();
+}
 static void update(Obj front){
     static ULONGLONG due=0;
     const auto now=GetTickCount64();if(now<due)return;due=now+150;

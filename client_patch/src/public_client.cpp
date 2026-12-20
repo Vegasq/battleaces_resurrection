@@ -216,6 +216,7 @@ static void begin(Obj front) {
     require(s.intent.committed && s.intent.match==ba_lan::dedicatedMatchId && ba_client::nativeIdle(front),"public begin ownership");
     Root local(validateBootstrap(front));
     if(!s.found){require(ba_match_search::found(s.intent.ticket),"public accepted after Cancel");s.found=true;}
+    ba_party_friends::releasePage();
     ba_client::acquireRemote(front,s.intent.match);s.joining=true;
     ba::set<Obj>(front,"_playerGameHandle",local.get());
     ba::set<Obj>(front,"_currentPlayerName",ba::get<Obj>(ba::get<Obj>(local.get(),"playerHandleWithName_"),"playerName_"));
@@ -250,7 +251,7 @@ static void smokeCancel(Obj) {
         static_cast<unsigned long long>(intent.ticket),point.c_str(),ba_client::worldOwner==ba_client::Owner::None?1:0);
 }
 static void update(Obj front) {
-    if(ba::unified() && ba_dedicated_session::inMenu() && !ba::flag(L"-play-offline"))ba_party_friends::update(front);
+    if((!current || !current->joining) && ba::unified() && ba_dedicated_session::inMenu() && !ba::flag(L"-play-offline"))ba_party_friends::update(front);
     auto& search=ba_community_native::pendingSearch;
     if(search.ticket) {
         const auto request=search;search={};
@@ -426,6 +427,7 @@ static void smoke(Obj front) {
     const unsigned attempts=sequence?4:late?3:ba::flag(L"-public-queue-smoke-retry")?2:1;
     if(!ba::flag(L"-public-queue-smoke") || !ba::flag(L"-public-queue-experimental") || active() || ba_practice::active() || smokeStarted>=attempts ||
         GetTickCount64()<smokeRetryAt || !ba_dedicated_session::inMenu() || !ba_client::nativeIdle(front))return;
+    if(ba::flag(L"-public-tutorial-first-smoke") && !ba_settings_status_smoke::returned)return;
     if(!smokeGate())return;
     static bool latePreferenceLogged=false;
     if(late && smokeStarted==2 && !latePreferenceLogged) {
