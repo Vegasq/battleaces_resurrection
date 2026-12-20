@@ -1,3 +1,22 @@
+2026-12-20 | CANDIDATE10 FRESH CUSTOM AND UPGRADED LAN RECOVERY
+local/rc07/exact10fourb used the clean fresh10 installation, candidate10
+server Python runtime, packaged server and client transport modules, and
+the repository Custom harness with a test-only run verifier. The first
+import required adding that verifier. See modules.json and verification.json.
+Two native clients plus two scripted opponents passed two Custom 2v2
+matches in one lobby using private TLS. Unity pointer drags swapped
+occupied seats in both directions. Eight frame hashes were compared.
+The harness reaped the clients. This does not verify manual input or Quit.
+
+local/rc07/lancheck1010 exercised the combined10 launcher Restart action
+during public co-op on loopback with two clients on the upgrade10 copy.
+The first game aborted at 211 frames. The same clients reconnected and
+completed a new 1250-frame match. Both recorded equal replay game data
+hashes, 92 XP and 5 credits. The clients quit and the host stopped.
+The existing desktop and LAN server shortcuts remain on the earlier
+draft. That draft predates the mandatory package field despite sharing
+the version label. Both PCs and the host need a coordinated update.
+
 2026-12-20 | CANDIDATE10 RECOVERY THROUGH AN ISOLATED SSH RELAY
 Private runs local/rc07/tunnel10b and tunnel10c used desktop copies of
 the host watchdog and relay supervisor with isolated configuration,

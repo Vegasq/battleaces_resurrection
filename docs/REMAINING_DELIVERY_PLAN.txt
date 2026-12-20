@@ -92,7 +92,8 @@ A checked implementation still needs the paired release tests at the end.
 [x] Unity pointer input on all five Game Mode choices plus guest 2v2
     display with the selector disabled. Two native and two scripted seats.
     Automated Unity drags swapped occupied rows and restored both seats.
-    See custom07um-four in STATUS.txt.
+    Candidate10 repeated this on a clean install using the packaged
+    modules. See exact10fourb in STATUS.txt.
 [ ] Confirm physical mouse selection and manual swapping on paired builds.
     Nick waived four-human 2v2 verification for 0.7.0 on 2026-12-20.
     This covers Custom and public 2v2. Keep two-client coverage with
@@ -153,8 +154,8 @@ A checked implementation still needs the paired release tests at the end.
     including the selected deck and three replays. Separate 0.6.0 RC open backup
     and 0.7.0 restore preserved two profiles and eight manually carried
     settings. No automatic in-place server update.
-    Candidate8 foreground restart during 2 vs AI passed with two clients
-    reconnecting and finishing a new match. See lancheck83 in STATUS.txt.
+    Candidate10 foreground restart during 2 vs AI passed with two upgraded
+    clients reconnecting and finishing a new match. See lancheck1010.
 [ ] Publish only after the paired builds pass. Release notes compared with
     v0.6.0 and the 0.7.0 update article preview verified locally.
     Keep separate archive and unreleased-content work outside this scope.

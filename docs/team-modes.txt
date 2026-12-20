@@ -1,5 +1,29 @@
 TEAM MODES - BUILD 37822 CONTRACT
-Updated:2026-10-18. Static, headless and graphical qualification below.
+0.7.0 difficulty selection, 2026-12-20
+
+Public server 2 vs AI rolls each bot independently. Easy, Normal and
+Hard have equal probability. Neither human's MMR enters the roll.
+The Custom co-op selector sets both opponents to the chosen level.
+Server-hosted bot matches leave the profile rating unchanged.
+
+Solo local play uses the same strength presets as anchors and interpolates
+between them. Auto rounds the profile rating to the nearest 50, with ties
+going down. Fixed practice uses the target directly. See offline-ai-ladder.txt.
+
+Target       Resource income    Damage    Maximum health
+0 Easy             90%            90%           90%
+200                92%            92%           92%
+1000 Normal       100%           100%          100%
+1500              100%         107.5%        107.5%
+2000 Hard         100%           115%          115%
+
+These values are stat multipliers. They do not estimate a human player's
+skill or win probability. Bot decks and tactics are selected separately.
+See server/public_matchmaking.py, server/bot_catalog.py, server/community.py
+and client_patch/src/practice_ai.cpp.
+
+Historical qualification from 2026-10-18 follows. Custom has since added
+2v2 and co-op. See REMAINING_DELIVERY_PLAN.txt for current coverage.
 Two graphical human allies in2vAI and four graphical humans in2v2 now pass
 automated local integration. A three-human2v2 group also passes the real30-second
 wait and shared bot fill. Two-human/two-bot2v2 also passes the real30-second
