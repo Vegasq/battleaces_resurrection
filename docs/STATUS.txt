@@ -1,3 +1,16 @@
+2026-12-20 | 0.7.0 CUSTOM TEAM MOVES AND DIFFICULTY
+UpdateLobbyMember contains PlayerHandleWithName, so resolve the nested
+PlayerHandle alias against a current lobby member. Private helper07tk.
+local/custom07tk-four used native MovePlayer to swap the second human
+and first opposing seat, then restored both before Start. Two native
+clients, two scripted opponents. Results and Continue twice, eight
+matching frame samples. This does not prove mouse dragging.
+local/custom07tk-coop exercised original dropdown indices 1,2,3,1,0,1,4.
+Verified both bot levels on Easy and Normal, switched back to 2v2 and
+1v1, returned to 2v2 and completed two Hard matches on one connection.
+All five test_custom_teams tests passed. Mixed builds, live guest display,
+mouse interaction and four simultaneous native players remain open.
+
 2026-12-20 | 0.7.0 CONNECTED TUTORIAL QUIT TO PARTY PLAY
 tools.verify_public_clients --tutorial-first --party --mode 5 --humans 2
 Private TLS loopback, graduated profiles, original callbacks, no mouse.

@@ -60,8 +60,10 @@ A checked implementation still needs the paired release tests at the end.
 [x] Native host Game Mode dropdown supports co-op Easy/Normal/Hard.
     Two human allies and two server-owned opponents. Paired Hard rematch
     passed. Native 2v2 also passed with two scripted opposing seats.
-[ ] Confirm ordinary mouse selection and guest display, all difficulty
-    options, manual swap, full four-client play and paired releases.
+[x] Changed through Easy and Normal, back to 2v2 and 1v1, then played
+    Hard twice. Native MovePlayer swapped and restored two occupied seats.
+[ ] Confirm ordinary mouse selection and guest display, manual swap,
+    full four-client play and paired releases.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
     Never silently split a party or launch two matches for one request.

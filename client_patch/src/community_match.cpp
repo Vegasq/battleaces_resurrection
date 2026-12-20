@@ -146,7 +146,21 @@ static void enqueue(Obj front,Obj message,Obj owner) {
                 Root change(ba::call(action.get(),"get_UpdateMember"));
                 op->choice=ba::get<int>(change.get(),"roleSlot_");
                 op->valid=native::authority.mode==2 && op->choice>=0 && op->choice<4 && ba::get<int>(change.get(),"role_")==1;
-                if(op->valid)op->target=ba_community_invites::profileForRaw(ba::get<Obj>(change.get(),"playerToChange_"));
+                if(op->valid){
+                    // UpdateLobbyMember holds a PlayerHandleWithName. Only
+                    // its nested raw PlayerHandle carries the community alias.
+                    Obj named=ba::get<Obj>(change.get(),"playerToChange_");
+                    op->valid=named && !strcmp(ba_dedicated_session::className(named),"PlayerHandleWithName");
+                    if(op->valid){
+                        Obj raw=ba::get<Obj>(named,"playerHandle_");
+                        for(const auto& member:native::authority.members){
+                            if(raw && ba::get<bool>(raw,"isAliased_") &&
+                               ba_community::alias(member.profile)==ba::get<uint64_t>(raw,"steamId_"))
+                                op->target=member.profile;
+                        }
+                        op->valid=!op->target.empty();
+                    }
+                }
             }
             break;
         }
@@ -691,14 +705,19 @@ static void smoke(Obj front) {
     } else if(probeStage==1 && !native::installedLobby.empty() && native::requests.empty()) {
         Root main(ba_community_roster::mainScreen());if(!main.get())return;
         if(ba::unified() && ba::flag(L"-custom-teams-smoke")) {
-            static int requested=0;
+            static unsigned step=0;
+            // Round-trip through both original choices and every difficulty.
+            constexpr int options[]={1,2,3,1,0,1,4};
             if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
-            if(requested && native::authority.mode!=requested)return;
-            if(requested!=(four?2:5)) {
-                if(!ba_team_modes::smokeSelect(requested?4:1))return;
-                requested=requested?5:2;
-                ba::log("CUSTOM TEAMS SMOKE mode requested: mode=%d",requested);
-                probeAt=now+800;return;
+            const auto& lobby=native::authority;
+            if(step){
+                int last=options[step-1];
+                if(lobby.mode!=(last<2?last+1:5))return;
+                if(last>=2 && (lobby.difficulties[0]!=last+15 || lobby.difficulties[1]!=last+15))return;
+            }
+            if(step<(four?1u:7u)) {
+                if(!ba_team_modes::smokeSelect(options[step]))return;
+                ++step;probeAt=now+800;return;
             }
         }
         if(!openHoldReady(front))return;
@@ -721,6 +740,25 @@ static void smoke(Obj front) {
         ba_community_invites::verifyParty(front,four?4:2,host);
         if(host) {
             Root main(ba_community_roster::mainScreen());if(!main.get())return;
+            if(four && !probeMatches){
+                static int swaps=0;
+                static std::string guest,opponent;
+                const auto& lobby=native::authority;
+                if(!operations.empty() || ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest"))return;
+                const auto* ally=lobby.assigned(2);const auto* rival=lobby.assigned(1);
+                wire::require(ally && rival,"team swap missing seats");
+                if(!swaps){guest=ally->profile;opponent=rival->profile;}
+                wire::require(ally->profile==(swaps==1?opponent:guest) && rival->profile==(swaps==1?guest:opponent),
+                    "team swap changed wrong player");
+                if(swaps<2){
+                    ++swaps;
+                    ba::native<void(*)(Obj,Obj,int,int,Obj,Obj)>(0x3cabb50)(owner.get(),native::named(guest),1,
+                        swaps==1?1:2,native::named(opponent),nullptr);
+                    wire::require(!operations.empty(),"native team move missing");
+                    probeAt=now+800;return;
+                }
+                ba::log("CUSTOM TEAMS SMOKE host swapped opponents and restored original seats");
+            }
             if(probeMatches==1 && ba::flag(L"-community-cosmetics-smoke") && !ba_custom_transition::enabled())ba_cosmetics::practiceRematchSmoke(front);
             probeStage=4;ba::native<void(*)(Obj,Obj)>(0x3cb1080)(main.get(),nullptr);
             wire::require(ba::get<Obj>(owner.get(),"_pendingLobbyUpdateRequest") && !operations.empty(),"native Start did not retain pending request");

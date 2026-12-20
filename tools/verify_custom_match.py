@@ -592,6 +592,11 @@ async def run(args):
         if team:
             expected = {event['match'] for event in completed}
             mode = 2 if four else 5
+            choices = re.findall(r'CUSTOM TEAMS SMOKE original GameModeDropdown set_value index=(\d+)', logs[0])
+            require(choices == (['1'] if four else list('1231014')), 'team-mode selection sequence differs')
+            if four:
+                require('CUSTOM TEAMS SMOKE host swapped opponents and restored original seats' in logs[0],
+                        'four-seat host did not complete native team swaps')
             require(lobby.mode == mode and (four or lobby.difficulties == {1: 19, 3: 19}) and
                     set(lobby.assignments()) == ({0, 1, 2, 3} if four else {0, 2}) and
                     [event['mode'] for event in events if event['event']=='match_created'] == [mode, mode],
