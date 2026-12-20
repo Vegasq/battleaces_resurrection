@@ -1,6 +1,7 @@
 #pragma once
 #include "public_attempt.hpp"
 #include "solo_ai_policy.hpp"
+namespace ba_practice_maps {static void smokeClick(ba::Obj,bool,ba::Obj,ba::Obj,bool);}
 // Unity-thread public matchmaking adapter. Custom lobby ownership stays separate.
 namespace ba_public {
 using ba::Obj;using ba_local::Root;
@@ -493,7 +494,10 @@ static void smoke(Obj front) {
                         auto label=ba_catalog::utf8(ba::get<Obj>(id.get(),"Name"));
                         if(label=="FriendsListScreen" && ui::selectable(button)){
                             ui::checkButton(button,"FriendsListScreen");
-                            ba::native<void(*)(Obj,Obj)>(0x89fe30)(button,nullptr);
+                            Root bg(ui::findChild(button,"Background"));
+                            Root face(ui::component(bg.get()?bg.get():button,"UnityEngine.UI","Graphic"));
+                            require(face.get(),"Friends graphic missing");
+                            ba_practice_maps::smokeClick(button,true,nullptr,face.get(),true);
                             ba::log("PUBLIC PARTY SMOKE original Friends button Click");clicked=GetTickCount64()+600;return;
                         }
                     }
@@ -554,6 +558,21 @@ static void smoke(Obj front) {
         static bool seen=false;
         if(!seen){
             require(ba::get<bool>(party.get(),"IsCreator")==leader,"public party host/guest mismatch");
+            Root menu(ba::get<Obj>(ba::owner,"<UIMenuController>k__BackingField")),main(ba::get<Obj>(menu.get(),"_mainMenu"));
+            require(main.get(),"party menu missing");
+            int guestLocks=0;
+            for(const char* name:{"_1v1Button","_2v2Button","_2vAIButton","_playButton"}){
+                Root button(ba::get<Obj>(main.get(),name));
+                if(!button.get() || !ba::get<bool>(button.get(),"_isInitialized"))continue;
+                if(leader || !ba_practice_settings_ui::active(button.get()))continue;
+                require(!ba_practice::boolean(ba::call(button.get(),"get_Interactable")) &&
+                    ba_practice::boolean(ba::call(button.get(),"get_IsLocked")),"guest matchmaking button unlocked");
+                ++guestLocks;
+            }
+            if(!leader){
+                require(guestLocks>0,"guest matchmaking controls missing");
+                ba::log("PUBLIC PARTY SMOKE guest matchmaking buttons locked=%d",guestLocks);
+            }
             seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");
         }
         if(ba::flag(L"-public-party-leader-smoke")) {

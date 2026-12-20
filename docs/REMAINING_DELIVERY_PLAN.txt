@@ -69,7 +69,9 @@ A checked implementation still needs the paired release tests at the end.
 [x] Four scripted Custom seats with invites, swaps, host departure during
     ready checks, rejoin, stale READY rejection, cancellation and new start.
     Legacy 1v1 member blocked team changes until leaving.
-[ ] Verify native departures, rejoining, ready checks and spawn positions.
+[ ] Finish native departure, ready-check and spawn-position tests.
+    Guest Leave Game, re-invite, same lobby and two co-op results passed.
+    Check host departure and departure during READY with native clients.
 [x] Native host Game Mode dropdown supports co-op Easy/Normal/Hard.
     Two human allies and two server-owned opponents. Paired Hard rematch
     passed. Native 2v2 also passed with two scripted opposing seats.
@@ -94,7 +96,8 @@ A checked implementation still needs the paired release tests at the end.
     with AI fill and 2 vs AI. Verified seats, replays and party return.
 [x] Party popup cleanup at Quit verified with two packaged clients
     in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
-[ ] Verify mouse input, guest lock and final release builds.
+[ ] Verify physical mouse input, party panel guest controls and final builds.
+    Unity pointer hit Friends. The guest's three queue buttons were locked.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified

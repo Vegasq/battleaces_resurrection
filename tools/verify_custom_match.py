@@ -267,6 +267,8 @@ async def run(args):
         require(custom_maps, 'missing custom map templates')
     team = getattr(args, 'coop', False) or four
     require(not four or (not rc_open and not args.coop), 'four-seat check requires private TLS and no co-op flag')
+    rejoin = getattr(args, 'rejoin', False)
+    require(not rejoin or (team and not four and args.scenario == 'normal'), 'rejoin requires normal co-op')
     team_options = {}
     if team:
         require(args.unified and (args.scenario == 'normal' or team_setup) and game.is_relative_to(ROOT/'local')
@@ -393,6 +395,7 @@ async def run(args):
                             '-dedicated-surrender-smoke', '-dedicated-surrender-frame=160']
             if team:
                 command.append('-custom-teams-smoke')
+                if rejoin: command.append('-custom-rejoin-smoke')
                 if four: command.append('-custom-four-smoke')
                 for option, setting in (('-screen-fullscreen','0'),('-screen-width','1280'),('-screen-height','720')):
                     if option in command:
@@ -610,6 +613,12 @@ async def run(args):
                     set(lobby.assignments()) == ({0, 1, 2, 3} if four else {0, 2}) and
                     [event['mode'] for event in events if event['event']=='match_created'] == [mode, mode],
                     'expected two team matches')
+            if rejoin:
+                for log, marker in zip(logs, ('host retained lobby', 'guest left cleanly'), strict=True):
+                    require(f'CUSTOM REJOIN {marker}' in log and log.count('CUSTOM REJOIN same lobby restored') == 1
+                            and 'CUSTOM REJOIN same lobby restored' in log.partition('Community native custom match joined:')[0],
+                            'native guest departure or rejoin not observed')
+                report['native_guest_rejoined'] = True
             expected_mask = 0 if four else 3
             require(re.search(rf'CUSTOM TEAMS SMOKE guest mode={mode} selector=(?:disabled|hidden) visibleBotMask={expected_mask}', logs[1]),
                     'guest game mode lock or co-op labels not observed')
@@ -690,6 +699,7 @@ def main():
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--timeout', type=int, default=180)
     parser.add_argument('--four-seats', action='store_true', help='two native players against two scripted human-protocol peers')
+    parser.add_argument('--rejoin', action='store_true', help='leave and rejoin the co-op lobby before starting')
     parser.add_argument('--coop', action='store_true', help='switch to 2v2 and co-op, qualify two human allies with native AI')
     parser.add_argument('--unified', action='store_true', help='qualify unified native ownership over real TLS with in-memory test invites')
     parser.add_argument('--rc-open', action='store_true', help='use actual schema4 resolver/self-issued identity and unverified RC TLS admission')

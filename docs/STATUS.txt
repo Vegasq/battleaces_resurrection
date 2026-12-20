@@ -1,3 +1,22 @@
+2026-12-20 | PARTY GUEST BUTTONS
+local/pub07ud passed 2 vs AI. local/pub07ug passed 2v2 with AI fill,
+cancel before assignment, retry and return. Both saw 1250 frames.
+Unity's pointer raycast reached FriendsListButton with two click
+handlers. The guest had three active, locked matchmaking buttons
+at party formation. This does not cover physical mouse input, the
+party status panel's own controls or four human players.
+
+2026-12-20 | CUSTOM GUEST LEAVE AND RETURN
+tools.verify_custom_match --unified --coop --rejoin (local/custom07ug-coop)
+passed two Hard matches in one lobby. The host retained the lobby and
+sent a second invite. Both AI opponent labels and the disabled
+mode selector were checked on the guest screen before the first start.
+Both clients reached result and Continue twice, with seats 0 and 2.
+The earlier manager-only leave in custom07ue-coop and custom07uf-coop
+bypassed native screen cleanup. The labels were missing until rematch.
+Use the original screen LeaveGame action and check for restoration
+before the first join. This check covers a guest leaving an open lobby.
+
 2026-12-20 | UPGRADE AND FUNDING AT b81a4d1
 Repeated the clean 0.6.0 install to candidate5 upgrade in local/rc07/upgrade5.
 All 16 tracked files matched byte for byte (up5-verified.json). The combined5

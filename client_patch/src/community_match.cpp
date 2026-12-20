@@ -692,6 +692,28 @@ static void smoke(Obj front) {
         probeStage=4;
         ba::log("COMMUNITY MATCH SMOKE guest result observer armed from accepted match: match=%s epoch=%u",activeMatch.c_str(),activeEpoch);
     }
+    static bool rejoined=false;
+    static std::string rejoinLobby;
+    const bool rejoin=ba::flag(L"-custom-rejoin-smoke") && ba::flag(L"-custom-teams-smoke") && !four;
+    if(rejoin && probeStage==12){
+        if(guest){
+            if(native::authority.phase!=wire::None || !native::installedLobby.empty() || !native::requests.empty())return;
+            wire::require(!ba::get<Obj>(front,"_party") && ba_client::nativeIdle(front),"Custom guest retained party after Leave");
+            ba::log("CUSTOM REJOIN guest left cleanly");
+            probeStage=0;
+        }else{
+            if(native::authority.phase!=wire::Open || native::authority.members.size()!=1 ||
+                !native::requests.empty() || !ba_community_invites::operations.empty())return;
+            wire::require(native::installedLobby==rejoinLobby,"Custom host lost lobby on Leave");
+            bool available=false;
+            for(const auto& player:native::directory.players)
+                if(player.profile!=ba_community::welcome.profile && ba_community_invites::canInvite(player.profile))available=true;
+            if(!available)return;
+            ba::log("CUSTOM REJOIN host retained lobby");
+            probeStage=1;
+        }
+        probeAt=now+600;return;
+    }
     if(probeStage==0 && native::directory.players.size()>=2) {
         if(host) {
             Root controller(ba::get<Obj>(owner.get(),"_menuFlowController")),link(ba::make("Uncapped.UI","UILink"));
@@ -740,9 +762,27 @@ static void smoke(Obj front) {
         ba_community_invites::verifyParty(front,four?4:2,host);
         if(ba::flag(L"-custom-teams-smoke")){
             if(guest && !ba_team_modes::smokeGuest()){probeAt=now+150;return;}
+            if(rejoin && !rejoined){
+                if(rejoinLobby.empty()){
+                    // Let the Custom screen finish entering before the guest leaves.
+                    static ULONGLONG leaveAt=now+1500;
+                    if(guest && now<leaveAt)return;
+                    rejoinLobby=native::installedLobby;
+                    probeStage=12;
+                    if(guest){
+                        Root screen(ba_community_roster::mainScreen());
+                        wire::require(screen.get(),"Custom rejoin missing Leave screen");
+                        ba::call(screen.get(),"LeaveGame");
+                    }
+                    return;
+                }
+                wire::require(native::installedLobby==rejoinLobby,"Custom rejoined different lobby");
+                rejoined=true;
+                ba::log("CUSTOM REJOIN same lobby restored");
+            }
             static uint64_t lastGuestCheck=0;
             if(host && lastGuestCheck!=native::authority.revision){
-                lastGuestCheck=native::authority.revision;probeAt=now+1200;return;
+                lastGuestCheck=native::authority.revision;probeAt=now+(rejoin?4000:1200);return;
             }
         }
         if(host) {
