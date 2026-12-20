@@ -104,8 +104,10 @@ A checked implementation still needs the paired release tests at the end.
     with AI fill and 2 vs AI. Verified seats, replays and party return.
 [x] Party popup cleanup at Quit verified with two packaged clients
     in 2 vs AI and 2v2 with AI fill. See STATUS.txt.
-[ ] Verify physical mouse input, party panel guest controls and final builds.
-    Unity pointer hit Friends. The guest's three queue buttons were locked.
+[ ] Verify physical mouse input and final builds. Candidate9 passed the
+    party panel checks on two packaged clients in both public team modes.
+    Unity pointer hit leader Play and guest Leave. Guest Play was hidden
+    and all three guest matchmaking buttons were locked.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified
@@ -140,8 +142,9 @@ A checked implementation still needs the paired release tests at the end.
     settings. No automatic in-place server update.
     Candidate8 foreground restart during 2 vs AI passed with two clients
     reconnecting and finishing a new match. See lancheck83 in STATUS.txt.
-[ ] Publish only after the paired builds pass. Compare release notes against
-    0.6.0. Keep separate archive and unreleased-content work outside this scope.
+[ ] Publish only after the paired builds pass. Release notes compared with
+    v0.6.0 and the 0.7.0 update article preview verified locally.
+    Keep separate archive and unreleased-content work outside this scope.
 
 EXISTING BACKLOG AND EVIDENCE
 LOCAL AI AND CUSTOM MAPS

@@ -1,3 +1,37 @@
+2026-12-20 | CANDIDATE9 PARTY PANEL AND UPDATE PREVIEW
+The 92997bd diagnostic routes leader Play through Unity's EventSystem.
+It checks the original status panel after the invite, including the
+guest's inactive Play, visible Leave and three locked matchmaking
+buttons. It hit-tests Leave without clicking it. The guest stays in the
+party. This was a diagnostic change only. No manual mouse claim.
+
+Both embedded payloads verified. Local combined9 launcher SHA256
+7bd31c3ce9d84c0d5b1ab0bed76401b87539da6d36b3c85d93d4f0f167872102.
+Matching 0.7.0 packaged clients and server on loopback passed both
+local/rc07/exact9team (public 2v2 with AI fill) and exact9aib (2 vs AI).
+Each logged one match completion at next frame 1254, preserved party
+identity and exited naturally. Both verified guest and leader pointer
+targets, frame receipts, awards and replay data. Earlier exact9ai was
+invalid because the audit source changed during the run. The repeat
+passed with sources unchanged. These were two clients on one PC.
+The independent native co-op run local/pub07ul passed 1250 frames.
+All 39 packaged evidence tests passed, including negative role checks.
+The 76-test matchmaking, community and network group had one native
+skip. It passed separately with native workers enabled.
+
+Compared CHANGELOG.txt with v0.6.0 at 78b71f5. The earlier text is
+unchanged and all seven new items appear in the generated release body.
+ed50bf1 stages the undated update article at updates/0.7.0/index.html.
+The three reviewed launcher captures use example addresses, paths and
+a test profile. The host status reproduces the lancheck83 counters.
+The complete local preview in local/rc07/site89 used the 0.6.0 public
+release metadata and matching launcher digest. Headless Edge at widths
+390 and 1440 decoded all screenshots, opened and dismissed each viewer
+and showed no horizontal overflow. Current stable output omits 0.7.0.
+A simulated stable 0.7.0 tag lists the story and removes noindex.
+All 20 page tests passed. Source audit passed with 1649 entries.
+No site deployment, release publication or player install was performed.
+
 2026-12-20 | PACKAGED LAUNCHER STARTUP UNDER COPY LOAD
 local/rc07/lancheck882 used the candidate8-arrow launcher HostStartInfo
 and matching 0.7.0 server with two scripted TLS clients on loopback.
