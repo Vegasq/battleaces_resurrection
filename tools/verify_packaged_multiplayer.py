@@ -423,11 +423,14 @@ def run(args):
     private_tokens=[value['token'] for value in identities]
     rc_clients=[]
     if args.rc_open:
+        # This verifier expects an authoritative worker and LAN frame receipts.
+        # The ordinary local solo default belongs to verify_packaged_play.
         private_tokens=[]
         for index in range(args.humans):
             profile='nativestest_rcnetwork_'+secrets.token_hex(6)+'_'+str(index)
             config=config_folder/f'client-{index}.json'
             settings={key:value for key,value in client.defaults(game).items() if key in rc_setup.KEYS}
+            if args.humans==1 and not args.cancel_waiting:settings['solo_ai_host']='server'
             settings.update(schema=4,display_name=f'Packaged Human {index+1}',local_profile=profile,
                             server_host='127.0.0.1',server_port=route_port)
             config.write_text(json.dumps(settings,indent=2)+'\n')
@@ -486,6 +489,7 @@ def run(args):
             require(not folder.exists(),'owned native profile already exists')
             config=config_folder/f'client-{index}.json';placeholder=config_folder/f'authored-invite-{index}.placeholder'
             settings=client.defaults(game);settings.update(display_name=f'Packaged Human {index+1}',local_profile=profile)
+            if args.humans==1 and not args.cancel_waiting:settings['solo_ai_host']='server'
             if args.rc_open:
                 profile,config,settings=rc_clients[index]
                 folder=game/'.battleaces-resurrection/profiles'/profile
@@ -966,7 +970,7 @@ if __name__=='__main__':
     parser.add_argument('--mode',type=int,choices=(1,2,5),default=1)
     parser.add_argument('--party',action='store_true',help='form a two-player party and verify allied seats and return')
     parser.add_argument('--cancel-waiting',action='store_true',help='one RC public1v1/2v2/2vAI client: original waiting Cancel, gated retry and normal Quit')
-    parser.add_argument('--humans',type=int,choices=(1,2,3,4),default=2,help='one client qualifies an empty queue;three or four clients require public2v2')
+    parser.add_argument('--humans',type=int,choices=(1,2,3,4),default=2,help='one client qualifies server-hosted AI in an empty queue;three or four clients require public2v2')
     parser.add_argument('--custom-soak',action='store_true',help='21 Custom matches in the same clients with gated idle resource measurements')
     parser.add_argument('--timing-probe',action='store_true',help='RC Custom audit/status/loop timing; with --custom-soak also enforce21-match cadence bounds')
     parser.add_argument('--audit-stages',action='store_true',help='with two-match timing probe: original audit subcalls and automatic GC windows')

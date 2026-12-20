@@ -58,7 +58,8 @@ A checked implementation still needs the paired release tests at the end.
     restarted and retained their purchase and balance after repeat funding.
 [x] Repeated funding, purchase and restart on a real 0.6.0 install
     upgraded by the 0.7.0 preview. Preserved 13 tracked files.
-[ ] Repeat with the final paired release launcher.
+[x] Candidate8 paired launcher passed both profile cases after the
+    0.6.0 upgrade. Repeat if the launcher or funding logic changes.
 
 3. Custom games and parties
 [x] Server and codec support four seats with revision-gated mode edits,

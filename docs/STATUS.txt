@@ -14,9 +14,28 @@ and build metadata. The candidate7 Custom results below still apply.
 Matching candidate8 packaged runs on loopback passed public 2 vs AI
 with a party (exact8ai) and public 1v1 with two clients (exact8solo).
 Both reached results, Continue and Quit without forced cleanup.
+Both 2v2 runs with AI fill passed, with a party (exact8team) and
+independent tickets (exact8fillb). The old evidence check rejected
+exact8fill because the second entrant waited 29.782 seconds while the
+first waited 30.060. Require 30 seconds for the oldest ticket and
+compare later entrants against their own server ages. All 39 network
+and Custom evidence tests passed, including early deadline rejection.
+
+Local solo AI without a server (exact8local) reached results, Continue
+and natural Quit on the upgraded install. A different test (exact8bot)
+expected network frames but the default client retired its solo offer
+and began local practice. The diagnostic invoked Cancel and timed out.
+Do not count this as a completed online-to-local handoff.
+The one-client network verifier now explicitly requests server AI
+for gameplay. The same packaged client passed against a real worker
+(exact8hostai) without forced cleanup. Player defaults are unchanged.
+
 A private upgrade from 0.6.0 replaced the helper and preserved all 16
 tracked files byte for byte, including client settings, profile, three
 replays and original backup. See local/rc07/up8-verified.json.
+The same launcher funded fresh and existing test profiles (fund8).
+Both bought Wasp for 400 credits, kept their balances on restart and
+received no duplicate credits after a second request.
 Combined launcher SHA256
 D90452A3F353EE0CD4B8FA6E7A4F773A18FA4095804343C770D2245A344FCF69
 The filename suffix candidate8 identifies this local build. The actual
