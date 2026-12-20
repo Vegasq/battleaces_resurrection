@@ -1,3 +1,15 @@
+2026-12-20 | 0.7.0 FOREGROUND LAN RESTART
+The launcher warns before stopping or restarting and waits for its own
+child to exit. A different listener retains its port. The foreground
+server emits bounded aggregate counters and fixed reason codes. 13
+combined installer/LAN tests and 24 LAN/config/audit tests passed
+(overlapping sets). A new opt-in Windows test passed with game 37822
+assets, two native worker health checks, two TLS community players per
+cycle, port reuse and byte-identical configuration. Run tests.test_lan_launcher
+with BA_RUN_NATIVE_WORKER_TESTS=1 and BA_WORKER_TEST_ASSETS set to the
+imported asset folder. This exercised the Python session directly.
+Scheduled host handoff and packaged UI checks remain open.
+
 2026-12-20 | 0.7.0 HOST MODE SELECTION AND TEAM RESULTS
 The native Custom GameModeDropdown has two original choices. The server
 advertises co-op to revision 5 clients when both its team map and bot

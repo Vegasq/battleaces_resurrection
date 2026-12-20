@@ -16,6 +16,10 @@ internal sealed partial class Installer {
     readonly ComboBox network = new ComboBox();
     readonly NumericUpDown gamePort = new NumericUpDown(), rooms = new NumericUpDown();
     readonly ActionButton copyHost = new ActionButton(), useHost = new ActionButton(), refreshHost = new ActionButton();
+    readonly ActionButton restartHost = new ActionButton();
+    bool restartAfterStop;
+    int hostPlayers=-1;
+    string liveSummary="";
     Label hostState, joinAddress, hostHelp;
     readonly Timer folderDelay = new Timer();
     enum HostState { New, Checking, Invalid, Installed, Starting, Running, Stopping }
@@ -71,6 +75,7 @@ internal sealed partial class Installer {
             612,424,353,107,White,15);
         guide.TextAlign=ContentAlignment.TopLeft;
         Place(refreshHost,"REFRESH NETWORKS",34,599,195,34);
+        Place(restartHost,"RESTART SERVER",425,599,175,34);
         Place(useHost,"USE ON THIS PC",241,599,172,34);
         network.TabIndex=6; gamePort.TabIndex=7; rooms.TabIndex=8;
         copyHost.TabIndex=9; refreshHost.TabIndex=10; useHost.TabIndex=11;
@@ -134,6 +139,9 @@ internal sealed partial class Installer {
         Networks(preferred);
         network.SelectedIndexChanged += delegate { if (network.SelectedIndex>=0) DisplayHost(); };
         gamePort.ValueChanged += delegate { DisplayHost(); };
+        restartHost.Click += delegate {
+            if (hostStateValue==HostState.Running) RequestStop(false,true);
+        };
         refreshHost.Click += delegate { Networks(HostIP); InspectHost(); };
         copyHost.Click += delegate {
             try { Clipboard.SetText(activeEndpoint); status.Text="Address copied. Share it with the other players."; }
@@ -245,12 +253,14 @@ internal sealed partial class Installer {
             hostStateValue==HostState.Checking ? "Checking..." : hostStateValue==HostState.Invalid ? "Check folder" :
             busy ? "Please wait" : "Not installed";
         hostState.ForeColor=live ? Color.FromArgb(92,230,178) : hostStateValue==HostState.Invalid ? Gold : Cyan;
+        restartHost.Enabled=live;
         copyHost.Enabled=live;
         useHost.Visible=Combined;
         useHost.Enabled=live;
         joinAddress.Text=live ? activeEndpoint : Endpoint(ip,(int)gamePort.Value);
         hostHelp.Text=ip=="127.0.0.1" ? "This PC only. Select a LAN adapter to host for other computers." :
             "Use this address on the same network. Allow the server on private networks if Windows asks. UPnP is off.";
+        if (live && liveSummary.Length!=0) hostHelp.Text=liveSummary;
         status.Text=hostDetail;
     }
 
@@ -289,10 +299,15 @@ internal sealed partial class Installer {
         if (hostStateValue!=HostState.Stopping) RequestStop(true);
     }
 
-    void RequestStop(bool closing) {
-        if (MessageBox.Show(this,"Stopping this server disconnects any players. "+
-            (closing ? "Stop it and close the launcher?" : "Stop it now?"), "Stop LAN server",
+    void RequestStop(bool closing,bool restart=false) {
+        string warning=hostPlayers<0 ? "Stopping this server disconnects any players. " :
+            "Players connected at last check: "+hostPlayers+". Stopping disconnects everyone. ";
+        if (MessageBox.Show(this,warning+
+            (restart ? "Restart this LAN server now?" : closing ? "Stop it and close the launcher?" : "Stop it now?"),
+            restart ? "Restart LAN server" : "Stop LAN server",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+        if (!Hosting() || hostStateValue==HostState.Stopping) return;
+        restartAfterStop=restart;
         StopHost(closing);
     }
 
@@ -316,9 +331,49 @@ internal sealed partial class Installer {
         };
     }
 
+    static bool PortInUse(string ip,int port) {
+        try {
+            var selected=IPAddress.Parse(ip);
+            foreach (var listener in IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners())
+                if (listener.Port==port && (listener.Address.Equals(IPAddress.Any) ||
+                    listener.Address.Equals(selected))) return true;
+        } catch (NetworkInformationException) { }
+        return false; // HostSession also checks the exclusive bind before starting.
+    }
+
+    static bool ReadHostStatus(string line,out int players,out string summary) {
+        players=-1; summary="";
+        if (line.Length>100) return false;
+        var parts=line.Split(' ');
+        int starting,active,elapsed,code;
+        if (parts.Length!=6 || parts[0]!="BA_LAN_STATUS" || !Int32.TryParse(parts[1],out players) ||
+            !Int32.TryParse(parts[2],out starting) || !Int32.TryParse(parts[3],out active) ||
+            !Int32.TryParse(parts[4],out elapsed) || !Int32.TryParse(parts[5],out code) ||
+            players<0 || players>136 || starting<0 || active<0 || starting>64 || active>64 ||
+            starting+active>64 || elapsed< -1 || elapsed>3600000 || code<0 || code>6) return false;
+        string[] advice={
+            "Share the address on your LAN. Keep the launcher open.",
+            "Last start timed out. Check disk activity and retry.",
+            "Map loading timed out. Check both clients and retry.",
+            "Player input stalled. Check the network and reconnect.",
+            "Simulation failed. Check server files and retry.",
+            "A player disconnected. Rejoin the lobby to retry.",
+            "A match ended early. Check server logs before retrying."
+        };
+        summary="Players "+players+"    Starting "+starting+"    Active "+active+
+            (elapsed<0?"":"    Last start "+elapsed+" ms")+Environment.NewLine+advice[code];
+        return true;
+    }
+
     void StartHost() {
         string folder=serverFolder.Text.Trim().Replace('/','\\'), ip=HostIP;
         int port=(int)gamePort.Value, limit=(int)rooms.Value;
+        if (Hosting()) return;
+        if (PortInUse(ip,port)) {
+            HostStage(HostState.Installed,"Port "+port+" is in use on this address. Choose a free port or stop the other host in its launcher.");
+            return;
+        }
+        liveSummary="";hostPlayers=-1;
         activeEndpoint=Endpoint(ip,port);
         HostStage(HostState.Starting,"Checking the server and loading game data...");
         var owner = new System.Threading.CancellationTokenSource();
@@ -346,6 +401,14 @@ internal sealed partial class Installer {
                                     HostStage(HostState.Running,hostDetail);
                                 });
                             }
+                            if (line.StartsWith("BA_LAN_STATUS ",StringComparison.Ordinal)) {
+                                string summary;int players;
+                                if (ReadHostStatus(line,out players,out summary)) OnForm(()=>{
+                                    if (hostStop!=owner || hostStateValue!=HostState.Running) return;
+                                    hostPlayers=players;liveSummary=summary;
+                                    if (Server) hostHelp.Text=summary;
+                                });
+                            }
                             if (line.StartsWith("BA_LAN_ERROR ",StringComparison.Ordinal)) error=line.Substring(13);
                         }
                         process.WaitForExit();
@@ -359,8 +422,11 @@ internal sealed partial class Installer {
                     hostStop=null;
                     owner.Dispose();
                     HostStage(HostState.Installed,error ?? "Server stopped. Player data is saved.");
+                    bool restart=restartAfterStop && !closeAfterStop && error==null;
+                    restartAfterStop=false;
                     if (closeAfterStop && error==null) Close();
                     closeAfterStop=false;
+                    if (restart && !IsDisposed) StartHost();
                 });
             }
         });

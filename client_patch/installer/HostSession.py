@@ -1,6 +1,7 @@
 """One foreground LAN session owned by the Windows launcher's input pipe."""
 import asyncio
 from dataclasses import replace
+import inspect
 import ipaddress
 import json
 import os
@@ -55,6 +56,52 @@ def configuration(root, settings):
     return replace(config, **settings)
 
 
+class LiveStatus:
+    """Only bounded counts and fixed error codes cross the launcher's pipe."""
+
+    def __init__(self):
+        self.server = None
+        self.start_ms = -1
+        self.failure = 0
+
+    def attach(self, server):
+        self.server = server
+        if server.match_observer is None:
+            server.match_observer = self.observe
+
+    def observe(self, room, event, fields):
+        if event == 'worker_started':
+            self.start_ms = min(3600000, max(0, int(fields['elapsed_ms'])))
+        elif event == 'match_aborted':
+            self.failure = {
+                'Server simulation startup timed out. Please retry.': 1,
+                'world loading timeout': 2,
+                'player input stalled': 3,
+                'command connection activity stalled': 3,
+                'server simulation error': 4,
+                'custom match setup failed': 4,
+                'public match setup failed': 4,
+                'player disconnected': 5,
+            }.get(fields.get('reason'), 6)
+
+    def line(self):
+        players = sum(1 for peer in self.server.peers if peer.profile_id and not peer.closed)
+        rooms = list(self.server.rooms.values())
+        pending = sum(room.state == 'preparing' for room in rooms)
+        active = sum(room.state in ('loading', 'running') for room in rooms)
+        return f'BA_LAN_STATUS {players} {pending} {active} {self.start_ms} {self.failure}'
+
+    async def publish(self):
+        previous = None
+        while True:
+            if self.server is not None:
+                current = self.line()
+                if current != previous:
+                    print(current, flush=True)
+                    previous = current
+            await asyncio.sleep(1)
+
+
 async def serve(config, version, watch):
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
@@ -72,7 +119,11 @@ async def serve(config, version, watch):
         print('BA_LAN_READY', flush=True)
 
     threading.Thread(target=monitor, daemon=True).start()
-    running = asyncio.create_task(host.run(config, on_ready=ready, package_version=version))
+    status = LiveStatus()
+    # Older installed payloads still support ready/stop over the same pipe.
+    extra = {'on_server': status.attach} if 'on_server' in inspect.signature(host.run).parameters else {}
+    reporting = asyncio.create_task(status.publish())
+    running = asyncio.create_task(host.run(config, on_ready=ready, package_version=version, **extra))
     requested = asyncio.create_task(stop.wait())
     try:
         await asyncio.wait([running, requested], return_when=asyncio.FIRST_COMPLETED)
@@ -87,6 +138,8 @@ async def serve(config, version, watch):
             pass
     finally:
         requested.cancel()
+        reporting.cancel()
+        await asyncio.gather(requested, reporting, return_exceptions=True)
 
 
 def main(address, port, rooms):

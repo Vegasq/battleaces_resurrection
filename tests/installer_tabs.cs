@@ -28,8 +28,24 @@ class TestTabs {
       field("address").Text="example.test";field("playerName").Text="Play tester";
       click("serverTab");verify(true);
       if(field("changes").Visible || !field("network").Visible || field("copyHost").Enabled ||
-         field("useHost").Enabled || ((NumericUpDown)field("gamePort")).Value!=47623)
+         field("useHost").Enabled || field("restartHost").Enabled || ((NumericUpDown)field("gamePort")).Value!=47623)
           throw new Exception("Wrong LAN setup defaults");
+      var parse=type.GetMethod("ReadHostStatus", BindingFlags.NonPublic|BindingFlags.Static);
+      var fields=new object[]{"BA_LAN_STATUS 3 1 2 2310 2",null,null};
+      if(!(bool)parse.Invoke(null,fields) || (int)fields[1]!=3 || !fields[2].ToString().Contains("2310 ms") ||
+         !fields[2].ToString().Contains("Map loading"))throw new Exception("Missing host diagnostics");
+      fields[0]="BA_LAN_STATUS 3 1 2 2310 player";
+      if((bool)parse.Invoke(null,fields))throw new Exception("Accepted arbitrary diagnostic");
+      using (var socket=new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,
+                System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp)) {
+        socket.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,0));socket.Listen(1);
+        var port=((System.Net.IPEndPoint)socket.LocalEndPoint).Port;
+        var occupied=type.GetMethod("PortInUse",BindingFlags.NonPublic|BindingFlags.Static);
+        if(!(bool)occupied.Invoke(null,new object[]{"127.0.0.1",port}) || !socket.IsBound)
+          throw new Exception("Port conflict not preserved");
+        socket.Close();
+        if((bool)occupied.Invoke(null,new object[]{"127.0.0.1",port}))throw new Exception("Port still blocked");
+      }
       ((NumericUpDown)field("gamePort")).Value=49337;
       ((NumericUpDown)field("rooms")).Value=3;
       if(!field("joinAddress").Text.EndsWith(":49337"))throw new Exception("Missing custom port");

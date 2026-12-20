@@ -59,14 +59,17 @@ A checked implementation still needs the paired release tests at the end.
     Never silently split a party or launch two matches for one request.
 
 4. Hosting and diagnostics
+[x] Foreground LAN Start, Stop and Restart in launcher source. Verified
+    two real TLS peers, port release and restart with unchanged settings.
+[x] LAN player count, pending and active matches, worker startup time and
+    last failure advice. The status pipe carries only numbers and codes.
 [ ] Add launcher Start, Stop and Restart for the managed host. Show recovery
     and public relay state. Coordinate manual hosting with automatic
     recovery and restore the previous policy after manual hosting ends.
 [ ] Identify port conflicts, distinguish unrelated processes and offer to
     stop only the managed host. Warn before interrupting connected players.
     Verify port release, denied elevation, relaunch and boot recovery.
-[ ] Show player count, worker status, time to start and the last actionable
-    failure. Keep profile data and credentials out of diagnostics.
+[ ] Verify launcher diagnostics with a packaged client and real match.
 
 5. Release gate
 [ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human

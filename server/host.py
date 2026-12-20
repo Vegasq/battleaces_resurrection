@@ -114,15 +114,15 @@ async def check_native(config, template, *, backend=None, **worker_options):
     return report
 
 
-async def run(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development'):
+async def run(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
     # Claim data before checking storage, starting a worker or opening logs.
     # Check/backup/another host must never race this deployment's mutations.
     with exclusive_state(config.data_directory):
         return await _run_owned(config, check_only=check_only, on_progress=on_progress, on_ready=on_ready,
-                                package_version=package_version)
+                                package_version=package_version, on_server=on_server)
 
 
-async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development'):
+async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
     template, context, store, manifest = prepare(config)
     backend = select_worker_backend(config)
     worker_options = bundled_worker_options()
@@ -185,6 +185,7 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
         audit.raise_if_failed()
         if context is not None and not IPv4Address(address[0]).is_loopback and config.upnp_port_mapping:
             upnp_task = asyncio.create_task(maintain_upnp(address[0], address[1], stop_upnp, audit))
+        if on_server: on_server(server)
         if on_ready: on_ready(address)
         print(f'Battle Aces server listening on {address[0]}:{address[1]}; Ctrl+C stops it cleanly.', flush=True)
         await server.listener.serve_forever()

@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from client_patch.installer import HostSession as lan
@@ -57,6 +58,22 @@ class LanSessionTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigurationError, 'invite-only'):
                 lan.configuration(root, settings)
 
+    def test_status_counts_only_authenticated_peers_and_never_exports_identifiers(self):
+        status = lan.LiveStatus()
+        server = SimpleNamespace(match_observer=None, peers=[
+            SimpleNamespace(profile_id='private_name', closed=False),
+            SimpleNamespace(profile_id='gone', closed=True),
+            SimpleNamespace(profile_id=None, closed=False)],
+            rooms={i: SimpleNamespace(state=state) for i, state in
+                   enumerate(('lobby', 'preparing', 'loading', 'running', 'closed'))})
+        status.attach(server)
+        self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 -1 0')
+        server.match_observer(None, 'worker_started', {'elapsed_ms': 1216, 'worker_pid': 12345})
+        server.match_observer(None, 'match_aborted', {'reason': 'private_name'})
+        self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 1216 6')
+        server.match_observer(None, 'match_aborted', {'reason': 'world loading timeout'})
+        self.assertEqual(status.line(), 'BA_LAN_STATUS 1 1 2 1216 2')
+
     def test_control_pipe_closure_awaits_server_cleanup(self):
         started, stopped = threading.Event(), threading.Event()
 
@@ -71,3 +88,62 @@ class LanSessionTests(unittest.TestCase):
         with patch.object(lan.host, 'run', run):
             asyncio.run(asyncio.wait_for(lan.serve(None, 'test', lambda: started.wait(2)), 4))
         self.assertTrue(stopped.is_set())
+
+    def test_native_restart_on_same_port_with_two_players(self):
+        import os
+        import secrets
+        import socket
+        import ssl
+        from server import admission, protocol as wire, community_protocol as community
+        if os.environ.get('BA_RUN_NATIVE_WORKER_TESTS') != '1' or os.name != 'nt':
+            self.skipTest('requires Windows and private worker assets')
+
+        async def cycle(config):
+            stop = threading.Event()
+            status = lan.LiveStatus()
+            writers = []
+            with patch.object(lan, 'LiveStatus', return_value=status):
+                task = asyncio.create_task(lan.serve(config, '0.7.0', lambda: stop.wait(60)))
+                try:
+                    async with asyncio.timeout(45):
+                        while status.server is None:
+                            if task.done():
+                                await task
+                                self.fail('host stopped before ready')
+                            await asyncio.sleep(.05)
+                        self.assertEqual(status.line(), 'BA_LAN_STATUS 0 0 0 -1 0')
+                        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                        context.check_hostname = False  # Pin this disposable host's certificate.
+                        context.load_verify_locations(cafile=str(config.certificate_file))
+                        for i in range(2):
+                            reader, writer = await asyncio.open_connection(
+                                config.listen_host, config.listen_port, ssl=context)
+                            writers.append(writer)
+                            player = await admission.authenticate_client(
+                                reader, writer, 'ba1_' + secrets.token_urlsafe(32), rc_open=True)
+                            writer.write(wire.encode(community.HELLO, community.hello(player, f'Tester{i}')))
+                            self.assertEqual((await wire.receive(reader))[0], community.WELCOME)
+                        self.assertEqual(status.line(), 'BA_LAN_STATUS 2 0 0 -1 0')
+                        await asyncio.sleep(1.1)
+                finally:
+                    stop.set()
+                    try:
+                        await asyncio.wait_for(task, 10)
+                    finally:
+                        for writer in writers:
+                            writer.close()
+                            await writer.wait_closed()
+            with socket.socket() as probe:
+                probe.bind((config.listen_host, config.listen_port))
+
+        with tempfile.TemporaryDirectory() as folder, socket.socket() as reserve:
+            root = Path(folder)
+            path = root / 'config/host.json'
+            lan.rc_host.initialize(path, Path(os.environ['BA_WORKER_TEST_ASSETS']))
+            original = path.read_bytes()
+            reserve.bind(('127.0.0.1', 0))
+            settings = lan.options(*reserve.getsockname(), 4)
+            reserve.close()
+            for _ in range(2):
+                asyncio.run(cycle(lan.configuration(root, settings)))
+                self.assertEqual(path.read_bytes(), original)
