@@ -83,6 +83,39 @@ static void update(){
         ba::log("Custom opponents unavailable: %s",error.what());due=now+3000;
     }
 }
+// Inspect active controls on the guest's own screen. No clicks or state
+// changes. A hidden selector is as valid as a disabled one for a guest.
+static bool smokeGuest(){
+    Root main(ba_community_roster::mainScreen());if(!main.get())return false;
+    Root dropdown(find(main.get()));
+    if(dropdown.get()){
+        Root allowed(ba::call(dropdown.get(),"IsInteractable"));
+        wire::require(!*ba::api<bool*(*)(Obj)>("il2cpp_object_unbox")(allowed.get()),
+            "Custom guest has an interactive mode selector");
+    }
+    const auto& lobby=native::authority;
+    int mask=0;
+    if(lobby.mode==5){
+        Root object(ui::gameObject(main.get())),type(ui::reflectedType("TMPro","TMP_Text"));
+        Root labels(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(object.get(),type.get(),false,nullptr));
+        if(!labels.get())return false;
+        for(size_t i=0;i<ui::arrayCount(labels.get(),1024);++i){
+            Obj label=ui::arrayItem(labels.get(),i);
+            if(!label || !ui::active(label))continue;
+            Root value(ba::call(label,"get_text"));if(!value.get())continue;
+            auto text=ba_catalog::utf8(value.get());
+            for(int bot=0;bot<2;++bot){
+                const int level=lobby.difficulties[bot];
+                const std::string expected=std::string("AI ")+std::to_string(bot+1)+" - "+
+                    (level==17?"Easy":level==18?"Normal":"Hard");
+                if(text.find(expected)!=std::string::npos)mask|=1<<bot;
+            }
+        }
+    }
+    ba::log("CUSTOM TEAMS SMOKE guest mode=%d selector=%s visibleBotMask=%d",lobby.mode,
+        dropdown.get()?"disabled":"hidden",mask);
+    return lobby.mode!=5 || mask==3;
+}
 static bool smokeSelect(int index){
     if(!control || pending || !revision || !ui::active(control->get()))return false;
     void* args[]={&index};ba::call(control->get(),"set_value",1,args);

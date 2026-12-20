@@ -1,3 +1,14 @@
+2026-12-20 | 0.7.0 CUSTOM CO-OP RECOVERY AND GUEST DISPLAY
+local/custom07ts2-coop passed. Two native clients. Injected failure
+in the first AI worker factory before assignment. Both Unity labels
+showed cancellation and retry advice. Same lobby, same connections,
+two successful Hard games, two results and Continue on each client,
+21 matching frame samples. Guest selector disabled, both actual
+AI difficulty labels in active text objects. First run rejected by
+the diagnostic because it expected three epochs. Invalidation after
+failed READY uses a separate epoch. Fixed expectation to four and reran.
+Automated callbacks and text readback only.
+
 2026-12-20 | 0.7.0 FRIENDS SECOND PAGE TO CO-OP
 local/pub07ts4 passed with helper07ts. --party --party-pages --mode 5
 added 33 TLS peers on loopback, paced to respect ordinary admission

@@ -738,6 +738,13 @@ static void smoke(Obj front) {
     } else if(probeStage==3 && native::authority.phase==wire::Open && native::authority.members.size()==(four?4u:2u) &&
         native::requests.empty() && ba_community_invites::operations.empty() && !native::installedLobby.empty()) {
         ba_community_invites::verifyParty(front,four?4:2,host);
+        if(ba::flag(L"-custom-teams-smoke")){
+            if(guest && !ba_team_modes::smokeGuest()){probeAt=now+150;return;}
+            static uint64_t lastGuestCheck=0;
+            if(host && lastGuestCheck!=native::authority.revision){
+                lastGuestCheck=native::authority.revision;probeAt=now+1200;return;
+            }
+        }
         if(host) {
             Root main(ba_community_roster::mainScreen());if(!main.get())return;
             if(four && !probeMatches){

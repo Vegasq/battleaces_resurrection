@@ -228,7 +228,8 @@ async def run(args):
     if args.shared_settings:
         report['shared_settings_before'] = startup_probe.shared_state(args.shared_settings.resolve())
     started = time.monotonic()
-    aborted_scenario = args.scenario in ('setup-abort', 'running-abort', 'loading-abort')
+    team_setup = getattr(args, 'coop', False) and args.scenario == 'setup-abort'
+    aborted_scenario = not team_setup and args.scenario in ('setup-abort', 'running-abort', 'loading-abort')
     require(not args.late_guest_probe or aborted_scenario, 'late guest probe requires an abort/recovery scenario')
     if args.late_guest_probe:
         require(b'COMMUNITY MATCH SMOKE guest result observer armed from accepted match:' in (game/'BattleAcesOffline.dll').read_bytes(),
@@ -268,7 +269,7 @@ async def run(args):
     require(not four or (not rc_open and not args.coop), 'four-seat check requires private TLS and no co-op flag')
     team_options = {}
     if team:
-        require(args.unified and args.scenario == 'normal' and game.is_relative_to(ROOT/'local')
+        require(args.unified and (args.scenario == 'normal' or team_setup) and game.is_relative_to(ROOT/'local')
                 and not (hold_open or custom_maps or cosmetic_book), 'co-op requires a disposable unified pair')
         from server.ai_rules import RuleBook
         from server.worker_ai import AISetup
@@ -279,6 +280,10 @@ async def run(args):
         templates[1]=template
         catalog = BotCatalog(assets, template=templates[1], rules=RuleBook(assets))
         async def ai_factory(data,bots):
+            nonlocal injected
+            if team_setup and not injected:
+                injected = True
+                raise RuntimeError('qualification: co-op worker refused before bootstrap')
             worker = await SimulationWorker.create(data, assets/'Simulation.dll', working_directory=output, ai=AISetup(assets,bots))
             workers.append(worker)
             return worker
@@ -484,9 +489,10 @@ async def run(args):
         require(len(server.community.sessions) == participants and len(server.community.lobbies) == 1,
                 'same community sessions/lobby not preserved')
         lobby = next(iter(server.community.lobbies.values()))
-        expected_epochs = 4 if args.scenario == 'timeout' else 3 if aborted_scenario else 2
+        # Pre-assignment failures also invalidate the first READY epoch.
+        expected_epochs = 4 if args.scenario == 'timeout' or team_setup else 3 if aborted_scenario else 2
         require(lobby.phase == wire.OPEN and lobby.epoch == expected_epochs and len(lobby.members) == participants and not lobby.room,
-                'custom lobby did not reopen after two epochs')
+                'custom lobby did not reopen at the expected epoch')
         completed = [e for e in events if e['event'] == 'match_completed']
         expected_workers = 3 if args.scenario in ('running-abort', 'loading-abort') else 2
         require(len(completed) == 2 and len(workers) == expected_workers and all(w.closed and w.process.poll() == 0 for w in workers),
@@ -494,7 +500,7 @@ async def run(args):
         require(sum(e['event'] == 'community_joined' for e in events) == participants and
                 sum(e['event'] == 'custom_lobby_created' for e in events) == 1,
                 'native rematch reconnected or created a different lobby')
-        require(sum(e['event'] == 'match_aborted' for e in events) == (1 if aborted_scenario else 0),
+        require(sum(e['event'] == 'match_aborted' for e in events) == (1 if aborted_scenario or team_setup else 0),
                 'unexpected custom match abort count')
         require(sum(e['event'] == 'custom_match_setup_error' for e in events) == (1 if args.scenario == 'setup-abort' else 0),
                 'unexpected custom setup error count')
@@ -530,12 +536,15 @@ async def run(args):
         if args.late_guest_probe:
             require('COMMUNITY MATCH SMOKE guest result observer armed from accepted match:' in logs[1],
                     'delayed guest did not arm its result observer from an accepted match')
-        expected_starts = 3 if args.scenario in ('reject', 'timeout') or aborted_scenario else 2
-        expected_readies = 3 if args.scenario == 'timeout' or aborted_scenario else (6 if four else 2)
+        expected_starts = 3 if args.scenario in ('reject', 'timeout') or aborted_scenario or team_setup else 2
+        expected_readies = 3 if args.scenario == 'timeout' or aborted_scenario or team_setup else (6 if four else 2)
         require(sum(c['kind'] == wire.START for c in commands) == expected_starts and
                 sum(c['kind'] == wire.READY for c in commands) == expected_readies, 'wire Start/Ready count mismatch')
-        if args.scenario in ('reject', 'timeout'):
+        if args.scenario in ('reject', 'timeout') or team_setup:
             require(injected and 'Start rolled back to full native lobby' in logs[0], 'start failure rollback not qualified')
+        if team_setup:
+            require(all('Community aborted match return:' not in log for log in logs),
+                    'pre-assignment co-op failure incorrectly claimed a native match')
         if args.scenario == 'duplicates-deck':
             require(all(log.count('Community duplicate native start settled without wire replay:') == 2 for log in logs),
                     'duplicate native Start/Ready callbacks not qualified')
@@ -601,6 +610,9 @@ async def run(args):
                     set(lobby.assignments()) == ({0, 1, 2, 3} if four else {0, 2}) and
                     [event['mode'] for event in events if event['event']=='match_created'] == [mode, mode],
                     'expected two team matches')
+            expected_mask = 0 if four else 3
+            require(re.search(rf'CUSTOM TEAMS SMOKE guest mode={mode} selector=(?:disabled|hidden) visibleBotMask={expected_mask}', logs[1]),
+                    'guest game mode lock or co-op labels not observed')
             frames = []
             for index, log in enumerate(logs):
                 require(log.count(f'Custom mode check: native=2 lobby={mode}') == 2 and

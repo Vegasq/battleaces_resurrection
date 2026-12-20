@@ -40,6 +40,7 @@ namespace ba_webview_probe {static void update(void*);}
 namespace ba_community_wire {struct Ack;struct Aborted;}
 namespace ba_team_modes {
 static void update();static void acknowledged(const ba_community_wire::Ack&);
+static bool smokeGuest();
 static bool smokeSelect(int);
 }
 namespace ba_public {

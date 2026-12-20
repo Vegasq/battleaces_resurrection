@@ -70,7 +70,9 @@ A checked implementation still needs the paired release tests at the end.
     passed. Native 2v2 also passed with two scripted opposing seats.
 [x] Changed through Easy and Normal, back to 2v2 and 1v1, then played
     Hard twice. Native MovePlayer swapped and restored two occupied seats.
-[ ] Confirm ordinary mouse selection and guest display, manual swap,
+[x] Guest co-op difficulty labels and locked selector, failed worker
+    rollback, retry and two Hard results in the same lobby.
+[ ] Confirm ordinary mouse selection, guest 2v2 display, manual swap,
     full four-client play and paired releases.
 [x] Queue parties together in public team modes in private tests. Preserve allies through
     matching, bot fill, cancellation, timeout, disconnect and return.
