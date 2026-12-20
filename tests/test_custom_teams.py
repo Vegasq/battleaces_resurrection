@@ -1,0 +1,93 @@
+"""Loopback Custom team sessions with the synthetic four-army worker."""
+import struct
+
+from server import community_protocol as c, protocol as p
+from tests.test_public_matchmaking import TeamFixture
+
+key = p.encode_string
+
+
+def edit(lobby):
+    return key(lobby.id) + struct.pack('<Q', lobby.revision)
+
+
+class CustomTeamTests(TeamFixture):
+    async def players(self, count):
+        await self.start_public()
+        return [await self.online('team_' + str(i), revision=c.TEAM_REVISION) for i in range(count)]
+
+    async def invite(self, host, guests):
+        invitations = [await self.command(host, c.INVITE, key(guest.profile)) for guest in guests]
+        for guest, invite in zip(guests, invitations):
+            await self.command(guest, c.REPLY, key(invite) + b'\1')
+
+    async def play(self, lobby, peers):
+        await self.command(peers[0], c.START, edit(lobby))
+        ready = key(lobby.id) + struct.pack('<IB', lobby.epoch, 1)
+        for guest in peers[1:]:
+            self.assertIsNone(lobby.room)
+            await self.command(guest, c.READY, ready)
+        for peer in peers:
+            welcome = await peer.receive(c.TEAM_WELCOME)
+            self.assertEqual(len(welcome), 35)
+            self.assertEqual(welcome[:2], bytes((lobby.mode, lobby.seats[peer.profile])))
+            peer.slot = welcome[1]
+            self.assertEqual(p.decode_deck(welcome[3:]), peer.deck)
+            self.assertEqual(await peer.receive(p.MATCH_INFO), lobby.room.match_id.encode())
+            peer.bootstrap = await peer.receive(p.BOOTSTRAP)
+        self.assertEqual(len({peer.bootstrap for peer in peers}), 1)
+        await self.play_frames(lobby.room, peers)
+        self.assertEqual(lobby.phase, c.RUNNING)
+        return lobby.room
+
+    async def test_four_humans_swap_ready_frames_return_and_rematch(self):
+        peers = await self.players(4)
+        host = peers[0]
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\1')]
+        await self.command(host, c.SET_MODE, edit(lobby) + b'\2')
+        await self.invite(host, peers[1:])
+        self.assertEqual(list(lobby.seats.values()), [0, 2, 1, 3])
+        swap = edit(lobby) + key(peers[1].profile) + b'\1'
+        await self.command(peers[2], c.SET_SEAT, swap, ok=False)
+        await self.command(host, c.SET_SEAT, swap)
+        await self.command(host, c.SET_SEAT, swap, ok=False)
+        self.assertEqual(list(lobby.seats.values()), [0, 1, 2, 3])
+        await self.command(host, c.SET_MODE, edit(lobby) + b'\5', ok=False)
+        room = await self.play(lobby, peers)
+        await room.finish('test complete', result={})
+        for peer in peers:
+            await self.command(peer, c.RETURN, key(room.match_id))
+        self.assertEqual(lobby.phase, c.OPEN)
+        second = await self.play(lobby, peers)
+        self.assertNotEqual(second.match_id, room.match_id)
+
+    async def test_coop_seats_are_allies_and_bots_frozen(self):
+        peers = await self.players(2)
+        host, guest = peers
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\5')]
+        await self.invite(host, [guest])
+        for slot, level in [(0, 18), (1, 255), (3, 16)]:
+            await self.command(host, c.SET_BOT, edit(lobby) + bytes((slot, level)), ok=False)
+        await self.command(guest, c.SET_BOT, edit(lobby) + bytes((1, 19)), ok=False)
+        for slot, level in [(1, 17), (3, 19)]:
+            await self.command(host, c.SET_BOT, edit(lobby) + bytes((slot, level)))
+        room = await self.play(lobby, peers)
+        self.assertEqual(set(room.peers), {0, 2})
+        self.assertEqual({slot: bot.choice.difficulty for slot, bot in room.bots.items()}, {1: 'easy', 3: 'hard'})
+        await self.command(host, c.SET_BOT, edit(lobby) + bytes((1, 18)), ok=False)
+
+    async def test_older_clients_and_host_departure(self):
+        host, other, replacement = await self.players(3)
+        legacy = await self.online('legacy', revision=c.LADDER_REVISION)
+        await self.command(legacy, c.CREATE, b'\2', ok=False)
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\2')]
+        await self.command(host, c.INVITE, key(legacy.profile), ok=False)
+        await self.invite(host, [other])
+        await self.command(host, c.START, edit(lobby), ok=False)
+        await self.command(host, c.LEAVE, key(lobby.id))
+        self.assertEqual(lobby.host, other.profile)
+        await self.invite(other, [replacement])
+        self.assertEqual(lobby.assignments(), {2: other.profile, 0: replacement.profile})
+        await self.command(other, c.SET_MODE, edit(lobby) + b'\1')
+        self.assertEqual(lobby.assignments(), {0: other.profile, 1: replacement.profile})
+

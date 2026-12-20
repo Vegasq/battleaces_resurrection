@@ -19,8 +19,11 @@ SET_MAP = 80
 MAP_REVISION = 3
 LADDER_REVISION = 4
 LADDER_OFFER, LADDER_REPORT, LADDER_ROSTER = 81, 82, 83
+TEAM_REVISION = 5
+SET_MODE, SET_SEAT, SET_BOT, TEAM_WELCOME = range(84, 88)
+TEAM_TAG = 0x54
 MAP_TAG = 0x4d
-COMMANDS = {SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
+COMMANDS = {SET_MODE, SET_SEAT, SET_BOT, SET_MAP, CREATE, INVITE, REPLY, CANCEL, START, READY, LEAVE, SET_DECK, RETURN, REFRESH, PRACTICE, loadout.SET_LOADOUT}
 MAX_COMMAND = 256
 MAX_PLAYERS = 136  # Preserve the community v1 directory bound, including team queues.
 NONE, OPEN, STARTING, LOADING, RUNNING, RESULTS = range(6)
@@ -123,6 +126,14 @@ def decode_command(kind, payload):
     result = {'request': request}
     if kind == CREATE:
         result['mode'] = r.number('B')
+    elif kind in (SET_MODE, SET_SEAT, SET_BOT):
+        result['lobby'], result['revision'] = r.key(), r.number('Q')
+        if kind == SET_MODE:
+            result['mode'] = r.number('B')
+        elif kind == SET_SEAT:
+            result['target'], result['slot'] = r.key(), r.number('B')
+        else:
+            result['slot'], result['difficulty'] = r.number('B'), r.number('B')
     elif kind == INVITE:
         result['target'] = r.key()
     elif kind in (REPLY, CANCEL):
@@ -183,15 +194,21 @@ def lobby_state(lobby, sessions, reason='', *, complete=False):
         return prefix + struct.pack('<QBI', 0, NONE, 0) + b'\0\0' * 3 + p.encode_string(reason) + b'\0'
     header = struct.pack('<QBI', lobby.revision, lobby.phase, lobby.epoch)
     header += b''.join(p.encode_string(value) for value in (lobby.id, lobby.host, lobby.match_id or '', reason))
-    return prefix + header + bytes((len(lobby.members),)) + b''.join(
+    packet = prefix + header + bytes((len(lobby.members),)) + b''.join(
         p.encode_string(profile) + p.deck_bytes(sessions[profile].deck) +
         (loadout.encode(sessions[profile].cosmetics) if complete else b'') +
         bytes((profile in lobby.ready, profile in lobby.returned)) for profile in lobby.members)
+    if lobby.mode != 1:
+        packet += bytes((TEAM_TAG, lobby.mode, *[lobby.seats[m] for m in lobby.members]))
+        if lobby.mode == 5:
+            packet += bytes((lobby.difficulties[1], lobby.difficulties[3]))
+    return packet
 
 
 def invitation(invite, status, remaining_ms):
     return bytes((status,)) + struct.pack('<I', max(0, remaining_ms)) + b''.join(
-        p.encode_string(value) for value in (invite.id, invite.lobby, invite.sender, invite.target))
+        p.encode_string(value) for value in (invite.id, invite.lobby, invite.sender, invite.target)) + (
+            bytes((TEAM_TAG, invite.mode)) if invite.mode != 1 else b'')
 
 
 def aborted(match_id, reason):

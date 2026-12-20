@@ -51,6 +51,25 @@ class Lobby:
     room: object = None
     deadline: float = 0.0
     activity: float = field(default_factory=time.monotonic)
+    mode: int = 1
+    seats: dict[str, int] = field(default_factory=dict)
+    difficulties: dict[int, int] = field(default_factory=lambda: {1: 18, 3: 18})
+
+    @property
+    def human_slots(self):
+        return {1: (0, 1), 2: (0, 2, 1, 3), 5: (0, 2)}[self.mode]
+
+    def configure(self, mode):
+        self.mode = mode
+        self.seats = dict(zip(self.members, self.human_slots)) if mode != 1 else {}
+        self.map_id = 0
+
+    def assignments(self):
+        if self.mode == 1:
+            return dict(enumerate(self.members))
+        require(set(self.seats) == set(self.members) and len(set(self.seats.values())) == len(self.members)
+                and set(self.seats.values()) <= set(self.human_slots), 'invalid team seats')
+        return {seat: profile for profile, seat in self.seats.items()}
 
 
 @dataclass
@@ -60,6 +79,7 @@ class Invite:
     sender: str
     target: str
     expires: float
+    mode: int = 1
 
 
 class Community:
@@ -166,7 +186,20 @@ class Community:
             session.saving = False
             self.publish_presence()
 
+    def validate_mode(self, mode, profiles):
+        require(mode in (1, 2, 5), 'unsupported custom mode')
+        require(len(profiles) <= (4 if mode == 2 else 2), 'too many players for this mode')
+        if mode == 1:
+            return
+        require(all(self.sessions[m].peer.client_revision >= c.TEAM_REVISION for m in profiles),
+                'all players need the team lobby update')
+        require(mode in self.server.templates and self.server.templates[mode].player_count == 4,
+                'team map unavailable')
+        require(mode != 5 or (self.server.ai_factory and self.server.bot_catalog), 'co-op bots unavailable')
+
     def maps_available(self, lobby):
+        if lobby.mode != 1:
+            return False
         return bool(getattr(self.server, 'custom_maps', None)) and all(
             getattr(self.sessions[profile].peer, 'client_revision', 0) >= c.MAP_REVISION
             for profile in lobby.members)
@@ -219,6 +252,7 @@ class Community:
         session = self.sessions[profile]
         self.cancel_invites(lambda i: i.lobby == lobby.id)
         lobby.members.remove(profile)
+        lobby.seats.pop(profile, None)
         lobby.ready.discard(profile)
         lobby.returned.discard(profile)
         session.lobby = None
@@ -326,10 +360,11 @@ class Community:
             return
         if kind == c.CREATE:
             require(not session.practicing, 'finish practice before creating a lobby')
-            require(command['mode'] == 1, 'only custom 1v1 is supported')
+            self.validate_mode(command['mode'], [profile])
             require(session.lobby is None, 'already in a custom lobby')
             require(self.server.room_count() < self.server.max_rooms, 'room capacity reached')
             lobby = Lobby(uuid.uuid4().hex, profile, [profile])
+            lobby.configure(command['mode'])
             self.lobbies[lobby.id] = lobby
             session.lobby = lobby.id
             self.cancel_invites(lambda i: i.target == profile, c.BUSY)
@@ -379,13 +414,16 @@ class Community:
             lobby = self.lobbies.get(invite.lobby)
             require(not session.practicing and not session.saving, 'finish practice or profile save before accepting an invitation')
             require(session.lobby is None, 'already in a custom lobby')
-            require(lobby and lobby.host == invite.sender and lobby.phase == c.OPEN and len(lobby.members) < 2,
+            require(lobby and lobby.host == invite.sender and lobby.phase == c.OPEN and len(lobby.members) < len(lobby.human_slots),
                     'invited lobby is unavailable')
+            self.validate_mode(lobby.mode, lobby.members + [profile])
+            if lobby.mode != 1:
+                lobby.seats[profile] = next(i for i in lobby.human_slots if i not in lobby.seats.values())
             lobby.members.append(profile)
             session.lobby = lobby.id
             lobby.activity = now
             self.resolve_invite(invite, c.ACCEPTED)
-            self.cancel_invites(lambda i: i.target == profile or i.lobby == lobby.id, c.BUSY)
+            self.cancel_invites(lambda i: i.target == profile or (i.lobby == lobby.id and len(lobby.members) == len(lobby.human_slots)), c.BUSY)
             self.publish_lobby(lobby)
             return lobby.id
         if kind == c.RETURN:
@@ -406,17 +444,18 @@ class Community:
             return
         lobby = self.member_lobby(session, command.get('lobby'))
         if kind == c.INVITE:
-            require(lobby.phase == c.OPEN and lobby.host == profile and len(lobby.members) < 2,
+            require(lobby.phase == c.OPEN and lobby.host == profile and len(lobby.members) < len(lobby.human_slots),
                     'only the host of an open lobby can invite')
             target = self.sessions.get(command['target'])
             require(command['target'] != profile, 'cannot invite yourself')
             require(target is not None and not target.peer.closed and target.lobby is None and not target.practicing and not target.saving
                     and not self.public.busy(command['target']), 'player is not available')
+            self.validate_mode(lobby.mode, lobby.members + [command['target']])
             require(not any(i.sender == profile and i.target == command['target'] for i in self.invites.values()),
                     'invitation already pending')
             require(len(self.invites) < 128 and sum(i.sender == profile or i.target == profile for i in self.invites.values()) < 8
                     and sum(i.target == command['target'] for i in self.invites.values()) < 8, 'invitation capacity reached')
-            invite = Invite(uuid.uuid4().hex, lobby.id, profile, command['target'], now + self.invite_timeout)
+            invite = Invite(uuid.uuid4().hex, lobby.id, profile, command['target'], now + self.invite_timeout, lobby.mode)
             self.invites[invite.id] = invite
             packet = c.invitation(invite, c.PENDING, int(self.invite_timeout * 1000))
             self.send(session.peer, c.INVITATION, packet)
@@ -429,6 +468,31 @@ class Community:
             self.remove_member(profile, lobby)
             self.publish_presence()
             return
+        if kind in (c.SET_MODE, c.SET_SEAT, c.SET_BOT):
+            require(session.peer.client_revision >= c.TEAM_REVISION, 'team lobby update required')
+            require(lobby.phase == c.OPEN and lobby.revision == command['revision'], 'custom lobby changed')
+            require(lobby.host == profile, 'only the host can change team settings')
+            if kind == c.SET_MODE:
+                self.validate_mode(command['mode'], lobby.members)
+                if command['mode'] == lobby.mode:
+                    return lobby.id
+                lobby.configure(command['mode'])
+                self.cancel_invites(lambda i: i.lobby == lobby.id)
+            elif kind == c.SET_SEAT:
+                target, slot = command['target'], command['slot']
+                require(lobby.mode == 2 and target in lobby.members and slot in lobby.human_slots, 'invalid team seat')
+                other = lobby.assignments().get(slot)
+                if other:
+                    lobby.seats[other] = lobby.seats[target]
+                lobby.seats[target] = slot
+            else:
+                slot, level = command['slot'], command['difficulty']
+                require(lobby.mode == 5 and slot in (1, 3) and level in (17, 18, 19), 'invalid bot settings')
+                lobby.difficulties[slot] = level
+            lobby.activity = now
+            lobby.ready.clear()
+            self.publish_lobby(lobby)
+            return lobby.id
         if kind == c.SET_MAP:
             require(lobby.host == profile, 'only the host can select a map')
             require(lobby.phase == c.OPEN and self.maps_available(lobby), 'map selection unavailable')
@@ -443,7 +507,12 @@ class Community:
         if kind == c.START:
             require(not lobby.map_id or self.maps_available(lobby), 'missing custom map')
             require(lobby.host == profile, 'only the host can start')
-            require(lobby.phase == c.OPEN and len(lobby.members) == 2, 'custom lobby needs two players')
+            self.validate_mode(lobby.mode, lobby.members)
+            require(lobby.phase == c.OPEN and set(lobby.assignments()) == set(lobby.human_slots),
+                    'custom lobby needs four players' if lobby.mode == 2 else 'custom lobby needs two players')
+            require(lobby.mode == 1 or all(not self.sessions[m].peer.command_scheduling or
+                    self.sessions[m].peer.command_scheduling_public for m in lobby.members),
+                    'team command scheduling update required')
             require(not any(self.sessions[member].saving for member in lobby.members), 'wait for profile selections to finish saving')
             require(command['revision'] == lobby.revision, 'custom lobby changed; refresh before starting')
             require(len({getattr(self.sessions[member].peer, 'command_scheduling', False)
@@ -486,7 +555,7 @@ class Community:
         lobby = self.lobbies.get(room.community_lobby)
         if not lobby or lobby.room is not room or lobby.phase == c.RESULTS:
             return
-        if not room.match_id:
+        if not room.match_id or (lobby.mode != 1 and not room.assignment_started):
             # Failure before any match identity/bootstrap was published needs no
             # native world teardown acknowledgement. Release provisional seats.
             for profile in lobby.members:

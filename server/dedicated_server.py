@@ -163,15 +163,19 @@ class Room:
         self.map_id, self.mode = map_id, mode
         self.template = server.custom_maps[map_id] if map_id else server.templates[mode]
         self.slots = frozenset(range(self.template.player_count))
-        p.require(mode == 1 or public_match is not None, 'team rooms require explicit public assignment')
+        self.custom_team = community_lobby is not None and mode in (2, 5)
+        self.multi_frame = public_match is not None or self.custom_team
+        p.require(mode == 1 or self.multi_frame, 'team rooms require explicit assignment')
         p.require(public_match is None or (p.KEY.fullmatch(public_match) and community_lobby is None),
                   'public match identity or ownership invalid')
         bots = tuple(bots)
         p.require(len(bots) < len(self.slots) and all(isinstance(bot, BotSeat) and bot.slot in self.slots for bot in bots)
                   and len({bot.slot for bot in bots}) == len(bots), 'room requires distinct bot seats and at least one human')
-        p.require(not bots or (community_lobby is None and server.ai_factory is not None),
-                  'bots require an AI factory and cannot enter Custom')
-        p.require(public_match is None or all(bot.choice is not None for bot in bots), 'public bots require frozen catalog choices')
+        p.require(not bots or ((community_lobby is None or mode == 5) and server.ai_factory is not None),
+                  'bots require an AI factory and a supported mode')
+        p.require(not self.custom_team or (len(self.slots) == 4 and
+                  {bot.slot for bot in bots} == ({1, 3} if mode == 5 else set())), 'invalid custom roster')
+        p.require(not self.multi_frame or all(bot.choice is not None for bot in bots), 'public bots require frozen catalog choices')
         p.require(mode != 5 or {1, 3} <= {bot.slot for bot in bots}, '2vAI opponents must be server-owned bots')
         self.server, self.name = server, name
         self.community_lobby, self.public_match = community_lobby, public_match
@@ -194,7 +198,7 @@ class Room:
         self.input_windows = MappingProxyType(windows)
         self.input_window = max(windows.values())  # Aggregate cap; each human negotiates its own lead.
         arrival_custom = community_lobby is not None and public_match is None and mode == 1 and not bots
-        arrival_public = (public_match is not None and community_lobby is None and mode in public_wire.MODES and
+        arrival_public = (self.multi_frame and mode in public_wire.MODES and
                           feedback_peers is not None and
                           all(getattr(peer, 'command_scheduling_public', False) for peer in feedback_peers.values()))
         p.require(type(command_scheduling) is bool and (not command_scheduling or
@@ -244,7 +248,7 @@ class Room:
 
     def lobby_state(self):
         self.revision += 1
-        if self.public_match is not None:
+        if self.multi_frame:
             self.server.community.publish_presence()
             return
         deck0 = self.decks.get(0, self.server.template.default_decks[0])
@@ -299,7 +303,7 @@ class Room:
         if self.public_match is not None: self.queue_tickets[slot] = ticket
         if full_loadout: self.full_loadout_seats.add(slot)
         if frozen_cosmetics is not None: self.cosmetics[slot] = frozen_cosmetics
-        if self.public_match is None:
+        if not self.multi_frame:
             peer.send(p.WELCOME, p.welcome(slot, self.input_windows[slot], deck))
         self.event("player_joined", slot=slot, profile=profile_id, name=name, deck=deck)
         self.last_progress = time.perf_counter()
@@ -398,13 +402,13 @@ class Room:
         roster = [{"slot": slot, "player_id": slot + 1, "army_id": slot,
                    "name": self.bots[slot].name if slot in self.bots else self.peers[slot].name,
                    "ai_profile_id": self.bots[slot].profile_id if slot in self.bots else 0} for slot in sorted(self.slots)]
-        choices = {slot: bot.choice for slot, bot in self.bots.items()} if self.public_match is not None else None
+        choices = {slot: bot.choice for slot, bot in self.bots.items()} if self.multi_frame else None
         self.match = self.template.build_match(roster, self.decks, secrets.randbits(63), self.match_id,
                                                game_mode=self.mode, bot_choices=choices,
                                                human_cosmetics=self.cosmetics if self.server.cosmetic_catalog else None,
                                                cosmetic_catalog=self.server.cosmetic_catalog)
         self.prepare_stage = 'worker_create'
-        if self.public_match is not None:
+        if self.multi_frame:
             self.public_worker_start = asyncio.current_task()
         try:
             if self.bots:
@@ -450,6 +454,11 @@ class Room:
             }, indent=2) + "\n", encoding="utf-8")
             self.history = (match_dir / "frames.bin").open("wb")
         if self.public_match is None:
+            if self.custom_team:
+                self.assignment_started = True
+                for slot, peer in self.peers.items():
+                    peer.send(community_wire.TEAM_WELCOME, bytes((self.mode, slot,
+                              p.validate_input_window(self.input_windows[slot]))) + p.deck_bytes(self.decks[slot]))
             self.broadcast(p.MATCH_INFO, self.match_id.encode("ascii"))
         else:
             human_mask = sum(1 << slot for slot in self.peers)
@@ -633,7 +642,7 @@ class Room:
                     if now - self.last_progress > timeout:
                         await self.finish("room idle timeout", aborted=True)
                     continue
-                if self.state == "preparing" and self.public_match is not None:
+                if self.state == "preparing" and self.multi_frame:
                     elapsed = now - self.last_progress
                     if elapsed >= self.server.public_prepare_timeout:
                         self.event('match_preparation_timeout', mode=self.mode, bots=len(self.bots),
@@ -712,7 +721,7 @@ class Room:
                 p.require(step.frame == self.frame, "worker returned wrong completed frame")
                 native_state = self.refresh_native_state(step.state)
                 first, second = inputs[0], inputs[1]
-                payload = (public_wire.frame(self.frame, inputs) if self.public_match is not None else
+                payload = (public_wire.frame(self.frame, inputs) if self.multi_frame else
                            struct.pack("<II", self.frame, len(first)) + first + second)
                 if self.history:
                     self.history.write(struct.pack("<I", len(actions)) + actions)
@@ -724,7 +733,7 @@ class Room:
                 if self.state != "running":
                     continue
                 frame_queued_ns = time.perf_counter_ns()
-                self.broadcast(public_wire.FRAME if self.public_match is not None else p.FRAME, payload)
+                self.broadcast(public_wire.FRAME if self.multi_frame else p.FRAME, payload)
                 tick_late_ms = max(0.0, now - self.next_tick) * 1000
                 self.event("frame_queued", frame=self.frame, interval_ms=(now - self.last_progress)*1000,
                            input_wait_ms=input_wait_ms,
@@ -900,19 +909,27 @@ class DedicatedServer:
         try:
             if self.community.lobbies.get(lobby.id) is not lobby:
                 return
-            if len(lobby.members) != 2 or any(self.community.sessions[p].peer.closed for p in lobby.members):
+            if set(lobby.assignments()) != set(lobby.human_slots) or any(self.community.sessions[p].peer.closed for p in lobby.members):
                 self.community.cancel_start(lobby, 'player left before match setup')
                 return
             name = 'custom_' + lobby.id
             p.require(name not in self.rooms, 'custom match room already exists')
-            humans = {slot: self.community.sessions[profile].peer for slot, profile in enumerate(lobby.members)}
+            humans = {slot: self.community.sessions[profile].peer for slot, profile in lobby.assignments().items()}
             command_modes = {getattr(peer, 'command_scheduling', False) for peer in humans.values()}
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
-            room = Room(self, name, community_lobby=lobby.id, map_id=lobby.map_id,
+            bots = []
+            if lobby.mode == 5:
+                names = {peer.name for peer in humans.values()}
+                for slot in (1, 3):
+                    difficulty = {17: 'easy', 18: 'normal', 19: 'hard'}[lobby.difficulties[slot]]
+                    choice = self.bot_catalog.choose(5, excluded_names=names, difficulty=difficulty)
+                    names.add(choice.name)
+                    bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice))
+            room = Room(self, name, community_lobby=lobby.id, mode=lobby.mode, bots=bots, map_id=lobby.map_id,
                         feedback_peers=humans, command_scheduling=command_modes == {True})
             self.rooms[name] = room
             lobby.room = room
-            for slot, profile in enumerate(lobby.members):
+            for slot, profile in lobby.assignments().items():
                 session = self.community.sessions[profile]
                 peer = session.peer
                 p.require(peer.room is None, 'previous match has not been released')

@@ -24,7 +24,7 @@ from tests import test_community as community_tests
 from tests.test_dedicated_server import DedicatedFixture, wait_until
 
 
-class PublicQueueTests(DedicatedFixture):
+class TeamFixture(DedicatedFixture):
     online, command = community_tests.CommunityTests.online, community_tests.CommunityTests.command
 
     async def asyncSetUp(self):
@@ -104,6 +104,8 @@ class PublicQueueTests(DedicatedFixture):
         self.assertEqual(sum(kind == p.FRAME for peer in peers for kind, _ in peer.observed),
                          prior_legacy_frames)  # Earlier Custom frames remain valid history.
 
+
+class PublicQueueTests(TeamFixture):
     async def test_full_1v1_commits_once_after_both_acknowledgements_and_can_queue_again(self):
         await self.start_public()
         peers = [await self.online('full_a'), await self.online('full_b')]
