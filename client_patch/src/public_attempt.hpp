@@ -81,9 +81,9 @@ struct Attempt {
         seat=value;assigned=true;return !cancelled;
     }
     bool mayFallback() const {
-        // After READY a lost reply is ambiguous. Only explicit pre-assignment
-        // retirement makes fallback safe for that same intent again.
-        return !cancelled && !assigned && ((!readySent && !committed) || retired);
+        // Once READY was sent, a failed team start must not silently
+        // turn each connected player into a separate local AI match.
+        return !cancelled && !assigned && !readySent && !committed;
     }
 };
 }

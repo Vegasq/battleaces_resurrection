@@ -30,7 +30,9 @@ A checked implementation still needs the paired release tests at the end.
     launch delay reproduced the stall. Late workers are reaped on cancel.
 [x] Client source and native tests cover retry messages for failed startup,
     disconnects and load timeouts, plus a 60-second pre-join READY limit.
-[ ] Verify each error in the original menu and retry without restarting.
+[x] Both native menus showed seven injected startup errors after READY.
+    Each retried without restarting. Attempt eight completed in one room.
+[ ] Confirm actual connection loss and map-load abort, retry and reconnect.
 [x] General > Play Tutorial in an isolated unified offline client. Reached
     the first objective, left through native disconnect quit, returned to
     the menu and reached the same objective again in one process.

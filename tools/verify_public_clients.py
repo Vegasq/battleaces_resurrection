@@ -155,6 +155,20 @@ async def run(args):
     pki = generate_test_pki(pki_folder)
     audit, events, workers, clients, sockets = Audit(output), [], [], [], []
     tutorial = getattr(args, 'tutorial_first', False)
+    startup_retry = getattr(args, 'startup_retry', False)
+    failures = [
+        ('Server simulation startup timed out. Please retry.', 'Server startup timed out. Retry Play.'),
+        ('public match setup failed', 'Server could not start the match. Retry Play.'),
+        ('public player disconnected', 'A player disconnected. Retry Play.'),
+        ('server match capacity unavailable', 'Server is full. Retry Play shortly.'),
+        ('server queue deadline response unavailable', 'No queue response. Check your connection.'),
+        ('world loading timeout', 'Map loading timed out. Retry Play.'),
+        ('<unknown>', 'Match could not start. Retry Play.'),
+    ] if startup_retry else []
+    if startup_retry:
+        require(game.is_relative_to(ROOT/'local') and not any((args.retry, args.disconnect, tutorial,
+                getattr(args, 'party', False), cosmetic_book)) and args.mode == 5 and args.humans == 2,
+                'startup retry requires two disposable ungrouped co-op clients')
     if tutorial:
         require(game.is_relative_to(ROOT/'local') and not cosmetic_book and not args.disconnect and
                 not args.retry and not args.practice_between and args.humans == 2,
@@ -224,6 +238,25 @@ async def run(args):
 
     try:
         port = (await server.start('127.0.0.1', 0))[1]
+        if startup_retry:
+            # Inject only terminal reasons after both READYs. The last attempt
+            # runs a real worker. This tests presentation, not the timeout clock.
+            public = server.community.public
+            launch = public.launch
+            injected = []
+            async def controlled_launch(offer):
+                if len(injected) == len(failures):
+                    return await launch(offer)
+                reason = failures[len(injected)][0]
+                require(offer.phase == q.PREPARING and offer.room is None and
+                        len(offer.entries) == 2 and public.offers.pop(offer.id) is offer,
+                        'unexpected startup probe offer')
+                injected.append(offer.id)
+                for entry in offer.entries:
+                    public.retire(entry, reason)
+                server.community.publish_presence()
+                observe('probe_start_failure', match=offer.id, reason=reason)
+            public.launch = controlled_launch
         apply = server.community.public.apply
         async def capture_apply(session, kind, command, now):
             result = await apply(session, kind, command, now)
@@ -297,6 +330,8 @@ async def run(args):
                 if '-local-cosmetics-experimental' not in command:
                     command.append('-local-cosmetics-experimental')
                 command += ['-community-cosmetics-smoke', '-human-cosmetics-smoke']
+            if startup_retry:
+                command.append('-public-startup-retry-smoke')
             if tutorial and index == 0:
                 command += ['-tutorial-menu-smoke', '-tutorial-menu-return-smoke', '-public-tutorial-first-smoke']
             if index == 1:
@@ -371,6 +406,19 @@ async def run(args):
         aborted = [row for row in events if row['event'] == 'match_aborted']
         offered = [row for row in events if row['event'] == 'public_match_offered']
         entered = [row for row in events if row['event'] == 'public_queue_entered']
+        if startup_retry:
+            require([o['match'] for o in offered[:-1]] == injected and
+                    len(set(injected)) == len(failures) and len(entered) == 2*len(offered) and
+                    all(o['tickets'] == [i, i] for i, o in enumerate(offered, 1)),
+                    'startup failure retries reused tickets or skipped a proposal')
+            for row in clients:
+                notices = re.findall(r'Match loading event=error [^\r\n]*identity=public-error:(\d+) '
+                                     r'[^\r\n]*nativeVisible=1 rendererFailed=0 reason=([^\r\n]+)', row['log'])
+                require(notices == [(str(i), msg) for i, (_, msg) in enumerate(failures, 1)] and
+                        row['log'].count('PUBLIC QUEUE SMOKE original OnMapSelected:') == len(offered),
+                        'startup error presentation or retry differed: '+str(notices))
+            report['injected_startup_failures'] = failures
+            offered, entered = offered[-1:], entered[-2:]
         require(len(offered) == len(workers) == 1 and len(entered) == args.humans,
                 'humans did not share exactly one offer/worker')
         if args.disconnect:
@@ -430,7 +478,7 @@ async def run(args):
         evidence = []
         for index, record in enumerate(clients):
             log, pid = record['log'], record['process'].pid
-            assigned = re.findall(r'Public match assignment: ticket=1 match=([0-9a-f]{32}) mode=(\d+) count=(\d+) seat=(\d+) humans=(\d+) ', log)
+            assigned = re.findall('Public match assignment: ticket='+str(1+len(failures))+r' match=([0-9a-f]{32}) mode=(\d+) count=(\d+) seat=(\d+) humans=(\d+) ', log)
             require(len(assigned) == 1, 'client assignment duplicated/missing')
             key, mode, count, seat, mask = assigned[0]
             seat = int(seat)
@@ -793,6 +841,7 @@ def main():
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
+    parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')
     parser.add_argument('--tutorial-first', action='store_true', help='enter and leave Settings tutorial before matchmaking')
     parser.add_argument('--party', action='store_true', help='form a native party before public Play')
     parser.add_argument('--humans', type=int, choices=(2, 3, 4), default=2)

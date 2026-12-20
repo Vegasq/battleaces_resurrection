@@ -49,7 +49,7 @@ int main() {
     assert(!cancelled.assignment(4,assigned) && !cancelled.mayFallback());
     Attempt failure(11,2,deck,0);failure.enter(5);failure.state(5,state(11,q::Offered));failure.ready();
     failure.state(5,state(11,q::Preparing));assert(!failure.mayFallback());
-    failure.state(5,state(11,q::Retired));assert(failure.mayFallback());
+    failure.state(5,state(11,q::Retired));assert(!failure.mayFallback());
     ba_community_wire::Loadout selection;selection.deck=deck;selection.full=true;
     for(size_t i=0;i<17;++i)selection.cosmetics.slots[i]={static_cast<uint32_t>(i+1),static_cast<uint32_t>(100+i)};
     Attempt appearance(12,2,selection,0);appearance.enter(6);appearance.state(6,state(12,q::Offered));appearance.ready();appearance.state(6,state(12,q::Preparing));

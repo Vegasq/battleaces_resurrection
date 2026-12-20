@@ -58,7 +58,7 @@ static void finishMenu(Obj front,const char* reason,bool disconnect,bool error=f
     else ba_community_native::restoreIdentity(front);
     ba::log("Public intent retired: ticket=%llu reason=%s nativeIdle=1 disconnect=%d",
         static_cast<unsigned long long>(ticket),reason,disconnect?1:0);
-    if(ba::flag(L"-public-queue-smoke-retry") && smokeStarted==1)smokeRetryAt=GetTickCount64()+1000;
+    if((ba::flag(L"-public-queue-smoke-retry") && smokeStarted==1) || ba::flag(L"-public-startup-retry-smoke"))smokeRetryAt=GetTickCount64()+1000;
     if(ba_dedicated_session::publicSequenceSmoke() && smokeStarted<4)smokeRetryAt=GetTickCount64()+1000;
     ba_remote_profiles::retire(current->intent.match);
     forget();
@@ -320,7 +320,7 @@ static void update(Obj front) {
         if(solo==ba_solo_ai::Action::RetireOnly) {
             finishMenu(front,"solo AI proposal changed during cancellation",false,true);return;
         }
-        if(intent.retired) {if(!s.group && intent.mayFallback() && ba_original_commands::allowsLocalFallback(ba_lan::originalCommandScheduling(),soloAiHost()==ba_solo_ai::Host::Server)){fallback(front);return;}finishMenu(front,"server retired public ticket",false,true);return;}
+        if(intent.retired) {finishMenu(front,"server retired public ticket",false,true);return;}
         if(s.aborting || (intent.phase==q::Results && !ba_lan::matchEnded)) {
             s.aborting=true;ba_lan::running=false;ba_lan::frames.clear();ba_local::ready.store(false);
             if(intent.phase!=q::Results)return; // Wait for authoritative abort identity/state.
@@ -424,7 +424,7 @@ static void smoke(Obj front) {
         if(!logged){logged=true;ba::log("PUBLIC LATE ASSIGNMENT SMOKE maxIntents=3 practiceProfile=%u BA_RESURRECTION_LATE_ASSIGNMENT_V2",practiceProfile);}
     }
     const bool sequence=ba_dedicated_session::publicSequenceSmoke();
-    const unsigned attempts=sequence?4:late?3:ba::flag(L"-public-queue-smoke-retry")?2:1;
+    const unsigned attempts=ba::flag(L"-public-startup-retry-smoke")?8:sequence?4:late?3:ba::flag(L"-public-queue-smoke-retry")?2:1;
     if(!ba::flag(L"-public-queue-smoke") || !ba::flag(L"-public-queue-experimental") || active() || ba_practice::active() || smokeStarted>=attempts ||
         GetTickCount64()<smokeRetryAt || !ba_dedicated_session::inMenu() || !ba_client::nativeIdle(front))return;
     if(ba::flag(L"-public-tutorial-first-smoke") && !ba_settings_status_smoke::returned)return;

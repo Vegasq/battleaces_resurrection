@@ -1,3 +1,18 @@
+2026-12-20 | 0.7.0 PUBLIC RETRY ON THE SAME CLIENTS
+Private loopback co-op. local/pub07tm demonstrated that both players
+could start separate local AI games after READY and server retirement.
+Stopped that diagnostic. A retired server search now shows a retry
+notice. The intentional solo handoff still happens before READY.
+Rebuilt helper07tn with native tests. local/pub07tn passed in 99.19s.
+tools.verify_public_clients --mode 5 --humans 2 --startup-retry injected
+terminal reasons after both READYs on seven proposals. Both Unity
+labels and visibility were read back for startup timeout, failed setup,
+peer loss, capacity, queue deadline, loading timeout and unknown text.
+Eight distinct proposals, one login each, one real worker. Matched
+1,250 frames, normal results and Continue. Automated menu callbacks.
+This verifies presentation, not actual network loss, a loaded-world
+abort, elapsed timeout enforcement or the Windows background task.
+
 2026-12-20 | 0.7.0 CUSTOM TEAM MOVES AND DIFFICULTY
 UpdateLobbyMember contains PlayerHandleWithName, so resolve the nested
 PlayerHandle alias against a current lobby member. Private helper07tk.
