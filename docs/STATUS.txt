@@ -1,3 +1,21 @@
+2026-12-20 | CANDIDATE 12 - CURRENT DECK SLOT
+Reproduced the native picker showing Equip with Remove when the selected
+unit occupied the current slot. In local/tutorial-check-060 the diagnostic
+run 47192 passed the 1 -> 2 -> 6 -> 1 sequence with a graduated test deck.
+The live controls showed Remove only, Equip, Swap and Remove only.
+Checked visibility and original action state. No physical click claim.
+Client and server payloads verified, launcher tabs and 39 packaging tests
+passed. Private Downloads copy SHA256
+2A8E9DF83731B70F41C0FBF178326AF5EFE1B0DD8415733834DAAB6A2AE8659A
+No change to the desktop installation or public release.
+
+Candidate 11 on upgrade11 passed team11 (party vs AI fill, 1255 frames)
+and public11 (1v1, 1224 frames) including rewards, replay and clean Quit.
+lancheck1103 retired the solo queue, kept the 193 rating with target 5
+and applied 225485777 Q32 for all three stats. Result and Quit succeeded.
+The movement check failed. Native production orders and produced units
+were observed but no Move or Attack orders in the 3600-frame sample.
+
 2026-12-20 | CANDIDATE 11 - REMATCH, TRY DECK AND UPGRADE
 local/mixed11a passed with two independently queued native clients, each
 playing Try Deck at its saved Normal setting between two 2 vs AI games.

@@ -55,6 +55,9 @@ A checked implementation still needs the paired release tests at the end.
     The test drives HUD actions directly. Verify physical input separately.
 
 2. Launcher and local progression
+[x] Candidate 12 hides Equip for the unit in the selected slot. Verified
+    Remove stays visible, replacement Equip and another slot's Swap show,
+    and returning to the current unit hides Equip again.
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.
     Top up the cost of unowned blueprints once under the profile lock.
     Keep purchases manual and leave Proving Grounds and pass XP unchanged.
@@ -180,6 +183,9 @@ for the full table. Percentages describe stats, not the chance of winning.
     The 1,000 and 100 players swapped seats. Their bot strengths followed.
     Separate offline Try Deck verified Beginner core health and Continue.
 [ ] Check solo play, Custom Matched and AI fill on the final paired build.
+    Candidate 11 passed public 2v2 with AI fill and public 1v1. Solo passed
+    the local handoff, fixed 5 modifiers and Quit. Autonomous movement was
+    unconfirmed at 5 in the first 3,600 frames. Keep this check open.
 [x] Test beginner pacing in the native simulation. Across 1v1 and 2 vs AI,
     waiting one minute and using only the first unit won 6/6 on Beginner
     and 6/6 on Easy10p. The same approach lost 6/6 on Normal. See STATUS.txt
@@ -187,7 +193,7 @@ for the full table. Percentages describe stats, not the chance of winning.
 [x] Generate 0.7.0 notes and private candidate 11 LAN instructions.
 [x] Candidate 11 passed fresh install and a 0.6.0 client upgrade. All 16
     compared files survived unchanged including deck settings and replays.
-    Use candidate 11 on both PCs and a fresh server directory. Earlier
+    Use candidate 12 on both PCs and a fresh server directory. Earlier
     drafts share the version label but predate the new target reporting.
 
 6. Release gate
