@@ -1,3 +1,29 @@
+2026-12-20 | MATCHING 0.7.0 PACKAGES AT 9e5de3f
+The LAN Server tab now rejects all legacy package folders, including
+the old 0.5.x exceptions. Use the current launcher on every PC and
+extract its server into a new directory. Both embedded payloads in
+local/rc07/combined8 passed verification. A hidden launcher window
+disabled online Play for 0.6.0, 0.7.0-test.1 and 0.7.1 and enabled it
+for 0.7.0 both before and after the three simulated status replies.
+Nine installer and six LAN launcher tests passed, including restart
+on the same port with two scripted TLS peers.
+
+The candidate7 and candidate8 manifests agree on the native client
+helper and all server runtime code. Differences were launcher, docs
+and build metadata. The candidate7 Custom results below still apply.
+Matching candidate8 packaged runs on loopback passed public 2 vs AI
+with a party (exact8ai) and public 1v1 with two clients (exact8solo).
+Both reached results, Continue and Quit without forced cleanup.
+A private upgrade from 0.6.0 replaced the helper and preserved all 16
+tracked files byte for byte, including client settings, profile, three
+replays and original backup. See local/rc07/up8-verified.json.
+Combined launcher SHA256
+D90452A3F353EE0CD4B8FA6E7A4F773A18FA4095804343C770D2245A344FCF69
+The filename suffix candidate8 identifies this local build. The actual
+package version in both payloads is 0.7.0. The earlier draft with the
+same displayed number lacks the required field. Use candidate8 on all
+machines together. No live installation or published release changed.
+
 2026-12-20 | EXACT VERSION REQUIREMENT AT d3bc780
 Nick requires matching client and server versions. This supersedes the
 earlier mixed-build gameplay plan. Stop after rejection for any mismatch.

@@ -68,7 +68,8 @@ A checked implementation still needs the paired release tests at the end.
 [x] Host mode controls, invites, saved credits and XP on matching packages.
     Exact package versions are mandatory on every online connection.
     Test mismatches only for rejection. No mixed-release gameplay matrix.
-    See STATUS.txt for candidate7 and the separate manual checks below.
+    See STATUS.txt for candidate7 and candidate8. The LAN launcher also
+    rejects the previously allowed legacy server folders.
 [x] Four scripted Custom seats with invites, swaps, host departure during
     ready checks, rejoin, stale READY rejection, cancellation and new start.
     Legacy 1v1 member blocked team changes until leaving.
@@ -127,6 +128,8 @@ A checked implementation still needs the paired release tests at the end.
 [ ] Test tutorial from Settings, consecutive games, failed starts, server
     restart, reconnect and a clean exit. Check fresh install and upgrade
     from 0.6.0 with existing profiles, decks, replays and server settings.
+    Candidate8 preserved 16 client files in a private upgrade. Server
+    settings migration remains unverified.
 [ ] Publish only after the paired builds pass. Compare release notes against
     0.6.0. Keep separate archive and unreleased-content work outside this scope.
 

@@ -275,6 +275,20 @@ class PackagedNetworkEvidenceTests(unittest.TestCase):
         changed_events[0]['profile']='outsider'
         with self.assertRaises(AssertionError):validate(changed_events,clients,mode=2,expected_decks=choices)
 
+    def test_guest_can_join_later_but_cannot_skip_its_own_wait(self):
+        events,clients,frozen=self.three_human_fixture()
+        choices=validate_native_selections(clients,frozen)
+        entered=next(e for e in events if e['event']=='public_queue_entered' and e['profile']=='human1')
+        entered['perf_counter_ns']=1350000000
+        guest=clients[1]
+        guest['log']=guest['log'].replace('[1000] Native search began','[1350] Native search began').replace('elapsedMs=30000','elapsedMs=29650')
+        result=validate(events,clients,mode=2,expected_decks=choices)
+        self.assertEqual(result['clients'][1]['native_offer_elapsed_ms'],29650)
+        for source,change in (('[1350]','[1800]'),('elapsedMs=29650','elapsedMs=29000')):
+            wrong=copy.deepcopy(clients)
+            wrong[1]['log']=guest['log'].replace(source,change)
+            with self.assertRaises(AssertionError):validate(events,wrong,mode=2,expected_decks=choices)
+
     def test_three_human_proof_rejects_dropped_player_early_fill_and_changed_choice(self):
         events,clients,frozen=self.three_human_fixture()
         choices=validate_native_selections(clients,frozen)

@@ -21,8 +21,8 @@ def native_queue_timing(log,*,full,ticket=1):
     elapsed=int(offers[0][0])-int(starts[0]);server_elapsed=int(offers[0][1])
     # STATE elapsed belongs to this ticket; a later entrant joins the oldest
     # ticket's offer before its own30s deadline. validate() binds that anchor.
-    require((0<=elapsed<5000 if full else 29900<=elapsed<=35000) and 0<=server_elapsed<=35000,
-            'native original search did not retain its complete public wait budget')
+    require((0<=elapsed<5000 if full else 0<=elapsed<=35000) and 0<=server_elapsed<=35000,
+            'native search or server queue age outside expected range')
     return dict(native_offer_elapsed_ms=elapsed,authoritative_offer_elapsed_ms=server_elapsed)
 
 
@@ -137,6 +137,8 @@ def validate(events,clients,*,mode,ticket=1,expected_decks=None,party=False):
     require(set(offer['humans'])=={row['player'] for row in clients},'bundled identities split across offers')
     full=len(clients)==len(slots)
     waits=[(offer['perf_counter_ns']-row['perf_counter_ns'])/1e9 for row in entered]
+    waits_ms={row['profile']:round(seconds*1000) for row,seconds in zip(entered,waits,strict=True)}
+    require(min(waits)>=0,'public match offered before all players entered')
     require(offer['fallback']==(not full) and (0<=max(waits)<5 if full else 29<=max(waits)<=33),'real public queue deadline policy differs')
     frames={e['frame']:e['frame_payload_sha256'] for e in events if e['event']=='frame_queued' and e.get('match')==match}
     require(len(frames)>=600 and sorted(frames)==list(range(len(frames))),'authoritative frame journal incomplete')
@@ -167,17 +169,26 @@ def validate(events,clients,*,mode,ticket=1,expected_decks=None,party=False):
             actual=sample[key];expected=native_states[key]
             require(actual['canonical_fnv1a64'].lower()==expected['canonical_fnv1a64'],'native observable state disagrees with host')
         seconds=[int(value) for generation,value in re.findall(r'Native search timer: ticket=(\d+) seconds=(\d+)',log) if generation==str(ticket)]
-        require(seconds and seconds[0]==0 and seconds==sorted(seconds) and (full or max(seconds)>=25),'native queue timer differs')
+        require(seconds and seconds[0]==0 and seconds==sorted(seconds),'native queue timer differs')
         end=log.index('PUBLIC QUEUE completed return:');gate=log.find('NATIVE QUIT owned gate released:')
         quit_=log.find('NATIVE QUIT owned menu verified:')
         require(end<gate<quit_,'native Quit bypassed completed match/idle gate')
         timing=native_queue_timing(log,full=full,ticket=ticket)
+        if not full:
+            # A party guest enters after receiving the leader's invitation to
+            # search. The server timestamps entry before journaling it. Bind
+            # each timer to its own ticket, then verify the full group deadline.
+            age=timing['authoritative_offer_elapsed_ms']
+            require(age+100>=waits_ms[row['player']] and timing['native_offer_elapsed_ms']+100>=age,
+                    'native or authoritative wait shorter than this ticket')
+            require(max(seconds)>=min(25,age//1000-1),'native queue timer differs')
         timings[row['player']]=timing
         comparisons.append(dict(seat=seat,name=row['name'],received_frames=len(receipt),common_state_samples=len(common),native_search_seconds=seconds,**timing))
     require(sorted(assignments)==sorted(humans),'duplicate/missing native human seat')
     if not full:
         oldest=min(entered,key=lambda event:event['perf_counter_ns'])['profile']
-        require(timings[oldest]['authoritative_offer_elapsed_ms']>=30000,
+        require(timings[oldest]['authoritative_offer_elapsed_ms']>=30000 and
+                timings[oldest]['native_offer_elapsed_ms']>=29900,
                 'oldest authenticated ticket did not retain its complete public wait budget')
     if expected_decks is None:
         require(len({tuple(deck) for seat,deck in matches[0]['decks'].items() if int(seat) in humans})==len(clients),'independent native human deck selection was lost')
