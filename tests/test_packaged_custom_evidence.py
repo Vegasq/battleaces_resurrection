@@ -5,10 +5,22 @@ import zlib
 
 from server import community_protocol as c
 from server.protobuf_wire import field_bytes,field_uint
-from tools.packaged_custom_evidence import validate,replays
+from tools.packaged_custom_evidence import validate,replays,verify_matched_armies
 
 
 class PackagedCustomEvidenceTests(unittest.TestCase):
+    def test_matched_army_effects(self):
+        def game(seat=3,income=429496718,attributes=(1,4)):
+            effects=b''.join(field_bytes(2,field_bytes(2,field_uint(1,k)+field_uint(2,429496718)))
+                             for k in attributes)
+            modifier=field_bytes(7,field_uint(1,income)+field_bytes(2,effects))
+            return field_bytes(1,b''.join(field_bytes(2,field_uint(1,i)+(modifier if i==seat else b''))
+                                          for i in range(4)))
+        verify_matched_armies(game())
+        for altered in (game(seat=0),game(seat=1),game(seat=2),game(seat=9),game(income=1<<32),
+                        game(attributes=(1,1)),game(attributes=(4,))):
+            with self.assertRaises(AssertionError):verify_matched_armies(altered)
+
     def fixture(self,rounds=2):
         lobby='c'*32;ids=[f'{index+1:032x}' for index in range(rounds)];clients=[];events=[];frozen=[];commands=[];counts=dict.fromkeys(ids,600)
         for i in range(2):clients.append(dict(pid=100+i,player=f'human{i}',name=f'Human {i}',log='',matches={}))

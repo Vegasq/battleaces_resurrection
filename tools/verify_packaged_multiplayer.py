@@ -780,7 +780,7 @@ def run(args):
                             audit=rows(game/'investigation/runtime'/f'lan-audit-{row["pid"]}-{match}.tsv'))
                         for kind,value in row['matches'][match].items():(child.output/(kind+'-'+match+'.json')).write_text(json.dumps(value,indent=2)+'\n')
                     counts={r['match']:sum(e['event']=='frame_queued' and e.get('match')==r['match'] for e in events) for r in frozen}
-                    row['replays']=custom_evidence.replays(replay_bytes,frozen,counts,expected_rounds=rounds);row['replay_set']=dict(completed_matches=row['replays'])
+                    row['replays']=custom_evidence.replays(replay_bytes,frozen,counts,expected_rounds=rounds,matched=matched);row['replay_set']=dict(completed_matches=row['replays'])
                     row['replay']=row['replays'][final['match']]
                 else:
                     row['replay_set']=validate_replays(replay_bytes,frozen=frozen,frames=final_frames,

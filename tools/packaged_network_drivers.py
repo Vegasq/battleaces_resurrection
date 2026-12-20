@@ -356,7 +356,10 @@ def spawn(config,remote,options,child):
     assert '-unified-client' in command and '-public-queue-experimental' in command and '-local-cosmetics-experimental' in command
     assert not any(any(word in value.partition('=')[0].casefold() for word in ('smoke','audit','capture','proof','export','auto-')) for value in command if value.startswith('-'))
     ordinary=list(command);command[command.index('-logFile')+1]=str(output/'game.log')
-    diagnostic=['-lan-smoke','-lan-audit','-dedicated-surrender-smoke','-dedicated-surrender-frame=1200',
+    # Easy10p can still be saving for its first unit after a minute.
+    # Keep the positive supply check and play longer on mixed targets.
+    surrender_frame=3000 if request.get('custom_matched') else 1200
+    diagnostic=['-lan-smoke','-lan-audit','-dedicated-surrender-smoke','-dedicated-surrender-frame='+str(surrender_frame),
         '-native-quit-smoke','-native-quit-mode=confirm','-native-quit-gate-smoke']
     if request.get('custom_rematch'):
         diagnostic.extend(['-community-match-'+('host' if request['index']==0 else 'guest')+'-smoke',

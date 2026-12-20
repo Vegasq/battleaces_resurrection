@@ -3,12 +3,34 @@ import re
 import zlib
 
 from server import community_protocol as c
-from server.protobuf_wire import parse_fields,get_uint
+from server.protobuf_wire import parse_fields,get_uint,get_bytes,get_repeated_bytes
 from tools.packaged_network_evidence import require
 from tools.verify_native_storage import replay_evidence
 
 
-def replays(files,frozen,counts,*,expected_rounds=2):
+def verify_matched_armies(game):
+    """Check the 1000 / 100 fixture in the actual saved simulation configuration."""
+    config=get_bytes(game,1,required=True)
+    armies=get_repeated_bytes(config,2)
+    require(len(armies)==4 and sorted(get_uint(a,1) for a in armies)==[0,1,2,3],
+            'matched replay needs four distinct armies')
+    for army in armies:
+        seat=get_uint(army,1)
+        modifiers=get_bytes(army,7)
+        income=get_uint(modifiers,1,1<<32)
+        attrs=[get_bytes(effect,2,required=True) for buff in get_repeated_bytes(modifiers,2)
+               for effect in get_repeated_bytes(buff,2)]
+        combat=sorted((get_uint(a,1),get_uint(a,2)) for a in attrs)
+        if seat==3:
+            # Build 37822 interpolates from the authored Easy multiplier in Q32.
+            ten_percent=429496718
+            require(income==ten_percent and combat==[(1,ten_percent),(4,ten_percent)],
+                    'Easy10p replay income, damage or health differs')
+        else:
+            require(income==1<<32 and not combat,'human or Normal replay stats changed')
+
+
+def replays(files,frozen,counts,*,expected_rounds=2,matched=False):
     require(expected_rounds in (2,21),'unsupported Custom round count')
     require(len(files)==len(frozen)==expected_rounds,'Custom needs two completed native recordings')
     expected={r['game_data_sha256']:r['match'] for r in frozen};result={}
@@ -18,6 +40,7 @@ def replays(files,frozen,counts,*,expected_rounds=2):
         require(match is not None and match not in result and proof['input_action_messages']==counts[match],
                 'Custom native replay identity/frame count differs')
         fields=parse_fields(zlib.decompress(raw,-15),max_bytes=16*1024*1024,max_fields=16384)
+        if matched:verify_matched_armies(next(f.value for f in fields if f.number==1))
         actions=[f.value for f in fields if f.number==2]
         require([get_uint(a,1) for a in actions]==list(range(counts[match])),'Custom replay frame sequence differs')
         result[match]=proof
