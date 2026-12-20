@@ -2,6 +2,7 @@
 
 ### Since 0.6.0
 
+- **Deck editor** The current slot’s unit now shows Remove without a redundant Equip button. Selecting a unit from another slot still offers Swap.
 - **Matching versions** Online play requires the same release on every client and the server. If Check shows Mismatch, update both sides or choose Play Offline. Replace early 0.7.0 test builds on all PCs. Install the new server in an empty folder.
 - **Custom games** Choose 2v2 in Game Mode for four players. Choose 2 vs AI - Matched to give each teammate an opponent at their own AI target. Or pick a preset for both bots.
 - **Beginner bots** In Client → Settings, choose Beginner (5), then Save AI Settings. Easy10p through Easy80p give bots 10% to 80% income, damage and health. Easy stays at 90%. Try Deck also offers these presets.

@@ -16,6 +16,31 @@ static void exercise(Obj main,Obj root,ULONGLONG now) {
             }
             throw std::runtime_error("missing picker row");
         };
+        if(ba::flag(L"-credit-equip-proof") && stage>=3) {
+            require(offer && !offer->collection,"missing deck picker");
+            Obj screen=offer->screen.get();
+            Root item(ba::get<Obj>(screen,"_selectedUnitItem"));
+            require(ui::exact(item.get(),"Uncapped.UI","SelectDeckUnitItemVM"),"missing selected row");
+            const bool same=ba::get<bool>(item.get(),"_isSelectedDeckSlotUnit");
+            const bool used=ba::get<bool>(item.get(),"_isDeckEquipped");
+            const bool equip=ui::active(child(offer->group.get(),"EquipButton"));
+            const bool remove=ui::active(child(offer->group.get(),"RemoveButton"));
+            const int action=ba::get<int>(screen,"_currentEquipState");
+            ba::log("DECK CHECK unit=%u same=%d used=%d equip=%d remove=%d action=%d",offer->unit(),same,used,equip,remove,action);
+            if(stage==3 || stage==6) {
+                require(offer->unit()==1 && same && used && !equip && remove,"equipped actions differ");
+                ba_rating::capture(stage==3?L"equipped":L"reselected");
+                if(stage==6){ba::log("CREDITS PROOF done");stage=-1;return;}
+                choose(2);
+            } else if(stage==4) {
+                require(offer->unit()==2 && !same && !used && equip && action==0,"replacement Equip missing");
+                ba_rating::capture(L"replacement");choose(6);
+            } else {
+                require(offer->unit()==6 && !same && used && equip && action==1,"other slot Swap missing");
+                ba_rating::capture(L"swap");choose(1);
+            }
+            ++stage;return;
+        }
         switch(stage) {
         case 0:
             openingBalance=wallet::current.balance;

@@ -67,6 +67,22 @@ struct Offer {
         Root model(ba::call(screen.get(),"get_Model"));
         return model.get()?ba_catalog::unbox<uint32_t>(ba::call(model.get(),"get_Unit")):0;
     }
+    // The original picker uses Equip even when reselecting this slot's unit.
+    // A unit from a different slot still needs the original Swap control.
+    bool hidEquip=false;
+    void syncEquip() {
+        Root row(ba::get<Obj>(screen.get(),"_selectedUnitItem"));
+        if(!ui::exact(row.get(),"Uncapped.UI","SelectDeckUnitItemVM"))return;
+        const bool same=ba::get<bool>(row.get(),"_isSelectedDeckSlotUnit");
+        if(same) {
+            show(group.get(),"EquipButton",false);
+            hidEquip=true;
+        } else if(hidEquip) {
+            Root source(ui::component(group.get(),"Uncapped","EntitlementUnlockSourceVM"));
+            if(source.get())show(group.get(),"EquipButton",ba::get<bool>(source.get(),"_isUnlocked"));
+            hidEquip=false;
+        }
+    }
     void refresh() {
         auto id=wallet::units[index].id;
         Root views(ba_pass::children(screen.get(),"UnitVM"));
@@ -199,6 +215,7 @@ static void run(Obj main,Obj root) {
         require(source.get(),"missing blueprint binding");
         ba_rating::show(source.get(),"_isUnlocked","set_IsUnlocked",!sale);
     }
+    if(!o.collection)o.syncEquip();
     if(sale) {
         show(o.group.get(),"GoToUnlockContainer",false);
         show(o.group.get(),"PurchaseHCContainer",false);
