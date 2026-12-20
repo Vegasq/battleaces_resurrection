@@ -134,6 +134,8 @@ A checked implementation still needs the paired release tests at the end.
     Candidate8 preserved 16 client files. Separate 0.6.0 RC open backup
     and 0.7.0 restore preserved two profiles and eight manually carried
     settings. No automatic in-place server update.
+    Candidate8 foreground restart during 2 vs AI passed with two clients
+    reconnecting and finishing a new match. See lancheck83 in STATUS.txt.
 [ ] Publish only after the paired builds pass. Compare release notes against
     0.6.0. Keep separate archive and unreleased-content work outside this scope.
 

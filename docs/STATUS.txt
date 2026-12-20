@@ -1,3 +1,29 @@
+2026-12-20 | WINDOWS POINTER AND ACTIVE LAN RESTART
+The candidate8 launcher used the WinForms monochrome hand. The updated
+launcher uses the shared Windows IDC_HAND on buttons, option checkboxes
+and the active changelog rail. Compared the button handle and native
+DrawIconEx output before and after on this PC. The new button matches
+the system pointer. Nine combined installer tests passed, including
+the handle check on the primary action, tabs, Check and Close. Both
+payloads verified and their hashes match candidate8. Outer launcher
+SHA256 018c8d7b6edb4c2b3f7d7100786f14dbed28f16a77b194ae11a5b1649f5dad8a.
+The running launcher and installed shortcut were left untouched.
+
+local/rc07/lancheck83 exercised the candidate8 foreground launcher
+restart path after confirmation on a private loopback port. Two
+packaged clients in a running 2 vs AI game returned to idle when the
+server stopped at next frame 209. The same launcher restarted on the
+same port. Both existing game processes reconnected with the same
+identities, queued ticket 2 and finished a new match. Both replays had
+1263 input messages and matching game data. Each player received five
+credits and 93 XP. Both clients quit and both workers were released.
+The launcher showed worker startup times of 1005 and 1022 ms.
+lancheck82 stopped at a diagnostic assertion expecting a reconnect
+dialog. A clean host shutdown delivered the abort before disconnect.
+lancheck83 checked world release, aborted return, disconnect and retry.
+No interrupted match resume, physical confirmation or watchdog reboot
+was tested here.
+
 2026-12-20 | CANDIDATE8 HANDOFF AND STANDALONE RESTORE
 local/rc07/lancheck81 supersedes the cancelled exact8bot test for
 the default solo 1v1 path. The real hidden launcher started its paired

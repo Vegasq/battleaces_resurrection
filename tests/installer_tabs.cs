@@ -3,6 +3,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 class TestTabs {
+  [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="LoadCursorW", ExactSpelling=true)]
+  static extern IntPtr LoadCursor(IntPtr instance,IntPtr name);
+
   [STAThread] static void Main(string[] args) {
     Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
     var type=Assembly.LoadFile(Path.GetFullPath(args[0])).GetType("Installer");
@@ -23,6 +26,11 @@ class TestTabs {
       };
       form.Opacity=0;form.ShowInTaskbar=false;form.Show();Application.DoEvents();
       verify(false);
+      IntPtr hand=LoadCursor(IntPtr.Zero,new IntPtr(32649));
+      if(hand==IntPtr.Zero)throw new Exception("Windows link pointer unavailable");
+      foreach(var key in new[]{"install","clientTab","serverTab","check","closeWindow"})
+          if(field(key).Cursor.Handle!=hand)throw new Exception("Wrong system pointer for "+key);
+
       if(!field("editorTab").Visible || field("openEditor").Visible)throw new Exception("Editor tab default");
       field("game").Text=client;
       field("address").Text="example.test";field("playerName").Text="Play tester";

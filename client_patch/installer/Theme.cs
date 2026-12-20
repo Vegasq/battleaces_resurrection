@@ -6,6 +6,19 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
+// WinForms supplies a legacy monochrome hand. IDC_HAND follows the
+// user's Windows pointer scheme and size. Windows owns this shared handle.
+internal static class LauncherPointer {
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint="LoadCursorW", ExactSpelling=true)]
+    static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
+
+    internal static readonly Cursor Link = SystemHand();
+    static Cursor SystemHand() {
+        IntPtr handle = LoadCursor(IntPtr.Zero, new IntPtr(32649)); // IDC_HAND
+        return handle == IntPtr.Zero ? Cursors.Default : new Cursor(handle);
+    }
+}
+
 internal sealed class ActionButton : Button {
     internal enum WindowIcon { None, Minimize, Maximize, Restore, Close, DropDown }
     internal WindowIcon Glyph;
@@ -15,7 +28,7 @@ internal sealed class ActionButton : Button {
     internal ActionButton() {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                  ControlStyles.SupportsTransparentBackColor | ControlStyles.ResizeRedraw, true);
-        Cursor = Cursors.Hand;
+        Cursor = LauncherPointer.Link;
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
         UseVisualStyleBackColor = false;

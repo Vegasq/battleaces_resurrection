@@ -62,7 +62,7 @@ internal sealed partial class Installer {
         c.Text=text; c.TabIndex=order; c.Font=Face(c is Button?14:16,true);
         c.SetBounds(x,y,w,h); parent.Controls.Add(c);
         var box=c as CheckBox;
-        if(box!=null){box.ForeColor=White;box.BackColor=Base;box.Cursor=Cursors.Hand;}
+        if(box!=null){box.ForeColor=White;box.BackColor=Base;box.Cursor=LauncherPointer.Link;}
     }
     Label Hint(Panel panel,string text,int y,int height,Label line=null) {
         if(line==null)line=new OptionLabel();
