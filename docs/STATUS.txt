@@ -1,3 +1,21 @@
+2026-12-20 | CANDIDATE 12 - UNSIGNED RELEASE REHEARSAL
+GitHub v0.6.0 remains latest. Draft v0.7.0-test.1 still carries the
+earlier 17a499ca installer. The desktop launcher and Downloads candidate
+12 match 2a8e9df8. Checked both desktop shortcuts and confirmed the saved
+LAN address is present and matches the installed server on 47625.
+Corrected the private playtest guide to reuse the installed server.
+
+local/rc07/unsigned12 contains the tested 31,299,072-byte launcher under
+its stable filename, CHANGELOG.txt and an unsigned schema 1 manifest.
+The build records identify clean source 552c093. All 40 recorded source
+hashes matched the worktree and those files had no diff since the build.
+Both package archives matched the installer build hashes, embedded the
+same changelog and passed ZIP integrity. The staged launcher verified
+client and server payloads separately. Generated notes include the deck
+fix and matching-version requirements. No signing or upload performed.
+The pre-sign checksums are for local review only. After acceptance,
+regenerate checksums including the signature as in launcher-updates.txt.
+
 2026-12-20 | CANDIDATE 12 - WATCHDOG DESKTOP BASELINE
 local/rc07/probe12b used four fresh loopback hosts with the recovery
 script in single-run mode. The script copy used a private port and relay

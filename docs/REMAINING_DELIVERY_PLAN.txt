@@ -226,6 +226,10 @@ for the full table. Percentages describe stats, not the chance of winning.
 [x] Installed the same paired build locally with a separate LAN folder.
     Verified both desktop shortcuts, two LAN profiles and saved settings.
     The second PC requires a matching client before manual LAN checks.
+[x] Candidate 12 unsigned release rehearsal. Checked both embedded
+    packages, local launcher, changelog and generated manifest against
+    build records. See unsigned12 in STATUS.txt. The old GitHub draft
+    still has an earlier installer.
 [ ] Publish only after the paired builds pass. Release notes compared with
     v0.6.0 and the 0.7.0 update article preview verified locally.
     Keep separate archive and unreleased-content work outside this scope.
