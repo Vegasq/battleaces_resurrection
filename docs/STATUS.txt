@@ -1,3 +1,26 @@
+2026-12-20 | 0.7.0 PUBLIC SERVER PREPARATION
+Previously the room timer covered map loading but skipped preparation.
+A disconnected public match could leave its worker starting for up to
+the worker's own 120-second timeout. Tests reproduced pending creation
+after disconnect and no preparation deadline before the change.
+
+The public room now cancels pending creation or the initial state request
+when aborted. A separate 45-second preparation budget allows headroom
+above the observed isolated starts. It is provisional pending cold host
+measurements. The queue search and map loading retain separate timers.
+The timeout event records mode, bot count, stage and elapsed milliseconds.
+The server retires unassigned tickets with a retry reason. The current
+native client still shows a generic message. A blocked event loop can
+delay the timer. This does not establish why the live workers stalled.
+
+All 24 public matchmaking tests passed including the opt-in native snapshot.
+The related server, community, diagnostics, protocol and worker suite had
+92 passes and three skips. Isolated two-human scripted starts in modes 5
+and 2 each matched the first five frames against native replay. Both pairs
+of workers exited cleanly. No live relay test or server deployment.
+Local evidence in local/07-matchmaking.log, local/07checks.log and
+local/07-final-{5,2}/verification.json in the release worktree.
+
 2026-12-15 LOCAL WAR CREDITS
 Players can buy individual units from the original Unit Blueprints and
 Unit Deck screens. The wallet imports prior unlocks on first use. Match

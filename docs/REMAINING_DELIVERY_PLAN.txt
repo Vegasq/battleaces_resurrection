@@ -15,9 +15,11 @@ A checked implementation still needs the paired release tests at the end.
     Both workers timed out after the players disconnected. A local copy
     was using the host disk. The effect on startup remains unconfirmed.
     Both modes passed five frames on isolated servers with the same assets.
-[ ] Cancel abandoned worker startup, bound preparation and release both
-    tickets. Prove that a retry works on the same connection without a
-    stale assignment. Record the mode, bot count, stage and elapsed time.
+[x] Public server recovery in source. Cancel abandoned startup and retire
+    both tickets on timeout. The initial 45-second budget starts after
+    matchmaking. Loopback checks cover retry on the same connections,
+    late workers and cancellation while reading the initial state.
+    See STATUS.txt for limitations and the native checks.
 [ ] Measure cold and warm worker starts from the Windows background task
     and the interactive launcher. Compare idle and busy disk conditions
     on an isolated host. Check READY acknowledgement and heartbeat delays.

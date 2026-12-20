@@ -598,11 +598,111 @@ class PublicQueueTests(DedicatedFixture):
                 self.assertFalse(self.public.entries)
                 self.assertFalse(self.public.offers)
 
+    async def test_stalled_team_start_retires_both_tickets_and_allows_same_connection_retry(self):
+        cancelled = asyncio.Event()
+        async def stalled(data, bots):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+
+        await self.start_public(ai_factory=stalled)
+        peers = [await self.online('retry_a'), await self.online('retry_b')]
+        for ticket, mode in enumerate((5, 2), 1):
+            self.server.ai_factory = stalled
+            self.server.public_prepare_timeout = .15
+            cancelled.clear()
+            for peer in peers:
+                await self.queue(peer, mode=mode, ticket=ticket)
+            if mode == 2: self.advance(30)
+            offer = self.offer(peers[0])
+            for peer in peers:
+                await self.public_command(peer, q.READY, match=offer.id)
+            await asyncio.wait_for(cancelled.wait(), 2)
+            await wait_until(lambda: not self.server.community.launches)
+            self.assertFalse(self.server.rooms or self.public.entries or self.public.offers)
+            for peer in peers:
+                while True:
+                    state = q.decode_state(await peer.receive(q.STATE))
+                    if state['phase'] == q.RETIRED:
+                        break
+                self.assertEqual(state['match'], offer.id)
+                self.assertEqual(state['reason'], 'Server simulation startup timed out. Please retry.')
+                self.assertFalse(any(kind in (q.MATCH, p.BOOTSTRAP) for kind, _ in peer.observed))
+                self.assertIsNone(self.server.community.sessions[peer.profile].peer.room)
+            failure = next(e for e in self.events if e['event'] == 'match_preparation_timeout'
+                           and e['match'] == offer.id)
+            self.assertEqual((failure['mode'], failure['bots'], failure['stage']), (mode, 2, 'worker_create'))
+            self.assertGreaterEqual(failure['elapsed_ms'], 150)
+        self.server.ai_factory = self.ai_factory
+        self.server.public_prepare_timeout = 30
+        for peer in peers:
+            await self.queue(peer, mode=5, ticket=3)
+        room = await self.accept(peers)
+        await self.play_frames(room, peers)
+        self.assertEqual(len(self.workers), 1)
+
+    async def test_timeout_during_initial_state_reaps_created_worker_before_assignment(self):
+        entered = asyncio.Event()
+
+        async def stalled(data, bots):
+            worker = await self.ai_factory(data, bots)
+
+            async def wait_for_state(*args, **kwargs):
+                entered.set()
+                await asyncio.Event().wait()
+
+            worker.state = wait_for_state
+            return worker
+
+        await self.start_public(ai_factory=stalled)
+        peer = await self.online('slow_state')
+        await self.queue(peer, mode=5, wait_ms=0)
+        offer = self.offer(peer)
+        await self.public_command(peer, q.READY, match=offer.id)
+        await asyncio.wait_for(entered.wait(), 3)
+        self.server.public_prepare_timeout = .01
+        await wait_until(lambda: not self.server.community.launches and not self.server.worker_cleanup)
+        self.assertEqual(self.workers[0].process.poll(), 0)
+        self.assertFalse(self.server.rooms or self.public.entries or self.public.offers)
+        self.assertFalse(any(kind in (q.MATCH, p.BOOTSTRAP) for kind, _ in peer.observed))
+        failure = next(e for e in self.events if e['event'] == 'match_preparation_timeout')
+        self.assertEqual(failure['stage'], 'initial_state')
+
+    async def test_disconnect_cancels_pending_team_worker_without_waiting_for_factory_timeout(self):
+        started, cancelled = asyncio.Event(), asyncio.Event()
+        async def stalled(data, bots):
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+
+        await self.start_public(ai_factory=stalled)
+        peers = [await self.online('depart_a'), await self.online('depart_b')]
+        for peer in peers:
+            await self.queue(peer, mode=5)
+        offer = self.offer(peers[0])
+        for peer in peers:
+            await self.public_command(peer, q.READY, match=offer.id)
+        await asyncio.wait_for(started.wait(), 2)
+        await peers[0].close()
+        await asyncio.wait_for(cancelled.wait(), 2)
+        await wait_until(lambda: not self.server.community.launches)
+        self.assertFalse(self.server.rooms or self.public.entries or self.public.offers)
+        await self.queue(peers[1], mode=5, ticket=2)
+
+
     async def test_disconnect_during_worker_creation_reaps_late_worker_and_never_publishes_start(self):
         entered, release = asyncio.Event(), asyncio.Event()
         async def delayed(data, bots):
             entered.set()
-            await release.wait()
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                # Simulate a factory whose worker was already created as
+                # cancellation arrived. It still transfers ownership.
+                await release.wait()
             return await self.ai_factory(data, bots)
         await self.start_public(ai_factory=delayed)
         peer = await self.online('disconnect')

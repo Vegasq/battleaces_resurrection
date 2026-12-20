@@ -223,6 +223,7 @@ class Room:
         self.previous_worker_ms = 0.0
         self.previous_frame_work_ms = 0.0
         self.last_progress = time.perf_counter()
+        self.public_worker_start = None
         self.history = None
         self.entity_history = {}
         self.result = None
@@ -330,6 +331,12 @@ class Room:
         if self.state == "closed":
             return
         previous_state = self.state
+        # Public launch runs separately from the room ticker. Cancelling the
+        # ticker alone leaves a pending worker CREATE alive for up to 120s.
+        # Cancel CREATE or the initial state request. If the factory returned,
+        # self.sim owns cleanup independently of the cancelled request.
+        if self.public_worker_start and self.public_worker_start is not asyncio.current_task():
+            self.public_worker_start.cancel()
         self.state = "closed" if aborted else "completed"
         self.last_progress = time.perf_counter()
         event = "room_closed" if previous_state in ("lobby", "completed") and aborted else "match_aborted" if aborted else "match_completed"
@@ -385,7 +392,9 @@ class Room:
         self.state = "preparing"
         self.server.community.publish_presence()
         self.match_id = self.public_match or uuid.uuid4().hex
-        self.event('match_preparing')
+        self.last_progress = time.perf_counter()
+        self.prepare_stage = 'build_match'
+        self.event('match_preparing', mode=self.mode, bots=len(self.bots))
         roster = [{"slot": slot, "player_id": slot + 1, "army_id": slot,
                    "name": self.bots[slot].name if slot in self.bots else self.peers[slot].name,
                    "ai_profile_id": self.bots[slot].profile_id if slot in self.bots else 0} for slot in sorted(self.slots)]
@@ -394,20 +403,28 @@ class Room:
                                                game_mode=self.mode, bot_choices=choices,
                                                human_cosmetics=self.cosmetics if self.server.cosmetic_catalog else None,
                                                cosmetic_catalog=self.server.cosmetic_catalog)
-        if self.bots:
-            sim = await self.server.ai_factory(self.match.raw_game_data,
-                                              {slot: bot.profile_id for slot, bot in self.bots.items()})
-        else:
-            sim = await self.server.sim_factory(self.match.raw_game_data)
-        if self.state != "preparing":
-            await sim.close()
-            return
-        self.sim = sim
-        self.event("worker_started", worker_pid=sim.pid)
-        state_mode = getattr(sim, "state_mode", None)
-        p.require(state_mode in (None, "full", "ownership"), "Room requires full or ownership STEP state")
-        state = (await sim.state(31, mode=state_mode) if state_mode is not None
-                 else await sim.state(31, include_entities=True))
+        self.prepare_stage = 'worker_create'
+        if self.public_match is not None:
+            self.public_worker_start = asyncio.current_task()
+        try:
+            if self.bots:
+                sim = await self.server.ai_factory(self.match.raw_game_data,
+                                                   {slot: bot.profile_id for slot, bot in self.bots.items()})
+            else:
+                sim = await self.server.sim_factory(self.match.raw_game_data)
+            if self.state != "preparing":
+                await sim.close()
+                return
+            self.sim = sim
+            self.prepare_stage = 'initial_state'
+            self.event("worker_started", worker_pid=sim.pid, mode=self.mode, bots=len(self.bots),
+                       elapsed_ms=int((time.perf_counter() - self.last_progress) * 1000))
+            state_mode = getattr(sim, "state_mode", None)
+            p.require(state_mode in (None, "full", "ownership"), "Room requires full or ownership STEP state")
+            state = (await sim.state(31, mode=state_mode) if state_mode is not None
+                     else await sim.state(31, include_entities=True))
+        finally:
+            self.public_worker_start = None
         if self.state != "preparing":
             return
         self.refresh_native_state(state)
@@ -616,6 +633,13 @@ class Room:
                     if now - self.last_progress > timeout:
                         await self.finish("room idle timeout", aborted=True)
                     continue
+                if self.state == "preparing" and self.public_match is not None:
+                    elapsed = now - self.last_progress
+                    if elapsed >= self.server.public_prepare_timeout:
+                        self.event('match_preparation_timeout', mode=self.mode, bots=len(self.bots),
+                                   stage=self.prepare_stage, elapsed_ms=int(elapsed * 1000))
+                        await self.finish("Server simulation startup timed out. Please retry.", aborted=True)
+                    continue
                 if self.state == "loading":
                     if now - self.last_progress > self.server.loading_timeout:
                         await self.finish("world loading timeout", aborted=True)
@@ -802,7 +826,7 @@ class DedicatedServer:
                  loading_timeout=120, completed_timeout=60, tls_context=None, admission=None,
                  input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None, custom_maps=None,
                  minimum_client_revision=1, client_update_message=None, adaptive_input_window=True,
-                 experimental_command_scheduling=False):
+                 experimental_command_scheduling=False, public_prepare_timeout=45):
         if type(experimental_command_scheduling) is not bool:
             raise ValueError('experimental_command_scheduling must be true or false')
         self.experimental_command_scheduling = experimental_command_scheduling
@@ -838,8 +862,10 @@ class DedicatedServer:
         self.audit_state = audit_state
         if type(max_rooms) is not int or not 1 <= max_rooms <= 64:
             raise ValueError("max_rooms must be in 1..64")
-        if any(not 0 < value <= 3600 for value in (input_timeout, lobby_timeout, loading_timeout, completed_timeout)):
+        if any(not 0 < value <= 3600 for value in (input_timeout, lobby_timeout, loading_timeout,
+                                                    completed_timeout, public_prepare_timeout)):
             raise ValueError("room timeouts must be in (0,3600] seconds")
+        self.public_prepare_timeout = public_prepare_timeout
         self.max_rooms = max_rooms
         self.lobby_timeout, self.loading_timeout, self.completed_timeout = lobby_timeout, loading_timeout, completed_timeout
         self.rooms, self.listener = {}, None
