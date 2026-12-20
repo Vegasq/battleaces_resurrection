@@ -49,7 +49,9 @@ A checked implementation still needs the paired release tests at the end.
     Keep purchases manual and leave Proving Grounds and pass XP unchanged.
 [x] Fresh and upgraded private fixtures bought Wasp in Collection,
     restarted and retained their purchase and balance after repeat funding.
-[ ] Repeat with the paired release launcher on a real 0.6.0 upgrade copy.
+[x] Repeated funding, purchase and restart on a real 0.6.0 install
+    upgraded by the 0.7.0 preview. Preserved 13 tracked files.
+[ ] Repeat with the final paired release launcher.
 
 3. Custom games and parties
 [x] Server and codec support four seats with revision-gated mode edits,

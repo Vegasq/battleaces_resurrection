@@ -38,7 +38,7 @@ def run_client(game, folder, buy):
                                creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
     try:
         log = game/'investigation/runtime'/f'dedicated-native-{process.pid}.log'
-        deadline = time.monotonic()+55
+        deadline = time.monotonic()+150
         while time.monotonic() < deadline:
             require(process.poll() is None, 'client exited unexpectedly')
             if log.exists():
@@ -74,6 +74,11 @@ def verify(game, launcher):
     for file, key in [('GameAssembly.dll', 'patched_sha256'), ('BattleAcesOffline.dll', 'helper_sha256')]:
         with (game/file).open('rb') as stream:
             require(hashlib.file_digest(stream, 'sha256').hexdigest() == manifest[key], 'unexpected '+file)
+    # A fresh package omits the development log tree. The diagnostic
+    # helper only opens its PID-specific file if the directory exists.
+    runtime = game/'investigation/runtime'
+    require(runtime.resolve().is_relative_to(game), 'log directory outside private copy')
+    runtime.mkdir(parents=True, exist_ok=True)
     for upgraded in (False, True):
         folder = state/'profiles'/('nativestest_cash07'+secrets.token_hex(5))
         folder.mkdir(parents=True)

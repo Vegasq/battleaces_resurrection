@@ -1,3 +1,17 @@
+2026-12-20 | 0.7.0 UPGRADE AND WAR CREDITS PREVIEW
+Installed the original 0.6.0 client payload on a private game copy,
+then used the 0.7.0 preview1 package install-game with keep_settings.
+Both verified 133 files. Client runtime changed. 13 files across original
+backups, synthetic default profile and client config remained byte-identical.
+The prior ZIP matched the 0.6.0 launcher payload by SHA-256.
+First funding probe could not read diagnostic milestones on a fresh
+install. Created the private log directory and allowed for cold startup.
+local/rc07/fund2.log passed with combined2 on the upgraded game. Two new
+fixtures started with 22,900 and 22,600 after top-up. Each bought Wasp
+for 400 via the native Collection, restarted, and retained exact wallet
+bytes after repeat funding. This does not verify a live user's save,
+desktop shortcut, signed update, pre-existing replay or final package.
+
 2026-12-20 | 0.7.0 PACKAGED LAN DIAGNOSTICS PREVIEW
 Private development preview in local/rc07. Used HostStartInfo from
 combined2 with the isolated packaged Python, separate generated TLS
