@@ -1,3 +1,24 @@
+2026-12-20 | 0.7.0 LAN DRAFT PARTY TESTS
+local/pub07tt2 passed with --party --party-cancel --mode 2. The leader
+cancelled before assignment. Both searches retired without READY or a
+failure notice. The second search reached AI fill and 1,250 frames.
+The first verifier checked the cancelled ticket for the full queue wait.
+The rerun checked the replacement ticket on both clients.
+
+local/rc07/pair5a and pair2a used candidate3 at 5ee9cd3, the packages
+embedded in LAN playtest 1. Ran --rc-open --graduated --party with
+--mode 5 and --mode 2 respectively. Both passed. Each run had two
+native clients on this machine in slots 0 and 2, AI in slots 1 and 3,
+1,254 authoritative frames, replay verification, the original leader
+and party on menu return and no forced cleanup. Both clients logged
+a community popup release warning after confirming Quit in both runs.
+The original exit check missed it. Retest cleanup before final release.
+No two-PC, relay, background task or manual mouse claim.
+
+A launcher can start an older recognized server folder unchanged.
+Use a separate empty folder for 0.7.0. Track upgrades in GitHub issue 5
+before 1.0. Keep existing profiles and host configuration intact.
+
 2026-12-20 | 0.7.0 CUSTOM CO-OP RECOVERY AND GUEST DISPLAY
 local/custom07ts2-coop passed. Two native clients. Injected failure
 in the first AI worker factory before assignment. Both Unity labels

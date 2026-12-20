@@ -586,7 +586,7 @@ async def run(args):
                 require(not rows and not authoritative, 'loading abort unexpectedly advanced the simulation')
             if receipts.exists():
                 shutil.copyfile(receipts, output/receipts.name)
-            seconds = [int(value) for ticket, value in re.findall(r'Native search timer: ticket=(\d+) seconds=(\d+)', log) if ticket == '1']
+            seconds = [int(value) for ticket, value in re.findall(r'Native search timer: ticket=(\d+) seconds=(\d+)', log) if ticket == ('2' if party_cancel else '1')]
             require(seconds and seconds[0] == 0 and seconds == sorted(seconds), 'native search clock missing/nonmonotonic')
             if not full:
                 require(max(seconds) >= 25, 'partial group search timer did not advance through queue wait')

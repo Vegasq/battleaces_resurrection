@@ -124,6 +124,11 @@ def server(*args,**kwargs):
         if stages:stages.call(event,**fields)
         elif timing is None:original_audit(event,**fields)
         else:timing.call('audit',original_audit,event,metadata=dict(event=event,**{key:fields[key] for key in ('match','frame') if key in fields}),**fields)
+        if request.get('party') and event=='public_queue_entered':
+            session=value.community.sessions[fields['profile']]
+            lobby=value.community.lobbies[session.lobby]
+            report.setdefault('party_search',[]).append(dict(id=lobby.id,mode=lobby.mode,host=lobby.host,
+                members=sorted(lobby.members),player=fields['profile']))
         if request.get('cancel_waiting') and event=='public_queue_entered':
             entry=value.community.public.entries[fields['profile']]
             selection=dict(profile=entry.profile,ticket=entry.ticket,mode=entry.mode,deck=list(entry.deck),
@@ -206,7 +211,7 @@ def view():
     return dict(active_workers=workers.active(),
                 rooms=len(value.rooms),retired=len(value.retired),entries=len(value.community.public.entries),
                 offers=len(value.community.public.offers),cleanup=len(value.worker_cleanup),sessions=len(value.community.sessions),
-                lobbies=[dict(id=l.id,phase=l.phase,epoch=l.epoch,members=sorted(l.members)) for l in value.community.lobbies.values()])
+                lobbies=[dict(id=l.id,phase=l.phase,epoch=l.epoch,members=sorted(l.members),mode=l.mode,host=l.host) for l in value.community.lobbies.values()])
 def inject_disconnect():
     command=output/'server-disconnect.json'
     stage=request.get('recover_stage')
@@ -350,6 +355,8 @@ def spawn(config,remote,options,child):
         diagnostic.extend(['-public-queue-smoke','-public-queue-smoke-mode='+str(request['mode']),'-public-queue-smoke-gate='+request['gate'],
             '-dedicated-rematch-smoke','-public-team-surrender-smoke','-match-search-smoke'])
         if request['index']%2==1 or request.get('cancel_waiting'):diagnostic.append('-public-queue-smoke-edit-deck')
+    if request.get('party'):
+        diagnostic.append('-public-party-member-smoke' if request['index'] else '-public-party-leader-smoke')
     if request.get('cancel_waiting'):
         assert request['mode'] in (1,2,5) and request['index']==0 and rc_open and not request.get('recover_stage')
         diagnostic.extend(['-public-queue-smoke-cancel=waiting','-public-queue-smoke-retry','-public-queue-smoke-retry-gate'])

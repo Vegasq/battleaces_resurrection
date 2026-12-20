@@ -301,6 +301,9 @@ def run(args):
     rounds=21 if args.custom_soak else 2
     if not hasattr(args,'real_credentials'):args.real_credentials=False
     if not hasattr(args,'rc_open'):args.rc_open=False
+    party=getattr(args,'party',False)
+    require(not party or args.rc_open and args.mode in (2,5) and args.humans==2 and not args.custom_rematch,
+            'party requires two RC public team clients')
     require(not args.rc_open or not (args.real_credentials or args.recover_loading or args.recover_running or args.outage_running),
             'RC qualification uses production open admission without invite/fault fixtures')
     if not hasattr(args,'preflight_only'):args.preflight_only=False
@@ -404,7 +407,7 @@ def run(args):
         require(route_port!=port,'relay and host reservations collided')
     config_folder=output/'config';config_folder.mkdir();data=output/'host-data'
     host_config=json.loads((server_package/'config/host.example.json').read_bytes())
-    host_config.update(listen_host='127.0.0.1',listen_port=port,assets_directory=str(assets),data_directory=str(data),
+    host_config.update(listen_host='127.0.0.1',listen_port=port,dashboard_port=0,assets_directory=str(assets),data_directory=str(data),
                        certificate_file=str(pki['cert']),private_key_file=str(pki['key']),credential_directory=str(output/'authored-private-store'),
                        diagnostic_audit=True,log_max_bytes=8*1024*1024,log_backups=8 if args.custom_soak else host_config['log_backups'])
     if args.rc_open:host_config.update(schema=2,access_mode='rc-open',credential_directory=None)
@@ -456,7 +459,7 @@ def run(args):
             report['server_command_check']=command_report
         server_output=output/'server'
         request=dict(package=str(server_package),output=str(server_output),config=str(host_path),timeout=args.timeout,
-                     credential_directory=host_config['credential_directory'],pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,recover_stage=recover_stage,disconnect_after_frame=args.disconnect_after_frame,custom_rematch=args.custom_rematch,custom_ready_expiry=args.custom_ready_expiry,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,timing_probe=args.timing_probe,audit_stages=args.audit_stages,real_credentials=args.real_credentials,rc_open=args.rc_open,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit,worker_socket_audit=args.worker_socket_audit)
+                     credential_directory=host_config['credential_directory'],party=party,pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,recover_stage=recover_stage,disconnect_after_frame=args.disconnect_after_frame,custom_rematch=args.custom_rematch,custom_ready_expiry=args.custom_ready_expiry,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,timing_probe=args.timing_probe,audit_stages=args.audit_stages,real_credentials=args.real_credentials,rc_open=args.rc_open,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit,worker_socket_audit=args.worker_socket_audit)
         if args.outage_running:request.update(recover_stage=None,network_outage=True)
         server_identities=[dict(player_id=value['player_id']) for value in identities] if owner else identities
         server_child=Child(server_package,server_output,drivers.SERVER,request,dict(identities=server_identities));children.append(server_child)
@@ -501,7 +504,7 @@ def run(args):
                 report['preexisting_queue_before']=[dict(index=item['index'],profile=item['profile'],
                     root=str(item['root']),files=item['before']) for item in preexisting]
             request=dict(package=str(client_package),game=str(game),output=str(client_output),config=str(config),profile=profile,
-                port=route_port,invite_placeholder=str(placeholder),pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,mode=args.mode,index=index,gate=gate,visible=args.visible,recover_stage=recover_stage,custom_rematch=args.custom_rematch,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,real_credentials=args.real_credentials,rc_open=args.rc_open,prelaunch_observer=args.prelaunch_observer,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit)
+                port=route_port,invite_placeholder=str(placeholder),party=party,pending_load_quit=args.pending_load_quit,cancel_waiting=args.cancel_waiting,mode=args.mode,index=index,gate=gate,visible=args.visible,recover_stage=recover_stage,custom_rematch=args.custom_rematch,custom_start_rejection=args.custom_start_rejection,custom_soak=args.custom_soak,real_credentials=args.real_credentials,rc_open=args.rc_open,prelaunch_observer=args.prelaunch_observer,python_socket_audit=args.python_socket_audit,python_byte_audit=args.python_byte_audit)
             if args.outage_running:request['network_outage']=True
             child=Child(client_package,client_output,drivers.CLIENT,request,dict(player_id=identity['player_id']) if owner or args.rc_open else identity);children.append(child)
             records.append(dict(child=child,folder=folder,profile=profile,name=settings['display_name'],player=identity['player_id'],deck_edited=index%2==1))
@@ -696,6 +699,7 @@ def run(args):
                     del observations[:-5]
                     require(elapsed<5,'Custom leave lobby cleanup did not settle within5s')
                 if ready:
+                    if party:report['returned_party_lobbies']=live['lobbies']
                     require(not args.custom_rematch or not live['lobbies'],'Custom lobby retained after both original Leaves')
                     for row in records:
                         publish_empty_gate(row['folder']/'native-quit.ready')
@@ -830,7 +834,10 @@ def run(args):
                     if args.timing_probe:require(report['graphical_cadence']['passed'],'graphical soak cadence exceeded predeclared limits')
             else:
                 native_selections=validate_native_selections(records,final) if args.humans>=3 else None
-                report['match']=validate(selected,records,mode=args.mode,ticket=2 if recovering or args.cancel_waiting else 1,expected_decks=native_selections)
+                if party:
+                    from tools.packaged_network_evidence import validate_party
+                    report['party']=validate_party(server_report.get('party_search',[]),report['returned_party_lobbies'],records)
+                report['match']=validate(selected,records,mode=args.mode,party=party,ticket=2 if recovering or args.cancel_waiting else 1,expected_decks=native_selections)
                 if native_selections is not None:report['native_selections']=native_selections
                 require(final['full_loadout_seats']==report['match']['human_seats'],'bundled native clients lost complete human loadouts')
                 if report['match']['bot_seats']:
@@ -930,6 +937,7 @@ if __name__=='__main__':
     parser.add_argument('--server-package',type=Path,
                         help='owned actual native server install; client still comes from --packages')
     parser.add_argument('--mode',type=int,choices=(1,2,5),default=1)
+    parser.add_argument('--party',action='store_true',help='form a two-player party and verify allied seats and return')
     parser.add_argument('--cancel-waiting',action='store_true',help='one RC public1v1/2v2/2vAI client: original waiting Cancel, gated retry and normal Quit')
     parser.add_argument('--humans',type=int,choices=(1,2,3,4),default=2,help='one client qualifies an empty queue;three or four clients require public2v2')
     parser.add_argument('--custom-soak',action='store_true',help='21 Custom matches in the same clients with gated idle resource measurements')

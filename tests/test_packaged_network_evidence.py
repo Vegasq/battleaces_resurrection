@@ -8,6 +8,26 @@ from tools import packaged_network_drivers as drivers
 
 
 class PackagedNetworkEvidenceTests(unittest.TestCase):
+    def test_party_requires_same_leader_group_and_single_play(self):
+        from server.community_protocol import OPEN,PARTY
+        from tools.packaged_network_evidence import validate_party
+        marker='PUBLIC PARTY SMOKE two members ready '
+        clients=[dict(player='b',log=marker+'PUBLIC PARTY SMOKE leader panel Play'),
+                 dict(player='a',log=marker+'Party member joined leader search:')]
+        group=dict(id='alpha',mode=PARTY,host='b',members=['a','b'])
+        search=[dict(group,player=row['player']) for row in clients]
+        returned=dict(group,phase=OPEN)
+        self.assertEqual(validate_party(search,[returned],clients)['leader'],'b')
+        for change in (dict(host='a'),dict(id='other'),dict(members=['b']),dict(mode=-1),dict(phase=-1)):
+            with self.subTest(change=change),self.assertRaises(AssertionError):
+                validate_party(search,[dict(returned,**change)],clients)
+        with self.assertRaises(AssertionError):
+            validate_party(search[:1]*2,[returned],clients)
+        clients[1]['log']*=2
+        with self.assertRaises(AssertionError):
+            validate_party(search,[returned],clients)
+
+
     def test_recording_selection_binds_validated_bytes_not_directory_order(self):
         aborted,completed=b'authored aborted bytes',b'authored completed bytes'
         proof=dict(bytes=len(completed),sha256=hashlib.sha256(completed).hexdigest())

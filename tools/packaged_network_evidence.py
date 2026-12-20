@@ -66,9 +66,27 @@ def validate_native_selections(clients,frozen):
     return choices
 
 
-def validate(events,clients,*,mode,ticket=1,expected_decks=None):
+def validate_party(search,returned,clients):
+    from server.community_protocol import PARTY,OPEN
+    players=[r['player'] for r in clients]
+    require(len(players)==2 and len(set(players))==2 and len(search)==2 and
+            {s['player'] for s in search}==set(players),'party must enter search together')
+    require(len(returned)==1 and returned[0]['phase']==OPEN and returned[0]['id'],'missing reopened party')
+    for group in [*search,*returned]:
+        require(group['id']==returned[0]['id'] and group['mode']==PARTY and
+                group['host']==players[0] and group['members']==sorted(players),'party ownership or membership changed')
+    for index,row in enumerate(clients):
+        action='Party member joined leader search:' if index else 'PUBLIC PARTY SMOKE leader panel Play'
+        require(row['log'].count(action)==1 and 'PUBLIC PARTY SMOKE two members ready' in row['log'],
+                'missing or duplicate party Play')
+    return dict(id=returned[0]['id'],leader=players[0],members=players)
+
+
+def validate(events,clients,*,mode,ticket=1,expected_decks=None,party=False):
     from server.public_protocol import MODES
-    total,slots=MODES[mode];humans=slots[:len(clients)]
+    total,slots=MODES[mode]
+    require(not party or mode in (2,5) and len(clients)==2,'party requires two allies')
+    humans=(0,2) if party else slots[:len(clients)]
     require(1<=len(clients)<=len(slots) and len({row['player'] for row in clients})==
             len({row['pid'] for row in clients})==len(clients),'independent public human clients required')
     if expected_decks is not None:

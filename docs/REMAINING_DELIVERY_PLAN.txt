@@ -81,8 +81,12 @@ A checked implementation still needs the paired release tests at the end.
     Verified decline, invite cancellation, disband and fresh invitation.
 [x] Native Friends page two in a 35-player directory, four invitations,
     co-op result and same party on return.
-[ ] Verify mouse input, guest lock, cancellation during search and both
-    release builds. See STATUS.txt.
+[x] Cancel a native 2v2 search before assignment. Retire both tickets,
+    retry in the same clients and complete with the same party.
+[x] Paired LAN draft tested with two native party members in public 2v2
+    with AI fill and 2 vs AI. Verified seats, replays and party return.
+[ ] Verify mouse input, guest lock and final release builds. Resolve the
+    party popup warning after Quit. See STATUS.txt.
 
 4. Hosting and diagnostics
 [x] Foreground LAN Start, Stop and Restart in launcher source. Verified
