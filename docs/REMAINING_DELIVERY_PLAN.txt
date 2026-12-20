@@ -1,9 +1,73 @@
 BATTLE ACES - CURRENT DELIVERY ROADMAP
-Updated:2026-12-14. Final release acceptance remains OPEN.
+Updated:2026-12-20. Final release acceptance remains OPEN.
 [x] means complete at the stated scope;[ ] means remaining work/evidence;
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
+0.7.0 | STABILITY, TEAM PLAY AND HOSTING
+Updated 2026-12-20. One release after 0.6.0. The proposed 0.6.1 and 0.8.0
+work is included here. No separate interim releases are planned.
+Work in order below. Keep the existing game menus, bindings and transitions.
+A checked implementation still needs the paired release tests at the end.
+
+1. Match startup and recovery
+[!] On Dec 20 two humans reached preparation in public 2 vs AI and 2v2.
+    Both workers timed out after the players disconnected. A local copy
+    was using the host disk. The effect on startup remains unconfirmed.
+    Both modes passed five frames on isolated servers with the same assets.
+[ ] Cancel abandoned worker startup, bound preparation and release both
+    tickets. Prove that a retry works on the same connection without a
+    stale assignment. Record the mode, bot count, stage and elapsed time.
+[ ] Measure cold and warm worker starts from the Windows background task
+    and the interactive launcher. Compare idle and busy disk conditions
+    on an isolated host. Check READY acknowledgement and heartbeat delays.
+    Fix the measured cause and retest through the relay with two clients.
+[ ] Show a specific retryable error for failed preparation, lost connections
+    and map load timeouts. Return to the original menu without restarting.
+[ ] Repair General > Play Tutorial. Check the first objective, completion,
+    return and replay from the menu. Direct Tutorial 1 already reached
+    the first objective in a disposable copy of 0.6.0.
+
+2. Launcher and local progression
+[x] Give Cash is installed locally as Client > Progression > Add War Credits.
+    Top up the cost of unowned blueprints once under the profile lock.
+    Keep purchases manual and leave Proving Grounds and pass XP unchanged.
+[ ] Include it in the paired release and verify a purchase, restart and
+    repeat click on both fresh and upgraded profiles.
+
+3. Custom games and parties
+[ ] Extend the original Custom 1v1 lobby to four seats. Validate mode,
+    team, host privileges, roster revisions and client compatibility
+    on both ends. Keep Custom 1v1 available to compatible older clients.
+[ ] Support Custom 2v2. Test invites, switching teams, leaving, rejoining,
+    host departure, ready checks, spawn positions, results and rematches.
+[ ] Support Custom 2 vs AI with two invited allies. Add host controls for
+    bot seats and difficulty. Validate allowed teams and bot profiles.
+[ ] Queue parties together in public team modes. Preserve allies through
+    matching, bot fill, cancellation, timeout, disconnect and return.
+    Never silently split a party or launch two matches for one request.
+
+4. Hosting and diagnostics
+[ ] Add launcher Start, Stop and Restart for the managed host. Show recovery
+    and public relay state. Coordinate manual hosting with automatic
+    recovery and restore the previous policy after manual hosting ends.
+[ ] Identify port conflicts, distinguish unrelated processes and offer to
+    stop only the managed host. Warn before interrupting connected players.
+    Verify port release, denied elevation, relaunch and boot recovery.
+[ ] Show player count, worker status, time to start and the last actionable
+    failure. Keep profile data and credentials out of diagnostics.
+
+5. Release gate
+[ ] Run solo AI, Custom 1v1, public 1v1, public 2v2 with AI fill, four-human
+    2v2, two-human co-op, custom team modes and party queue on paired builds.
+    Verify actual play, results, rewards, rematch and replay.
+[ ] Test tutorial from Settings, consecutive games, failed starts, server
+    restart, reconnect and a clean exit. Check fresh install and upgrade
+    from 0.6.0 with existing profiles, decks, replays and server settings.
+[ ] Publish only after the paired builds pass. Compare release notes against
+    0.6.0. Keep separate archive and unreleased-content work outside this scope.
+
+EXISTING BACKLOG AND EVIDENCE
 LOCAL AI AND CUSTOM MAPS
 [x] Play Offline, per-profile AI ladder and fixed practice. See offline-ai-ladder.txt.
 [x] Local Season One XP and optional Unlock All. See battle-pass.txt.
