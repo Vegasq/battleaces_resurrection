@@ -419,6 +419,34 @@ static bool smokeGate(bool practice) {
     else ba::log(practice?"PUBLIC QUEUE SMOKE practice gate released: key=%s":retry?"PUBLIC QUEUE SMOKE retry gate released: key=%s":
         "PUBLIC QUEUE SMOKE shared gate released: key=%s",key.c_str());return true;
 }
+// Exercise only the active, bound status panel in the two-client party test.
+// The same prefab handles invitations, leader Play and guest Leave.
+static void smokePartyPanel(Obj panel,bool leader) {
+    namespace ui=ba_practice_settings_ui;
+    require(ui::active(panel) && ba::get<int>(panel,"_matchmakingStatus")== (leader?3:4),
+        "party panel role or visibility differs");
+    Root go(ui::gameObject(panel)),type(ui::reflectedType("Doozy.Runtime.UIManager.Components","UIButton"));
+    Root list(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),type.get(),true,nullptr));
+    Obj play=nullptr,leave=nullptr,cancel=nullptr;
+    for(size_t j=0;j<ui::arrayCount(list.get(),256);++j) {
+        Obj button=ui::arrayItem(list.get(),j);
+        const auto name=ui::objectName(button);
+        if(name=="AcceptButton"){require(!play,"duplicate party Play");play=button;}
+        if(name=="DeclineButton"){require(!leave,"duplicate party Leave");leave=button;}
+        if(name=="CancelButton"){require(!cancel,"duplicate party Cancel");cancel=button;}
+    }
+    require(play && cancel && !ui::active(cancel) && ui::selectable(leave) &&
+        ui::active(play)==leader && ui::selectable(play)==leader,"party panel control state differs");
+    Root button(leader?play:leave);
+    Root graphicType(ui::reflectedType("UnityEngine.UI","Graphic"));
+    bool inactive=false;void* find[]={graphicType.get(),&inactive};
+    Root face(ba::call(button.get(),"GetComponentInChildren",2,find));
+    require(face.get(),"party panel button graphic missing");
+    // Verify the guest can reach Leave without disbanding the test party.
+    ba_practice_maps::smokeClick(button.get(),leader,nullptr,face.get(),true);
+    ba::log("PUBLIC PARTY SMOKE panel role=%s play=%d leave=1 cancel=0 pointer=%s",
+        leader?"leader":"guest",leader,leader?"Play":"Leave");
+}
 static void smoke(Obj front) {
     if(ba_custom_transition::enabled() && !ba_custom_transition::allowPublic())return;
     const bool late=ba::flag(L"-public-late-assignment-smoke");
@@ -555,6 +583,12 @@ static void smoke(Obj front) {
             }
             return;
         }
+        Root panel(ba_community_popup::ready());
+        if(!panel.get() || ba_community_popup::owned->paint)return;
+        // Let native bindings settle and the guest inspect its idle panel
+        // before the leader starts matchmaking.
+        static ULONGLONG inspectAfter=GetTickCount64()+(leader?1200:500);
+        if(GetTickCount64()<inspectAfter)return;
         static bool seen=false;
         if(!seen){
             require(ba::get<bool>(party.get(),"IsCreator")==leader,"public party host/guest mismatch");
@@ -575,9 +609,8 @@ static void smoke(Obj front) {
             }
             seen=true;ba::log("PUBLIC PARTY SMOKE two members ready");
         }
-        if(ba::flag(L"-public-party-leader-smoke")) {
-            Root panel(ba_community_popup::ready());if(!panel.get() || ba_community_popup::owned->paint)return;
-            ba::native<void(*)(Obj,Obj)>(0x3d24700)(panel.get(),nullptr);
+        smokePartyPanel(panel.get(),leader);
+        if(leader) {
             require(active(),"native party Play did not enter public search");
             ba::log("PUBLIC PARTY SMOKE leader panel Play");
         }

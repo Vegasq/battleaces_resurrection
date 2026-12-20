@@ -98,6 +98,20 @@ def validate_match_rewards(log,folder,mode,seat,outcomes):
     return awards
 
 
+def validate_party_panel(leader,guest):
+    # Each log comes from a separate process. Check order only within that process.
+    for log,role,action in (
+        (leader,'leader play=1 leave=1 cancel=0 pointer=Play','PUBLIC PARTY SMOKE leader panel Play'),
+        (guest,'guest play=0 leave=1 cancel=0 pointer=Leave','Party member joined leader search:'),
+    ):
+        prefix='PUBLIC PARTY SMOKE panel role='
+        require(log.count(prefix)==1 and prefix+role in log and log.index(prefix)<log.find(action),
+                'party panel role, pointer hit or order differs')
+    locks=re.findall(r'PUBLIC PARTY SMOKE guest matchmaking buttons locked=(\d+)',guest)
+    require(locks==['3'] and 'guest matchmaking buttons locked=' not in leader,
+            'guest matchmaking buttons not locked')
+
+
 def validate_party(search,returned,clients):
     from server.community_protocol import PARTY,OPEN
     players=[r['player'] for r in clients]
@@ -107,6 +121,7 @@ def validate_party(search,returned,clients):
     for group in [*search,*returned]:
         require(group['id']==returned[0]['id'] and group['mode']==PARTY and
                 group['host']==players[0] and group['members']==sorted(players),'party ownership or membership changed')
+    validate_party_panel(clients[0]['log'],clients[1]['log'])
     for index,row in enumerate(clients):
         action='Party member joined leader search:' if index else 'PUBLIC PARTY SMOKE leader panel Play'
         require(row['log'].count(action)==1 and 'PUBLIC PARTY SMOKE two members ready' in row['log'],

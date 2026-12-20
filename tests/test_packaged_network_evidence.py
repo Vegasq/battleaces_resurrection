@@ -65,12 +65,21 @@ class PackagedNetworkEvidenceTests(unittest.TestCase):
         from server.community_protocol import OPEN,PARTY
         from tools.packaged_network_evidence import validate_party
         marker='PUBLIC PARTY SMOKE two members ready '
-        clients=[dict(player='b',log=marker+'PUBLIC PARTY SMOKE leader panel Play'),
-                 dict(player='a',log=marker+'Party member joined leader search:')]
+        leader='PUBLIC PARTY SMOKE panel role=leader play=1 leave=1 cancel=0 pointer=Play'
+        guest='PUBLIC PARTY SMOKE panel role=guest play=0 leave=1 cancel=0 pointer=Leave'
+        locks='PUBLIC PARTY SMOKE guest matchmaking buttons locked=3'
+        clients=[dict(player='b',log=marker+leader+' PUBLIC PARTY SMOKE leader panel Play'),
+                 dict(player='a',log=locks+' '+marker+guest+' Party member joined leader search:')]
         group=dict(id='alpha',mode=PARTY,host='b',members=['a','b'])
         search=[dict(group,player=row['player']) for row in clients]
         returned=dict(group,phase=OPEN)
         self.assertEqual(validate_party(search,[returned],clients)['leader'],'b')
+        for index,old,new in ((0,leader,guest),(1,guest,leader),(1,guest,guest+guest),
+                              (1,locks,locks+'0'),(1,locks,''),(1,'pointer=Leave','pointer=Play')):
+            wrong=copy.deepcopy(clients)
+            wrong[index]['log']=wrong[index]['log'].replace(old,new)
+            with self.subTest(old=old,new=new),self.assertRaises(AssertionError):
+                validate_party(search,[returned],wrong)
         for change in (dict(host='a'),dict(id='other'),dict(members=['b']),dict(mode=-1),dict(phase=-1)):
             with self.subTest(change=change),self.assertRaises(AssertionError):
                 validate_party(search,[dict(returned,**change)],clients)

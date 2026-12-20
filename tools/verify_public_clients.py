@@ -24,6 +24,7 @@ import time
 import traceback
 
 from tools.public_result_flow import result_routes
+from tools.packaged_network_evidence import validate_party_panel
 from client_patch.transport import bridge, client, launcher
 from server import admission, loadout_protocol, public_protocol as q, tls_transport as tls
 from server.ai_rules import RuleBook
@@ -46,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def source_hashes():
-    paths = [Path(__file__), ROOT/'tools/run_secure_match.py', ROOT/'tools/verify_practice_ai.py',
+    paths = [Path(__file__), ROOT/'tools/packaged_network_evidence.py', ROOT/'tools/run_secure_match.py', ROOT/'tools/verify_practice_ai.py',
              ROOT/'tools/verify_unified_startup.py'] + list((ROOT/'client_patch/transport').glob('*.py'))
     return core_hashes() | {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
@@ -557,6 +558,7 @@ async def run(args):
                     require(row['log'].count('PUBLIC PARTY SMOKE '+marker) == 1,
                             'missing or repeated party cleanup: '+marker)
             leader, guest = (row['log'] for row in clients)
+            validate_party_panel(leader, guest)
             require('PUBLIC PARTY SMOKE original Friends button Click' in leader and
                     leader.count(f'PUBLIC PARTY SMOKE Friends row invite mode={args.mode}') == 4 and
                     'PUBLIC PARTY SMOKE declined' in guest and 'PUBLIC PARTY SMOKE cancel invite' in leader and
