@@ -1,3 +1,14 @@
+2026-12-20 | 0.7.0 CUSTOM LOBBY LIFETIME AND PACKAGING TESTS
+Seven test_custom_teams cases passed using scripted peers and the
+synthetic worker. A host left during readiness, rejoined the same
+lobby as a guest, could no longer start it, and played after one
+stale READY rejection and a second cancellation. A legacy revision
+could join a 1v1 lobby, blocked both team mode edits without changing
+the seats or revision, then left. Its replacement played co-op.
+These are protocol fixtures. Native mixed builds still need checking.
+47 Windows package, game installer, combined launcher and update tests
+passed. The revised quickstarts belong in the next preview build.
+
 2026-12-20 | 0.7.0 UPGRADE AND WAR CREDITS PREVIEW
 Installed the original 0.6.0 client payload on a private game copy,
 then used the 0.7.0 preview1 package install-game with keep_settings.

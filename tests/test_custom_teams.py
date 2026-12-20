@@ -64,6 +64,43 @@ class CustomTeamTests(TeamFixture):
         second = await self.play(lobby, peers)
         self.assertNotEqual(second.match_id, room.match_id)
 
+    async def test_host_leaves_during_readiness_then_rejoins_as_guest(self):
+        host, successor, third, last = await self.players(4)
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\2')]
+        await self.invite(host, [successor, third, last])
+        await self.command(host, c.START, edit(lobby))
+        stale = key(lobby.id) + struct.pack('<IB', lobby.epoch, 1)
+        await self.command(third, c.READY, stale)
+        await self.command(host, c.LEAVE, key(lobby.id))
+        self.assertEqual((lobby.host, lobby.phase), (successor.profile, c.OPEN))
+        self.assertFalse(lobby.ready)
+        self.assertIsNone(lobby.room)
+        await self.invite(successor, [host])
+        self.assertEqual(lobby.seats[host.profile], 0)
+        await self.command(host, c.START, edit(lobby), ok=False)
+        await self.command(successor, c.START, edit(lobby))
+        await self.command(third, c.READY, stale, ok=False)
+        self.assertEqual(lobby.ready, {successor.profile})
+        await self.command(last, c.READY, key(lobby.id) + struct.pack('<IB', lobby.epoch, 0))
+        self.assertEqual(lobby.phase, c.OPEN)
+        self.assertFalse(lobby.ready)
+        await self.play(lobby, [successor, host, third, last])
+
+    async def test_legacy_1v1_guest_blocks_team_change_until_departure(self):
+        host, teammate = await self.players(2)
+        old = await self.online('legacy', revision=c.LADDER_REVISION)
+        lobby = self.server.community.lobbies[await self.command(host, c.CREATE, b'\1')]
+        await self.invite(host, [old])
+        revision = lobby.revision
+        for mode in (2, 5):
+            await self.command(host, c.SET_MODE, edit(lobby) + bytes([mode]), ok=False)
+            self.assertEqual((lobby.mode, lobby.revision), (1, revision))
+            self.assertEqual(lobby.assignments(), {0: host.profile, 1: old.profile})
+        await self.command(old, c.LEAVE, key(lobby.id))
+        await self.command(host, c.SET_MODE, edit(lobby) + b'\5')
+        await self.invite(host, [teammate])
+        await self.play(lobby, [host, teammate])
+
     async def test_coop_seats_are_allies_and_bots_frozen(self):
         peers = await self.players(2)
         host, guest = peers

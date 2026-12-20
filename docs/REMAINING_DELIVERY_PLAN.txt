@@ -59,8 +59,10 @@ A checked implementation still needs the paired release tests at the end.
 [x] Two native co-op clients on the same machine reached results and
     rematched using a diagnostic mode selection. See STATUS.txt.
 [ ] Verify normal host controls, progression, invite flow and mixed builds.
-[ ] Support Custom 2v2. Test invites, switching teams, leaving, rejoining,
-    host departure, ready checks, spawn positions, results and rematches.
+[x] Four scripted Custom seats with invites, swaps, host departure during
+    ready checks, rejoin, stale READY rejection, cancellation and new start.
+    Legacy 1v1 member blocked team changes until leaving.
+[ ] Verify native departures, rejoining, ready checks and spawn positions.
 [x] Native host Game Mode dropdown supports co-op Easy/Normal/Hard.
     Two human allies and two server-owned opponents. Paired Hard rematch
     passed. Native 2v2 also passed with two scripted opposing seats.
