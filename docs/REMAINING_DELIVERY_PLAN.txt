@@ -29,6 +29,8 @@ A checked implementation still needs the paired release tests at the end.
     and the interactive launcher. Compare idle and busy disk conditions
     on an isolated host. Check READY acknowledgement and heartbeat delays.
     Fix the measured cause and retest through the relay with two clients.
+    Six packaged launcher starts including concurrent file copies passed
+    on loopback. See lancheck882. Boot and background timing remain open.
 [x] Keep serving other players during a slow worker launch. A controlled
     launch delay reproduced the stall. Late workers are reaped on cancel.
 [x] Client source and native tests cover retry messages for failed startup,

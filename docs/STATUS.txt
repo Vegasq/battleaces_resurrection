@@ -1,3 +1,29 @@
+2026-12-20 | PACKAGED LAUNCHER STARTUP UNDER COPY LOAD
+local/rc07/lancheck882 used the candidate8-arrow launcher HostStartInfo
+and matching 0.7.0 server with two scripted TLS clients on loopback.
+All six runs reached START after both clients acknowledged identical
+bootstrap data. Each used a new native worker with two bots. All six
+workers were released after the clients deliberately disconnected.
+No gameplay result or replay claim. The server stopped normally.
+The queue clock ran at real speed, including 30 seconds for 2v2 fill.
+
+Mode    Copy MiB    Worker ms    Last READY ACK ms    Both bootstraps ms
+2 vs AI        0          947                11.59                963.09
+2v2            0          977                13.62                993.74
+2 vs AI       10          949                11.64                962.99
+2v2            8          940                13.27                955.31
+2 vs AI        0          938                11.25                951.99
+2v2            0          941                12.87                955.54
+
+Copy totals count 2 MiB chunks flushed to a private temporary file
+between the second READY and receipt of both bootstraps. The source
+was a separate game bundle on the same drive. Both peers sent an
+immediate ping after READY. The slowest of 12 replies took 0.38 ms.
+lancheck881 attempted another ping within the one-second rate limit
+and the probe timed out. The rerun respected the server limit.
+This first process and five subsequent trials did not reproduce the
+incident. No cold OS cache, scheduled task, boot or relay was tested.
+
 2026-12-20 | POINTER FOLLOW-UP AND TIMED WATCHDOG RECOVERY
 The user photo showed a stretched cursor on the Server tab. The process
 observed during diagnosis was the original candidate8 launcher. Matching
