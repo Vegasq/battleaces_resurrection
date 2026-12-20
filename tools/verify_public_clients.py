@@ -176,8 +176,20 @@ async def run(args):
     authenticated, attempts = [], [0]*args.humans
     identities = [('p_'+secrets.token_hex(16), 'ba1_'+secrets.token_urlsafe(32)) for _ in range(args.humans)]
 
+    paged = getattr(args, 'party_pages', False)
+    bystanders, observers = [], []
+    if paged:
+        require(getattr(args, 'party', False) and not (args.retry or tutorial or args.disconnect or cosmetic_book)
+                and game.is_relative_to(ROOT/'local'), 'paged friends requires a private native party run')
+        # Sort the intended teammate after a full page of live, invitable peers.
+        identities[1] = ('p_ffff'+secrets.token_hex(14), identities[1][1])
+        bystanders = [('p_00'+secrets.token_hex(15), 'ba1_'+secrets.token_urlsafe(32)) for _ in range(33)]
+
     class Store:
         def authenticate(self, token):
+            for player, expected in bystanders:
+                if secrets.compare_digest(token, expected):
+                    return player
             for player, expected in identities:
                 if secrets.compare_digest(token, expected):
                     authenticated.append(player)
@@ -206,7 +218,7 @@ async def run(args):
         bot_catalog=catalog, sim_factory=factory, ai_factory=factory, audit=observe, data_dir=output,
         audit_state=False, input_timeout=30, experimental_command_scheduling=scheduling == 'arrival',
         tls_context=tls.load_server_context(pki['cert'], pki['key']),
-        admission=admission.AdmissionController(Store()))
+        max_rooms=10 if paged else 4, admission=admission.AdmissionController(Store()))
     started, gate_created, retry_gate_created, practice_gate_created, fault = time.monotonic(), False, False, False, None
     report = dict(passed=False, scope=__doc__, mode=args.mode, humans=args.humans, visible=args.visible, scheduling=scheduling,
         helper_sha256=hashlib.sha256((game/'BattleAcesOffline.dll').read_bytes()).hexdigest(),
@@ -268,6 +280,23 @@ async def run(args):
         server.community.public.apply = capture_apply
         context = tls.load_client_context(pki['ca'], 'localhost')
         shutil.copyfile(game/'.battleaces-resurrection/patch-manifest.json', output/'patch-manifest.json')
+        if paged:
+            from server import community_protocol as directory
+            from tools.verify_worker_rooms import ScriptedPeer
+            for number, (profile, token) in enumerate(bystanders):
+                if number >= 4:
+                    await asyncio.sleep(1.05)  # Respect per-address admission and TLS budgets.
+                reader, writer = await tls.open_verified_connection('127.0.0.1', port, context)
+                try:
+                    require(await admission.authenticate_client(reader, writer, token) == profile, 'directory profile mismatch')
+                except BaseException:
+                    await tls.close_tls_stream(writer)
+                    raise
+                observer = ScriptedPeer(reader, writer)
+                observers.append(observer)
+                await observer.send(directory.HELLO, directory.hello(profile, 'Guest '+str(number),
+                                    client_revision=directory.TEAM_REVISION))
+                await observer.receive(directory.WELCOME, timeout=10)
         for index in range(args.humans):
             config = dict(game_directory=game, server_host='127.0.0.1', server_port=port,
                           display_name=f'Human Client {index+1}', room='community', local_profile='nativeprobe_'+secrets.token_hex(8),
@@ -330,6 +359,8 @@ async def run(args):
                 if '-local-cosmetics-experimental' not in command:
                     command.append('-local-cosmetics-experimental')
                 command += ['-community-cosmetics-smoke', '-human-cosmetics-smoke']
+            if paged and index == 0:
+                command += ['-public-party-pages-smoke', '-public-party-test-guest='+identities[1][0]]
             if startup_retry:
                 command.append('-public-startup-retry-smoke')
             if tutorial and index == 0:
@@ -563,6 +594,12 @@ async def run(args):
                     and groups[0].members == [profile for profile, _ in identities]
                     and all(server.community.sessions[profile].lobby == groups[0].id for profile in groups[0].members),
                     'party was split or ownership changed after returning')
+            if paged:
+                for marker in ('Community Friends page=1 pages=2 capacity=32 rows=32',
+                               'PUBLIC PARTY SMOKE moved to page 2', 'Community Friends page=2 pages=2 capacity=32 rows=2'):
+                    require(marker in clients[0]['log'], 'missing native Friends pagination: '+marker)
+                require(all(player in server.community.sessions for player, _ in bystanders), 'bystander left')
+                report['directory_players'] = len(server.community.sessions)
             report['party_preserved'] = True
         else:
             require(not server.community.lobbies, 'completed public match retained a lobby')
@@ -793,6 +830,7 @@ async def run(args):
                 writer.transport.abort()
         for sock in sockets:
             sock.close()
+        await asyncio.gather(*(observer.close() for observer in observers))
         await server.close()
         await asyncio.gather(*(worker.close() for worker in workers))
         remove_test_pki(pki_folder)
@@ -843,6 +881,7 @@ def main():
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
     parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')
     parser.add_argument('--tutorial-first', action='store_true', help='enter and leave Settings tutorial before matchmaking')
+    parser.add_argument('--party-pages', action='store_true', help='add 33 private TLS directory peers and invite from page two')
     parser.add_argument('--party', action='store_true', help='form a native party before public Play')
     parser.add_argument('--humans', type=int, choices=(2, 3, 4), default=2)
     parser.add_argument('--scheduling', choices=('buffered','arrival'), default='buffered')

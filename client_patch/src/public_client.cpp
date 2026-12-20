@@ -466,12 +466,14 @@ static void smoke(Obj front) {
             ba::log("PUBLIC PARTY SMOKE cancel invite");return;
         }
         if(!sent && ba::flag(L"-public-party-leader-smoke")) {
-            if(native::directory.players.size()!=2 || !ba_lan::customCoopAvailable || !ba_client::deckReady())return;
+            const bool paged=ba::flag(L"-public-party-pages-smoke");
+            if(native::directory.players.size()!=(paged?35u:2u) || !ba_lan::customCoopAvailable || !ba_client::deckReady())return;
             // Allow the guest's diagnostic menu edit and resulting save to complete.
             static ULONGLONG settled=0;static uint64_t revision=0;
             if(revision!=native::directory.revision){revision=native::directory.revision;settled=GetTickCount64()+1000;}
             if(GetTickCount64()<settled)return;
-            for(const auto& player:native::directory.players)if(player.profile!=ba_community::welcome.profile && player.invitable) {
+            for(const auto& player:native::directory.players)if(player.profile!=ba_community::welcome.profile && player.invitable &&
+                (!paged || player.profile==ba::argument(L"-public-party-test-guest=",""))) {
                 namespace ui=ba_practice_settings_ui;
                 static ULONGLONG clicked=0;
                 if(!clicked){
@@ -492,8 +494,22 @@ static void smoke(Obj front) {
                     return;
                 }
                 if(GetTickCount64()<clicked)return;
-                if(ba_party_friends::owned.size()!=1)return;
-                auto& entry=*ba_party_friends::owned.front();
+                auto& rows=ba_party_friends::owned;
+                if(rows.empty())return;
+                auto found=std::find_if(rows.begin(),rows.end(),[&](const auto& e){return e->profile==player.profile;});
+                if(found==rows.end() && paged){
+                    Root view(ba_party_friends::screen());if(!view.get())return;
+                    Root pager(ba::get<Obj>(view.get(),"_pagerVM"));
+                    if(!pager.get() || ui::integer(ba::call(pager.get(),"get_PageCount"))!=2)return;
+                    if(ui::integer(ba::call(pager.get(),"get_CurrentPage"))==1){
+                        int page=2;void* args[]={&page};ba::call(pager.get(),"set_CurrentPage",1,args);
+                        ba::log("PUBLIC PARTY SMOKE moved to page 2");
+                        clicked=GetTickCount64()+500;
+                    }
+                    return;
+                }
+                if(found==rows.end())return;
+                auto& entry=**found;
                 Obj row=entry.row.get();
                 if(!ui::active(row) || entry.profile!=player.profile || !ba::read<bool>(row,mode==2?0x98:0x99))return;
                 require(ba::read<bool>(row,0x69) && ba::call(row,"get_Model")==entry.model.get(),"Friends invite handle mismatch");

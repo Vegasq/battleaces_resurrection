@@ -1,3 +1,13 @@
+2026-12-20 | 0.7.0 FRIENDS SECOND PAGE TO CO-OP
+local/pub07ts4 passed with helper07ts. --party --party-pages --mode 5
+added 33 TLS peers on loopback, paced to respect ordinary admission
+limits. Two private game clients used the original Friends screen.
+The leader saw 32 rows, switched to page 2 with two rows and invited
+the intended teammate there. Decline, cancellation, disband and new
+invite passed. Results, Continue, 1,250 matching frames and same party
+after return. All 35 present. Native callbacks, not physical mouse input.
+Earlier fixture runs failed during TLS setup before the menus opened.
+
 2026-12-20 | 0.7.0 PACKAGED RECOVERY AND FIRST TUTORIAL RESULT
 local/rc07/multi2/verification.json passed in 128.985 s. Paired preview2
 packages with helper07tp, two graduated test clients and private TLS
