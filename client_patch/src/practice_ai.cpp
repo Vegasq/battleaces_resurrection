@@ -280,9 +280,7 @@ static void startMode(Obj front,Obj controller,int mode,ba_match_search::Ticket 
         ba_cosmetics::wireLoadout(state.humanDeck->get(),state.humanCosmetics);
     }
     catch(...) {state=State{};throw;} // No world/lease exists yet; a rejected freeze must allow retry.
-    unsigned char random[16];require(BCryptGenRandom(nullptr,random,sizeof(random),BCRYPT_USE_SYSTEM_PREFERRED_RNG)>=0,"practice match identity generation failed");
-    static const char hex[]="0123456789abcdef";state.match.clear();
-    for(unsigned char byte:random){state.match+=hex[byte>>4];state.match+=hex[byte&15];}++generations;
+    state.match=ba_bootstrap::localMatchId();++generations;
     state.began=GetTickCount64();
     if(ba::unified())state.worldLease=ba_client::acquireLocal(front);
     if(ba::localMenu())state.phase=Phase::Building;

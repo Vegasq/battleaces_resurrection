@@ -70,6 +70,7 @@ static void prepareLocal(void*);static uint64_t acquireLocal(void*);static void 
 static void acquireRemote(void*,const std::string&);static void releaseRemote(void*,const std::string&);
 static bool remoteWorld();static bool allowPracticeSmoke();static bool allowCustomSmoke();
 static bool replayWorld();
+static bool tutorialWorld();static const char* tutorialName();static void acquireTutorial(void*,int);
 }
 namespace ba_dedicated_session {
 static void update(void* front);

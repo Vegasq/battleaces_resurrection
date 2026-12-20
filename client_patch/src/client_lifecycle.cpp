@@ -4,7 +4,7 @@
 namespace ba_client {
 using ba::Obj;using ba_local::Root;
 namespace wire=ba_community_wire;
-enum class Owner {None,Practice,Remote,Replay};
+enum class Owner {None,Practice,Remote,Replay,Tutorial};
 static Owner worldOwner=Owner::None;
 static uint64_t generation=0,worldLease=0;
 static std::string worldMatch;
@@ -32,7 +32,7 @@ static uint64_t acquire(Obj front,Owner owner,const std::string& match) {
         !ba_dedicated_session::joined && generation!=UINT64_MAX,"client world is already owned or still loading");
     worldOwner=owner;worldLease=++generation;worldMatch=match;
     ba::log("Client world acquired: generation=%llu owner=%s match=%s",
-        static_cast<unsigned long long>(worldLease),owner==Owner::Practice?"local-practice":owner==Owner::Replay?"replay":"remote",match.c_str());
+        static_cast<unsigned long long>(worldLease),owner==Owner::Practice?"local-practice":owner==Owner::Replay?"replay":owner==Owner::Tutorial?"tutorial":"remote",match.c_str());
     return worldLease;
 }
 static void retireControl(Obj front,const char* reason) {
@@ -45,6 +45,26 @@ static void retireControl(Obj front,const char* reason) {
     publication.reset();selectedSubmitted={};controlFailed=false;
     ba_local_menu::restoreIdentity(front);
     ba::log("Client control retired: reason=%s localMenu=1 nativeDeckRetained=1",reason);
+}
+static const char* tutorialName(){return worldMatch.c_str();}
+static bool tutorialWorld() {return worldOwner==Owner::Tutorial;}
+static void acquireTutorial(Obj front,int mode) {
+    require(ba::unified() && (mode==3 || mode==100) && !ba_public::active() &&
+        !ba_practice::active() && nativeIdle(front),"tutorial requires an idle local world");
+    // CreateGame arrives inside the native tutorial transition. The menu-only
+    // session reset must wait until the game returns to its original menu.
+    const auto name=ba_bootstrap::localMatchId();
+    if(!tutorialWorld()) {
+        acquire(front,Owner::Tutorial,name);
+        ba_lan::closeSocket();
+        ba_local_menu::restoreIdentity(front);
+    }else worldMatch=name;
+}
+static void updateTutorial(Obj front) {
+    if(!ba_dedicated_session::inMenu() || !nativeIdle(front))return;
+    ba::log("Client world released: generation=%llu owner=tutorial nativeIdle=1",static_cast<unsigned long long>(worldLease));
+    worldOwner=Owner::None;worldLease=0;worldMatch.clear();
+    retireControl(front,"tutorial returned");
 }
 static void prepareLocal(Obj front) {
     require(ba::unified() && worldOwner==Owner::None && !ba_public::active() && ba_local_menu::ready(front),
@@ -146,6 +166,7 @@ static void update(Obj front) {
                 "unified client requires private bridge ABI2 without an offline-only launch flag");
             logged=true;ba::log("Unified client ready: local menu independent of server BA_RESURRECTION_UNIFIED_CLIENT_V1");
         }
+        if(tutorialWorld()){updateTutorial(front);return;}
         if(ba_replay_entry::update(front))return;
         if(worldOwner==Owner::Practice || ba_practice::active()) {ba_practice::frontUpdate(front);return;}
         if(controlFailed && worldOwner==Owner::None) {

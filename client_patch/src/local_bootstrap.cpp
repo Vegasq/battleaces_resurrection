@@ -5,6 +5,16 @@
 namespace ba_bootstrap {
 using ba::Obj;
 using ba_local::Root;
+static std::string localMatchId() {
+    unsigned char random[16];
+    if(BCryptGenRandom(nullptr,random,sizeof(random),BCRYPT_USE_SYSTEM_PREFERRED_RNG)<0)
+        throw std::runtime_error("local match identity generation failed");
+    static const char hex[]="0123456789abcdef";
+    std::string id;
+    for(unsigned char byte:random){id+=hex[byte>>4];id+=hex[byte&15];}
+    return id;
+}
+static bool networkWorld(){return ba::lan() && !ba_client::tutorialWorld();}
 static bool awaitingWorld=false, creating=false;
 static uint32_t frontRoot=0;
 static DWORD bootstrapThread=0;
@@ -103,11 +113,11 @@ static void fail(const char* where,const std::exception& error) {
     awaitingWorld=false;creating=false;
     if(ba_practice::active()){ba_practice::fail(where,error);return;}
     if(ba::exportServerAssets()){ba_export::failed(error.what());return;}
-    if(ba::dedicated()){ba_lan::fail(where,error);return;}
+    if(ba::dedicated() && !ba_client::tutorialWorld()){ba_lan::fail(where,error);return;}
     ba_local::fail(where,error);
 }
 static void poll(Obj server) {
-    if(ba::community() && ba_community::abortPending && !ba_practice::active())return;
+    if(!ba_client::tutorialWorld() && ba::community() && ba_community::abortPending && !ba_practice::active())return;
     if(!awaitingWorld || !ba_local::isTarget(server))return;
     if(GetCurrentThreadId()!=bootstrapThread)throw std::runtime_error("bootstrap update on unexpected thread");
     Obj sim=ba::read<Obj>(server,0x140);
@@ -124,7 +134,7 @@ static void poll(Obj server) {
     void* args[]={started.get()};ba::call(server,"ProcessGameStarted",1,args);
     awaitingWorld=false;creating=false;
     if(ba_practice::active())ba_practice::worldReady(server);
-    else if(ba::lan()) {
+    else if(ba_bootstrap::networkWorld()) {
         Obj localPlayer=ba::read<Obj>(sim,0x90);
         int army=localPlayer ? ba::read<int>(localPlayer,0x38) : -1;
         ba::log("LAN local simulation player army=%d expected=%d",army,ba::lanSlot());
@@ -140,12 +150,12 @@ static void poll(Obj server) {
 namespace ba_bootstrap {
 static void create(Obj front,Obj controller,int mode) {
         ba::init();
-        if(mode!=3 && !(mode==100 && ba::flag(L"-offline-tutorial2")) &&
+        if(mode!=3 && !(mode==100 && (ba_client::tutorialWorld() || ba::flag(L"-offline-tutorial2"))) &&
             !(ba::lan() && mode==1) && !(ba::exportServerAssets() && (mode==1 || mode==2 || mode==5)))
             throw std::runtime_error("unsupported offline game mode");
         if(creating)throw std::runtime_error("offline game creation already pending");
         checked(front,"front service missing");checked(controller,"game setting controller missing");
-        if(ba::lan() || ba::exportServerAssets())ba_lan_bootstrap::identityLan(front,ba::exportServerAssets()?0:ba::lanSlot());else identity(front);
+        if(networkWorld() || ba::exportServerAssets())ba_lan_bootstrap::identityLan(front,ba::exportServerAssets()?0:ba::lanSlot());else identity(front);
         Obj contract=ba::find_class("Uncapped.UI","IGameSettingController");
         Obj method=ba::api<Obj(*)(Obj,const char*,int)>("il2cpp_class_get_method_from_name")(contract,"GetConfigForMode",1);
         method=ba::api<Obj(*)(Obj,Obj)>("il2cpp_object_get_virtual_method")(controller,checked(method,"GetConfigForMode missing"));
@@ -167,7 +177,8 @@ extern "C" __declspec(dllexport) void OfflineCreateGame(void* front,void* contro
         // Export poll invokes create directly. Menu Play cannot start a match
         // while this explicit local asset-generation mode is active.
         if(ba::exportServerAssets())return;
-        if(ba::dedicated()){ba_dedicated::ready(front,mode);return;}
+        if(ba::unified() && (mode==3 || mode==100))ba_client::acquireTutorial(front,mode);
+        else if(ba::dedicated()){ba_dedicated::ready(front,mode);return;}
         create(front,controller,mode);
     } catch(const std::exception& error) {fail("create game",error);}
 }
@@ -184,7 +195,7 @@ extern "C" __declspec(dllexport) void OfflineConsumeCreateRequest(void* front,vo
         Root data(ba::get<Obj>(request.get(),"gameData_"));checked(data.get(),"debug builder supplied no GameData");
         if(ba_practice::active()){ba_practice::consume(front,request.get(),data.get());return;}
         if(ba::exportServerAssets())ba_export::overlay(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
-        else if(ba::lan())ba_lan_bootstrap::overlayLan(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
+        else if(ba_bootstrap::networkWorld())ba_lan_bootstrap::overlayLan(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
         else overlayTutorial(data.get(),ba::get<Obj>(request.get(),"dynamicGameData_"));
         Obj server=checked(ba::read<Obj>(front,0xd8),"game server integration missing");
         Obj config=checked(ba::get<Obj>(data.get(),"gameConfig_"),"game config missing");
@@ -202,9 +213,9 @@ extern "C" __declspec(dllexport) void OfflineConsumeCreateRequest(void* front,vo
             if(frontRoot){ba::api<void(*)(uint32_t)>("il2cpp_gchandle_free")(frontRoot);frontRoot=0;}
             return;
         }
-        if(ba::lan()){if(ba::lanSlot()==0)ba_lan::publish(encoded.get());return;}
+        if(ba_bootstrap::networkWorld()){if(ba::lanSlot()==0)ba_lan::publish(encoded.get());return;}
         Obj player=identity(front);
-        beginJoined(front,encoded.get(),player,false);
+        beginJoined(front,encoded.get(),player,false,ba_client::tutorialWorld()?ba_client::tutorialName():nullptr);
     } catch(const std::exception& error) {fail("consume create request",error);}
 }
 
@@ -298,7 +309,7 @@ extern "C" __declspec(dllexport) void OfflineBootstrapGameUpdate(void* server,vo
     if(ba_practice::gameUpdate(server,method))return;
     try {ba::init();ba_bootstrap::poll(server);}
     catch(const std::exception& error){ba_bootstrap::fail("bootstrap update",error);}
-    if(ba::lan()) {
+    if(ba_bootstrap::networkWorld()) {
         try {ba_lan::tick(server);ba_dedicated_results::update(server);}catch(const std::exception& error){ba_lan::fail("LAN update",error);}
     } else OfflineGameUpdate(server,method);
 }

@@ -1,3 +1,19 @@
+2026-12-20 | 0.7.0 TUTORIAL MENU
+The original General callback entered RGameTutorial01State but sent mode
+3 to the community handler. Its simulation stayed at frame -1 for over
+80 seconds. Unified tutorial creation now takes a local world lease, uses
+the original authored map and local tick path and retires on idle return.
+Practice and tutorial share the 32-character local match ID generator.
+
+Private helper07e, disposable checktutorial profile, muted unified offline
+launch with -tutorial-menu-smoke and -tutorial-menu-return-smoke. PID 12876
+invoked the native General callback twice. Both sessions reached objective
+2_Expand_2_Built with active frames 91 and 50. The native disconnect quit
+callback between runs released the first world. Process exit 0. This
+checks menu callbacks, not mouse input, tutorial completion or connected
+presence. Private logs in local/tutorial-check-060 (menu-9cf72b04 and
+investigation/runtime/dedicated-native-12876). No release installation.
+
 2026-12-20 | 0.7.0 PUBLIC SERVER PREPARATION
 Previously the room timer covered map loading but skipped preparation.
 A disconnected public match could leave its worker starting for up to
@@ -9,9 +25,18 @@ when aborted. A separate 45-second preparation budget allows headroom
 above the observed isolated starts. It is provisional pending cold host
 measurements. The queue search and map loading retain separate timers.
 The timeout event records mode, bot count, stage and elapsed milliseconds.
-The server retires unassigned tickets with a retry reason. The current
-native client still shows a generic message. A blocked event loop can
-delay the timer. This does not establish why the live workers stalled.
+The server retires unassigned tickets with a retry reason. The development client limits the pre-join READY
+wait to 60 seconds and distinguishes connection, server startup and map
+timeouts. Native tests passed. The live menu after a failed start still
+needs verification. This does not establish why the live workers stalled.
+
+A controlled delayed Windows process launch blocked other server tasks.
+Process creation now runs off the event loop. Cancellation also reaps a
+worker that arrives after the room has closed. Worker tests had 15 passes
+and one skip. On the revised server, two scripted peers plus native bots
+matched five replay frames in both 2 vs AI (3.05 s) and 2v2 (2.97 s).
+These times cover the short probe. Both worker pairs exited cleanly.
+Private receipts in local/spawnfix-test-{5,2}/verification.json.
 
 All 24 public matchmaking tests passed including the opt-in native snapshot.
 The related server, community, diagnostics, protocol and worker suite had

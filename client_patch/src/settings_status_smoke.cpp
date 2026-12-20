@@ -124,6 +124,32 @@ static bool released() {
     retired.reset();ba::log("SETTINGS STATUS SMOKE released: nativeOwnerReleased=1 ownedChildDestroyed=1");return true;
 }
 static void update(Obj front) {
+    if(ba::flag(L"-tutorial-menu-smoke") && ba::unified() && ba::flag(L"-play-offline") &&
+        ba::argument(L"-local-profile=","").rfind("checktutorial_",0)==0 && !finished) {
+        try {
+            const auto now=GetTickCount64();
+            if(!deadline){next(0,3000);return;}
+            if(now<due)return;
+            ui::require(now<deadline,"tutorial smoke deadline");
+            if(stage==0) {
+                if(ba_local_menu::ready(front) && ba_dedicated_session::inMenu() && ui::openSettings())next(1,1000);
+            }else if(stage==1) {
+                if(screen() && ui::selectGeneral(screen(),true))next(2,1000);
+            }else if(stage==2 && screen()) {
+                ba::call(screen(),"OnPlayFTUEButtonClicked");
+                ba::log("Tutorial smoke General callback invoked");
+                if(ba::flag(L"-tutorial-menu-return-smoke") && generation==0)next(3,18000);
+                else finished=true;
+            }else if(stage==3 && ba_client::tutorialWorld() && ba_local::ready.load()) {
+                Obj state=ba::read<Obj>(ba::owner,0x2f8);
+                Root signal(ba::make("Uncapped.UI.Signals","DisconnectQuitGameSignal"));
+                void* args[]={signal.get()};ba::call(state,"OnDisconnectQuitGame",1,args);
+                ba::log("Tutorial smoke invoked native disconnect quit");
+                ++generation;next(0,3000);
+            }
+        }catch(const std::exception& error){finished=true;ba::log("Tutorial smoke failed stage=%u reason=%s",stage,error.what());}
+        return;
+    }
     if(!ba::flag(L"-settings-status-smoke") || finished)return;
     try {
         ui::require(ui::unityThread() && ba::unified(),"status smoke requires owned unified Unity client");

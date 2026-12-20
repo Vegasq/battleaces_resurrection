@@ -24,11 +24,15 @@ A checked implementation still needs the paired release tests at the end.
     and the interactive launcher. Compare idle and busy disk conditions
     on an isolated host. Check READY acknowledgement and heartbeat delays.
     Fix the measured cause and retest through the relay with two clients.
-[ ] Show a specific retryable error for failed preparation, lost connections
-    and map load timeouts. Return to the original menu without restarting.
-[ ] Repair General > Play Tutorial. Check the first objective, completion,
-    return and replay from the menu. Direct Tutorial 1 already reached
-    the first objective in a disposable copy of 0.6.0.
+[x] Keep serving other players during a slow worker launch. A controlled
+    launch delay reproduced the stall. Late workers are reaped on cancel.
+[x] Client source and native tests cover retry messages for failed startup,
+    disconnects and load timeouts, plus a 60-second pre-join READY limit.
+[ ] Verify each error in the original menu and retry without restarting.
+[x] General > Play Tutorial in an isolated unified offline client. Reached
+    the first objective, left through native disconnect quit, returned to
+    the menu and reached the same objective again in one process.
+[ ] Verify connected entry, completion, normal return and reconnection.
 
 2. Launcher and local progression
 [x] Give Cash is installed locally as Client > Progression > Add War Credits.
