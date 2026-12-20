@@ -1,3 +1,33 @@
+2026-12-20 | CANDIDATE 12 - PRIVATE RELAY RECOVERY
+local/rc07/tunnel12a used an isolated copy of the desktop watchdog,
+loopback SSH forwarding and separate server data. With concurrent copies
+the scripted 2 vs AI and 2v2 starts took 957 and 1,524 ms from final READY
+to both clients receiving the initial state. Each overlapped 12 MiB of
+flushed writes. Maximum READY acknowledgement 15.65 ms, ping 34.23 ms.
+Between starts the tunnel recovered in 2.30 s after a forced disconnect.
+After managed shutdown and release of the temporary pause the new host
+and forward were detected within 37.35 s. Two packaged clients then
+finished a 1,257-frame party match. Verified both replays, matching game
+data, rewards and shutdown. No live relay, boot or two-PC claim.
+
+2026-12-20 | CANDIDATE 12 - FOREGROUND LAUNCHER STARTUP
+local/rc07/lancheck1225 and lancheck1222 used separate Session 1 hosts
+at priority 8. Host startup took 4,567 and 4,420 ms. Each ran its first
+mode twice idle then once under copying, followed by the other mode
+under copying then idle. Mode 5 is 2 vs AI and mode 2 is 2v2 with AI
+fill after 30 s. Both scripted TLS peers checked their seats, identical
+initial state and START. Each launcher reported clean shutdown.
+
+First workers took 928 and 944 ms. All six idle workers took 928-944 ms
+and four under load took 928-937 ms. During each busy start 8-14 MiB
+of 2 MiB writes finished with a flush, overlapping 890-911 ms of startup.
+Final READY to both initial states took 944-963 ms across the ten runs.
+Worst READY acknowledgement was 13.83 ms. One ping per peer per start
+peaked at 0.44 ms. lancheck1215 had requested a second reply inside the
+server's one-second rate limit. Reruns spaced requests by at least 1.05 s.
+These are fresh processes on an interactive desktop. Windows file caches,
+boot, Session 0 and the original copy workload remain uncontrolled.
+
 2026-12-20 | CANDIDATE 12 - RECOVERY AND LOCAL INSTALL
 local/gate120 passed seven injected startup refusals, then both clients
 played 1,250 frames. local/gate121 completed Settings tutorial victories
