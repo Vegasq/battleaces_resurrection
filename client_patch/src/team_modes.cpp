@@ -138,6 +138,64 @@ static bool smokeGuest(){
         dropdown.get()?"disabled":"hidden",mask);
     return lobby.mode!=5 || mask==3;
 }
+// Route a diagnostic drag from the visible row through Unity's actual
+// hit hierarchy. The game's overlap test must select the destination.
+static void smokeSwap(Obj main,int from,int to){
+    using namespace ba_practice_maps;
+    constexpr auto ns="UnityEngine.EventSystems";
+    Root go(ui::gameObject(main)),memberType(ui::reflectedType("Uncapped.UI","LobbyMemberVM"));
+    Root rows(ba::native<Obj(*)(Obj,Obj,bool,Obj)>(0x5089c40)(go.get(),memberType.get(),false,nullptr));
+    Obj source=nullptr,destination=nullptr;
+    for(size_t i=0;i<ui::arrayCount(rows.get(),64);++i){
+        Obj row=ui::arrayItem(rows.get(),i);
+        if(ba::get<int>(row,"_lobbyRole")!=1 || ba::get<bool>(row,"_isEmpty"))continue;
+        const int seat=ba::get<int>(row,"_roleSlot");
+        if(seat==from)source=row;
+        if(seat==to)destination=row;
+    }
+    wire::require(source && destination,"Custom drag missing occupied seats");
+    Root drag(ba::call(source,"get_DraggableVM")),target(ba::call(destination,"get_DropTargetVM"));
+    wire::require(drag.get() && target.get() && ui::active(drag.get()) && ui::active(target.get()) &&
+        ba::get<bool>(drag.get(),"_canDrag"),"Custom drag source or target unavailable");
+    const auto center=[](Obj row){
+        Root type(ui::reflectedType("UnityEngine.UI","Graphic"));
+        bool inactive=false;void* find[]={type.get(),&inactive};
+        Root graphic(ba::call(row,"GetComponentInChildren",2,find));
+        wire::require(graphic.get(),"Custom row graphic missing");
+        return screenPoint(row,.5f,.5f,graphic.get());
+    };
+    const auto start=center(source),end=center(destination);
+    Root system(ba::invoke(ba::find_class(ns,"EventSystem"),nullptr,"get_current",0));
+    wire::require(system.get(),"Custom drag event system missing");
+    Root pointer(newPointer(system.get(),start));
+    Root hit(pointerHit(system.get(),pointer.get()));
+    Root current(ba::get<Obj>(hit.get(),"m_GameObject"));
+    Root handlerType(ba_tables::reflectedType("IDragHandler",ns));
+    void* find[]={handlerType.get()};
+    Root receiver(ba::call(current.get(),"GetComponentInParent",1,find));
+    wire::require(receiver.get()==drag.get(),"Custom drag hit intercepted");
+    void* ray[]={ba::api<void*(*)(Obj)>("il2cpp_object_unbox")(hit.get())};
+    ba::call(pointer.get(),"set_pointerPressRaycast",1,ray);
+    setValue(pointer.get(),"set_pressPosition",start);
+    Root object(ui::gameObject(drag.get()));
+    setObject(pointer.get(),"set_pointerDrag",object.get());
+    const auto dispatch=[&](const char* getter){
+        Root action(ba::invoke(ba::find_class(ns,"ExecuteEvents"),nullptr,getter,0));
+        void* args[]={drag.get(),pointer.get()};
+        ba::call(action.get(),"Invoke",2,args);
+    };
+    dispatch("get_beginDragHandler");
+    wire::require(ba::get<bool>(drag.get(),"_isDragging"),"Custom drag did not begin");
+    setValue(pointer.get(),"set_dragging",true);
+    setValue(pointer.get(),"set_position",end);
+    setValue(pointer.get(),"set_delta",Vec2{end.x-start.x,end.y-start.y});
+    dispatch("get_dragHandler");
+    Root controller(ba::get<Obj>(main,"_dragAndDrop"));
+    const bool overlap=ba::get<Obj>(controller.get(),"_overlappingDropTarget")==target.get();
+    dispatch("get_endDragHandler");
+    wire::require(overlap && !ba::get<bool>(drag.get(),"_isDragging"),"Custom drag failed to land on target");
+    ba::log("CUSTOM TEAMS SMOKE pointer swap from=%d to=%d hit=1 overlap=1",from,to);
+}
 static bool smokeSelect(int index){
     if(!control || pending || !revision || !ui::active(control->get()))return false;
     static ULONGLONG settle=0;

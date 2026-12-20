@@ -320,6 +320,34 @@ static void update() {
     }
 }
 
+static Obj newPointer(Obj system,Vec2 point) {
+    constexpr auto ns="UnityEngine.EventSystems";
+    const auto newObject=ba::api<Obj(*)(Obj)>("il2cpp_object_new");
+    const auto pointerClass=ba::find_class(ns,"PointerEventData");
+    Root pointer(newObject(pointerClass));
+    void* pointerArgs[]={system};
+    ba::invoke(pointerClass,pointer.get(),".ctor",1,pointerArgs);
+    setValue(pointer.get(),"set_position",point);
+    setValue(pointer.get(),"set_button",0);
+    return pointer.get();
+}
+static Obj pointerHit(Obj system,Obj pointer) {
+    using ba_match_loading::require;
+    const auto eventClass=ba::find_class("UnityEngine.EventSystems","EventSystem");
+    const auto newObject=ba::api<Obj(*)(Obj)>("il2cpp_object_new");
+    const auto raycast=ba::api<Obj(*)(Obj,const char*,int)>("il2cpp_class_get_method_from_name")(eventClass,"RaycastAll",2);
+    require(raycast,"map dropdown raycast unavailable");
+    const auto listType=ba::api<Obj(*)(Obj,uint32_t)>("il2cpp_method_get_param")(raycast,1);
+    const auto listClass=ba::api<Obj(*)(Obj)>("il2cpp_class_from_type")(listType);
+    Root hits(newObject(listClass));
+    ba::invoke(listClass,hits.get(),".ctor",0);
+    void* raycastArgs[]={pointer,hits.get()};
+    ba::call(system,"RaycastAll",2,raycastArgs);
+
+    require(ba_local::count(hits.get())>0,"pointer missed all graphics");
+    return ba_bootstrap::item(hits.get(),0);
+}
+
 static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,Obj face=nullptr,bool bubble=false) {
     using ba_match_loading::require;
     const auto point=screenPoint(control,.5f,.5f,face);
@@ -328,26 +356,9 @@ static void smokeClick(Obj control,bool activate=true,Obj clickTrigger=nullptr,O
     const auto eventClass=ba::find_class(ns,"EventSystem");
     Root eventSystem(ba::invoke(eventClass,nullptr,"get_current",0));
     require(alive(eventSystem.get()),"map dropdown event system unavailable");
-    const auto newObject=ba::api<Obj(*)(Obj)>("il2cpp_object_new");
-    const auto pointerClass=ba::find_class(ns,"PointerEventData");
-    Root pointer(newObject(pointerClass));
-    void* pointerArgs[]={eventSystem.get()};
-    ba::invoke(pointerClass,pointer.get(),".ctor",1,pointerArgs);
-    setValue(pointer.get(),"set_position",point);
-    setValue(pointer.get(),"set_button",0);
-    const auto raycast=ba::api<Obj(*)(Obj,const char*,int)>("il2cpp_class_get_method_from_name")(eventClass,"RaycastAll",2);
-    require(raycast,"map dropdown raycast unavailable");
-    const auto listType=ba::api<Obj(*)(Obj,uint32_t)>("il2cpp_method_get_param")(raycast,1);
-    const auto listClass=ba::api<Obj(*)(Obj)>("il2cpp_class_from_type")(listType);
-    Root hits(newObject(listClass));
-    ba::invoke(listClass,hits.get(),".ctor",0);
-    void* raycastArgs[]={pointer.get(),hits.get()};
-    ba::call(eventSystem.get(),"RaycastAll",2,raycastArgs);
-
+    Root pointer(newPointer(eventSystem.get(),point));
+    Root hit(pointerHit(eventSystem.get(),pointer.get()));
     Root expected(ba::call(control,"get_gameObject"));
-    const int hitCount=ba_local::count(hits.get());
-    require(hitCount>0,"map dropdown pointer missed all graphics");
-    Root hit(ba_bootstrap::item(hits.get(),0));
     Root target(ba::get<Obj>(hit.get(),"m_GameObject"));
     ba::log("MAP SELECTION SMOKE pointer at (%.1f,%.1f) reached %s",point.x,point.y,
         ba_practice_settings_ui::objectName(target.get()).c_str());

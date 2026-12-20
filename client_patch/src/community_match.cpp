@@ -817,8 +817,7 @@ static void smoke(Obj front) {
                     "team swap changed wrong player");
                 if(swaps<2){
                     ++swaps;
-                    ba::native<void(*)(Obj,Obj,int,int,Obj,Obj)>(0x3cabb50)(owner.get(),native::named(guest),1,
-                        swaps==1?1:2,native::named(opponent),nullptr);
+                    ba_team_modes::smokeSwap(main.get(),swaps==1?2:1,swaps==1?1:2);
                     wire::require(!operations.empty(),"native team move missing");
                     probeAt=now+800;return;
                 }
