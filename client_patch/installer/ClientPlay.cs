@@ -123,8 +123,9 @@ internal sealed partial class Installer {
     }
 
     const string ServerDownHint="Server unavailable. Select Check to retry or Play Offline to play locally.";
+    const string VersionMismatchHint="Install the same version on client and server, then select Check. Play Offline is available.";
     string PlayHint() {
-        if(ServerUnavailable)return ServerDownHint;
+        if(ServerUnavailable)return versionMismatch ? VersionMismatchHint : ServerDownHint;
         return String.IsNullOrEmpty(installed.Host)?"Ready for offline play. Add a server to play online.":
             "Ready to play. Play Offline skips the server for one session.";
     }

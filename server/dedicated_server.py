@@ -992,13 +992,18 @@ class DedicatedServer:
                 peer.community_version = community_wire.hello_version(payload)
             else:
                 slot, profile_id, name, room_name = p.decode_hello(payload)
-            revision = p.client_revision(payload[2:] if is_community else payload)
+            revision, package = p.client_release(payload[2:] if is_community else payload)
             peer.client_revision = revision
-            if revision < self.minimum_client_revision:
+            if package != p.PACKAGE_VERSION or revision < self.minimum_client_revision:
                 from .client_compatibility import rejection
                 self.audit('client_update_required', connection=peer.connection,
-                           client_revision=revision, minimum_client_revision=self.minimum_client_revision)
-                peer.close(rejection(self.minimum_client_revision, self.client_update_message))
+                           client_revision=revision, minimum_client_revision=self.minimum_client_revision,
+                           client_package=package, server_package=p.PACKAGE_VERSION)
+                message = self.client_update_message
+                if package != p.PACKAGE_VERSION:
+                    message = (f"Server {p.PACKAGE_VERSION} / Client {package or 'unversioned'}\n"
+                               "Install the same release on both PCs.")
+                peer.close(rejection(self.minimum_client_revision, message))
                 return
             p.require(not self.closing, "server stopped")
             if authenticated_id is not None and profile_id != authenticated_id:

@@ -169,11 +169,10 @@ the host is unnecessary. Never upload imported assets as project releases.
 
 Copy config/host.example.json to config/host.json. Paths in this file are relative
 to the config directory, regardless of the terminal's current directory.
-minimum_client_revision selects the oldest client revision accepted by the host.
-Use the matching release's default and publish both installers before upgrading
-the host. client_update_message controls the persistent top-center warning in
-updated clients. See docs/client-version-policy.txt in the source repository
-for bounds and the first-update limitation of older clients.
+Install the same release on the server and every client. Replace the
+early 0.7.0 test draft on all machines. Unversioned clients cannot join.
+minimum_client_revision controls features within the release. Setting it
+to zero cannot allow a different release. See docs/client-version-policy.txt.
 Set listen_host (numeric IPv4 bind address), listen_port, asset/data directories,
 certificate_file, private_key_file and credential_directory. Default port:47623.
 The server certificate must be valid for the DNS name/IP used by your players.

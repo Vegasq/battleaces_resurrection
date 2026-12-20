@@ -279,6 +279,7 @@ internal sealed partial class Installer : Form {
     bool probesEnabled;
     int selectedPort;
     string failedEndpoint;
+    bool versionMismatch;
     bool ServerUnavailable {
         get { return !String.IsNullOrEmpty(failedEndpoint) && String.Equals(failedEndpoint,address.Text.Trim(),StringComparison.OrdinalIgnoreCase); }
     }
@@ -313,25 +314,28 @@ internal sealed partial class Installer : Form {
     void ShowResult(ServerCheck result) {
         // A retry in progress is not evidence that a failed server is back.
         // Keep the failure scoped to the address and port that were checked.
-        if (result.State == "Unreachable" || result.State == "Unavailable")
+        bool differs = result.State=="Online" && !String.IsNullOrEmpty(result.Version) &&
+            !String.IsNullOrEmpty(clientVersion) && !String.Equals(result.Version,clientVersion,StringComparison.Ordinal);
+        if (differs || result.State == "Unreachable" || result.State == "Unavailable") {
             failedEndpoint = address.Text.Trim();
-        else if (result.State == "Online" || result.State == "Reachable")
+            versionMismatch = differs;
+        } else if (result.State == "Online" || result.State == "Reachable") {
             failedEndpoint = null;
+            versionMismatch = false;
+        }
         bool canPlay = !ServerUnavailable;
-        if (!Workspace && !changingTab && ClientIdle && ReadyToPlay() && install.Enabled != canPlay) {
+        if (!Workspace && !changingTab && ClientIdle && ReadyToPlay() && (install.Enabled != canPlay || status.Text == ServerDownHint || status.Text == VersionMismatchHint)) {
             install.Enabled = canPlay;
-            if ((!canPlay && !AiEdited()) || status.Text == ServerDownHint)
+            if ((!canPlay && !AiEdited()) || status.Text == ServerDownHint || status.Text == VersionMismatchHint)
                 status.Text = PlayHint();
         }
-        connection.Text = result.State;
+        connection.Text = differs ? "Mismatch" : result.State;
         activity.Text = result.Activity;
-        connection.ForeColor = result.State == "Online" ? Color.FromArgb(92,230,178) :
+        connection.ForeColor = !differs && result.State == "Online" ? Color.FromArgb(92,230,178) :
             result.State == "Checking..." ? Cyan : result.State == "Offline play" ? Muted : Gold;
         latency.Text = result.Ping < 0 ? "" : "Ping  " + result.Ping + " ms";
         remoteVersion.Text = result.State == "Reachable" ? "Version unavailable" :
             result.Version == "" ? "" : "Server  " + result.Version;
-        bool differs = result.State=="Online" && result.Version.Length>0 && clientVersion.Length>0 &&
-            !String.Equals(result.Version,clientVersion,StringComparison.OrdinalIgnoreCase);
         remoteVersion.ForeColor=differs?Gold:White;
         if(differs)remoteVersion.Text="Client "+clientVersion+"    /    Server "+result.Version;
         if (result.State == "Unreachable") remoteVersion.Text = "Check address or retry";

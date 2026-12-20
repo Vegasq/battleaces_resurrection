@@ -227,8 +227,14 @@ static void sendHello() {
         for(const auto& value:values){if(value.size()>128)throw std::runtime_error("dedicated hello value too long");hello.push_back(static_cast<unsigned char>(value.size()));hello.push_back(0);hello.insert(hello.end(),value.begin(),value.end());}
     }
     // Online rating negotiation is independent of local practice map resources.
-    if(ba::dedicated())append32(hello,ba::community() && ba::unified()?ba_community_wire::teamRevision:
-        secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
+    if(ba::dedicated()){
+        append32(hello,ba::community() && ba::unified()?ba_community_wire::teamRevision:
+            secureMode()?ba_client_status::latencyRevision:ba_client_compat::revision);
+        const std::string package=ba_client_compat::packageVersion;
+        hello.push_back(static_cast<unsigned char>(package.size()));hello.push_back(0);
+        hello.insert(hello.end(),package.begin(),package.end());
+        ba::log("Dedicated release %s",ba_client_compat::packageMarker);
+    }
     if(ba::community())hello.insert(hello.begin(),{2,0});
     send(ba::community()?40:ba::dedicated()?21:1,hello);helloSent=true;
     ba::log("LAN connecting to %s requested slot %d protocol=%d transport=%s",ba::argument(L"-dedicated-server=","127.0.0.1:47622").c_str(),requestedSlot,ba::dedicated()?ba_wire::protocol:1,secureMode()?"private-TLS-bridge":"development-TCP");

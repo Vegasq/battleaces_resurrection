@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import re
 import struct
-from .client_compatibility import CLIENT_REVISION
+from .client_compatibility import CLIENT_REVISION, PACKAGE_VERSION
 
 HELLO, SET_DECK, LOBBY_READY, LEAVE = 21, 22, 23, 24
 LOADED, INPUT = 3, 4
@@ -50,8 +50,10 @@ def encode_string(text):
     return struct.pack("<H", len(value)) + value
 
 
-def hello(slot, profile_id, name, room="local", *, client_revision=CLIENT_REVISION):
+def hello(slot, profile_id, name, room="local", *, client_revision=CLIENT_REVISION, package_version=PACKAGE_VERSION):
     trailer = b'' if client_revision is None else struct.pack('<I', client_revision)
+    if trailer and package_version is not None:
+        trailer += encode_string(package_version)
     return struct.pack("<HB", VERSION, slot) + bytes.fromhex(BUILD_SHA + SIM_SHA) + b"".join(
         encode_string(value) for value in (profile_id, name, room)) + trailer
 
@@ -75,16 +77,30 @@ def _decode_hello(payload):
             raise ProtocolError("hello requires UTF8") from error
         values.append(value)
         cursor += size
-    require(len(payload)-cursor in (0, 4), "extra hello fields")
-    revision = struct.unpack_from('<I', payload, cursor)[0] if cursor < len(payload) else 0
+    # Read legacy hellos only to deliver a useful mismatch notice.
+    revision, package = 0, None
+    if cursor < len(payload):
+        require(cursor + 4 <= len(payload), "short hello revision")
+        revision, = struct.unpack_from('<I', payload, cursor)
+        cursor += 4
+    if cursor < len(payload):
+        require(cursor + 2 <= len(payload), "short package version")
+        size, = struct.unpack_from('<H', payload, cursor)
+        raw = payload[cursor+2:]
+        require(len(raw) == size and re.fullmatch(rb'[a-zA-Z0-9.+-]{1,48}', raw), "invalid package version")
+        package = raw.decode('ascii')
     profile_id, name, room = values
     require(KEY.fullmatch(profile_id) and KEY.fullmatch(room), "invalid profile or room key")
     require(1 <= len(name) <= 32 and all(ord(c) >= 32 for c in name), "invalid display name")
-    return slot, profile_id, name, room, revision
+    return slot, profile_id, name, room, revision, package
 
 
 def decode_hello(payload):
     return _decode_hello(payload)[:4]
+
+
+def client_release(payload):
+    return _decode_hello(payload)[4:]
 
 
 def client_revision(payload):

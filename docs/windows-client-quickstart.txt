@@ -19,7 +19,10 @@ Version reporting requires an updated RC server. Earlier hosts can show
 Reachable without a version. A failed check does not block installation.
 Leave the address blank for offline play. See CHANGELOG.txt for details.
 
-For team lobbies, update the server and all players to 0.7.0.
+Online play requires the same package version on every PC and server.
+Replace the early 0.7.0 test draft on all machines. If Check shows
+Mismatch, install the same release everywhere, then select Check again.
+Play Offline remains available.
 In Custom, the host chooses Game Mode. Select 2v2 for four human seats
 or 2 vs AI for two players against Easy, Normal or Hard AI.
 For public matchmaking, unlock team modes on both profiles. Invite your

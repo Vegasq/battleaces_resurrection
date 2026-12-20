@@ -374,6 +374,9 @@ def run(args):
     server_package=server_override or packages/'battleaces-server-win64'
     client_package=packages/'battleaces-client-win64'
     inventories={kind:verify(path,kind) for kind,path in (('server',server_package),('client',client_package))}
+    from server.client_compatibility import PACKAGE_VERSION
+    require(all(manifest['versions']['package']==PACKAGE_VERSION for manifest in inventories.values()),
+            'Gameplay requires matching client, server and test release versions')
     launcher.verify_game(game,community=True,bridge_version=2,unified=True,player_features=True)
     helper=(game/'BattleAcesOffline.dll').read_bytes()
     require(helper==(client_package/'program/client-helper/BattleAcesOffline.dll').read_bytes() and b'BA_RESURRECTION_NATIVE_QUIT_GATE_V1' in helper,'install the exact packaged gated-Quit diagnostic helper')

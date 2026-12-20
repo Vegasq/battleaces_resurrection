@@ -4,6 +4,8 @@
 #include <string>
 namespace ba_client_compat {
 constexpr uint32_t revision=1;
+constexpr char packageMarker[]="BA_PACKAGE_VERSION=0.7.0";
+constexpr auto packageVersion=packageMarker+sizeof("BA_PACKAGE_VERSION=")-1;
 struct State {
     std::string message;
     void accepted(){message.clear();}
@@ -27,7 +29,7 @@ struct State {
         // An older server rejects this client's revision trailer before welcome.
         if(error=="extra hello fields" || error=="unsupported community protocol" ||
            error=="unsupported game protocol; update client and server together") {
-            message="Server update required.\nThis client is incompatible with the server. Offline AI is still available.";
+            message=std::string("Server update required.\nInstall the matching ")+packageVersion+" server. Offline AI is available.";
             return true;
         }
         return false;
