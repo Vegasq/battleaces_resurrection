@@ -22,7 +22,8 @@ from tests.test_dedicated_server import TestPeer, wait_until
 from tests import test_community
 from server import command_scheduling as cs
 from tests.test_dedicated_server import DedicatedFixture
-from tests.test_command_scheduling_experiment import join_body
+from server.protobuf_wire import get_uint, field_bytes, field_uint
+from server.game_data import encode_player_input
 from tests.test_public_matchmaking import TeamFixture
 from tests.test_tls_transport import generate_test_pki
 
@@ -148,7 +149,14 @@ class PlayerHosting(TeamFixture):
             self.assertEqual(worker.ai_info['bots'], {str(i): b.profile_id for i,b in room.bots.items()})
             await self.play_frames(room, peers, count=0)
             for peer in peers:
-                await peer.send(cs.BATCH, cs.batch(room.match_id, 1, join_body(room.match, peer.slot)))
+                slot = peer.slot
+                army = room.match.armies_by_slot[slot]
+                join = field_uint(1, slot) + field_bytes(2, room.match.deck_messages_by_slot[slot])
+                for target, source in ((3, 5), (4, 6)):
+                    if value := get_uint(army, source):
+                        join += field_uint(target, value)
+                body = encode_player_input(room.match.identities_by_slot[slot], [field_bytes(3, join)])
+                await peer.send(cs.BATCH, cs.batch(room.match_id, 1, body))
             for number in range(40):
                 frames = [await peer.receive(q.FRAME) for peer in peers]
                 self.assertEqual(frames[0], frames[1])
@@ -242,6 +250,12 @@ class PlayerHosting(TeamFixture):
                          'requires local game and original assets')
     async def test_native_2vai(self):
         await self.run_pair(native=True, ai=True)
+
+    def test_relay_refuses_missing_loadout_catalog(self):
+        cfg = SimpleNamespace(wine_worker=None, assets_directory=self.folder)
+        with patch.object(host, 'verify_assets', return_value={'files': {'bot-catalog.json': 'test'}}):
+            with self.assertRaisesRegex(host.ConfigurationError, 'cosmetics'):
+                host.prepare(cfg, player_hosting=True)
 
     def test_pin_scoped_to_community_endpoint(self):
         with patch.dict(os.environ, BA_PLAYER_HOST_CERT_SHA256=''):

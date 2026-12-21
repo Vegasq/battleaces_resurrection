@@ -46,6 +46,8 @@ def prepare(config, *, player_hosting=False):
         raise ConfigurationError('wine_worker requires a64-bit Linux coordinator')
     manifest = (verify_assets(config.assets_directory, coordinator_only=True) if player_hosting
                 else verify_assets(config.assets_directory))
+    if player_hosting and not {'cosmetic-catalog.json', 'bot-catalog.json'} <= manifest['files'].keys():
+        raise ConfigurationError('Player hosting needs the full build 37822 cosmetics and team catalog export')
     template = GameTemplate.load(config.assets_directory / 'map-1v1.pb.gz',
         catalog_path=config.assets_directory / 'unit-catalog.json', descriptors_path=config.assets_directory / 'descriptors')
     context = store = None
