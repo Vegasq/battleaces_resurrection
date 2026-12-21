@@ -188,7 +188,16 @@ async def run(args):
     pki_folder = output/'ephemeral-pki'
     pki = generate_test_pki(pki_folder)
     audit, events, workers, clients, sockets = Audit(output), [], [], [], []
+    ratings = getattr(args, 'auto_ratings', None)
     targets = getattr(args, 'bot_targets', None)
+    rating_folders = []
+    if ratings:
+        require(not targets and args.mode in (1, 5) and args.humans == 2 and not args.retry and not args.disconnect
+                and not cosmetic_book and game.is_relative_to(ROOT/'local') and all(0 <= x <= 2000 for x in ratings),
+                'Auto proof requires two private clients and a single completed duel or co-op match')
+        if args.mode == 5:
+            # Auto rounds to the nearest 50 with midpoint ties going down.
+            targets = [((rating + 24) // 50) * 50 for rating in ratings]
     if targets:
         require(args.mode == 5 and args.humans == 2 and not cosmetic_book and game.is_relative_to(ROOT/'local')
                 and all(0 <= x <= 2000 for x in targets), 'bot targets require two private co-op clients')
@@ -254,7 +263,7 @@ async def run(args):
                     target = targets[index]
                     enemy = seat ^ 1
                     expected = catalog.rated_strength(target)
-                    require(peer.reported_rating == 1000 and peer.bot_target == target and
+                    require(peer.reported_rating == (ratings[index] if ratings else 1000) and peer.bot_target == target and
                             room.bots[enemy].choice.strength == expected, f'incorrect per-player bot target seat={seat} reported={peer.reported_rating} selected={peer.bot_target} expected={target}')
                     army = room.match.armies_by_slot[enemy]
                     original = templates[5].armies[get_uint(army, 1)]
@@ -269,6 +278,8 @@ async def run(args):
                                                        for b in get_repeated_bytes(modifiers, 2)])
                     require(effects(actual) == effects(reference), 'incorrect frozen bot army modifiers')
                     proof[enemy] = dict(seat=seat, target=target, strength=expected)
+                    if ratings:
+                        proof[enemy].update(player_mmr=peer.reported_rating, automatic=True)
                 require(set(proof) == {1, 3}, 'missing paired enemy')
                 report.setdefault('bot_pairings', []).append(proof)
             except Exception:
@@ -397,8 +408,11 @@ async def run(args):
                 folder = game / '.battleaces-resurrection/profiles' / config['local_profile']
                 folder.mkdir(parents=True, exist_ok=False)
                 # This upgraded fixture can use team modes and perform the distinct-deck check.
-                target = targets[index] if targets else -1
-                (folder/'ai-ladder.txt').write_bytes(f'1000 {target}\n'.encode('ascii'))
+                target = targets[index] if targets and not ratings else -1
+                player = ratings[index] if ratings else 1000
+                (folder/'ai-ladder.txt').write_bytes(f'{player} {target}\n'.encode('ascii'))
+                if ratings:
+                    rating_folders.append(folder)
                 (folder/'gameconfig-localuser.toml').write_text('[account]\nPlayIntroCinematic = false\n', encoding='ascii')
             parent, child = socket.socketpair(socket.AF_INET)
             sockets.extend((parent, child))
@@ -712,6 +726,21 @@ async def run(args):
                             'surviving teammate lost its existing community connection')
             evidence.append(dict(pid=pid, seat=seat, name=record['name'], build_frame=frame, native_build=build[0] if build else None,
                                  received_frames=len(rows), native_elapsed_seconds=seconds, deck=manifest['decks'][str(seat)]))
+            if ratings:
+                before = ratings[index]
+                league = min(8, 1 + before // 250)
+                require(f'rating={before} league={league} wins=5' in log, 'native menu rating or league mismatch')
+                after = before
+                if args.mode == 1:
+                    result = re.search(rf'Network ladder result: match={match} seat={seat} winner=([01]) '
+                                       rf'before={before} after=(\d+)', log)
+                    require(result, 'missing native rated result')
+                    winner, after = map(int, result.groups())
+                    require(0 <= after <= 2000 and (after >= before if seat == winner else after <= before),
+                            'incorrect rating direction')
+                require((rating_folders[index]/'ai-ladder.txt').read_bytes() == f'{after} -1\n'.encode('ascii'),
+                        'persisted rating or Auto setting differs from native result')
+                evidence[-1].update(mmr_before=before, mmr_after=after, league_before=league)
         require({row['seat'] for row in evidence} == expected_seats, 'duplicate/missing native human seat')
         deadline = time.monotonic()+5
         while server.community.public.entries or server.community.public.offers or server.rooms or server.worker_cleanup:
@@ -1018,6 +1047,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'assets', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--auto-ratings', nargs=2, type=int, help='verify saved Auto ratings in a private 1v1 or co-op match')
     parser.add_argument('--bot-targets', nargs=2, type=int, help='verify paired co-op AI targets and frozen modifiers')
     parser.add_argument('--mode', type=int, choices=(1, 2, 5), default=5)
     parser.add_argument('--startup-retry', action='store_true', help='inject pre-world failures before a real co-op match')

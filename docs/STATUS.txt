@@ -10,7 +10,17 @@ and BA_WORKER_TEST_ASSETS set to the existing team-bot-export02 fixture.
 Synthetic checks cover 0/5/137/1000/2000, invalid input, locked profile,
 discard, latest wins and target, league text, Auto, separate profiles,
 wallet and pass preservation. Server fixtures pair 100 and 1000 separately.
-Still need launcher/game restart and a real co-op match on matching builds.
+Private launcher UI on 0.7.0 payloads saved 137 and reopened at Iron 137
+in a second process (local/shots071). Separate private graphical clients
+on the released 0.7.0 game read synthetic Auto profiles directly from disk.
+tools.verify_public_clients --auto-ratings 100 1000 --mode 5 passed
+(local/auto071b/verification.json, 1250 frames). Leagues 1 and 5, seats
+0/2 paired with 1/3, frozen 10% and 100% modifiers, Auto and ratings kept.
+--auto-ratings 137 150 --mode 1 passed (local/duel071b/verification.json,
+1220 frames). Both clients saved the rated result, 137 to 106 and 150 to
+181, with Auto intact. First duel run failed the source stability check
+during concurrent diagnostic edits. Both clean reruns passed. These tests
+close owned clients by job cleanup. Repeat on matched 0.7.1 packages.
 
 #7 Source trace only. In war_credits_ui.cpp the purchase calls refreshRoster
 then refreshes the open picker or Collection. In dedicated_deck.cpp the
