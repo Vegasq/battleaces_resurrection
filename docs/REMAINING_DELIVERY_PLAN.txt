@@ -4,7 +4,7 @@ Updated:2026-12-21. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.2 | SERVER MONITORING | PRIVATE BUILD VERIFIED
+0.7.2 | SERVER MONITORING | RELEASED 2026-12-21
 [x] #8 Record registered sessions, match starts and outcomes including
     solo AI, mixed 2vAI, PvP and custom rematches. Isolated reverse SSH
     tests cover plain forwarding and trusted source metadata.
@@ -13,7 +13,8 @@ Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt
 [x] #8 Refresh the dashboard and verify player and match filters, details,
     public aggregate isolation and desktop/mobile presentation.
 [x] Verify the paired 0.7.2 launcher and packaged server on isolated data.
-Release follow-up: leave IP recording off until the operator chooses a
+[x] Publish stable packages and switch the idle host after verified backup.
+Community IP recording stays off until the operator chooses a
 retention period and informs players. Plain SSH cannot report source IPs.
 Relay capacity checked. Coordinate any proxy change separately from the
 paired release. See server-dashboard175.txt.

@@ -1,3 +1,12 @@
+2026-12-21 | 0.7.2 RELEASED
+Stable v0.7.2 at 7a1024b. The community host and public relay reported
+0.7.2 over pinned TLS after an idle handoff and verified backup. All five
+anonymous downloads matched staging and the 0.7.1 updater verified the
+signature and installer. The community dashboard is enabled on loopback
+port 47624. Recording is active with 30 days and 128 MiB maximum.
+Plain SSH forwarding remains in place. Raw IP retention is disabled.
+Website patch notes grouped under /updates/0.7.0/#patch-0.7.2.
+
 2026-12-21 | 0.7.2 PRIVATE TEST BUILD | feature/release-0.7.2
 Clean source 9e84867. local/rc072/combined1/Battle Aces Launcher.exe
 SHA256 6d17bb0c356d6e9f79d9a0a286bb167795a081720e9e8152f07e40a16a6e7937.
