@@ -356,10 +356,15 @@ class PublicQueueTests(TeamFixture):
         await self.start_public()
         for humans in (1, 2, 3):
             with self.subTest(humans=humans):
-                peers = [await self.online(f'team_{humans}_{i}') for i in range(humans)]
-                for peer in peers: await self.queue(peer, mode=2)
+                peers = [await self.online(f'team_{humans}_{i}', revision=c.TEAM_REVISION)
+                         for i in range(humans)]
+                for peer in peers:
+                    await peer.receive(c.LADDER_OFFER)
+                    await peer.send(c.LADDER_REPORT, struct.pack('<HH', 1061, 1050))
+                    await self.queue(peer, mode=2)
                 self.advance(30)
                 room = await self.accept(peers)
+                self.assertEqual(room.rated, humans == 1)
                 self.assertEqual(set(room.peers), set(range(humans)))
                 self.assertEqual(set(room.bots), set(range(humans, 4)))
                 self.assertEqual([get_uint(room.match.armies_by_slot[i], 4) for i in range(4)], [0, 1, 0, 1])
@@ -385,6 +390,24 @@ class PublicQueueTests(TeamFixture):
             self.assertEqual([data for kind, data in peer.observed if kind == c.LADDER_ROSTER], [snapshot])
         await self.play_frames(room, peers)
 
+    async def test_auto_bot_duel_rates_but_practice_and_missing_reports_do_not(self):
+        await self.start_public()
+        peer = await self.online('duel', revision=c.TEAM_REVISION)
+        await peer.receive(c.LADDER_OFFER)
+        for ticket, target in enumerate((None, 5, 1050), 1):
+            if target is not None:
+                await peer.send(c.LADDER_REPORT, struct.pack('<HH', 1061, target))
+            await self.queue(peer, mode=1, ticket=ticket)
+            self.advance(30)
+            room = await self.accept([peer])
+            packets = [v for k, v in peer.observed if k == c.LADDER_ROSTER]
+            expected = room.match_id.encode('ascii') + struct.pack('<HH', 1061, 1050)
+            self.assertEqual(packets, [expected] if target == 1050 else [])
+            self.assertEqual(room.rated, target == 1050)
+            await self.play_frames(room, [peer])
+            await room.finish('authored result', result={'complete': True, 'winning_alliance': 1})
+            await self.public_command(peer, q.RETURN, match=room.match_id)
+
     async def test_coop_pairs_each_bot_with_its_own_human_for_each_match(self):
         await self.start_public()
         peers = [await self.online(f'pair_{i}', revision=c.TEAM_REVISION) for i in range(2)]
@@ -395,7 +418,11 @@ class PublicQueueTests(TeamFixture):
                 await peer.send(c.LADDER_REPORT, struct.pack('<HH', 1000 if i == 0 else 100, targets[i]))
                 await self.queue(peer, mode=5, ticket=ticket)
             room = await self.accept(peers)
+            self.assertEqual(room.rated, ticket == 1)
             for peer, target in zip(peers, targets):
+                packets = [v for k, v in peer.observed if k == c.LADDER_ROSTER and v.startswith(room.match_id.encode())]
+                expected = room.match_id.encode() + struct.pack('<4H', *[targets[i//2] for i in range(4)])
+                self.assertEqual(packets, [expected] if ticket == 1 else [])
                 seat = peer.slot ^ 1
                 self.assertEqual(room.bots[seat].choice.strength, self.catalog.rated_strength(target))
                 self.assertEqual(room.peers[peer.slot].reported_rating, 1000 if peer is peers[0] else 100)

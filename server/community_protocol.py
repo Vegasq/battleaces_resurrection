@@ -43,21 +43,38 @@ def decode_rating(payload):
     return rating
 
 
+def auto_target(player):
+    # Same nearest 50, with ties down, as ai_ladder.hpp.
+    return ((player + 24) // 50) * 50
+
+
 def decode_ladder_report(payload):
     """The first word is always PvP MMR. The second is the selected bot target."""
     p.require(len(payload) in (2, 4), 'invalid ladder report length')
     player = decode_rating(payload[:2])
     # Older reports contain only MMR. Mirror the client's Auto rounding.
-    target = decode_rating(payload[2:]) if len(payload) == 4 else ((player + 24) // 50) * 50
+    target = decode_rating(payload[2:]) if len(payload) == 4 else auto_target(player)
     return player, target
 
 
-def ladder_roster(match, peers, count):
-    if count not in (2, 4) or set(peers) != set(range(count)):
+def ladder_roster(match, peers, count, *, bots=None):
+    bots = bots or {}
+    if (count not in (2, 4) or not peers or set(peers) & set(bots)
+            or set(peers) | set(bots) != set(range(count))):
         return None
-    ratings = [getattr(peers[i], 'reported_rating', None) for i in range(count)]
-    if any(value is None for value in ratings):
+    ratings = [getattr(peers[i], 'reported_rating', None) if i in peers else bots[i].target
+               for i in range(count)]
+    if not all(type(value) is int and 0 <= value <= 2000 for value in ratings):
         return None
+    if bots:
+        # Public co-op only. Do not rate PvP with bot substitutes. The
+        # 0.7.3 client reports a target number, without an explicit Auto bit.
+        from .bot_catalog import opposing_target
+        if 0 not in peers or any(i % 2 or getattr(peer, 'bot_target', None) != auto_target(ratings[i])
+               for i, peer in peers.items()):
+            return None
+        if any(ratings[i] != opposing_target(peers, i) for i in bots):
+            return None
     p.require(len(match) == 32 and p.KEY.fullmatch(match), 'invalid ladder match')
     return match.encode('ascii') + struct.pack('<' + 'H'*count, *ratings)
 

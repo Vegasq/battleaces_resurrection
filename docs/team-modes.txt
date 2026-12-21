@@ -26,6 +26,11 @@ In matched 2 vs AI, pair seats 0 and 1, then 2 and 3. Two humans at
 targets. A fixed 5 replaces only that player's target. Both opponents
 can still attack either ally. Explicit Custom presets override matching.
 
+On the updated 0.7.3 public relay, both teammates gain or lose the same
+number of points within profile limits when both targets match Auto.
+A different manual target makes the match practice for everyone.
+Custom games against bots stay unrated. See offline-ai-ladder.txt.
+
 Candidate10 behavior before this change
 
 Public server 2 vs AI rolls each bot independently. Easy, Normal and

@@ -1,5 +1,5 @@
 LEAGUES, PROVING GROUNDS AND PROFILE RATINGS
-Build 37822, Resurrection 0.7.0 development branch, 2026-12-20
+Build 37822, Resurrection 0.7.3 community relay update, 2026-12-21
 
 Using the launcher
 
@@ -25,8 +25,8 @@ How the ladder works
   They include local matches after a normal online search. In 2v2 and
   2vAI the friendly bot stays at Normal. The AI opponents use the
   player's target. See team-modes.txt for public and Custom co-op.
-  Try Deck still honors General > AI difficulty. Server-hosted bot matches,
-  replays and Try Deck are outside the ladder. Human matches are covered below.
+  Try Deck still honors General > AI difficulty. Replays and Try Deck are outside
+  the ladder. See Network matches for community relay scoring.
 
   Auto selects the nearest 50-point target from 0 through 2000. An exact
   tie goes to the lower target. Each completed match with a valid winner
@@ -37,7 +37,7 @@ How the ladder works
 
   A win counts as 1 and a loss as 0. A completed surrender counts as a
   loss. Aborted sessions, missing winners and fixed practice do not score.
-  Fixed practice pauses solo changes only. It has no effect on human scoring.
+  Fixed practice has no effect on human versus human scoring.
 
   The original profiles 17, 18 and 19 anchor 900, 1000 and 2000.
   The low end runs from about 5% at zero through 10% at 100, then
@@ -74,13 +74,26 @@ Network matches
   after this offer does a client send packet 82 with its current unsigned
   little-endian 16-bit rating followed by a separate 16-bit AI target.
   Both values are bounded to 0..2000. A two-byte report uses the Auto
-  target for that rating. Only the first word affects human Elo.
-  An unreadable profile
-  opts out. Reports live on that connection and are refreshed after changes.
+  target for that rating. The first word is the human rating.
+  An unreadable profile opts out. Reports live on that connection and are refreshed after changes.
   No account database or authoritative rating service is involved.
 
-  For fully human public 1v1 and 2v2 and Custom 1v1, send packet 83 after
-  assignment and before bootstrap if every participant reported a score.
+  On the updated community relay, public matches with humans on one
+  side and only bots on the other use the same ladder. This covers a
+  1v1 bot fill, 2vAI with a party or solo, and 2v2 with only one human
+  or an allied pair. The roster uses the actual scheduled strength of
+  each bot, including the Normal teammate when playing solo. Only human
+  profile changes persist. An abandoned match without a result, a custom
+  bot game or opposing human teams with bot substitutes stays unrated.
+  All humans must report an Auto-equivalent target. A different manual
+  target makes the whole bot match practice. Clients on 0.7.3 send only
+  the target value, so a manual value equal to Auto also counts.
+  No earlier matches are rescored. The original packaged Windows server
+  does not include this relay update.
+
+  For these matches and existing fully human public and Custom games,
+  the relay sends packet 83 after assignment and before bootstrap if
+  every human participant reported a score.
   Its 32 ASCII match ID bytes are followed by one uint16 per army in order.
   Missing support on either end leaves the game unranked. There is no
   extra gameplay round trip. Queue selection and simulation are unchanged.

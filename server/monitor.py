@@ -41,8 +41,8 @@ def outcomes(row, result):
     row.update(winner=winner, reason='surrender' if result.get('army_conceded_flag') else 'victory')
     for player in players:
         player['outcome'] = 'win' if player['team'] == winner else 'loss'
-    if (row['kind'] == 'Direct' or row['mode'] not in ('1v1', '2v2') or
-            any(p['bot'] or p['mmr'] is None for p in players)):
+    if (not row.get('rated', False) or row['kind'] == 'Direct' or
+            any(p['mmr'] is None for p in players)):
         return
     # Mirror ai_ladder.hpp Roster::after. These are projections, not client save confirmations.
     means = {}
@@ -52,6 +52,8 @@ def outcomes(row, result):
             return
         means[team] = (sum(scores) + len(scores)//2) // len(scores)
     for p in players:
+        if p['bot']:
+            continue
         team = p['team']
         expected = 1 / (1 + 10 ** ((means[1-team] - means[team])/400))
         after = floor(means[team] + 64 * ((team == winner) - expected) + .5)
@@ -220,6 +222,7 @@ class Monitor:
                     wait=getattr(room, 'queue_seconds', {}).get(slot)))
             old = self.base('match', key, now)
             old.update(players=players, started=None, mode=MODES[room.mode],
+                       rated=getattr(room, 'rated', False),
                        map=getattr(room, 'map_id', 0) or MODES[room.mode],
                        kind='Public' if room.public_match else 'Custom' if room.community_lobby else 'Direct')
         elif list(PHASES.values()).index(old['state']) >= list(PHASES).index(event):

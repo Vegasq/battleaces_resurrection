@@ -177,7 +177,7 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         for p in players.values():
             m.connect(p)
         room = NS(peers=players, bots={}, template=NS(alliances=[0,1]), mode=1,
-                  public_match=None, community_lobby='lobby', match_id='duel', frame=1)
+                  public_match=None, community_lobby='lobby', match_id='duel', frame=1, rated=True)
         for event in ('match_preparing','match_started','match_started','match_completed','match_aborted'):
             m.match(room,event,dict(result=dict(complete=True,winning_alliance=0,army_conceded_flag=2)))
         room.match_id = 'pending'
@@ -227,21 +227,20 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
 
 
 class MatchTests(TeamFixture):
-    async def run_game(self, mode, targets):
+    async def run_game(self, mode, targets, *, winner=0, ratings=None):
         await self.start_public()
         monitor = self.server.monitor = Monitor(settings(self.folder))
         await monitor.start()
-        self.addAsyncCleanup(monitor.close)
         peers = [await self.online('test_'+str(i), revision=c.TEAM_REVISION) for i in range(len(targets))]
-        for peer, target in zip(peers, targets):
+        for peer, target, rating in zip(peers, targets, ratings or targets, strict=True):
             await peer.receive(c.LADDER_OFFER)
-            await peer.send(c.LADDER_REPORT, struct.pack('<HH',target,target))
+            await peer.send(c.LADDER_REPORT, struct.pack('<HH', rating, target))
             await self.queue(peer, mode=mode)
         if len(peers)==1:
             self.advance(30)
         room = await self.accept(peers)
         await self.play_frames(room, peers)
-        await room.finish('authored result',result=dict(complete=True,winning_alliance=0))
+        await room.finish('authored result',result=dict(complete=True,winning_alliance=winner))
         data = await monitor.query('', '', '', '', 0)
         self.assertEqual((data['starts'],data['completed'],data['unique']),(1,1,len(peers)))
         self.assertEqual(data['storage']['errors'],0)
@@ -254,9 +253,27 @@ class MatchTests(TeamFixture):
         self.assertEqual(sorted(p['mmr'] for p in players if p['bot']),[100,1000])
         self.assertTrue(all(p['difficulty'] for p in players if p['bot']))
 
+        self.assertEqual(sorted(p['projected_mmr'] for p in players if not p['bot']),[132,1032])
+        self.assertTrue(all('projected_mmr' not in p for p in players if p['bot']))
+
+    async def test_auto_solo_coop(self):
+        players = await self.run_game(5, [1050], ratings=[1061])
+        self.assertEqual([p['mmr'] for p in players], [1061, 1050, 1000, 1050])
+        self.assertEqual(players[0]['projected_mmr'], 1095)
+
+    async def test_auto_duel_win(self):
+        players = await self.run_game(1,[1050],ratings=[1061])
+        self.assertEqual(players[0]['projected_mmr'],1092)
+
+    async def test_auto_duel_loss(self):
+        players = await self.run_game(1,[1050],ratings=[1061],winner=1)
+        self.assertEqual(players[0]['projected_mmr'],1028)
+        self.assertNotIn('projected_mmr',players[1])
+
     async def test_solo_ai(self):
         players = await self.run_game(1,[5])
         self.assertEqual(players[1]['mmr'],5)
+        self.assertNotIn('projected_mmr',players[0])
         self.assertEqual(players[0]['wait'],30)
 
     async def test_custom_rematch_and_disconnect(self):
@@ -264,7 +281,6 @@ class MatchTests(TeamFixture):
         await self.start_public()
         monitor = self.server.monitor = Monitor(settings(self.folder))
         await monitor.start()
-        self.addAsyncCleanup(monitor.close)
         peers = [await self.online('team_'+str(i), revision=c.TEAM_REVISION) for i in range(4)]
         host = peers[0]
         lobby = self.server.community.lobbies[await self.command(host,c.CREATE,b'\2')]

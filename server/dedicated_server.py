@@ -406,6 +406,12 @@ class Room:
         self.match_id = self.public_match or uuid.uuid4().hex
         self.last_progress = time.perf_counter()
         self.prepare_stage = 'build_match'
+        # Freeze once before the worker starts. The dashboard and both
+        # clients must use the same ratings even if a later report arrives.
+        ratings = None
+        if self.public_match or (self.community_lobby and not self.bots):
+            ratings = community_wire.ladder_roster(self.match_id, self.peers, len(self.slots), bots=self.bots)
+        self.rated = ratings is not None
         self.event('match_preparing', mode=self.mode, bots=len(self.bots))
         roster = [{"slot": slot, "player_id": slot + 1, "army_id": slot,
                    "name": self.bots[slot].name if slot in self.bots else self.peers[slot].name,
@@ -483,12 +489,8 @@ class Room:
                           public_wire.assignment(self.queue_tickets[slot], self.match_id, self.mode,
                           slot, human_mask, self.input_windows[slot], self.decks[slot],
                           cosmetics=self.cosmetics[slot] if complete else None))
-        # Relay one snapshot after assignment. A mixed version or bot room
-        # remains playable without any ladder traffic.
-        if self.mode in (1, 2) and not self.bots and (self.public_match or self.community_lobby):
-            ratings = community_wire.ladder_roster(self.match_id, self.peers, len(self.slots))
-            if ratings is not None:
-                self.broadcast(community_wire.LADDER_ROSTER, ratings)
+        if ratings is not None:
+            self.broadcast(community_wire.LADDER_ROSTER, ratings)
         self.broadcast(p.BOOTSTRAP, self.match.gzip_game_data)
         self.event("match_created", seed=self.match.seed, decks=self.decks,
                    bootstrap_bytes=len(self.match.gzip_game_data),

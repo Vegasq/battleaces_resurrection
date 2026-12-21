@@ -176,6 +176,9 @@ class DedicatedFixture(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         if self.server is not None:
             await asyncio.wait_for(self.server.close(), 5)
+            # Flush the journal before removing the fixture directory on Windows.
+            if self.server.monitor is not None:
+                await self.server.monitor.close()
         await asyncio.gather(*(peer.close() for peer in self.clients))
         await asyncio.gather(*(worker.close() for worker in self.workers))
         for worker in self.workers:
