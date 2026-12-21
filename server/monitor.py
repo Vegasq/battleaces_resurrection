@@ -59,6 +59,38 @@ def outcomes(row, result):
         p['projected_mmr'] = max(0, min(2000, p['mmr'] + delta))
 
 
+def player_directory(records, player, page):
+    """Group retained connections by identity, even across nickname changes."""
+    grouped = {}
+    needle = player.strip().casefold()
+    for row in records:
+        if row['type'] != 'session':
+            continue
+        key = row['profile']
+        entry = grouped.setdefault(key, dict(profile=key, sessions=0, aliases=set(),
+                                            first=row['created'], online=False, latest=row))
+        entry['aliases'].add(row['name'])
+        entry['sessions'] += 1
+        entry['online'] |= row['state'] == 'connected'
+        entry['first'] = min(entry['first'], row['created'])
+        if row['created'] > entry['latest']['created']:
+            entry['latest'] = row
+    players = []
+    for entry in grouped.values():
+        names = entry.pop('aliases')
+        if needle and not any(needle in v.casefold() for v in [entry['profile'], *names]):
+            continue
+        row = entry.pop('latest')
+        entry.update(name=row['name'], last=row['at'], session=row['id'],
+                     aliases=sorted(names - {row['name']}, key=str.casefold)[:10])
+        players.append(entry)
+    players.sort(key=lambda p: (p['online'], p['last'], p['profile']), reverse=True)
+    pages = max(1, (len(players)+19)//20)
+    page = min(page, pages-1)
+    return dict(players=players[page*20:page*20+20], players_pages=pages, page=page,
+                total=len(players))
+
+
 def summarize(records, day, player='', mode='', outcome='', page=0):
     sessions, games, concurrent = [], [], []
     needle = player.casefold()
@@ -262,10 +294,17 @@ class Monitor:
                 self.dropped += 1
                 self.next_scan = 0
 
-    def report(self, day, player, mode, outcome, page, reveal_session=None):
+    def report(self, day, player, mode, outcome, page, reveal_session=None, directory=False):
         now = self.clock()
         if reveal_session is not None:
             return dict(ip=self.store.address(reveal_session, now))
+        if directory:
+            records = self.records.values()
+            if self.truncated:
+                by_id = {r['id']: r for r in self.store.history() if r['type'] == 'session'}
+                by_id.update((r['id'], r) for r in records if r['type'] == 'session')
+                records = by_id.values()
+            return player_directory(records, player, page)
         day = day or str(date_of(now))
         # A complete cache also covers sessions and matches spanning midnight.
         if day < str(date_of(now) - timedelta(days=self.store.days-1)) or day > self.day:

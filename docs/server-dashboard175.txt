@@ -1,7 +1,11 @@
 SERVER DASHBOARD AND ACTIVITY JOURNAL | 0.7.2
 
 Start the server, then open http://127.0.0.1:47624 on that PC. The dashboard
-refreshes every three seconds. Select Games or Sessions under Daily report.
+refreshes every three seconds. Select Players for one row per profile across retained
+sessions. Search by current or former nickname or profile ID. Details
+shows the latest session's IP when available. First and last seen refer
+to retained activity. A change of identity or server can create a new row.
+Select Games or Sessions for the daily report.
 Filter by UTC date, name or profile ID. Mode and result apply to games.
 Details shows the teams and links to that player's activity for the date.
 The host needs no separate dashboard installation or external web assets.

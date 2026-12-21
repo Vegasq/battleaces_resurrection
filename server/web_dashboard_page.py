@@ -15,7 +15,7 @@ PAGE = '''<!doctype html>
 <div class="live-grid"><section class="panel"><div class="panel-heading"><h2>Online players</h2><span class="eyebrow">LIVE ROSTER</span></div><div id="players" class="list"><p class="empty">Loading players…</p></div></section>
 <section class="panel"><div class="panel-heading"><h2>Active games</h2><span class="eyebrow">ON THE BATTLEFIELD</span></div><div id="games" class="list"><p class="empty">Loading games…</p></div></section></div>
 <section id="activity" hidden>
-<div class="intro"><div><p class="eyebrow">HOST ONLY</p><h2>Daily report</h2></div><small id="storage"></small></div>
+<div class="intro"><div><p class="eyebrow">HOST ONLY</p><h2 id="report-title">Daily report</h2></div><small id="storage"></small></div>
 <form id="filters">
 <label>Date · UTC<input id="day" type="date"></label>
 <label>Player<input id="pilot" type="search" placeholder="Name or profile ID" maxlength="80"></label>
@@ -26,7 +26,7 @@ PAGE = '''<!doctype html>
 <div class="metrics" id="totals"></div>
 <section class="panel chart"><div class="panel-heading"><h2>Starts by hour</h2><span id="modes"></span></div>
 <div id="hours"></div><div class="axis"><span>00 UTC</span><span>06</span><span>12</span><span>18</span><span>24</span></div></section>
-<div class="panel"><div class="panel-heading"><h2>Activity log</h2><div id="tabs"><button id="games-tab" aria-pressed="true">Games</button> <button id="sessions-tab" aria-pressed="false">Sessions</button></div></div>
+<div class="panel"><div class="panel-heading"><h2 id="log-title">Activity log</h2><div id="tabs"><button id="players-tab" aria-pressed="false">Players</button> <button id="games-tab" aria-pressed="true">Games</button> <button id="sessions-tab" aria-pressed="false">Sessions</button></div></div>
 <div class="table-scroll"><table><thead id="columns"></thead><tbody id="activity-rows"></tbody></table></div>
 <p class="empty" id="no-rows" hidden>No activity matches these filters.</p>
 <div class="pagination"><button id="earlier">← Previous</button><span id="slice"></span><button id="later">Next →</button></div></div>
@@ -56,6 +56,9 @@ header{border-bottom:2px solid var(--orange)}h1,h2,.brand,.eyebrow,th{font-famil
 h1{line-height:1.08;font-size:clamp(34px,5vw,60px);font-style:italic}.eyebrow,.brand,#modes{color:var(--orange)}
 .panel,.metrics article,button{border-radius:2px}.metrics article:first-child{border-top-color:var(--orange)}
 .metrics strong{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+#activity.directory #totals,#activity.directory .chart,#activity.directory #storage,
+#activity.directory #filters label:not(:nth-child(2)){display:none}
+#tabs{display:flex;flex-wrap:wrap;gap:4px}
 #activity,.chart,#filters{margin-bottom:24px}#activity .intro{margin-bottom:16px}
 #storage{color:var(--dim)}#filters{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
 #filters label{flex:1;min-width:130px;color:var(--dim);font-size:13px}#filters label:nth-child(2){flex:2}
@@ -127,6 +130,16 @@ function addressButton(session){
 el('details').addEventListener('close',()=>el('detail-body').replaceChildren());
 function detail(r){
  const box=el('detail-body');
+ if(tab==='players'){
+  box.replaceChildren(node('p','PLAYER','eyebrow'),node('h2',r.name),node('p','Profile '+r.profile,'identity'));
+  if(r.aliases.length)box.append(node('p','Also seen as '+r.aliases.join(' · ')));
+  box.append(node('p','First seen · '+utc(r.first)),node('p','Last seen · '+(r.online?'Online now':utc(r.last))),
+             node('p','Latest connection'),addressButton(r.session));
+  const link=related(r.profile,'sessions');
+  link.textContent='View latest session day';
+  link.onclick=()=>{el('details').close();el('pilot').value=r.profile;followToday=r.online;el('day').value=r.last.slice(0,10);switchTab('sessions');};
+  box.append(link);el('details').showModal();return;
+ }
  box.replaceChildren(node('p',r.type==='session'?'SESSION':'GAME','eyebrow'),node('h2',r.name||r.kind+' / '+r.mode),node('p',r.id,'identity'));
  box.append(node('p',r.created.slice(0,10)+' · '+clock(r.started||r.created)+' UTC · '+(r.reason||r.state)));
  if(r.type==='match'){
@@ -154,10 +167,17 @@ function related(profile,target){
  b.onclick=()=>{el('details').close();el('pilot').value=profile;el('mode').value=el('outcome').value='';switchTab(target);};
  return b;
 }
+const utc=value=>value.slice(0,10)+' '+clock(value);
 function switchTab(value){
  tab=value;activityPage=0;
- for(const id of ['games','sessions'])el(id+'-tab').setAttribute('aria-pressed',String(value===id));
- el('mode').disabled=el('outcome').disabled=tab==='sessions';
+ for(const id of ['games','sessions','players'])el(id+'-tab').setAttribute('aria-pressed',String(value===id));
+ const directory=tab==='players';
+ el('activity').classList.toggle('directory',directory);
+ el('report-title').textContent=directory?'Player directory':'Daily report';
+ el('log-title').textContent=directory?'Players':'Activity log';
+ el('day').disabled=directory;
+ el('mode').disabled=el('outcome').disabled=tab!=='games';
+ el('activity-rows').replaceChildren();el('columns').replaceChildren();
  activity();
 }
 function draw(d){
@@ -165,6 +185,22 @@ function draw(d){
  const health=el('health');
  health.hidden=false;
  if(d.unavailable){health.textContent='Activity unavailable. Check storage and host permissions.';return;}
+ if(tab==='players'){
+  health.hidden=true;
+  el('log-title').textContent=d.total+' '+(d.total===1?'profile':'profiles');
+  const head=node('tr');
+  for(const label of ['Player','Status','Sessions','First seen · UTC','Last seen · UTC',''])head.append(node('th',label));
+  el('columns').replaceChildren(head);
+  const body=el('activity-rows');body.replaceChildren();
+  for(const p of d.players){
+   const tr=node('tr'),name=node('td'),td=node('td'),button=node('button','Details');
+   name.append(node('strong',p.name),node('div',p.profile,'identity'));
+   button.onclick=()=>detail(p);td.append(button);
+   tr.append(name,node('td',p.online?'Online':'Offline'),node('td',p.sessions),node('td',utc(p.first)),node('td',p.online?'Now':utc(p.last)),td);
+   body.append(tr);
+  }
+  pagination(d);return;
+ }
  const s=d.storage;
  health.hidden=s.healthy&&!s.errors&&!s.dropped;
  health.textContent='Check storage · '+s.errors+' errors · '+s.dropped+' events dropped';
@@ -187,6 +223,9 @@ function draw(d){
   for(const value of values)tr.append(node('td',value));
   const td=node('td'),button=node('button','Details');button.onclick=()=>detail(r);td.append(button);tr.append(td);body.append(tr);
  }
+ pagination(d);
+}
+function pagination(d){
  el('no-rows').hidden=!!d[tab].length;
  const pages=d[tab+'_pages'];
  if(d.page>=pages){activityPage=pages-1;activity();return;}
@@ -197,7 +236,7 @@ async function activity(){
  const id=++sequence,params=new URLSearchParams({page:activityPage});
  for(const [key,input] of [['day','day'],['player','pilot'],['mode','mode'],['outcome','outcome']])if((input!=='day'||!followToday)&&el(input).value&&!el(input).disabled)params.set(key,el(input).value);
  try{
-  const res=await fetch('/api/activity?'+params,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  const res=await fetch((tab==='players'?'/api/players?':'/api/activity?')+params,{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(id!==sequence)return;
   if([403,404].includes(res.status)){el('activity').hidden=true;return;}
   const data=await res.json();if(id===sequence)draw(data);
@@ -207,7 +246,7 @@ el('filters').onsubmit=e=>e.preventDefault();
 el('filters').oninput=e=>{if(e.target.id==='day')followToday=!e.target.value;clearTimeout(timer);activityPage=0;timer=setTimeout(activity,250);};
 el('clear-filters').onclick=()=>{el('filters').reset();followToday=true;activityPage=0;activity();};
 el('dismiss').onclick=()=>el('details').close();
-for(const id of ['games','sessions'])el(id+'-tab').onclick=()=>switchTab(id);
+for(const id of ['games','sessions','players'])el(id+'-tab').onclick=()=>switchTab(id);
 el('earlier').onclick=()=>{activityPage--;activity();};
 el('later').onclick=()=>{activityPage++;activity();};
 el('refresh').addEventListener('click',activity);

@@ -269,7 +269,7 @@ class Dashboard:
                         data = dict(unavailable=True)
                     body = json.dumps(data).encode('ascii')
                     mime = 'application/json'
-                elif route.path == '/api/activity':
+                elif route.path in ('/api/activity', '/api/players'):
                     monitor = getattr(self.server, 'monitor', None)
                     if monitor is None:
                         await self.reply(writer, 404, b'Monitoring disabled.', 'text/plain')
@@ -284,7 +284,10 @@ class Dashboard:
                     if len(player)>80 or len(mode)>12 or len(outcome)>24 or not 0 <= int(page or 0) < 100000:
                         raise ValueError()
                     try:
-                        data = await monitor.query(day, player, mode, outcome, int(page or 0))
+                        if route.path == '/api/players':
+                            data = await monitor.query('', player, '', '', int(page or 0), None, True)
+                        else:
+                            data = await monitor.query(day, player, mode, outcome, int(page or 0))
                         frames = {room.match_id: room.frame for room in self.server.rooms.values()}
                         for game in data.get('games', []):
                             if game['state'] == 'running' and game['id'] in frames:

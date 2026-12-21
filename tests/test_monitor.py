@@ -94,6 +94,29 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         await self.m.start()
         self.addAsyncCleanup(self.m.close)
 
+    async def test_directory_tracks_renames_across_days_without_merging_names(self):
+        m = self.m
+        peer = Peer('one','192.0.2.44')
+        m.connect(peer)
+        m.disconnect(peer)
+        m.clock = lambda: NOW+60
+        renamed = Peer('one','192.0.2.55')
+        renamed.name = 'Two'
+        m.connect(renamed)
+        m.connect(Peer('two','192.0.2.55'))
+        async def directory(search='', page=0):
+            return await m.query('', search, '', '', page, None, True)
+        self.assertEqual((await directory())['total'], 2)
+        entry, = (await directory('One'))['players']
+        self.assertEqual((entry['name'], entry['sessions'], entry['aliases']), ('Two',2,['One']))
+        self.assertTrue(entry['online'])
+        self.assertNotIn('192.0.2', str(entry))
+        for i in range(20):
+            m.connect(Peer('extra'+str(i),'::1'))
+        m.truncated = True
+        second = await directory(page=1)
+        self.assertEqual((second['total'],len(second['players'])), (22,2))
+
     async def test_reconnection_and_http_privacy(self):
         m = self.m
         for profile, address in [('ivy','192.0.2.55'),('lee','192.0.2.55'),('ivy','2001:db8::22')]:
@@ -122,6 +145,11 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
             writer.close()
             await writer.wait_closed()
             return raw
+        self.assertIn(b'401 Unauthorized',await get('players', authenticated=False))
+        directory = await get('players?player=ivy')
+        self.assertNotIn(b'192.0.2', directory)
+        self.assertNotIn(b'2001:db8', directory)
+        self.assertEqual(json.loads(directory.split(b'\r\n\r\n')[1])['players'][0]['sessions'],2)
         payload = await get('activity?player=ivy')
         self.assertIn(b'200 OK',payload)
         self.assertNotIn(b'192.0.2.55',payload)
