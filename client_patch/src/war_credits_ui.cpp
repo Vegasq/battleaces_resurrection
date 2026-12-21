@@ -163,6 +163,32 @@ static void open(int index) {
     try {prompt=std::make_unique<Confirmation>(vm.get(),index);}
     catch(...) {Confirmation::close(vm.get());throw;}
 }
+static void refreshDeckWarnings(Obj root) {
+    // Ownership can change without Deck.Changed or a feature flag change.
+    // Ask the original validators about the selected deck. Do not signal a
+    // deck edit (which would persist it) or alter imported/preview decks.
+    Obj owner=ba_dedicated_deck::account();
+    if(!owner)return;
+    Root current(ba_dedicated_deck::selected(owner));
+    Root rows(ba_pass::children(root,"ValidateDeckVM"));
+    for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+        Obj view=ba_catalog::arrayAt(rows.get(),i);
+        if(!ba_rating::initialized(view))continue;
+        Root model(ba::call(view,"get_Model"));
+        if(!model.get())continue;
+        if(ba::call(model.get(),"get_Deck")!=current.get()) {
+            // ValidateSelectedDeckVM captures the deck once in Initialize.
+            // The local temporary selection may replace that original object.
+            if(!ui::component(view,"Uncapped.UI","ValidateSelectedDeckVM"))continue;
+            Obj cls=ba::find_class("Uncapped.UI","ValidateDeckModel");
+            Root replacement(ba::api<Obj(*)(Obj)>("il2cpp_object_new")(cls));
+            void* args[]={current.get()};
+            ba::invoke(cls,replacement.get(),".ctor",1,args);
+            ba_match_loading::setObject(view,"set_Model",replacement.get());
+            if(ba_rating::proof())ba::log("DECKCHECK rebound=%s",ui::objectName(view).c_str());
+        } else ba::call(view,"RefreshViewModel");
+    }
+}
 static void run(Obj main,Obj root) {
     const int key=ba_pass::menuView->key;
     if(key!=generation){leave();generation=key;}
@@ -203,6 +229,7 @@ static void run(Obj main,Obj root) {
             Confirmation::close(prompt->dialog.get());prompt.reset();
             balance(owner,!o.collection);
             o.refresh();
+            refreshDeckWarnings(root);
         } else return;
     }
     const bool sale=selected>=0 && !wallet::current.owns(selected);
@@ -229,7 +256,18 @@ static void exercise(Obj main,Obj root,ULONGLONG now);
 static void menu(Obj main,Obj root,ULONGLONG now) {
     static ULONGLONG retry=0;
     try {
-        if(now>=retry)run(main,root);
+        if(now>=retry) {
+            // Run after the native picker has finished its slot and ability
+            // edits. A single click can trigger several saves in one frame.
+            static uint32_t observedChanges=0;
+            if(generation!=ba_pass::menuView->key || observedChanges!=ba_dedicated_deck::savedChanges) {
+                if(generation==ba_pass::menuView->key && offer && !offer->collection)
+                    ba_dedicated_deck::commitPickerSelection();
+                refreshDeckWarnings(root);
+                observedChanges=ba_dedicated_deck::savedChanges;
+            }
+            run(main,root);
+        }
     }catch(const std::exception& e){
         ba::log("War Credits view unavailable: %s",e.what());retry=now+1800;
     }

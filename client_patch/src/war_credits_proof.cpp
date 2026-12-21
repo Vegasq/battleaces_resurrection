@@ -1,4 +1,36 @@
 #pragma once
+// Observe the actual selector and the original menu validator independently.
+static void inspectDeckWarnings(Obj root,int stage) {
+    namespace deck=ba_dedicated_deck;
+    Obj owner=deck::require(deck::account(),"missing account");
+    Root current(deck::selected(owner)),data(deck::staticData(owner));
+    Obj units=ba::get<Obj>(current.get(),"_units");
+    const bool collection=ba::flag(L"-credit-collection");
+    const bool empty=!collection && stage>=4 && stage<=8;
+    const bool equipped=!collection && (stage>=9 || ba::flag(L"-deck-warning-restart"));
+    const auto unit=ba::read<uint32_t>(units,0x20);
+    const bool usable=deck::usable(current.get(),data.get(),owner);
+    bool custom=false,warning=false,error=false;
+    Root rows(ba_pass::children(root,"ValidateDeckVM"));
+    for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
+        Obj item=ba_catalog::arrayAt(rows.get(),i);
+        const auto name=ui::objectName(item);
+        if(name=="InvalidDeck")warning=true;
+        else if(name=="ErrorTag")error=true;
+        else if(name=="CustomGameButton")custom=true;
+        else continue;
+        if(ba_tables::boolean(ba::call(item,"get_IsDeckValid"))!=usable)
+            throw std::runtime_error("stale deck validator: "+name);
+    }
+    bool icon=false;
+    Root nodes(ba_pass::children(root,"Transform","UnityEngine"));
+    for(size_t i=0;i<ba_catalog::length(nodes.get());++i) {
+        if(ui::objectName(ba_catalog::arrayAt(nodes.get(),i))=="WarningIcon"){icon=true;break;}
+    }
+    ba::log("DECKCHECK stage=%d first=%u usable=%d warning=%d error=%d icon=%d",stage,unit,usable,warning,error,icon);
+    require(custom && warning==empty && error==empty && icon==empty,"wrong deck warning visibility");
+    require(usable!=empty && (collection || unit==(empty?0u:equipped?2u:1u)),"unexpected selection after deck action");
+}
 static void exercise(Obj main,Obj root,ULONGLONG now) {
     static int stage=0;
     static int openingBalance=0;
@@ -7,6 +39,13 @@ static void exercise(Obj main,Obj root,ULONGLONG now) {
     due=now+1450;
     try {
         ba::log("CREDITS PROOF step=%d balance=%d selected=%d",stage,wallet::current.balance,offer?offer->index:-2);
+        if(ba::flag(L"-deck-warning-proof")) {
+            inspectDeckWarnings(root,stage);
+            if(ba::flag(L"-deck-warning-restart")) {
+                require(wallet::current.owns(0),"missing Wasp after restart");
+                ba::log("CREDITS PROOF done");stage=-1;return;
+            }
+        }
         auto choose=[&](uint32_t id) {
             Root rows(ba_pass::children(root,"SelectDeckUnitItemVM"));
             for(size_t i=0;i<ba_catalog::length(rows.get());++i) {
@@ -16,6 +55,35 @@ static void exercise(Obj main,Obj root,ULONGLONG now) {
             }
             throw std::runtime_error("missing picker row");
         };
+        if(ba::flag(L"-deck-warning-proof") && !ba::flag(L"-credit-collection") && stage>=3) {
+            switch(stage) {
+            case 3:
+                require(offer && offer->unit()==1,"expected Gunbot in slot zero");
+                ba::call(offer->screen.get(),"OnRemoveButton");break;
+            case 4:
+            case 5:
+                if(!offer) {
+                    Root slots(ba_pass::children(root,"UnitDeckSlotVM"));
+                    require(ba_catalog::length(slots.get())>=8,"missing deck slots after removal");
+                    ba::call(ba_catalog::arrayAt(slots.get(),0),"OnSelectSlot");
+                } else choose(2);
+                break;
+            case 6:
+                require(offer && offer->index==0,"wrong Wasp");
+                ba_ace::tap(offer->buy.control.get());break;
+            case 7:require(prompt!=nullptr,"no purchase prompt");ba_ace::tap(prompt->accept.control.get());break;
+            case 8:
+                require(offer && wallet::current.owns(0),"purchase failed");
+                ba::call(offer->screen.get(),"OnConfirmButton");break;
+            case 9:if(offer)ba::call(offer->screen.get(),"Back");break;
+            case 10:{
+                Root edit(ba_pass::childVM(root,"EditDeckVM"));
+                require(edit.get(),"missing editor");
+                ba_ace::tap(button(edit.get(),"BackButtonContainer/BackButton"));break;}
+            default:ba::log("CREDITS PROOF done");stage=-1;return;
+            }
+            ++stage;return;
+        }
         if(ba::flag(L"-credit-equip-proof") && stage>=3) {
             require(offer && !offer->collection,"missing deck picker");
             Obj screen=offer->screen.get();

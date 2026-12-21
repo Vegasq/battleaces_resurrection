@@ -136,9 +136,14 @@ static void refreshRoster() {
     if(appliedWins==wins && earnedUnits.load()==ba_contracts::roster(wins))return;
     Obj owner=require(account(),"roster owner missing");
     Obj profile=require(ba::get<Obj>(owner,"<ProfileCache>k__BackingField"),"profile missing");
-    Root data(staticData(owner));
     applyRoster(owner,profile,wins);
-    seriesDeck(owner,data.get(),wins);
+    // Unlocking a blueprint does not equip it. Rebuilding an incomplete deck
+    // here silently fills the slot and leaves open menu validators observing
+    // the previous selection. Only progression transitions need a new deck.
+    if(appliedWins!=wins) {
+        Root data(staticData(owner));
+        seriesDeck(owner,data.get(),wins);
+    }
     Root cached(proto(selected(owner)));ba::set<Obj>(profile,"selectedDeck_",cached.get());
     appliedWins=wins;
 }
@@ -150,6 +155,18 @@ static bool canReady(Obj front) {
         if(!valid)ba::log("Dedicated lobby: fill all eight valid unit slots and use at most four active ability groups before ready");
         return valid;
     } catch(const std::exception& e){ba::log("Dedicated deck readiness check failed: %s",e.what());return false;}
+}
+// A replacement for a locked starter deck lives outside LocalDeckStorage.
+// Commit a completed picker edit through the original storage object's
+// Changed handler. Never persist the automatic fallback or a training deck.
+static void commitPickerSelection() {
+    if(!initialized || suppress || !savedSelection || appliedWins!=ba_ai_ladder::graduation)return;
+    Obj owner=require(account(),"missing picker account");
+    Root current(selected(owner)),data(staticData(owner));
+    if(current.get()==savedSelection->get() || !usable(current.get(),data.get(),owner))return;
+    struct Guard {Guard(){suppress=true;}~Guard(){suppress=false;}} guard;
+    void* args[]={current.get()};
+    ba::call(savedSelection->get(),"CopyFromDeck",1,args);
 }
 static void saveSelected(Obj ownerAccount) {
     if(!initialized || suppress || ownerAccount!=account())return;

@@ -22,15 +22,28 @@ tools.verify_public_clients --auto-ratings 100 1000 --mode 5 passed
 during concurrent diagnostic edits. Both clean reruns passed. These tests
 close owned clients by job cleanup. Repeat on matched 0.7.1 packages.
 
-#7 Source trace only. In war_credits_ui.cpp the purchase calls refreshRoster
-then refreshes the open picker or Collection. In dedicated_deck.cpp the
-feature flag event fires only on a mask change. A purchase can leave that
-mask unchanged. In ladder_ui.cpp menu() refreshes mode buttons on a win
-count change. Neither observation establishes what drives the Unit Deck
-badge. Check the actual message and badge before changing notifications.
-Extend war_credits_proof.cpp on a private copy to capture the original
-menu before/after buying and equipping, including a remaining invalid slot.
-Do not use a synthetic deck change to trigger a save or suppress warnings.
+#7 Reproduced in the private offline client. Removing Gunbot and buying
+Wasp repopulated the slot with Gunbot. Equipping Wasp left the main
+InvalidDeck, ErrorTag and CustomGameButton validators attached to the old
+selection. The real picker validated the new deck. PID 12892 shows this
+disagreement through return to menu. PID 14072 confirmed that preserving
+the slot alone was insufficient. PID 17028 confirmed stale model identity.
+Blueprint changes now leave slots alone. Refresh native deck validation on
+menu entry, purchase and edits. Rebind selected-deck validators when the
+original selector was replaced. Preserve independent preview decks. A valid
+post-graduation picker edit on a fallback deck updates the stored selection
+via CopyFromDeck. Never commit a partial fallback or the temporary series.
+
+Evidence in local/deck071/investigation/runtime/dedicated-native-<PID>.log,
+helper local/helper071f, isolated 37822 runtime and synthetic profiles.
+46416/38728 picker and restart, 16776/45464 Collection and restart.
+44120/15880/19600 Gunbot then Wasp then restart on one profile. First unit
+remained empty after purchase with both original warning controls visible,
+then Wasp equipped and both cleared through menu return and restart.
+Two ownership bits retained, balance 22200 after the synthetic top-up.
+No claim about exact localized hover text. Checks read active native warning
+objects and validity. Repeat with tools.verify_funded_blueprints
+--deck-warnings on the paired build including launcher-based funding.
 
 2026-12-20 | PUBLIC 0.7.0
 GitHub stable v0.7.0 at 0d930d1. Launcher build 552c093. Changes between

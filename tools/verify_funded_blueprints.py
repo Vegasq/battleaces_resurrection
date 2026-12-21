@@ -16,7 +16,7 @@ def require(value, reason):
         raise RuntimeError(reason)
 
 
-def run_client(game, folder, buy):
+def run_client(game, folder, buy, *, warnings=False, picker=False):
     profile = folder.name
     command = [str(game/'Battle Aces.exe'), '-unified-client', '-play-offline',
                '-local-cosmetics-experimental', '-public-queue-experimental',
@@ -24,13 +24,18 @@ def run_client(game, folder, buy):
                '-noaudio', '-local-profile='+profile, '-player-name=CreditCheck',
                '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
                '-logFile', str(folder/('purchase.log' if buy else 'restart.log'))]
-    if buy:
-        command.extend(['-practice-ai-smoke', '-practice-ai-smoke-delay-ms=60000', '-ladder-proof',
-                        '-credit-proof', '-credit-collection', '-credit-buy-wasp', '-credit-topup-proof'])
+    if buy or warnings:
+        command.extend(['-practice-ai-smoke', '-practice-ai-smoke-delay-ms=60000', '-ladder-proof', '-credit-proof'])
+        if not picker:
+            command.extend(['-credit-collection', '-credit-buy-wasp', '-credit-topup-proof'])
+        if warnings:
+            command.append('-deck-warning-proof')
+            if not buy:
+                command.append('-deck-warning-restart')
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = 0
-    marker = 'CREDITS PROOF done' if buy else 'RGameMainMenuState'
+    marker = 'CREDITS PROOF done' if buy or warnings else 'RGameMainMenuState'
     since = ctypes.windll.kernel32.GetTickCount64
     since.restype = ctypes.c_uint64
     tick = since()
@@ -45,8 +50,15 @@ def run_client(game, folder, buy):
                 lines = log.read_bytes().decode(errors='replace').splitlines()
                 current = [line for line in lines if line.startswith('[') and
                            line[1:].partition(']')[0].isdigit() and int(line[1:].partition(']')[0]) >= tick]
-                require(not any('CREDITS PROOF failed' in line for line in current), 'Collection purchase failed')
+                for line in current:
+                    if 'CREDITS PROOF failed' in line or 'War Credits view unavailable' in line:
+                        raise RuntimeError(line)
                 if any(marker in line for line in current):
+                    if warnings:
+                        expected = [0] if not buy else ([0, 4, 8, 9, 11] if picker else [0, 23, 25])
+                        for stage in expected:
+                            require(any(f'DECKCHECK stage={stage} ' in line for line in current),
+                                    f'missing deck check at stage {stage}')
                     break
             time.sleep(.5)
         else:
@@ -65,7 +77,7 @@ def run_client(game, folder, buy):
         require(process.returncode == 0, 'client did not exit normally')
 
 
-def verify(game, launcher):
+def verify(game, launcher, *, warnings=False):
     root = Path(__file__).resolve().parents[1]/'local'
     state = game/'.battleaces-resurrection'
     require(game.is_relative_to(root) and launcher.is_relative_to(root), 'use private copies under local/')
@@ -86,17 +98,24 @@ def verify(game, launcher):
         wallet = folder/'contracts-1.txt'
         if upgraded:
             (folder/'ai-ladder.txt').write_bytes(b'1150 -1\n')
-            wallet.write_bytes(f'WC1 250 2 {int(time.time()//86400)} 0 0 0 0 0 0 0 0 -\n'.encode())
+            if warnings:
+                # Buy Gunbot with the starting balance, then fund the second
+                # purchase. This exercises a real unlock across two sessions.
+                wallet.write_bytes(f'WC1 300 0 {int(time.time()//86400)} 0 0 0 0 0 0 0 0 -\n'.encode())
+                run_client(game, folder, True, picker=True)
+                require(wallet.read_bytes().split()[1:3] == [b'0', b'2'], 'initial Gunbot purchase failed')
+            else:
+                wallet.write_bytes(f'WC1 250 2 {int(time.time()//86400)} 0 0 0 0 0 0 0 0 -\n'.encode())
         fund = ['powershell.exe', '-NoProfile', '-NonInteractive', '-File',
                 str(Path(__file__).with_suffix('.ps1')), str(launcher), str(state), folder.name]
         subprocess.run(fund, check=True, timeout=15)
         opening = 22600 if upgraded else 22900
         require(int(wallet.read_bytes().split()[1]) == opening, 'wrong funding amount')
-        run_client(game, folder, True)
+        run_client(game, folder, True, warnings=warnings, picker=warnings and upgraded)
         after = wallet.read_bytes()
         require(list(map(int, after.split()[1:3])) == [opening-400, 3 if upgraded else 1],
                 'purchase changed other ownership or balance')
-        run_client(game, folder, False)
+        run_client(game, folder, False, warnings=warnings, picker=warnings and upgraded)
         require(wallet.read_bytes() == after, 'restart changed wallet')
         subprocess.run(fund, check=True, timeout=15)
         require(wallet.read_bytes() == after, 'repeat funding changed wallet')
@@ -107,5 +126,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', required=True, type=Path)
     parser.add_argument('--launcher', required=True, type=Path)
+    parser.add_argument('--deck-warnings', action='store_true',
+                        help='check native warnings during a Collection purchase, a picker replacement and both restarts')
     args = parser.parse_args()
-    verify(args.game.resolve(), args.launcher.resolve())
+    verify(args.game.resolve(), args.launcher.resolve(), warnings=args.deck_warnings)
