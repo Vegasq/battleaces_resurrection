@@ -4,19 +4,20 @@ Updated:2026-12-21. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.3 | COMMUNITY RELAY AND PLAYER HOSTING | PRIVATE CANDIDATE
+0.7.3 | COMMUNITY RELAY AND PLAYER HOSTING | RELEASED 2026-12-21
 [x] Matchmaking, profiles, private dashboard and traffic on a temporary
     Linux coordinator. Automatic election, original Windows player worker,
-    AI assignment, solo handoff and disconnect handling. No public switch.
+    AI assignment, solo handoff and disconnect handling.
 [x] Packaged command scheduling and traffic with two and four scripted
     seats. Two native game processes completed public 1v1 and party 2vAI.
     Custom covered at protocol level. See player-hosting.txt and STATUS.txt.
 [x] Pin community certificate, build matching client/server, sign the
     update manifest and verify with 0.7.2. Stage the website patch section.
-[ ] Test two separate PCs. Verify real profile migration, public totals,
-    private dashboard access, restart, resource limits and rollback.
-[ ] Schedule matching release and service handoff. Confirm operation with
-    the former PC offline. Keep the 0.7.2 route available until then.
+[x] Two-PC test, profile migration, public totals, private dashboard,
+    restart rehearsal, service limits and backup verification.
+[x] Public service and signed launcher released together. Verified a
+    complete public match with the old Windows server and tunnel stopped.
+[ ] Full rollback drill and sustained load testing remain open.
 [ ] For competitive use, independently confirm outcomes. Loss of the
     selected host aborts the current game. No mid-match migration yet.
 

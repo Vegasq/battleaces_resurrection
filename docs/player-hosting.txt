@@ -1,4 +1,4 @@
-AUTOMATIC PLAYER HOSTING | 2026-12-21 | 0.7.3 PRIVATE CANDIDATE
+AUTOMATIC PLAYER HOSTING | 2026-12-21 | 0.7.3 RELEASED
 
 The community relay owns admission, queue, lobby, profiles, input checks,
 ordering, monitoring and the restricted dashboard. Both players make
@@ -79,8 +79,11 @@ Both returned, quit and wrote identical 1,246-frame replays. The subsequent
 passed 12 seeded native simulations of 1,700 frames each, including the
 previously failing seed. See STATUS.txt for the final candidate results.
 
-The tests use isolated profiles, the approved community relay, temporary
-loopback listeners, local SSH forwarding and a temporary test certificate.
-The Linux coordinator uses no Windows DLLs. None of these tests measure
-home NAT traversal on two distinct PCs, sustained production load or a
-permanent cutover. The currently deployed 0.7.2 still needs the Windows host.
+The two-PC test on a separate port finished at frame 1605. Production
+now runs on Linux without the former Windows server or reverse tunnel.
+Clients use be.sendsignal.cc on port 47623. Close any staging launcher
+and open the regular EXE directly. Remove the test port from saved settings.
+Public totals remain anonymous. The authenticated dashboard is loopback
+only and reachable by the operator through private SSH forwarding.
+The elected player must stay in the match. No sustained load test or full
+rollback drill has been performed.

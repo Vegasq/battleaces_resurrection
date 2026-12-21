@@ -1,3 +1,16 @@
+2026-12-21 | 0.7.3 RELEASED | AUTOMATIC PLAYER HOSTING
+Two separate PCs completed a player-hosted game on the temporary relay.
+Production handoff at idle preserved the pinned certificate, dashboard
+credential, history and all 15 saved profiles. The migration rehearsal
+validated decks and cosmetics and restarted the isolated service.
+The Linux relay is enabled at boot. With the old server and reverse
+tunnel stopped, two scripted seats elected one worker, agreed on 164
+frames and reported the same outcome through the public endpoint.
+Verified anonymous activity, private dashboard 401/200, all five public
+release assets and website links at widths 390 and 1440. The previous
+server state remains available for recovery. Reconcile newer writes
+before any rollback. See player-hosting.txt for limitations.
+
 2026-12-21 | 0.7.3 PRIVATE CANDIDATE | 01803c7
 Combined Windows launcher SHA-256
 f1895aaca8fe5283c758071b3fbac4f98dcc55d8572fcd0b07a6202b43c37dbe
