@@ -87,6 +87,7 @@ DOC_MEDIA = {
     "docs/media/updates/main-menu-060.webp": (89384, "4833a65888ee460bfbf4ae29477ec2fd621adebcc2cffea245fb3a13d0eb068a"),
     "docs/media/updates/map-editor.webp": (272452, "1719fe339489154ae32bed4543d0a0b36d8f93c8e734d6c37f361506d4f993a7"),
     "docs/media/updates/online-games.webp": (57042, "5535a0da6bd7db96679f7fc64b1781c462e00bf0db002a3d348b18dbe330d090"),
+    "docs/media/updates/player-mmr-071.webp": (189602, "8e17605feb25d4149221d752784ec8ba8696f28e1fa469b48f67dfdca2e45966"),
     "docs/media/updates/play-060.webp": (79160, "d5d70bdbdd1ecbf026a2a61a5b64ddb61ce87be0aef1766511296a24044cb235"),
     "docs/media/updates/profile-060.webp": (87874, "2d3631038a4639fc5833aaeaf0e9ba7ad436792950e338eabf459d8593fe6b9e"),
     "docs/media/updates/progression.webp": (87134, "08ae4e3bfa4e7d024a52b39eaf64ba4ae1c7e7640f2e65d0b44539f67b719d4d"),

@@ -168,6 +168,18 @@ class PagesTests(unittest.TestCase):
         for marker in ('@@', '<!-- teams -->', '<!-- classic -->'):
             self.assertNotIn(marker, home)
 
+    def test_player_mmr_update_waits_for_matching_release(self):
+        old = published('0.7.0', 'Launcher')
+        new = published('0.7.1', 'Launcher')
+        path = 'updates/0.7.1/index.html'
+        self.assertNotIn(path, site.update_files(old['tag_name'], False, old['published_at']))
+        self.assertNotIn('player-mmr-071', site.render(old))
+        pages = site.update_files(new['tag_name'], False, new['published_at'])
+        self.assertIn('What’s new in 0.7.1', site.render(new))
+        self.assertIn(b'Save MMR', pages[path])
+        self.assertIn(b'id="unit-deck"', pages[path])
+        self.assertIn('updates/media/player-mmr-071.webp', pages)
+
     def test_prerelease_links_and_feature_bookmarks_survive_publication(self):
         # Exercise the same transitions after the real catalog has been dated.
         catalog = json.loads((site.SOURCE / 'updates.json').read_text(encoding='utf-8'))
