@@ -50,6 +50,27 @@ body { background: linear-gradient(150deg,#10283a,transparent 640px),var(--ink) 
   .still:not(:hover,:focus-visible) span { opacity: 0 }
 }
 .finish { border-top: 1px solid var(--rule); padding-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 26px }
+.patch-jump { display: inline-block; margin-left: 24px; color: var(--gold) }
+.patch-links,.patch-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.patch-links { padding: 0 0 28px; font-weight: 600 }
+.patch-links a { padding: 5px 12px; background: #102b40; color: var(--gold); text-decoration: none }
+.patch-links a:hover,.patch-jump:hover { text-decoration: underline }
+.patches { padding-block: 36px; border-top: 1px solid var(--rule) }
+.patches h2 { font: italic 800 clamp(36px,4vw,56px)/1 var(--display); text-transform: uppercase }
+.patches,.patch,.patch li { scroll-margin-top: 24px }
+.patch { margin-top: 26px; border-top: 1px solid var(--rule) }
+.patch-heading { justify-content: space-between; padding-block: 18px }
+.patch-heading a { font-size: 16px }
+.patches > .byline { display: block; margin-top: 24px }
+.patch ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px }
+.patch li { display: grid; grid-template-columns: clamp(160px,20vw,240px) 1fr; align-items: start; gap: 24px }
+.patch h3 { font: 700 clamp(24px,2vw,32px)/1.15 var(--display); color: white; overflow-wrap: anywhere }
+.patch .summary { margin-top: 6px; max-width: 70ch; font-size: 17px }
+@media (max-width: 600px) {
+  .patch li { grid-template-columns: 1fr; gap: 12px }
+  .patch .still { width: min(100%,280px) }
+  .patch-jump { display: block; margin: 14px 0 0 }
+}
 html:has(dialog[open]) { overflow: hidden }
 dialog { padding: 0; border: 0; width: 100vw; max-width: none; background: transparent; color: white; max-height: 100dvh }
 dialog::backdrop { background: #010710f7 }

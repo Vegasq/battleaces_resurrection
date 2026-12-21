@@ -4,14 +4,17 @@ from pathlib import Path
 
 from server.client_compatibility import PACKAGE_VERSION
 from tools.build_client_installer import ROOT, current_changes
+from tools.build_pages import base_version
 
 
 def release_notes():
     path = ROOT / 'client_patch/installer/CHANGELOG.txt'
     changes = current_changes(path.read_text(encoding='utf-8'), PACKAGE_VERSION)
+    base = base_version(PACKAGE_VERSION)
+    story = base + '/' + (f'#patch-{PACKAGE_VERSION}' if base != PACKAGE_VERSION else '')
     return f"""## Play on Windows
 
-[See what’s new in {PACKAGE_VERSION}](https://battleaces.c0ffee.dev/updates/{PACKAGE_VERSION}/) · [Installation guide](https://battleaces.c0ffee.dev/#install) · [Join Discord](https://discord.gg/WXCjxf4TXa)
+[See what’s new in {PACKAGE_VERSION}](https://battleaces.c0ffee.dev/updates/{story}) · [Installation guide](https://battleaces.c0ffee.dev/#install) · [Join Discord](https://discord.gg/WXCjxf4TXa)
 
 Download **BattleAces-Launcher-{PACKAGE_VERSION}.exe** from Assets below. You need Windows x64 and your own copy of Battle Aces build 37822. The download includes the patch and server. It doesn’t include the game files.
 

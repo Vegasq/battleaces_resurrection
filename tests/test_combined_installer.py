@@ -44,7 +44,9 @@ class CombinedSetupTests(unittest.TestCase):
         from tools.release_notes import release_notes
         body = release_notes()
         self.assertIn('BattleAces-Launcher-' + PACKAGE_VERSION + '.exe', body)
-        self.assertIn(f'https://battleaces.c0ffee.dev/updates/{PACKAGE_VERSION}/', body)
+        base = PACKAGE_VERSION.rsplit('.', 1)[0]+'.0'
+        fragment = '' if base == PACKAGE_VERSION else '#patch-'+PACKAGE_VERSION
+        self.assertIn(f'https://battleaces.c0ffee.dev/updates/{base}/{fragment})', body)
         self.assertIn('https://discord.gg/WXCjxf4TXa', body)
         self.assertIn('**Save Changes**', body)
         self.assertIn('Online play requires the same release', body)

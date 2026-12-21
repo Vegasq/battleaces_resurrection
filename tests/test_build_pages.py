@@ -176,9 +176,27 @@ class PagesTests(unittest.TestCase):
         self.assertNotIn('player-mmr-071', site.render(old))
         pages = site.update_files(new['tag_name'], False, new['published_at'])
         self.assertIn('What’s new in 0.7.1', site.render(new))
-        self.assertIn(b'Save MMR', pages[path])
-        self.assertIn(b'id="unit-deck"', pages[path])
+        self.assertNotIn(path, pages)
+        parent = 'updates/0.7.0/index.html'
+        self.assertNotIn(b'patch-0.7.1', site.update_files(old['tag_name'], False, old['published_at'])[parent])
+        self.assertIn(parent+'#patch-0.7.1', site.render(new))
+        self.assertIn(b'0.7.0/index.html#patch-0.7.1', pages['updates/index.html'])
+        self.assertIn(b'id="patches"', pages[parent])
+        self.assertIn(b'Save MMR', pages[parent])
+        self.assertIn(b'id="patch-0.7.1-unit-deck"', pages[parent])
+        self.assertIn(b'/releases/tag/v0.7.1', pages[parent])
         self.assertIn('updates/media/player-mmr-071.webp', pages)
+
+    def test_multiple_patches_are_newest_first_with_unique_anchors(self):
+        base = site.updates_for('v0.7.0', False)[0]
+        patches = [dict(base, version='0.7.'+n) for n in ('2', '10')]
+        with patch.object(site.json, 'loads', return_value=[*patches, base]):
+            pages = site.update_files('v0.7.10', False)
+        article = pages['updates/0.7.0/index.html'].decode()
+        self.assertLess(article.index('id="patch-0.7.10"'), article.index('id="patch-0.7.2"'))
+        ids = re.findall(r' id="([^"]+)"', article)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(pages['updates/index.html'].count(b'class="story"'), 1)
 
     def test_prerelease_links_and_feature_bookmarks_survive_publication(self):
         # Exercise the same transitions after the real catalog has been dated.
@@ -335,11 +353,16 @@ class PagesTests(unittest.TestCase):
         catalog = json.loads((site.SOURCE/'updates.json').read_text(encoding='utf-8'))
         for item in catalog:
             key = item['version']
-            html = pages['updates/'+key+'/index.html'].decode()
-            self.assertIn((key+'/index.html').encode(), pages['updates/index.html'])
-            self.assertEqual(html.count(f'data-credit="{site.UPDATE_CREDIT}"'), len(item['features']))
-            self.assertEqual(html.count('data-shot '), len(item['features']))
-            self.assertEqual('noindex' in html, 'date' not in item)
+            base = site.base_version(key)
+            html = pages['updates/'+base+'/index.html'].decode()
+            self.assertIn((base+'/index.html').encode(), pages['updates/index.html'])
+            count = sum(len(p['features']) for p in catalog if site.base_version(p['version']) == base)
+            self.assertEqual(html.count(f'data-credit="{site.UPDATE_CREDIT}"'), count)
+            self.assertEqual(html.count('data-shot '), count)
+            if key == base:
+                self.assertEqual('noindex' in html, 'date' not in item)
+            else:
+                self.assertIn('id="patch-'+key+'"', html)
             for feature in item['features']:
                 name = feature['image']+'.webp'
                 self.assertIn('href="../media/'+name+'"', html)

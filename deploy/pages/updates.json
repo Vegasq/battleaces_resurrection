@@ -6,14 +6,14 @@
         "image": "player-mmr-071",
         "anchor": "player-mmr",
         "title": "Set your starting rating",
-        "description": "Close the game and open Client → Settings. Scroll to Player MMR, check the profile and enter a number from 0 to 2000. Select Save MMR. With Automatic AI on, teammates rated 100 and 1000 get one opponent at each level in 2 vs AI. A fixed AI setting still takes priority. Rated matches can change your MMR as usual.",
+        "description": "Close the game and open Client → Settings. Enter a whole number from 0 to 2000 under Player MMR and select Save MMR. With Automatic AI on, teammates rated 100 and 1,000 face one bot at each level. Fixed AI settings stay unchanged.",
         "alt": "The launcher shows 100 in the Player MMR field for Pilot and confirms that the rating was saved."
       },
       {
         "image": "war-credits",
         "anchor": "unit-deck",
-        "title": "Unit Deck warnings follow your equipped units",
-        "description": "Buying a blueprint unlocks the unit and leaves your deck alone. If you removed Gunbot to make room for Wasp, the warning stays until you select Wasp and choose Equip. Once your deck is valid, the warning clears immediately. After Proving Grounds, your completed replacement stays equipped when you restart.",
+        "title": "Unit Deck warnings clear after equipping",
+        "description": "Buying a blueprint leaves your slots alone. If you removed Gunbot to make room for Wasp, choose Equip to fill the empty slot. The warning clears when the deck is valid. After Proving Grounds, your replacement stays equipped across restarts.",
         "alt": "Wasp in Unit Blueprints with the 400 War Credits purchase button."
       }
     ]

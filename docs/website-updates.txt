@@ -1,8 +1,11 @@
 PLAYER WEBSITE UPDATES
 
-Each release gets one article at /updates/<version>/ and an entry on
-/updates/. The home page links directly to the newest article. Keep
-the full list of changes in client_patch/installer/CHANGELOG.txt.
+Each major or minor release gets one article and one entry on /updates/.
+Add patch entries to the same catalog as the base release. For example,
+0.7.1 appears under Patches at /updates/0.7.0/#patch-0.7.1. Keep the
+0.7.0 entry and its original date. The newest patch appears first, and
+the home page and GitHub notes link directly to its section. Keep the
+full list of changes in client_patch/installer/CHANGELOG.txt.
 
 Preparing the next article
 
@@ -38,7 +41,9 @@ JavaScript disabled. Build again without --preview to check public output.
 Publishing
 
 The public workflow never passes --preview. By default an undated
-article and its pictures are omitted. To share a preview, add
+article and its pictures are omitted. Preview patches locally. An unlisted
+patch cannot be shown privately inside a published article. To share
+a preview of a standalone release, add
 "unlisted": true to its entry. The build publishes /updates/<version>/
 and the screenshots, marks the article Preview and requests no indexing.
 There is no link from the archive or home page. Anyone can share the URL.

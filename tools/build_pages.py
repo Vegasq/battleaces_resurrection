@@ -104,7 +104,14 @@ def render(release, *, preview=False):
     launcher = asset['name'].startswith('BattleAces-Launcher-')
     guide = tag if launcher else LEGACY_GUIDE
     posts = updates_for(tag, preview, release.get('published_at'))
-    latest = 'updates/'+posts[0]['version']+'/index.html' if posts else 'updates/index.html'
+    latest = 'updates/index.html'
+    if posts:
+        key = posts[0]['version']
+        base = base_version(key)
+        if key != base and any(p['version'] == base for p in posts):
+            latest = f'updates/{base}/index.html#patch-{key}'
+        else:
+            latest = f'updates/{key}/index.html'
     html = (SOURCE / 'index.html').read_text(encoding='utf-8')
     # Only ship the instructions for the executable behind the download button.
     sections = {'launcher': launcher, 'installer': not launcher, 'highlight': launcher and posts}
@@ -168,12 +175,39 @@ def updates_for(tag, preview, published_at=None, *, include_unlisted=False):
     return sorted(notes.values(), key=lambda p: version(p['version']), reverse=True)
 
 
+def base_version(version):
+    return version.rsplit('.', 1)[0] + '.0'
+
+
+def release_groups(posts, preview):
+    """Attach visible patches to their release in descending version order."""
+    versions = {post['version'] for post in posts}
+    groups = {}
+    for post in posts:
+        key = post['version']
+        base = base_version(key)
+        if key != base and base in versions:
+            # An unlisted patch cannot be private on a published parent page.
+            if preview or 'date' in post:
+                groups.setdefault(base, []).append(post)
+    return [dict(post, patches=groups.get(post['version'], [])) for post in posts
+            if post['version'] == base_version(post['version']) or base_version(post['version']) not in versions]
+
+
 def update_label(post):
     if 'date' not in post:
         return f'<span>Version {post["version"]}</span> Preview'
     day = date.fromisoformat(post['date'])
     return (f'<span>Version {post["version"]}</span> '
             f'<time datetime="{day}">{day.strftime("%B")} {day.day}, {day.year}</time>')
+
+
+def patch_links(post):
+    if not post['patches']:
+        return ''
+    links = ''.join(f'<a href="{post["version"]}/index.html#patch-{patch["version"]}">{patch["version"]}</a>'
+                    for patch in post['patches'])
+    return f'<nav class="patch-links" aria-label="Patches for {post["version"]}">Patches {links}</nav>'
 
 
 def update_index(posts, preview):
@@ -190,7 +224,7 @@ def update_index(posts, preview):
         <small class="byline">{UPDATE_CREDIT}</small>
         <span class="read">Read update <span aria-hidden="true">→</span></span>
       </div>
-    </a></li>""")
+    </a>{patch_links(post)}</li>""")
     content = f"""  <main id="main" class="wrap archive">
     <h1>Game updates</h1>
     <ol>{''.join(items)}</ol>
@@ -201,12 +235,45 @@ def update_index(posts, preview):
                 route='updates/', preview=preview)
 
 
+def patch_section(patches):
+    if not patches:
+        return ''
+    entries = []
+    for patch in patches:
+        version = patch['version']
+        notes = []
+        for item in patch['features']:
+            image = item['image']
+            text = escape(item['title'])
+            anchor = item.get('anchor', image)
+            notes.append(f'''
+          <li id="patch-{version}-{anchor}">
+            <a class="still" data-shot data-credit="{UPDATE_CREDIT}" href="../media/{image}.webp" aria-label="Enlarge screenshot for {text}">
+              <img loading="lazy" src="../media/{image}.webp" alt="{escape(item['alt'])}">
+              <span aria-hidden="true">⛶</span>
+            </a>
+            <div><h3>{text}</h3><p class="summary">{escape(item['description'])}</p></div>
+          </li>''')
+        link = (f'<a href="{RELEASES}/tag/v{version}">GitHub release ↗</a>' if 'date' in patch else '')
+        entries.append(f'''
+      <section class="patch" id="patch-{version}" aria-label="Patch {version}">
+        <div class="patch-heading"><p class="edition">{update_label(patch)}</p>{link}</div>
+        <ul>{"".join(notes)}</ul>
+      </section>''')
+    return f'''<section class="patches" id="patches" aria-labelledby="patches-title">
+      <h2 id="patches-title">Patches</h2>{"".join(entries)}
+      <small class="byline">{UPDATE_CREDIT}</small>
+    </section>'''
+
+
 def update_article(post):
     key = post['version']
     features = post['features']
     draft = 'date' not in post
     label = 'v'+key+(' Preview' if draft else '')
     title = features[0]['title']+' — Battle Aces Resurrection '+label
+    patches = post['patches']
+    jump = f'<a class="back patch-jump" href="#patches">Patches · {patches[0]["version"]} ↓</a>' if patches else ''
     sections = []
     for index, feature in enumerate(features):
         image, heading = feature['image'], 'h2' if index else 'h1'
@@ -233,10 +300,11 @@ def update_article(post):
         primary = (f'<a class="button gold" href="{RELEASES}/tag/v{key}">View {key} prerelease ↗</a>'
                    '<p class="summary">These screenshots show work in progress. The downloadable build may differ.</p>')
     content = f"""  <main id="main" class="wrap article">
-    <a class="back" href="../index.html">← All updates</a>
+    <a class="back" href="../index.html">← All updates</a>{jump}
     <article data-gallery>
       {sections[0]}
       <div class="features">{''.join(sections[1:])}</div>
+      {patch_section(patches)}
     </article>
     <div class="finish">
       {primary}
@@ -250,11 +318,12 @@ def update_article(post):
 
 def update_files(tag, preview, published_at=None):
     posts = updates_for(tag, preview, published_at, include_unlisted=True)
-    listed = [post for post in posts if preview or 'date' in post]
+    groups = release_groups(posts, preview)
+    listed = [post for post in groups if preview or 'date' in post]
     files = {'updates/index.html': update_index(listed, preview).encode('utf-8')}
-    for post in posts:
+    for post in groups:
         files[f'updates/{post["version"]}/index.html'] = update_article(post).encode('utf-8')
-        for feature in post['features']:
+        for feature in (item for entry in [post, *post['patches']] for item in entry['features']):
             name = feature['image']+'.webp'
             path = 'docs/media/updates/'+name
             if path not in DOC_MEDIA or (ROOT / path).is_symlink():
