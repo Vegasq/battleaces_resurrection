@@ -1,3 +1,11 @@
+2026-12-21 | 0.7.1 RELEASED
+Stable tag v0.7.1 at c817723. All five public downloads matched the
+staged files. The 0.7.0 launcher verified the signed update. Backed up
+and verified server state before switching the idle community host.
+Both loopback and public TLS checks returned 0.7.1. Issues #6 and #7
+closed. Patch notes live under /updates/0.7.0/#patch-0.7.1.
+Issue #8 tracks proposed 0.7.2 server monitoring and dashboard work.
+
 2026-12-20 | 0.7.1 DEVELOPMENT | feature/release-0.7.1
 Private build f5bd197 with helper071r1 and both map resources. Packages
 local/rc071/candidate1 and launcher local/rc071/combined1. Both package

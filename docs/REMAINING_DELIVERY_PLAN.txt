@@ -1,10 +1,16 @@
 BATTLE ACES - CURRENT DELIVERY ROADMAP
-Updated:2026-12-20. Final release acceptance remains OPEN.
+Updated:2026-12-21. Final release acceptance remains OPEN.
 [x] means complete at the stated scope;[ ] means remaining work/evidence;
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.1 | DECK WARNINGS AND PLAYER MMR | PRIVATE BUILD VERIFIED
+0.7.2 | SERVER MONITORING | PLANNED
+[ ] #8 Track sessions and match outcomes including AI games. Verify
+    source IP handling through the relay and limit operator access.
+[ ] #8 Measure storage, compress daily and enforce retention limits.
+[ ] #8 Refresh the local dashboard and test recovery and privacy.
+
+0.7.1 | DECK WARNINGS AND PLAYER MMR | RELEASED 2026-12-21
 Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.
 [x] #7 Reproduce the War Credits warning on a private profile. Check both
     the message and Unit Deck button after purchase, equip, deck change,
