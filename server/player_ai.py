@@ -8,7 +8,8 @@ import struct
 from . import protocol as p
 from .ai_rules import SUPPORTED_AI_SHA256, validate_rules
 from .game_data import decode_identity, encode_player_input
-from .protobuf_wire import get_bytes, get_repeated_bytes, get_uint, parse_fields
+from .protobuf_wire import (field_bytes, field_uint, get_bytes, get_repeated_bytes, get_repeated_uint,
+                            get_uint, parse_fields, replace_fields)
 from .worker_ai import AISetup
 
 
@@ -62,6 +63,27 @@ def prepare(payload, directory, plugins):
     return data, AISetup(root, bots)
 
 
+def validation_action(room, slot, action):
+    # The native AI can omit the group type (e.g. ability 17). Recover it
+    # only for validation from the pre-step owners. Preserve the exact original
+    # bytes for simulation and replay, including protobuf default omissions.
+    fields = parse_fields(action)
+    if len(fields) != 1 or fields[0].number != 1:
+        return action
+    command = fields[0].value
+    groups = []
+    for group in get_repeated_bytes(command, 1):
+        if not get_uint(group, 1):
+            ids = get_repeated_uint(group, 3, max_values=4096)
+            owners = {room.entity_history.get(i) for i in ids}
+            p.require(None not in owners and len(owners) == 1, 'ambiguous AI entity type')
+            army, entity_type = owners.pop()
+            p.require(army == room.validation.players[slot].army_id, 'wrong AI entity owner')
+            group = replace_fields(group, {1: [field_uint(1, entity_type)]})
+        groups.append(field_bytes(1, group))
+    return field_bytes(1, replace_fields(command, {1: groups}))
+
+
 def check_orders(room, frame, orders):
     """Rebuild canonical bot identities and check every action before broadcast."""
     p.require(orders.keys() == room.bots.keys(), 'unexpected AI seats')
@@ -75,5 +97,6 @@ def check_orders(room, frame, orders):
             join = frame == 0 and i == 0
             p.require(len(fields) == 1 and fields[0].number in ((3,) if join else (1, 5)),
                       'invalid bot command')
-            p.require(room.validation._action(slot, action) == action, 'invalid bot action')
+            checked = validation_action(room, slot, action)
+            p.require(room.validation._action(slot, checked) == checked, 'invalid bot action')
         p.require(frame or actions, 'missing bot join')

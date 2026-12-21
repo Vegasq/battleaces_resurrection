@@ -251,6 +251,22 @@ class PlayerHosting(TeamFixture):
     async def test_native_2vai(self):
         await self.run_pair(native=True, ai=True)
 
+    def test_ai_missing_group_type_requires_unique_owned_entities(self):
+        from server.player_ai import validation_action
+        from server.protobuf_wire import field_packed_uint, get_bytes
+        room = SimpleNamespace(entity_history={7: (1, 42), 8: (1, 35), 9: (0, 42)},
+                               validation=SimpleNamespace(players={1: SimpleNamespace(army_id=1)}))
+        def execute(ids):
+            group = field_uint(2, 17) + field_packed_uint(3, ids)
+            return field_bytes(1, field_bytes(1, group) + field_bytes(3, field_bytes(3, b'')))
+        original = execute([7])
+        checked = validation_action(room, 1, original)
+        self.assertEqual(get_uint(get_bytes(get_bytes(checked, 1), 1), 1), 42)
+        self.assertEqual(original, execute([7]))
+        for ids in ([], [7, 8], [9], [15]):
+            with self.assertRaises(p.ProtocolError):
+                validation_action(room, 1, execute(ids))
+
     def test_relay_refuses_missing_loadout_catalog(self):
         cfg = SimpleNamespace(wine_worker=None, assets_directory=self.folder)
         with patch.object(host, 'verify_assets', return_value={'files': {'bot-catalog.json': 'test'}}):
