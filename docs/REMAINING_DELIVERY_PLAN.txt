@@ -4,17 +4,21 @@ Updated:2026-12-21. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-COMMUNITY RELAY AND AUTOMATIC PLAYER HOSTING | SOURCE EXPERIMENT
-[x] Keep public matchmaking and traffic on the community relay. Elect one
-    player for the simulation. Two scripted TLS players completed native
-    1v1 locally with a DLL-free coordinator. See player-hosting.txt.
-[ ] Verify the normal graphical Play path, command scheduling, latency,
-    2v2 and Custom. Carry AI fill, solo and 2vAI to elected workers.
-[ ] Cross-check outcomes against both game clients, handle host loss,
-    and ship trusted relay configuration in matching launcher/server builds.
-[ ] Stage the coordinator on Linux within the existing relay budget.
-    Verify profile continuity, private dashboard, monitoring, public totals,
-    capacity, rollback and two remote PCs with the old host offline.
+0.7.3 | COMMUNITY RELAY AND PLAYER HOSTING | PRIVATE CANDIDATE
+[x] Matchmaking, profiles, private dashboard and traffic on a temporary
+    Linux coordinator. Automatic election, original Windows player worker,
+    AI assignment, solo handoff and disconnect handling. No public switch.
+[x] Packaged command scheduling and traffic with two and four scripted
+    seats. Two native game processes completed public 1v1 and party 2vAI.
+    Custom covered at protocol level. See player-hosting.txt and STATUS.txt.
+[x] Pin community certificate, build matching client/server, sign the
+    update manifest and verify with 0.7.2. Stage the website patch section.
+[ ] Test two separate PCs. Verify real profile migration, public totals,
+    private dashboard access, restart, resource limits and rollback.
+[ ] Schedule matching release and service handoff. Confirm operation with
+    the former PC offline. Keep the 0.7.2 route available until then.
+[ ] For competitive use, independently confirm outcomes. Loss of the
+    selected host aborts the current game. No mid-match migration yet.
 
 0.7.2 | SERVER MONITORING | RELEASED 2026-12-21
 [x] #8 Record registered sessions, match starts and outcomes including

@@ -1,4 +1,4 @@
-AUTOMATIC PLAYER HOSTING | 2026-12-21 | DEVELOPMENT ONLY
+AUTOMATIC PLAYER HOSTING | 2026-12-21 | 0.7.3 PRIVATE CANDIDATE
 
 The community relay owns admission, queue, lobby, profiles, input checks,
 ordering, monitoring and the restricted dashboard. Both players make
@@ -14,12 +14,22 @@ ticks can be in flight. The relay releases each frame to both clients only
 after the correct connection acknowledges that match and tick in order.
 Host departure aborts the match. There is no migration to another player.
 A compromised host could lie about ownership or outcomes. Require independent
-client agreement before relying on results for competition.
+client agreement before relying on results for competition. The original
+client checks its local winner before presenting results. The coordinator
+cannot independently simulate or validate a result in this mode.
+
+For a mixed match the coordinator freezes AI profiles, decks and targets.
+It sends the needed subset of game rules to the elected launcher over the
+same pinned socket. The launcher uses the local verified AI DLL. The relay
+checks bot identities, join data, orders and entity ownership. Some original
+AI groups omit the type. Look it up from the last known owner before applying
+the ability checks. Never rewrite the action in the replay. A single player
+can still take the original local AI handoff before accepting an offer.
 
 DEVELOPER TEST
 Run python -m unittest tests.test_player_host from the checkout. For the
 native case set BA_RUN_NATIVE_WORKER_TESTS=1, BA_WORKER_TEST_ASSETS to a
-verified local build 37822 team asset directory and BA_PLAYER_TEST_GAME
+verified build 37822 export with bot and cosmetics catalogs and BA_PLAYER_TEST_GAME
 to a working game directory. The test generates isolated credentials and
 a local certificate and takes no public connections.
 
@@ -33,19 +43,44 @@ continues to require the complete asset set.
 For an isolated unified launcher test only, set BA_PLAYER_HOST_CERT_SHA256
 in that process to the trusted test server leaf certificate's DER SHA-256
 hex digest. A mismatch stops admission. Never set it globally. Matching
-launcher and server versions are still required. Production needs a bundled
-trust configuration and rotation procedure. Existing 0.7.2 is unchanged.
+launcher and server versions are still required. The normal launcher pins
+the current community leaf by default on be.sendsignal.cc port 47623.
+For a changed certificate, ship a tested pin update before switching the
+endpoint. Do not disable verification to test a replacement certificate.
+A dedicated Windows server and other LAN addresses retain normal hosting.
+
+Deployment checks
+
+1. Run the matching server modules with Python 3.12 on Linux. Keep the
+   program, assets and writable state in separate directories. Run under
+   an unprivileged account. Check the configuration with --check first.
+   Only the gameplay port needs public reachability. Keep the admin UI
+   authenticated on loopback behind a private access path. Forward public
+   totals separately. Do not enable PROXY mode on a direct listener.
+2. Back up the existing installation at idle. Transfer and verify profiles
+   and history privately. Preserve the pinned certificate and protect its
+   private key. Test permissions, storage limits and restart recovery.
+3. Coordinate the matching launcher release with the game port handoff.
+   Check version rejection, public counts, the private dashboard, profile
+   continuity, real remote gameplay and return. Keep the old route and
+   an unmodified state backup available for rollback.
+4. Roll back both client and host releases together if needed. Reconcile
+   changed profiles before restoring any older state. The private tests
+   used disposable profiles and made no production changes.
 
 EVIDENCE AND LIMITS
-Two scripted launcher sessions, one Windows machine, numbered inputs,
-real TLS, fresh public queue, real coordinator startup with DLLs excluded,
-one native worker, join commands, surrender on tick 140, same frames and
-final state including checksum on both sides, clean worker exit. Synthetic
-tests covered delayed reports, invalid reports, no eligible host, election
-and disconnect. Dashboard plus player-host tests passed 16/16. The wider
-suite passed 130 with 10 skips. Skipped tests are outside the evidence.
 
-This does not demonstrate graphical clients, internet latency, Linux memory
-use or successful cutover. The experiment handles human matches only.
-Bot fill and 2vAI stay on the dedicated path in the existing release.
-Keep public service unchanged until the rollout checks in the plan pass.
+The first Linux game test exposed a missing cosmetics catalog in the older
+fixture. Both clients took local fallback. The coordinator now rejects that
+fixture before listening. The next test with the complete catalog finished
+1v1 through the original menu flow on two automated Windows game processes.
+Both returned, quit and wrote identical 1,246-frame replays. The subsequent
+2vAI run exposed an omitted group type for ability 17. The corrected validator
+passed 12 seeded native simulations of 1,700 frames each, including the
+previously failing seed. See STATUS.txt for the final candidate results.
+
+The tests use isolated profiles, the approved community relay, temporary
+loopback listeners, local SSH forwarding and a temporary test certificate.
+The Linux coordinator uses no Windows DLLs. None of these tests measure
+home NAT traversal on two distinct PCs, sustained production load or a
+permanent cutover. The currently deployed 0.7.2 still needs the Windows host.

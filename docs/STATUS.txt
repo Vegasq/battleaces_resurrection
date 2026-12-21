@@ -1,3 +1,25 @@
+2026-12-21 | 0.7.3 PRIVATE CANDIDATE | 01803c7
+Combined Windows launcher SHA-256
+f1895aaca8fe5283c758071b3fbac4f98dcc55d8572fcd0b07a6202b43c37dbe
+Clean paired build, detached update signature and desktop copy verified.
+The prior 0.7.2 updater accepted the installer and refused a mutated copy.
+An isolated upgrade to the first preview retained 13 fixture files.
+No publication, profile migration or live network handoff took place.
+
+On the existing Linux relay, a temporary unprivileged coordinator with
+isolated profiles and restricted loopback listeners matched two instrumented
+Windows clients on the same PC. Original 1v1 recorded identical 1,246-frame
+replays on candidate 1. Final candidate 3 fixed AI group validation and
+added a startup catalog check. Its party 2vAI recorded identical 1,254-frame
+replays. Both matches used automatic host election, scripted surrender,
+results, menu return and native quit. Final packaged scripted runs used
+the embedded runtime for 1v1 completion and deliberate 2vAI and four-seat
+2v2 disconnects. Peak coordinator RSS 42,136 KiB. No journal errors.
+Private dashboard rejected anonymous access and accepted its test admin.
+Old version refused with both version numbers. Test ports closed afterward.
+Final focused run 94 passed. Earlier broad run 265 passed, 11 skipped.
+See player-hosting.txt for failures found, fixes, remaining checks and rollout.
+
 2026-12-21 | AUTOMATIC PLAYER HOSTING | LOCAL SOURCE ONLY
 Two scripted launcher sessions completed public 1v1 on local TLS with
 one elected native worker. The coordinator used a DLL-free asset copy.
