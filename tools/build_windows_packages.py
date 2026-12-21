@@ -25,7 +25,7 @@ PYTHON_ZIP_SHA256 = 'a93abe456ab01bd96d7a085b3cdb6566b3063f4241360d114142fbdb07f
 PYTHON_URL = 'https://www.python.org/ftp/python/3.14.8/python-3.14.8-embed-amd64.zip'
 RUNTIME_PTH = b'python314.zip\n.\n../app\n'
 COMMON = (
-    'server/__init__.py', 'server/protocol.py', 'server/client_compatibility.py', 'server/credentials.py',
+    'server/__init__.py', 'server/protocol.py', 'server/player_host.py', 'server/client_compatibility.py', 'server/credentials.py',
     'server/admission.py', 'server/tls_transport.py', 'server/upnp.py',
     'tools/__init__.py', 'tools/package_integrity.py',
 )
@@ -44,6 +44,8 @@ SERVER = COMMON + (
     'tools/extract_descriptors.py', 'tools/import_assets.py', 'tools/package_server.py',
 )
 CLIENT = COMMON + (
+    'server/simulation_worker.py', 'server/worker_client.py', 'server/state_projection.py',
+    'server/rust_snapshot_decoder.py', 'server/native_simulation.py', 'server/paths.py', 'server/protobuf_wire.py',
     'client_patch/__init__.py', 'client_patch/patcher/__init__.py',
     'client_patch/patcher/patch_client.py', 'client_patch/patcher/pe_imports.py',
     'client_patch/patcher/legacy_compliance.py',

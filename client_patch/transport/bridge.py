@@ -6,10 +6,14 @@ One inherited connection can carry successive game sessions with monotonic IDs.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import os
+from server import player_host, protocol as wire
 from dataclasses import dataclass, field
 from ipaddress import ip_address
 import ssl
 import struct
+import tempfile
 
 from server.admission import authenticate_client, AdmissionError
 from server.credentials import PLAYER_ID, TOKEN
@@ -154,6 +158,7 @@ class Session:
         self.owner, self.identity = owner, identity
         self.queue, self.queued_bytes = asyncio.Queue(maxsize=QUEUE_MESSAGES), 0
         self.remote_writer = None
+        self.host = None
         self.authenticated = False
         self.ready_sent = False
         self.task = asyncio.create_task(self.run(), name='authenticated-game-session')
@@ -174,29 +179,69 @@ class Session:
         self.queued_bytes += len(data)
 
     async def upload(self, writer):
+        buffer = bytearray()
         while True:
             data = await self.queue.get()
             self.queued_bytes -= len(data)
-            writer.write(data)
+            if self.host:
+                # One write per complete game packet. Host reports may share the
+                # stream even when a local DATA chunk ends mid-packet.
+                buffer.extend(data)
+                offset = 0
+                while len(buffer) - offset >= 4:
+                    size, = struct.unpack_from('<I', buffer, offset)
+                    wire.require(1 <= size <= wire.MAX_BODY, 'invalid game packet')
+                    end = offset + 4 + size
+                    if end > len(buffer):
+                        break
+                    writer.write(bytes(buffer[offset:end]))
+                    offset = end
+                del buffer[:offset]
+            else:
+                writer.write(data)
             await asyncio.wait_for(writer.drain(), 5)
 
     async def download(self, reader):
+        while self.host:
+            kind, body = await wire.receive(reader)
+            if kind in (player_host.CREATE, player_host.STEP, player_host.STOP):
+                packet = await self.host.handle(kind, body)
+                if packet:
+                    self.remote_writer.write(packet)
+                    await asyncio.wait_for(self.remote_writer.drain(), 5)
+                continue
+            packet = wire.encode(kind, body)
+            for start in range(0, len(packet), CHUNK):
+                await self.owner.send(DATA, self.identity, packet[start:start + CHUNK])
         while data := await reader.read(CHUNK):
             await self.owner.send(DATA, self.identity, data)
 
     async def run(self):
         children = []
         failure = None
-        remote = None
+        remote = workspace = None
         try:
             remote = await self.owner.resolve_remote()
             if self.owner.status_messages:
                 await self.owner.send(STATUS, self.identity, client_info.target_bytes(remote.host, remote.port))
             reader, self.remote_writer = await remote.connect()
+            pin = os.environ.get('BA_PLAYER_HOST_CERT_SHA256') if self.owner.game_directory else None
+            if pin:
+                cert = self.remote_writer.get_extra_info('ssl_object').getpeercert(binary_form=True)
+                if hashlib.sha256(cert).hexdigest() != pin.lower():
+                    raise ssl.SSLError('unexpected community host certificate')
             identity = await authenticate_client(reader, self.remote_writer, remote.token,
                                                  rc_open=not remote.tls.verify_certificate)
             if identity != remote.player_id:
                 raise IdentityError()
+            if pin:
+                from server.worker_client import SimulationWorker
+                dll = self.owner.game_directory / 'Battle Aces_Data/Plugins/x86_64/Simulation.dll'
+                workspace = tempfile.TemporaryDirectory(prefix='ba-match-', ignore_cleanup_errors=True)
+                self.host = player_host.PlayerWorker(
+                    lambda data: SimulationWorker.create(data, dll, state_mode='ownership',
+                                                         working_directory=workspace.name))
+                self.remote_writer.write(wire.encode(player_host.CAPABLE, player_host.VERSION))
             self.authenticated = True
             if self.owner.status_messages:
                 peer = self.remote_writer.get_extra_info('peername')
@@ -232,6 +277,10 @@ class Session:
         finally:
             for task in children: task.cancel()
             await asyncio.gather(*children, return_exceptions=True)
+            if self.host:
+                await self.host.close()
+            if workspace:
+                workspace.cleanup()
             if self.remote_writer is not None:
                 await tls.close_tls_stream(self.remote_writer)
             # Do not retain stale session input while waiting for a new OPEN.
@@ -251,7 +300,8 @@ class Session:
 
 class Bridge:
     """Own one inherited socket stream, one remote session and bounded queues."""
-    def __init__(self, reader, writer, remote, *, version=VERSION, status_messages=False):
+    def __init__(self, reader, writer, remote, *, version=VERSION, status_messages=False, game_directory=None):
+        self.game_directory = game_directory
         if (version not in (VERSION, DYNAMIC_VERSION) or type(version) is not int
                 or (version == VERSION and not isinstance(remote, Remote))
                 or (remote is not None and not isinstance(remote, Remote) and not callable(remote))):

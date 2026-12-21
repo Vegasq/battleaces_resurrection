@@ -1,3 +1,11 @@
+2026-12-21 | AUTOMATIC PLAYER HOSTING | LOCAL SOURCE ONLY
+Two scripted launcher sessions completed public 1v1 on local TLS with
+one elected native worker. The coordinator used a DLL-free asset copy.
+Surrender at tick 140, winner, checksum, identical frame delivery and
+worker shutdown passed. See player-hosting.txt for limits and commands.
+No public package, domain, dashboard routing or live server change.
+The deployed relay still requires the existing Windows host.
+
 2026-12-21 | COMMUNITY DASHBOARD ACCESS | HOST ONLY
 Private 0.7.2 server from da090eb. The signed public download has not
 changed. Preserve the protected host on upgrades and carry the login

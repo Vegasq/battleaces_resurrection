@@ -1,10 +1,12 @@
 BATTLE ACES - DOCUMENTATION INDEX
-Updated:2026-12-14. Paths below are relative to docs/.
+Updated:2026-12-21. Paths below are relative to docs/.
 
 START WITH THREE FILES
   REMAINING_DELIVERY_PLAN.txt - what is next and which D1-D9 gates remain
   RELEASE_ACCEPTANCE.txt - what counts as release completion
   STATUS.txt - latest evidence,source/package distinction and user results
+
+  player-hosting.txt - community relay and automatic 1v1 host experiment
 
 For play/hosting,use the quickstart guides. For a task,use its topic below.
 DEV.txt at repository root is the private request/answer worksheet.

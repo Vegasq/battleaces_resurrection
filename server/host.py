@@ -35,13 +35,17 @@ from . import protocol
 from .upnp import maintain as maintain_upnp
 
 
-def prepare(config):
-    if config.wine_worker is None:
+def prepare(config, *, player_hosting=False):
+    if player_hosting:
+        if config.wine_worker is not None:
+            raise ConfigurationError('Player hosting cannot use a Wine backend')
+    elif config.wine_worker is None:
         if os.name != 'nt' or ctypes.sizeof(ctypes.c_void_p) != 8:
             raise ConfigurationError('The simulation host requires64-bit Windows or an explicit wine_worker configuration on Linux')
     elif not sys.platform.startswith('linux') or ctypes.sizeof(ctypes.c_void_p) != 8:
         raise ConfigurationError('wine_worker requires a64-bit Linux coordinator')
-    manifest = verify_assets(config.assets_directory)
+    manifest = (verify_assets(config.assets_directory, coordinator_only=True) if player_hosting
+                else verify_assets(config.assets_directory))
     template = GameTemplate.load(config.assets_directory / 'map-1v1.pb.gz',
         catalog_path=config.assets_directory / 'unit-catalog.json', descriptors_path=config.assets_directory / 'descriptors')
     context = store = None
@@ -118,27 +122,27 @@ async def check_native(config, template, *, backend=None, **worker_options):
     return report
 
 
-async def run(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
+async def run(config, *, player_hosting=False, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
     # Claim data before checking storage, starting a worker or opening logs.
     # Check/backup/another host must never race this deployment's mutations.
     with exclusive_state(config.data_directory):
-        return await _run_owned(config, check_only=check_only, on_progress=on_progress, on_ready=on_ready,
+        return await _run_owned(config, player_hosting=player_hosting, check_only=check_only, on_progress=on_progress, on_ready=on_ready,
                                 package_version=package_version, on_server=on_server)
 
 
-async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
-    template, context, store, manifest = prepare(config)
-    backend = select_worker_backend(config)
-    worker_options = bundled_worker_options()
+async def _run_owned(config, *, player_hosting=False, check_only=False, on_progress=None, on_ready=None, package_version='development', on_server=None):
+    template, context, store, manifest = prepare(config, player_hosting=True) if player_hosting else prepare(config)
+    backend = None if player_hosting else select_worker_backend(config)
+    worker_options = {} if player_hosting else bundled_worker_options()
     if on_progress: on_progress('assets_and_storage_checked')
-    native = await check_native(config, template, backend=backend, **worker_options)
+    native = None if player_hosting else await check_native(config, template, backend=backend, **worker_options)
     if on_progress: on_progress('native_checked')
     health = dict(passed=True, python=platform.python_version(), openssl=ssl.OPENSSL_VERSION,
         platform=platform.platform(), pointer_bits=ctypes.sizeof(ctypes.c_void_p)*8,
         game_build=manifest['game_build'], game_protocol=protocol.VERSION, asset_format=manifest['asset_format'],
         tls=context is not None, credential_store_checked=store is not None, native=native,
-        worker_backend='wine' if backend is not None else 'windows',
-        scope='local configuration, asset hashes, private storage if enabled, native create/step/close; no internet reachability proof')
+        worker_backend='player' if player_hosting else 'wine' if backend is not None else 'windows',
+        scope='coordinator only, player worker untested' if player_hosting else 'local configuration, asset hashes, private storage if enabled, native create/step/close; no internet reachability proof')
     print(json.dumps(health, separators=(',', ':')), flush=True)
     if check_only: return health
     server = dashboard = monitor = upnp_task = None
@@ -165,7 +169,7 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
         if cosmetics and cosmetics.sha256 != manifest['files']['cosmetic-catalog.json']:
             raise ValueError('Cosmetic catalog changed after asset verification')
         server = DedicatedServer(template, ProfileStore(config.data_directory / 'profiles', template, catalog=cosmetics),
-            audit=audit, data_dir=None, audit_state=config.diagnostic_audit,
+            player_hosting=player_hosting, audit=audit, data_dir=None, audit_state=config.diagnostic_audit,
             max_rooms=config.max_rooms, input_window=config.input_window, templates=templates, bot_catalog=catalog,
             minimum_client_revision=config.minimum_client_revision, client_update_message=config.client_update_message,
             experimental_command_scheduling=config.experimental_command_scheduling,
@@ -289,11 +293,14 @@ def main(argv=None, *, package_version='development'):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--check', action='store_true', help='check assets/storage and native worker without opening a public listener')
+    parser.add_argument('--player-hosting', action='store_true', help='experimental human community matches using elected clients')
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
         folder = None if args.check else managed_directory(args.config)
-        if folder is not None:
+        if args.player_hosting:
+            asyncio.run(run(config, check_only=args.check, player_hosting=True, package_version=protocol.PACKAGE_VERSION))
+        elif folder is not None:
             asyncio.run(serve_managed(config, package_version, folder))
         else:
             asyncio.run(run(config, check_only=args.check, package_version=package_version))

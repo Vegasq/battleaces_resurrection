@@ -1,0 +1,51 @@
+AUTOMATIC PLAYER HOSTING | 2026-12-21 | DEVELOPMENT ONLY
+
+The community relay owns admission, queue, lobby, profiles, input checks,
+ordering, monitoring and the restricted dashboard. Both players make
+outbound TLS connections. Neither needs a public port or another player's
+address. After both accept, the coordinator picks the eligible player with
+the shortest measured admission-to-hello time. Equal samples use seat order.
+This is a connection estimate and includes launcher processing time.
+
+The elected launcher runs one additional isolated simulation using its own
+verified game DLL. The relay supplies the roster and canonical actions.
+The worker returns changed ownership records and game state. Up to eight
+ticks can be in flight. The relay releases each frame to both clients only
+after the correct connection acknowledges that match and tick in order.
+Host departure aborts the match. There is no migration to another player.
+A compromised host could lie about ownership or outcomes. Require independent
+client agreement before relying on results for competition.
+
+DEVELOPER TEST
+Run python -m unittest tests.test_player_host from the checkout. For the
+native case set BA_RUN_NATIVE_WORKER_TESTS=1, BA_WORKER_TEST_ASSETS to a
+verified local build 37822 team asset directory and BA_PLAYER_TEST_GAME
+to a working game directory. The test generates isolated credentials and
+a local certificate and takes no public connections.
+
+The opt-in server command is python -m server.host --config PATH --player-hosting.
+The relay needs verified maps, catalogs, rules, descriptors and the original
+asset manifest. Omit Simulation.dll and aiprogram.dll from this copy only.
+Keep wine_worker unset. Use a separate test data directory and a loopback
+dashboard. Retain dashboard authentication. The existing dedicated path
+continues to require the complete asset set.
+
+For an isolated unified launcher test only, set BA_PLAYER_HOST_CERT_SHA256
+in that process to the trusted test server leaf certificate's DER SHA-256
+hex digest. A mismatch stops admission. Never set it globally. Matching
+launcher and server versions are still required. Production needs a bundled
+trust configuration and rotation procedure. Existing 0.7.2 is unchanged.
+
+EVIDENCE AND LIMITS
+Two scripted launcher sessions, one Windows machine, numbered inputs,
+real TLS, fresh public queue, real coordinator startup with DLLs excluded,
+one native worker, join commands, surrender on tick 140, same frames and
+final state including checksum on both sides, clean worker exit. Synthetic
+tests covered delayed reports, invalid reports, no eligible host, election
+and disconnect. Dashboard plus player-host tests passed 16/16. The wider
+suite passed 130 with 10 skips. Skipped tests are outside the evidence.
+
+This does not demonstrate graphical clients, internet latency, Linux memory
+use or successful cutover. The experiment handles human matches only.
+Bot fill and 2vAI stay on the dedicated path in the existing release.
+Keep public service unchanged until the rollout checks in the plan pass.

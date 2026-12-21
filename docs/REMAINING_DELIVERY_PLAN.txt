@@ -4,6 +4,18 @@ Updated:2026-12-21. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
+COMMUNITY RELAY AND AUTOMATIC PLAYER HOSTING | SOURCE EXPERIMENT
+[x] Keep public matchmaking and traffic on the community relay. Elect one
+    player for the simulation. Two scripted TLS players completed native
+    1v1 locally with a DLL-free coordinator. See player-hosting.txt.
+[ ] Verify the normal graphical Play path, command scheduling, latency,
+    2v2 and Custom. Carry AI fill, solo and 2vAI to elected workers.
+[ ] Cross-check outcomes against both game clients, handle host loss,
+    and ship trusted relay configuration in matching launcher/server builds.
+[ ] Stage the coordinator on Linux within the existing relay budget.
+    Verify profile continuity, private dashboard, monitoring, public totals,
+    capacity, rollback and two remote PCs with the old host offline.
+
 0.7.2 | SERVER MONITORING | RELEASED 2026-12-21
 [x] #8 Record registered sessions, match starts and outcomes including
     solo AI, mixed 2vAI, PvP and custom rematches. Isolated reverse SSH

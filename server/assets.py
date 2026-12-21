@@ -40,7 +40,7 @@ def _manifest_pairs(items):
     return result
 
 
-def verify_assets(directory):
+def verify_assets(directory, *, coordinator_only=False):
     directory = Path(directory).resolve()
     try:
         manifest = json.loads((directory / 'asset-manifest.json').read_text(encoding='utf-8'),
@@ -76,6 +76,9 @@ def verify_assets(directory):
             raise AssetError('unreadable_asset') from None
         if not target.is_relative_to(directory):
             raise AssetError('unsafe_path')
+        # The relay verifies the declared build hashes but never loads Windows binaries.
+        if coordinator_only and name in ('Simulation.dll', 'aiprogram.dll'):
+            continue
         try:
             actual = hashlib.sha256(target.read_bytes()).hexdigest()
         except FileNotFoundError:

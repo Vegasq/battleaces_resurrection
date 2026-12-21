@@ -133,6 +133,8 @@ class PublicMatchmaking:
         if kind in (q.ENTER, loadout.ENTER_LOADOUT):
             require(not self.busy(profile) and not session.practicing and session.peer.room is None,
                     'leave the current activity before public matchmaking')
+            if self.server.player_hosting:
+                require(command['mode'] in (1, 2), 'player hosting currently requires human opponents')
             party = self.party_for(session, command)
             party_lobby = session.lobby
             require(command['ticket'] > session.last_public_ticket, 'public queue ticket was already used')
@@ -279,6 +281,12 @@ class PublicMatchmaking:
                     break
                 selected = min(ready, key=lambda group: (group[0].entered, group[0].profile))
                 members = tuple(selected[:len(human_slots)])
+                if self.server.player_hosting and (len(members) != len(human_slots) or
+                                                   not any(e.session.peer.can_host for e in members)):
+                    for entry in members:
+                        self.retire_waiting(entry, 'no human opponent or eligible host available')
+                    self.community.publish_presence()
+                    continue
                 offer = Offer(uuid.uuid4().hex, mode, members, now+self.offer_timeout)
                 self.offers[offer.id] = offer
                 reason = q.SOLO_AI_OFFER if len(members) == 1 else ''

@@ -332,6 +332,7 @@ async def launch(config, remote, args):
         print(f'Client started (PID {game.pid}).' if unified else
               f'Secure client started (PID {game.pid}); transport owns the private invite', flush=True)
         task = asyncio.create_task(Bridge(reader, writer, remote, version=version,
+                                         game_directory=config['game_directory'] if unified else None,
                                          status_messages=getattr(args, 'client_status', False)).run())
         reported = False
         # Poll without occupying a shared executor thread that could block

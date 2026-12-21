@@ -29,6 +29,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 from .paths import ASSETS, DATA, SIMULATION_DLL
 from .admission import AdmissionController, AdmissionError, StatusReplied
+from . import player_host
 from . import community_protocol as community_wire
 from .community import Community
 from . import public_protocol as public_wire
@@ -83,6 +84,8 @@ class Peer:
         self.closed = False
         self.outgoing = asyncio.Queue(32)
         self.connection = uuid.uuid4().hex[:12]
+        self.can_host = False
+        self.host_job = self.retired_host = None
         self.feedback_ms = None  # AUTH_OK -> validated HELLO, only with real TLS admission.
         self.authenticated_tls = False
         self.latency_available = False
@@ -416,7 +419,11 @@ class Room:
         if self.multi_frame:
             self.public_worker_start = asyncio.current_task()
         try:
-            if self.bots:
+            if self.server.player_hosting:
+                p.require(self.public_match or self.community_lobby, 'community session required')
+                p.require(not self.bots, 'player hosting requires human seats')
+                sim = player_host.PlayerSimulation(self)
+            elif self.bots:
                 sim = await self.server.ai_factory(self.match.raw_game_data,
                                                    {slot: bot.profile_id for slot, bot in self.bots.items()})
             else:
@@ -487,7 +494,7 @@ class Room:
         self.event("match_created", seed=self.match.seed, decks=self.decks,
                    bootstrap_bytes=len(self.match.gzip_game_data),
                    bootstrap_sha256=hashlib.sha256(self.match.gzip_game_data).hexdigest(),
-                   authority="original Simulation.dll in isolated match worker", worker_pid=sim.pid,
+                   authority=("elected player" if self.server.player_hosting else "original Simulation.dll in isolated match worker"), worker_pid=sim.pid,
                    input_window=self.input_window, input_windows=dict(self.input_windows),
                    command_scheduling=self.command_scheduling,
                    mode=self.mode, participants=len(self.slots))
@@ -658,6 +665,13 @@ class Room:
                     if now - self.last_progress > self.server.loading_timeout:
                         await self.finish("world loading timeout", aborted=True)
                     continue
+                if self.state == 'running' and self.server.player_hosting:
+                    if not self.sim.can_submit():
+                        continue
+                    if self.result is not None and self.frame >= self.result_frame + 20:
+                        if not self.sim.inflight:
+                            await self.finish('player simulation complete', result=self.result)
+                        continue
                 if self.state != "running" or now < self.next_tick:
                     continue
                 if self.command_scheduling:
@@ -719,26 +733,32 @@ class Room:
                     actions = encode_frame(self.frame, inputs)
                 else:
                     actions = self.validation.encode_frame(self.frame, inputs)
-                step = await self.sim.process_frame(actions, dt_ms=50)
+                if not self.server.player_hosting:
+                    step = await self.sim.process_frame(actions, dt_ms=50)
                 worker_ms = (time.perf_counter() - worker_started) * 1000
                 if self.state != "running":
                     continue
-                p.require(step.frame == self.frame, "worker returned wrong completed frame")
-                native_state = self.refresh_native_state(step.state)
+                if not self.server.player_hosting:
+                    p.require(step.frame == self.frame, "worker returned wrong completed frame")
+                    native_state = self.refresh_native_state(step.state)
                 first, second = inputs[0], inputs[1]
                 payload = (public_wire.frame(self.frame, inputs) if self.multi_frame else
                            struct.pack("<II", self.frame, len(first)) + first + second)
                 if self.history:
                     self.history.write(struct.pack("<I", len(actions)) + actions)
                 snapshot_ms = 0.0
-                if self.server.audit_state and self.frame % 20 == 0:
+                if self.server.audit_state and not self.server.player_hosting and self.frame % 20 == 0:
                     snapshot_started = time.perf_counter()
                     await self.record_snapshot()
                     snapshot_ms = (time.perf_counter() - snapshot_started) * 1000
                 if self.state != "running":
                     continue
                 frame_queued_ns = time.perf_counter_ns()
-                self.broadcast(public_wire.FRAME if self.multi_frame else p.FRAME, payload)
+                kind = public_wire.FRAME if self.multi_frame else p.FRAME
+                if self.server.player_hosting:
+                    self.sim.submit(self.frame, actions, kind, payload)
+                else:
+                    self.broadcast(kind, payload)
                 tick_late_ms = max(0.0, now - self.next_tick) * 1000
                 self.event("frame_queued", frame=self.frame, interval_ms=(now - self.last_progress)*1000,
                            input_wait_ms=input_wait_ms,
@@ -764,7 +784,7 @@ class Room:
                     self.command_startup_deadline = self.command_startup_started + self.server.input_timeout
                     self.event('command_startup_waiting', frame=0, ready_slots=sorted(self.peers),
                                deadline=self.command_startup_deadline, timeout_seconds=self.server.input_timeout)
-                if native_state["game_state"]["complete"] and self.result is None:
+                if not self.server.player_hosting and native_state["game_state"]["complete"] and self.result is None:
                     self.result = native_state["game_state"]
                     self.result_frame = self.frame - 1
                     self.event("native_game_over", result=self.result)
@@ -787,7 +807,7 @@ class Room:
                 self.previous_frame_work_ms = (self.last_progress - now) * 1000
                 if self.frame >= 0x7fffffff:
                     await self.finish("frame counter exhausted", aborted=True)
-                elif self.result is not None and self.frame >= self.result_frame + 20:
+                elif not self.server.player_hosting and self.result is not None and self.frame >= self.result_frame + 20:
                     await self.finish("native game complete", result=self.result)
         except asyncio.CancelledError:
             pass
@@ -840,7 +860,8 @@ class DedicatedServer:
                  loading_timeout=120, completed_timeout=60, tls_context=None, admission=None,
                  input_window=p.DEFAULT_INPUT_WINDOW, templates=None, bot_catalog=None, custom_maps=None,
                  minimum_client_revision=1, client_update_message=None, adaptive_input_window=True,
-                 experimental_command_scheduling=False, public_prepare_timeout=45):
+                 experimental_command_scheduling=False, public_prepare_timeout=45, player_hosting=False):
+        self.player_hosting = player_hosting
         if type(experimental_command_scheduling) is not bool:
             raise ValueError('experimental_command_scheduling must be true or false')
         self.experimental_command_scheduling = experimental_command_scheduling
@@ -926,6 +947,9 @@ class DedicatedServer:
             command_modes = {getattr(peer, 'command_scheduling', False) for peer in humans.values()}
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
             bots = []
+            if self.player_hosting and lobby.mode == 5:
+                self.community.cancel_start(lobby, 'player hosting currently requires human opponents')
+                return
             if lobby.mode == 5:
                 from .bot_catalog import opposing_target
                 names = {peer.name for peer in humans.values()}
@@ -993,7 +1017,14 @@ class DedicatedServer:
             authenticated_id = await self.admission.authenticate(reader, writer) if self.admission else None
             hello_started = (time.perf_counter() if authenticated_id is not None and
                              writer.get_extra_info('ssl_object') is not None else None)
-            kind, payload = await asyncio.wait_for(p.receive(reader), 5)
+            async with asyncio.timeout(5):
+                kind, payload = await p.receive(reader)
+                if self.player_hosting and kind == player_host.CAPABLE:
+                    p.require(payload == player_host.VERSION, 'incompatible player host')
+                    peer.can_host = True
+                    kind, payload = await p.receive(reader)
+            if self.player_hosting:
+                p.require(kind == community_wire.HELLO, 'community hello required')
             hello_received = time.perf_counter() if hello_started is not None else None
             p.require(kind in (p.HELLO, community_wire.HELLO), "dedicated protocol3 or community hello required")
             is_community = kind == community_wire.HELLO
@@ -1047,7 +1078,12 @@ class DedicatedServer:
                 peer.latency_available = True
             while not peer.closed:
                 kind, payload = await p.receive(reader)
-                if kind == community_wire.LADDER_REPORT and ladder:
+                if kind == player_host.REPORT:
+                    if peer.retired_host and payload.startswith(peer.retired_host):
+                        continue  # In-flight reports from a cancelled room.
+                    p.require(peer.host_job is not None, 'unassigned host report')
+                    peer.host_job.receive(payload)
+                elif kind == community_wire.LADDER_REPORT and ladder:
                     peer.reported_rating, peer.bot_target = community_wire.decode_ladder_report(payload)
                 elif kind == p.LATENCY_PING:
                     peer.reply_to_latency_probe(payload)
