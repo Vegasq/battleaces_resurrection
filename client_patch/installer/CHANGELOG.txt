@@ -1,3 +1,11 @@
+## 0.7.3
+
+### Since 0.7.2
+
+- **Community hosting preview** On a compatible community relay, one player’s launcher runs the match automatically, including the bots in 2vAI. Players stay connected through the relay. The match ends if the host leaves.
+- **Server dashboard** The dashboard now requires the host's private login. Keep the dashboard on a trusted connection.
+- **Matching versions** Use 0.7.3 on the server and all clients. Regular Windows servers continue to run matches locally.
+
 ## 0.7.2
 
 ### Since 0.7.1

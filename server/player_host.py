@@ -8,7 +8,8 @@ import time
 from . import protocol as p
 
 CAPABLE, CREATE, STEP, REPORT, STOP = range(210, 215)
-VERSION = b'BA-player-host-1'
+AI_CREATE = 215
+VERSION = b'BA-player-host-2'
 HEADER = struct.Struct('<16si')
 GAME = struct.Struct('<BiIIQ')
 ENTITY = struct.Struct('<III')
@@ -43,7 +44,12 @@ class PlayerSimulation:
 
     async def state(self, viewer, *, include_entities):
         self.initial = asyncio.get_running_loop().create_future()
-        self.peer.send(CREATE, HEADER.pack(self.token, -1) + self.data)
+        if self.room.bots:
+            from .player_ai import bootstrap
+            data = bootstrap(self.data, self.room.bots, self.room.server.bot_catalog.rules)
+            self.peer.send(AI_CREATE, HEADER.pack(self.token, -1) + data)
+        else:
+            self.peer.send(CREATE, HEADER.pack(self.token, -1) + self.data)
         return await asyncio.wait_for(self.initial, 35)
 
     def can_submit(self):
@@ -66,6 +72,16 @@ class PlayerSimulation:
         p.require(initial or self.inflight, 'unsolicited host report')
         frame = -1 if initial else self.inflight[0][0]
         p.require(payload.startswith(HEADER.pack(self.token, frame)), 'unexpected host report')
+        orders = None
+        if self.room.bots and not initial:
+            from .worker_ai import unpack_inputs
+            from .player_ai import check_orders
+            p.require(len(payload) >= HEADER.size + 4, 'missing bot inputs')
+            length, = struct.unpack_from('<I', payload, HEADER.size)
+            start = HEADER.size + 4
+            orders = unpack_inputs(payload[start:start+length])
+            check_orders(self.room, frame, orders)
+            payload = payload[:HEADER.size] + payload[start+length:]
         size = len(payload) - HEADER.size - GAME.size
         p.require(0 <= size <= MAX_CHANGES * ENTITY.size and not size % ENTITY.size and
                   len(self.history) + size // ENTITY.size <= MAX_HISTORY, 'invalid host ownership count')
@@ -81,6 +97,14 @@ class PlayerSimulation:
             self.initial.set_result(state)
             return
         _, _, kind, body = self.inflight.popleft()
+        if orders is not None:
+            from . import public_protocol
+            merged = {**body, **orders}
+            if self.room.history:
+                from .game_data import encode_frame
+                actions = encode_frame(frame, merged)
+                self.room.history.write(struct.pack('<I', len(actions)) + actions)
+            body = public_protocol.frame(frame, merged)
         self.room.refresh_native_state(state)
         self.room.broadcast(kind, body)
         if complete and self.room.result is None:
@@ -95,12 +119,17 @@ class PlayerSimulation:
             if self.initial is not None:
                 self.initial.cancel()
             if not self.peer.closed:
-                self.peer.send(STOP, self.token)
+                try:
+                    self.peer.send(STOP, self.token)
+                except p.ProtocolError:
+                    self.peer.close('host output stalled')
 
 
 class PlayerWorker:
     """Launcher side. The network never supplies a path, executable or worker options."""
-    def __init__(self, factory):
+    def __init__(self, factory, ai_factory=None):
+        self.ai_factory = ai_factory
+        self.ai = False
         self.factory = factory
         self.worker = None
         self.owners = {}
@@ -114,19 +143,36 @@ class PlayerWorker:
         p.require(len(payload) > HEADER.size, 'short host request')
         token, frame = HEADER.unpack_from(payload)
         body = payload[HEADER.size:]
-        if kind == CREATE:
+        orders = None
+        if kind in (CREATE, AI_CREATE):
             p.require(self.worker is None and frame == -1, 'invalid host create')
             self.token = token
-            self.worker = await self.factory(body)
+            self.ai = kind == AI_CREATE
+            if self.ai:
+                p.require(self.ai_factory is not None, 'no native AI support')
+                self.worker = await self.ai_factory(body)
+            else:
+                self.worker = await self.factory(body)
             state = await self.worker.state(31, mode='ownership')
         else:
             p.require(kind == STEP and self.worker is not None and token == self.token and
                       frame == self.worker.frame + 1, 'invalid host step')
+            if self.ai:
+                from .worker_ai import pack_inputs, unpack_inputs
+                from .game_data import encode_frame
+                humans = unpack_inputs(body)
+                bots = await self.worker.bot_inputs(frame)
+                p.require(humans.keys().isdisjoint(bots), 'overlapping seats')
+                body = encode_frame(frame, {**humans, **bots})
+                orders = pack_inputs(bots)
             step = await self.worker.process_frame(body, dt_ms=50)
             p.require(step.frame == frame, 'host frame mismatch')
             state = step.state
         game = state['game_state']
         result = bytearray(payload[:HEADER.size])
+        if orders is not None:
+            result.extend(struct.pack('<I', len(orders)))
+            result.extend(orders)
         result.extend(GAME.pack(game['complete'], game['game_over_frame'], game['winning_alliance'],
                                 game['army_conceded_flag'], game['game_over_checksum']))
         # The coordinator retains last-known owners of dead units for in-flight inputs.

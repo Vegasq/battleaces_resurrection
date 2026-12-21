@@ -95,6 +95,7 @@ def opposing_target(humans, slot):
 
 class BotCatalog:
     def __init__(self, directory, *, template=None, rules=None):
+        self.rules = rules
         path = Path(directory)/'bot-catalog.json'
         require(path.stat().st_size <= MAX_CATALOG_BYTES, 'bot catalog byte limit')
         self.raw = path.read_bytes()

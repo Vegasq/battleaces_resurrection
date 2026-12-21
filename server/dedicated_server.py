@@ -421,7 +421,6 @@ class Room:
         try:
             if self.server.player_hosting:
                 p.require(self.public_match or self.community_lobby, 'community session required')
-                p.require(not self.bots, 'player hosting requires human seats')
                 sim = player_host.PlayerSimulation(self)
             elif self.bots:
                 sim = await self.server.ai_factory(self.match.raw_game_data,
@@ -720,7 +719,12 @@ class Room:
                 input_wait_ms = (now - self.input_wait_started) * 1000 if self.input_wait_started is not None else 0.0
                 self.input_wait_started = None
                 worker_started = time.perf_counter()
-                if self.bots:
+                hosted_ai = self.server.player_hosting and bool(self.bots)
+                if hosted_ai:
+                    from .worker_ai import pack_inputs
+                    inputs = {slot: self.validation.validate_player_input(slot, body) for slot, body in inputs.items()}
+                    actions = pack_inputs(inputs)
+                elif self.bots:
                     # Native AI lives in this match's worker. Bind its prepared
                     # input to the same canonical frame as validated human input.
                     # The worker independently rejects missing/altered bot bytes.
@@ -741,10 +745,16 @@ class Room:
                 if not self.server.player_hosting:
                     p.require(step.frame == self.frame, "worker returned wrong completed frame")
                     native_state = self.refresh_native_state(step.state)
-                first, second = inputs[0], inputs[1]
-                payload = (public_wire.frame(self.frame, inputs) if self.multi_frame else
-                           struct.pack("<II", self.frame, len(first)) + first + second)
-                if self.history:
+                first, second = inputs.get(0, b''), inputs.get(1, b'')
+                if hosted_ai:
+                    # Bot commands arrive with the matching worker report. Only
+                    # the frozen human bytes are retained until they validate.
+                    payload = dict(inputs)
+                elif self.multi_frame:
+                    payload = public_wire.frame(self.frame, inputs)
+                else:
+                    payload = struct.pack("<II", self.frame, len(first)) + first + second
+                if self.history and not hosted_ai:
                     self.history.write(struct.pack("<I", len(actions)) + actions)
                 snapshot_ms = 0.0
                 if self.server.audit_state and not self.server.player_hosting and self.frame % 20 == 0:
@@ -768,7 +778,7 @@ class Room:
                            slot0_sha256=hashlib.sha256(first).hexdigest(),
                            slot1_sha256=hashlib.sha256(second).hexdigest(),
                            participant_sha256={slot: hashlib.sha256(body).hexdigest() for slot, body in inputs.items()},
-                           frame_payload_sha256=hashlib.sha256(payload).hexdigest())
+                           frame_payload_sha256=None if hosted_ai else hashlib.sha256(payload).hexdigest())
                 if self.command_scheduling:
                     for item in self.command_scheduler.commit(self.frame):
                         self.event('command_batch_committed', slot=item.slot, sequence=item.sequence,
@@ -947,9 +957,6 @@ class DedicatedServer:
             command_modes = {getattr(peer, 'command_scheduling', False) for peer in humans.values()}
             p.require(len(command_modes) == 1, 'mixed experimental command scheduling peers cannot start')
             bots = []
-            if self.player_hosting and lobby.mode == 5:
-                self.community.cancel_start(lobby, 'player hosting currently requires human opponents')
-                return
             if lobby.mode == 5:
                 from .bot_catalog import opposing_target
                 names = {peer.name for peer in humans.values()}
@@ -1019,9 +1026,9 @@ class DedicatedServer:
                              writer.get_extra_info('ssl_object') is not None else None)
             async with asyncio.timeout(5):
                 kind, payload = await p.receive(reader)
-                if self.player_hosting and kind == player_host.CAPABLE:
+                if kind == player_host.CAPABLE:
                     p.require(payload == player_host.VERSION, 'incompatible player host')
-                    peer.can_host = True
+                    peer.can_host = self.player_hosting
                     kind, payload = await p.receive(reader)
             if self.player_hosting:
                 p.require(kind == community_wire.HELLO, 'community hello required')

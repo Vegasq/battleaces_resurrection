@@ -4,7 +4,7 @@
 #include <string>
 namespace ba_client_compat {
 constexpr uint32_t revision=1;
-constexpr char packageMarker[]="BA_PACKAGE_VERSION=0.7.2";
+constexpr char packageMarker[]="BA_PACKAGE_VERSION=0.7.3";
 constexpr auto packageVersion=packageMarker+sizeof("BA_PACKAGE_VERSION=")-1;
 struct State {
     std::string message;

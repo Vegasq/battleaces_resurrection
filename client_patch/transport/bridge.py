@@ -153,6 +153,20 @@ class Remote:
         return None
 
 
+# Public certificate fingerprint verified against the operator's certificate.
+# Private staging can supply a separate pin scoped to the launcher process.
+COMMUNITY_CERT = '4518f87ebce4d0aa2bd96ca0545c95b58a3927efcbe10a2138058f8af9ad6db3'
+
+
+def player_host_pin(remote):
+    override = os.environ.get('BA_PLAYER_HOST_CERT_SHA256')
+    if override:
+        return override
+    if remote.host.lower() == 'be.sendsignal.cc' and remote.port == 47623:
+        return COMMUNITY_CERT
+    return None
+
+
 class Session:
     def __init__(self, owner, identity):
         self.owner, self.identity = owner, identity
@@ -204,7 +218,7 @@ class Session:
     async def download(self, reader):
         while self.host:
             kind, body = await wire.receive(reader)
-            if kind in (player_host.CREATE, player_host.STEP, player_host.STOP):
+            if kind in (player_host.CREATE, player_host.AI_CREATE, player_host.STEP, player_host.STOP):
                 packet = await self.host.handle(kind, body)
                 if packet:
                     self.remote_writer.write(packet)
@@ -225,7 +239,7 @@ class Session:
             if self.owner.status_messages:
                 await self.owner.send(STATUS, self.identity, client_info.target_bytes(remote.host, remote.port))
             reader, self.remote_writer = await remote.connect()
-            pin = os.environ.get('BA_PLAYER_HOST_CERT_SHA256') if self.owner.game_directory else None
+            pin = player_host_pin(remote) if self.owner.game_directory else None
             if pin:
                 cert = self.remote_writer.get_extra_info('ssl_object').getpeercert(binary_form=True)
                 if hashlib.sha256(cert).hexdigest() != pin.lower():
@@ -238,9 +252,15 @@ class Session:
                 from server.worker_client import SimulationWorker
                 dll = self.owner.game_directory / 'Battle Aces_Data/Plugins/x86_64/Simulation.dll'
                 workspace = tempfile.TemporaryDirectory(prefix='ba-match-', ignore_cleanup_errors=True)
+                async def create_ai(payload):
+                    from server.player_ai import prepare
+                    data, setup = prepare(payload, workspace.name, dll.parent)
+                    return await SimulationWorker.create(data, dll, state_mode='ownership',
+                                                         working_directory=workspace.name, ai=setup)
+
                 self.host = player_host.PlayerWorker(
                     lambda data: SimulationWorker.create(data, dll, state_mode='ownership',
-                                                         working_directory=workspace.name))
+                                                         working_directory=workspace.name), create_ai)
                 self.remote_writer.write(wire.encode(player_host.CAPABLE, player_host.VERSION))
             self.authenticated = True
             if self.owner.status_messages:

@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.7.3",
+    "features": [
+      {
+        "image": "play-060",
+        "anchor": "community-matches",
+        "title": "Play together without setting up a server",
+        "description": "Choose the community server, press Play and queue as usual. The relay connects the players and automatically picks one PC to run the match, including the bots in 2vAI. Keep the launcher open until the results screen. If the host disconnects, the match ends.",
+        "alt": "The launcher’s Play tab shows a sample Emerald profile with 1,384 MMR, 12 players online and three active matches."
+      }
+    ]
+  },
+  {
     "version": "0.7.2",
     "date": "2026-12-21",
     "features": [

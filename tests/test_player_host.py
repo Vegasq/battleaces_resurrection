@@ -19,6 +19,10 @@ from server import player_host as ph, public_protocol as q
 from server import host
 from server.worker_client import SimulationWorker
 from tests.test_dedicated_server import TestPeer, wait_until
+from tests import test_community
+from server import command_scheduling as cs
+from tests.test_dedicated_server import DedicatedFixture
+from tests.test_command_scheduling_experiment import join_body
 from tests.test_public_matchmaking import TeamFixture
 from tests.test_tls_transport import generate_test_pki
 
@@ -91,7 +95,7 @@ class PlayerHosting(TeamFixture):
             self.server = None
         await super().asyncTearDown()
 
-    async def run_pair(self, native=False, disconnect=False):
+    async def run_pair(self, native=False, disconnect=False, custom=False, ai=False):
         self.game_dir = self.folder
         if native:
             root = Path(os.environ['BA_WORKER_TEST_ASSETS'])
@@ -118,14 +122,46 @@ class PlayerHosting(TeamFixture):
                                     admission=admission.AdmissionController(None, rc_open=True),
                                     sim_factory=lambda *_: self.fail('relay spawned simulation'))
         peers = [await self.connect_player(), await self.connect_player()]
+        if custom:
+            lobby = await test_community.CommunityTests.invite_pair(self, *peers)
+            room = await test_community.CommunityTests.start_pair(self, lobby, peers)
+            self.assertEqual(sum(peer.session.host.worker is not None for peer in peers), 1)
+            for number in range(6):
+                await DedicatedFixture.advance(self, peers, number)
+            await peers[0].close()
+            await wait_until(lambda: room.state == 'closed')
+            return
         for peer in peers:
-            await self.queue(peer)
+            if ai:
+                await peer.send(cs.NEGOTIATE, bytes([cs.PUBLIC_NEGOTIATION_VERSION]))
+                self.assertEqual(await peer.receive(cs.ACK), bytes([cs.PUBLIC_NEGOTIATION_VERSION]))
+            await self.queue(peer, mode=5 if ai else 1)
         room = await self.accept(peers)
         host = next(peer for peer in peers if peer.slot == room.sim.slot)
         guest = next(peer for peer in peers if peer != host)
         worker = host.session.host.worker
         self.assertIsNotNone(worker)
         self.assertIsNone(guest.session.host.worker)
+        if ai:
+            self.assertTrue(room.command_scheduling)
+            self.assertEqual(set(room.bots), {1, 3})
+            self.assertEqual(worker.ai_info['bots'], {str(i): b.profile_id for i,b in room.bots.items()})
+            await self.play_frames(room, peers, count=0)
+            for peer in peers:
+                await peer.send(cs.BATCH, cs.batch(room.match_id, 1, join_body(room.match, peer.slot)))
+            for number in range(40):
+                frames = [await peer.receive(q.FRAME) for peer in peers]
+                self.assertEqual(frames[0], frames[1])
+                frame, inputs = q.decode_frame(frames[0], 4)
+                self.assertEqual(frame, number)
+                self.assertEqual(set(inputs), room.slots)
+                for peer in peers:
+                    if not number:
+                        await peer.send(cs.READY, cs.ready(room.match_id))
+                    await peer.send(cs.HEARTBEAT, cs.heartbeat(room.match_id, number))
+            await guest.close()
+            await wait_until(lambda: room.state == 'closed' and worker.process.poll() is not None)
+            return
         if disconnect:
             await self.play_frames(room, peers, count=3)
             await host.close()
@@ -188,6 +224,9 @@ class PlayerHosting(TeamFixture):
         self.assertEqual(outcome['army_conceded_flag'], 1)
         await wait_until(lambda: worker.process.poll() is not None)
 
+    async def test_custom(self):
+        await self.run_pair(custom=True)
+
     async def test_disconnect(self):
         await self.run_pair(disconnect=True)
 
@@ -199,6 +238,18 @@ class PlayerHosting(TeamFixture):
     async def test_native(self):
         await self.run_pair(native=True)
 
+    @unittest.skipUnless(os.getenv('BA_RUN_NATIVE_WORKER_TESTS') == '1' and os.getenv('BA_PLAYER_TEST_GAME'),
+                         'requires local game and original assets')
+    async def test_native_2vai(self):
+        await self.run_pair(native=True, ai=True)
+
+    def test_pin_scoped_to_community_endpoint(self):
+        with patch.dict(os.environ, BA_PLAYER_HOST_CERT_SHA256=''):
+            self.assertEqual(bridge.player_host_pin(SimpleNamespace(host='be.sendsignal.cc', port=47623)),
+                             bridge.COMMUNITY_CERT)
+            self.assertIsNone(bridge.player_host_pin(SimpleNamespace(host='localhost', port=47623)))
+            self.assertIsNone(bridge.player_host_pin(SimpleNamespace(host='be.sendsignal.cc', port=47624)))
+
     async def test_no_player_host_avoids_fallback(self):
         await self.start_public(player_hosting=True)
         peers = [await self.online('first'), await self.online('second')]
@@ -208,13 +259,15 @@ class PlayerHosting(TeamFixture):
         self.assertFalse(self.public.entries)
         await self.queue(peers[0], ticket=2)
         self.advance(31)
+        self.assertEqual(self.offer(peers[0]).phase, q.OFFERED)
+        await self.public_command(peers[0], q.CANCEL)
         self.assertFalse(self.public.entries)
         self.assertFalse(self.workers)
 
     async def test_host_reports_bound_to_job_and_tick(self):
         peer = SimpleNamespace(can_host=True, closed=False, host_job=None, feedback_ms=1,
                                send=lambda *args: None)
-        room = SimpleNamespace(peers={0: peer}, match=SimpleNamespace(raw_game_data=b'test'),
+        room = SimpleNamespace(bots={}, peers={0: peer}, match=SimpleNamespace(raw_game_data=b'test'),
                                template=self.template, entity_history={}, state='running',
                                event=lambda *args, **kwargs: None)
         job = ph.PlayerSimulation(room)
