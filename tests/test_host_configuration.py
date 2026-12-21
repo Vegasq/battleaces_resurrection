@@ -49,6 +49,18 @@ class HostConfigurationTests(unittest.TestCase):
             self.settings['experimental_command_scheduling'] = selected
             with self.subTest(selected=selected), self.assertRaises(ConfigurationError): self.load()
 
+    def test_monitor_limits_and_dedicated_relay(self):
+        for key, value in [('monitoring', 1), ('monitor_days', 0), ('monitor_ip_hours', 169),
+                           ('monitor_mib', -1), ('monitor_reserve_mib', False), ('relay_proxy_v1', True)]:
+            self.settings[key] = value
+            with self.assertRaises(ConfigurationError):
+                self.load()
+            self.settings.pop(key)
+        self.settings.update(relay_proxy_v1=True, listen_host='127.0.0.1', dashboard_port=0)
+        config = self.load()
+        self.assertTrue(config.relay_proxy_v1 and config.monitoring)
+        self.assertEqual(config.monitor_ip_hours, 0)
+
     def test_dashboard_defaults_disable_and_public_address(self):
         self.settings.pop('dashboard_host', None)
         self.settings.pop('dashboard_port', None)

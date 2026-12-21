@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.7.2",
+    "features": [
+      {
+        "image": "server-report-072",
+        "anchor": "server-activity",
+        "title": "See who played and how each game ended",
+        "description": "On the host PC, open http://127.0.0.1:47624 to review sessions, opponents and results. Filter by day, player, mode or outcome. The report includes games against AI hosted on that server. Offline games stay local.",
+        "alt": "The host dashboard shows eight sample players, 38 game starts, a chart by hour and a table of results."
+      }
+    ]
+  },
+  {
     "version": "0.7.1",
     "date": "2026-12-21",
     "features": [

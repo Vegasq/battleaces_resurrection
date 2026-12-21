@@ -27,6 +27,8 @@ from .dedicated_server import DedicatedServer
 from .admission import AdmissionController
 from .host_audit import QueuedHostAudit as HostAudit
 from .web_dashboard import Dashboard
+from .monitor import Monitor
+from .monitor_store import Journal
 from .state_lock import exclusive_state, StateBusyError
 from .protobuf_wire import field_uint
 from . import protocol
@@ -139,7 +141,7 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
         scope='local configuration, asset hashes, private storage if enabled, native create/step/close; no internet reachability proof')
     print(json.dumps(health, separators=(',', ':')), flush=True)
     if check_only: return health
-    server = dashboard = upnp_task = None
+    server = dashboard = monitor = upnp_task = None
     stop_upnp = asyncio.Event()
     loop = asyncio.get_running_loop()
     def audit_failed():
@@ -174,8 +176,20 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             ai_factory=lambda data, bots: SimulationWorker.create(data, config.assets_directory / 'Simulation.dll',
                 working_directory=config.data_directory / 'workers', ai=AISetup(config.assets_directory, bots),
                 backend=backend, **worker_options))
+        server.relay_proxy_v1 = getattr(config, 'relay_proxy_v1', False)
+        if getattr(config, 'monitoring', False):
+            server.monitor = monitor = Monitor(config)
+            await monitor.start()
+            if monitor.errors:
+                print('Monitoring storage unavailable. Check permissions and free space.', file=sys.stderr)
+        elif hasattr(config, 'monitoring') and (config.data_directory / 'monitor').exists():
+            try:
+                await asyncio.to_thread(Journal(config).scan, time.time())
+            except Exception:
+                print('Monitoring cleanup failed. Check storage permissions.', file=sys.stderr)
         if config.dashboard_port:
             dashboard = Dashboard(server, config.data_directory / 'web-matches.json')
+            dashboard.recording = getattr(config, 'monitoring', True)
             try:
                 web_address = await dashboard.start(config.dashboard_host, config.dashboard_port)
                 print(f'Server dashboard: http://{web_address[0]}:{web_address[1]}', flush=True)
@@ -198,7 +212,10 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             if server is not None: await server.close()
         finally:
             try:
-                if dashboard is not None: await dashboard.close()
+                try:
+                    if dashboard is not None: await dashboard.close()
+                finally:
+                    if monitor is not None: await monitor.close()
             finally:
                 try:
                     if upnp_task is not None: await upnp_task

@@ -35,7 +35,7 @@ SERVER = COMMON + (
     'server/cosmetics.py', 'server/loadout_protocol.py', 'server/public_protocol.py', 'server/public_matchmaking.py',
     'server/configuration.py', 'server/dedicated_server.py', 'server/latency_policy.py', 'server/command_scheduling.py', 'server/game_data.py',
     'server/host.py', 'server/host_audit.py', 'server/diagnostics.py', 'server/native_simulation.py',
-    'server/web_dashboard.py', 'server/web_dashboard_page.py',
+    'server/monitor.py', 'server/monitor_store.py', 'server/web_dashboard.py', 'server/web_dashboard_page.py',
     'server/rc_host.py', 'server/New-RCCertificate.ps1',
     'server/state_lock.py', 'server/state_backup.py', 'server/windows_service.py',
     'server/paths.py', 'server/profiles.py', 'server/profile_io.py', 'server/protobuf_wire.py',

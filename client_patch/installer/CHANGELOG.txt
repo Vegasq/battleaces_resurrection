@@ -1,3 +1,11 @@
+## 0.7.2
+
+### Since 0.7.1
+
+- **Server activity** Open http://127.0.0.1:47624 on the host PC to review connections, start times, AI opponents and results. Filter the daily report by player, mode or outcome.
+- **Privacy and storage** Hosts can record player names, profile IDs and game history. The default journal keeps up to 30 days within 128 MiB. Raw IP storage is off by default. Operators can enable short retention in host.json. The public website still shows totals only.
+- **Matching versions** Online play requires the same release on every client and the server. Update both sides to 0.7.2. For LAN hosting, install the new server in an empty folder.
+
 ## 0.7.1
 
 ### Since 0.7.0

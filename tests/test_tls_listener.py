@@ -112,6 +112,30 @@ class BoundedTLSLoopbackTests(unittest.IsolatedAsyncioTestCase):
         self.server = await tls.start_tls_server(self.echo, '127.0.0.1', 0, self.context, **kwargs)
         return self.server.sockets[0].getsockname()[1]
 
+    async def test_proxy_v1_preserves_tls_and_observed_address(self):
+        with self.assertRaises(tls.TLSConfigurationError):
+            await tls.start_tls_server(self.echo, '0.0.0.0', 0, self.context, proxy_v1=True)
+        port = await self.start(proxy_v1=True)
+        for header, expected in [
+                (b'PROXY TCP4 192.0.2.7 192.0.2.10 37771 47623', ('192.0.2.7',37771)),
+                (b'PROXY TCP6 2001:db8::1 2001:db8::2 47771 47623', ('2001:db8::1',47771)),
+                (b'PROXY UNKNOWN', None)]:
+            reader, writer = await self.raw(port)
+            writer.write(header+b'\r\n')
+            await writer.start_tls(self.client.context,server_hostname='localhost')
+            writer.write(b'test')
+            await writer.drain()
+            self.assertEqual(await reader.readexactly(4), b'test')
+            self.assertEqual(self.writers[-1].relay_peer, expected)
+
+    async def test_proxy_v1_rejects_invalid_endpoints(self):
+        port = await self.start(proxy_v1=True)
+        reader, writer = await self.raw(port)
+        writer.write(b'PROXY TCP4 192.0.2.1 192.0.2.2 0 47623\r\n')
+        await writer.drain()
+        await self.closed(reader)
+        self.assertFalse(self.received)
+
     async def raw(self, port):
         reader, writer = await asyncio.open_connection('127.0.0.1', port)
         self.writers.append(writer)

@@ -70,6 +70,33 @@ class HandshakeBudget:
             del self.active[key]
 
 
+async def relay_peer(connection):
+    """PROXY v1 only on a dedicated tunnel endpoint. Do not consume any TLS bytes."""
+    if not ipaddress.ip_address(connection.getpeername()[0]).is_loopback:
+        raise ValueError('Expected loopback forwarder')
+    loop = asyncio.get_running_loop()
+    line = bytearray()
+    while len(line) < 107:
+        byte = await loop.sock_recv(connection, 1)
+        if not byte:
+            raise ValueError('Truncated relay header')
+        line.extend(byte)
+        if line.endswith(b'\r\n'):
+            break
+    else:
+        raise ValueError('Relay header too long')
+    parts = line[:-2].decode('ascii').split(' ')
+    if parts == ['PROXY', 'UNKNOWN']:
+        return None
+    if len(parts) != 6 or parts[0] != 'PROXY' or parts[1] not in ('TCP4','TCP6'):
+        raise ValueError('Invalid relay header')
+    source, destination = map(ipaddress.ip_address, parts[2:4])
+    if (source.version != destination.version or parts[1] != f'TCP{source.version}'
+            or not all(s.isdigit() and 0 < int(s) <= 65535 for s in parts[4:])):
+        raise ValueError('Invalid relay endpoint')
+    return str(source), int(parts[4])
+
+
 class BoundedTLSServer:
     """Small Server-compatible listener; established streams belong to callback.
 
@@ -77,7 +104,8 @@ class BoundedTLSServer:
     asyncio.Server, they do not terminate already established application streams.
     """
     def __init__(self, listener, callback, context, *, budget, handshake_timeout,
-                 shutdown_timeout, stream_limit):
+                 shutdown_timeout, stream_limit, proxy_v1=False):
+        self._proxy_v1 = proxy_v1
         self._socket, self._callback, self._context = listener, callback, context
         self.budget = budget
         self._handshake_timeout, self._shutdown_timeout = handshake_timeout, shutdown_timeout
@@ -146,6 +174,9 @@ class BoundedTLSServer:
             # Windows can inherit Nagle on sockets wrapped by connect_accepted_socket.
             # Send small game frames promptly even while earlier data is unacknowledged.
             connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            origin = None
+            if self._proxy_v1:
+                origin = await asyncio.wait_for(relay_peer(connection), min(2, self._handshake_timeout))
             transport, _ = await loop.connect_accepted_socket(lambda: protocol, connection,
                 ssl=self._context, ssl_handshake_timeout=self._handshake_timeout,
                 ssl_shutdown_timeout=self._shutdown_timeout)
@@ -153,6 +184,7 @@ class BoundedTLSServer:
                 transport.abort()
                 return
             writer = asyncio.StreamWriter(transport, protocol, reader, loop)
+            writer.relay_peer = origin
             result = self._callback(reader, writer)
             self.stats["established"] += 1
             if inspect.isawaitable(result):
@@ -194,12 +226,14 @@ class BoundedTLSServer:
 
 
 def create_listener(callback, host, port, context, *, backlog, budget,
-                    handshake_timeout, shutdown_timeout, stream_limit):
+                    handshake_timeout, shutdown_timeout, stream_limit, proxy_v1=False):
     from .tls_transport import TLSConfigurationError
     try:
         address = ipaddress.ip_address(host)
     except (ValueError, TypeError):
         raise TLSConfigurationError("TLS bind host must be a numeric IPv4 or IPv6 address") from None
+    if proxy_v1 and not address.is_loopback:
+        raise TLSConfigurationError("Trusted relay listener must be loopback only")
     family = socket.AF_INET if address.version == 4 else socket.AF_INET6
     listener = socket.socket(family, socket.SOCK_STREAM)
     try:
@@ -213,7 +247,7 @@ def create_listener(callback, host, port, context, *, backlog, budget,
         listener.listen(backlog)
         listener.setblocking(False)
         return BoundedTLSServer(listener, callback, context, budget=budget,
-            handshake_timeout=handshake_timeout, shutdown_timeout=shutdown_timeout, stream_limit=stream_limit)
+            handshake_timeout=handshake_timeout, shutdown_timeout=shutdown_timeout, stream_limit=stream_limit, proxy_v1=proxy_v1)
     except BaseException:
         listener.close()
         raise

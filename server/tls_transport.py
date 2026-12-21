@@ -180,7 +180,7 @@ async def start_tls_server(client_connected, host, port, context, *, handshake_t
         shutdown_timeout=DEFAULT_SHUTDOWN_TIMEOUT, stream_limit=DEFAULT_STREAM_LIMIT, backlog=128,
         max_handshakes=32, max_handshakes_per_address=4, handshake_burst=16,
         handshakes_per_second=2.0, global_handshake_burst=64, global_handshakes_per_second=16.0,
-        max_addresses=4096):
+        max_addresses=4096, proxy_v1=False):
     """Start TLS-only listener; callback runs after the TLS handshake.
 
     Raw accepts are bounded before TLS allocation by global/source capacity and
@@ -199,7 +199,7 @@ async def start_tls_server(client_connected, host, port, context, *, handshake_t
         burst=handshake_burst, rate=handshakes_per_second, global_burst=global_handshake_burst,
         global_rate=global_handshakes_per_second, max_addresses=max_addresses)
     return create_listener(client_connected, host, port, context, backlog=backlog, budget=budget,
-        handshake_timeout=handshake, shutdown_timeout=shutdown, stream_limit=limit)
+        handshake_timeout=handshake, shutdown_timeout=shutdown, stream_limit=limit, proxy_v1=proxy_v1)
 
 
 async def close_tls_stream(writer, *, timeout=DEFAULT_SHUTDOWN_TIMEOUT):

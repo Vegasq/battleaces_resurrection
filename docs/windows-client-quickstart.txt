@@ -1,8 +1,14 @@
-BATTLE ACES RESURRECTION 0.7.1 - WINDOWS LAUNCHER
+BATTLE ACES RESURRECTION 0.7.2 - WINDOWS LAUNCHER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Run BattleAces-Launcher-0.7.1.exe. Client is selected by default.
+Run BattleAces-Launcher-0.7.2.exe. Client is selected by default.
+Online servers can record display names, stable profile IDs, connection times,
+match participants, reported ratings and results. Default journal retention is
+30 days or 128 MiB. The separate recent-match list keeps up to 1,000 games.
+Hosts may also enable IP storage for up to seven days. Ask the operator about
+their policy. Offline matches do not send a report to the community host.
+
 After installation, click Play. When you reopen the launcher, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.

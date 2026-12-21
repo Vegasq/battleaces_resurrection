@@ -316,12 +316,14 @@ class PublicMatchmaking:
                 choice = self.server.bot_catalog.choose(offer.mode, role=role, excluded_names=names,
                                                         target=strength_target)
                 names.add(choice.name)
-                bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice))
+                bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice, strength_target))
             name = 'public_' + offer.id
             require(name not in self.server.rooms, 'public match already launched')
             room = Room(self.server, name, bots=bots, mode=offer.mode, public_match=offer.id,
                         feedback_peers={slot: entry.session.peer for slot, entry in humans.items()},
                         command_scheduling=command_scheduling)
+            room.queue_seconds = {slot: round(max(0, self.clock() - entry.entered), 2)
+                                  for slot, entry in humans.items()}
             self.server.rooms[name], offer.room = room, room
             for slot, entry in humans.items():
                 peer = entry.session.peer

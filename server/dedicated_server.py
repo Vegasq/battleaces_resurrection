@@ -107,6 +107,7 @@ class Peer:
         if self.closed:
             return
         self.closed = True
+        self.exit_reason = reason
         while not self.outgoing.empty():
             self.outgoing.get_nowait()
         if reason:
@@ -142,6 +143,7 @@ class BotSeat:
     name: str
     deck: tuple[int, ...]
     choice: object = None
+    target: int | None = None
 
     def __post_init__(self):
         p.require(type(self.slot) is int and self.slot in range(4) and type(self.profile_id) is int and
@@ -240,6 +242,8 @@ class Room:
 
     def event(self, event, **fields):
         self.server.audit(event, room=self.name, match=self.match_id, **fields)
+        if self.server.monitor is not None:
+            self.server.monitor.match(self, event, fields)
         if self.server.match_observer is not None:
             self.server.match_observer(self, event, fields)
 
@@ -866,6 +870,8 @@ class DedicatedServer:
         self.ai_factory = ai_factory
         self.audit = audit or (lambda event, **fields: None)
         self.match_observer = None
+        self.monitor = None
+        self.relay_proxy_v1 = False
         self.data_dir = Path(data_dir) if data_dir else None
         self.input_timeout = input_timeout
         self.input_window = p.validate_input_window(input_window)
@@ -929,7 +935,7 @@ class DedicatedServer:
                         target = opposing_target(humans, slot)
                     choice = self.bot_catalog.choose(5, excluded_names=names, target=target)
                     names.add(choice.name)
-                    bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice))
+                    bots.append(BotSeat(slot, choice.profile, choice.name, choice.deck.units, choice, target))
             room = Room(self, name, community_lobby=lobby.id, mode=lobby.mode, bots=bots, map_id=lobby.map_id,
                         feedback_peers=humans, command_scheduling=command_modes == {True})
             self.rooms[name] = room
@@ -959,7 +965,7 @@ class DedicatedServer:
         if self.tls_context is not None:
             from .tls_transport import start_tls_server
             self.listener = await start_tls_server(self.handle, host, port, self.tls_context,
-                                                  stream_limit=p.MAX_BODY, backlog=64)
+                                                  stream_limit=p.MAX_BODY, backlog=64, proxy_v1=self.relay_proxy_v1)
         else:
             try:
                 loopback = ipaddress.ip_address(host).is_loopback
@@ -1028,6 +1034,8 @@ class DedicatedServer:
                 p.require(room.community_lobby is None and room.public_match is None,
                           'managed rooms require an accepted invitation or public ticket')
                 await room.join(peer, slot, profile_id, name)
+            if self.monitor is not None and not peer.closed:
+                self.monitor.connect(peer)
             ladder = peer.community and revision >= community_wire.LADDER_REVISION
             if ladder and not peer.closed:
                 peer.send(community_wire.LADDER_OFFER)
@@ -1063,6 +1071,8 @@ class DedicatedServer:
             self.audit("connection_error", connection=peer.connection, **failure_fields(error))
             peer.close("server error; see server log")
         finally:
+            if self.monitor is not None:
+                self.monitor.disconnect(peer, self.closing)
             if peer.community:
                 await self.community.disconnect(peer)
             elif peer.room:

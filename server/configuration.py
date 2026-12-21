@@ -41,6 +41,12 @@ class HostConfig:
     access_mode: str = 'invite'
     dashboard_host: str = '127.0.0.1'
     dashboard_port: int = 47624
+    monitoring: bool = True
+    relay_proxy_v1: bool = False
+    monitor_days: int = 30
+    monitor_mib: int = 128
+    monitor_reserve_mib: int = 512
+    monitor_ip_hours: int = 0
     minimum_client_revision: int = CLIENT_REVISION
     client_update_message: str = DEFAULT_UPDATE_MESSAGE
     experimental_command_scheduling: bool = True
@@ -62,7 +68,7 @@ def load_config(path):
         value = json.loads(raw.decode('utf-8-sig'), object_pairs_hook=pairs)
     except (OSError, UnicodeError, ValueError, RecursionError):
         raise ConfigurationError('Cannot read a bounded valid host configuration') from None
-    optional_fields = {'dashboard_host', 'dashboard_port', 'minimum_client_revision', 'client_update_message',
+    optional_fields = {'relay_proxy_v1', 'monitoring', 'monitor_days', 'monitor_mib', 'monitor_reserve_mib', 'monitor_ip_hours','dashboard_host', 'dashboard_port', 'minimum_client_revision', 'client_update_message',
                        'experimental_command_scheduling', 'wine_worker', 'upnp_port_mapping'}
     fields = set(HostConfig.__dataclass_fields__) - {'source', 'access_mode'} - optional_fields
     if (not isinstance(value, dict) or type(value.get('schema')) is not int or value['schema'] not in (1, 2)
@@ -76,6 +82,13 @@ def load_config(path):
     value.setdefault('experimental_command_scheduling', True)
     value.setdefault('wine_worker', None)
     value.setdefault('upnp_port_mapping', False)
+    if type(value.get('monitoring', True)) is not bool:
+        raise ConfigurationError('monitoring must be true or false')
+    for key, low, high in [('monitor_days', 1, 365), ('monitor_mib', 1, 4096),
+                           ('monitor_reserve_mib', 1, 1048576), ('monitor_ip_hours', 0, 168)]:
+        number = value.get(key, getattr(HostConfig, key))
+        if type(number) is not int or not low <= number <= high:
+            raise ConfigurationError(f'{key} must be an integer between {low} and {high}')
     worker = value['wine_worker']
     if worker is not None:
         required = {'wine_executable', 'windows_python', 'prefix_template'}
@@ -117,6 +130,10 @@ def load_config(path):
         address = ipaddress.IPv4Address(value['listen_host'])
     except ValueError:
         raise ConfigurationError('listen_host must be a numeric IPv4 bind address') from None
+    if type(value.get('relay_proxy_v1', False)) is not bool:
+        raise ConfigurationError('relay_proxy_v1 must be true or false')
+    if value.get('relay_proxy_v1') and (not address.is_loopback or value['allow_insecure_loopback']):
+        raise ConfigurationError('Trusted relay metadata requires an exclusive loopback TLS listener')
     if value['allow_insecure_loopback'] and not address.is_loopback:
         raise ConfigurationError('Development plaintext is restricted to numeric loopback')
     for name in ('assets_directory', 'data_directory', 'certificate_file', 'private_key_file', 'credential_directory'):

@@ -106,11 +106,12 @@ class Dashboard:
         self.changed = asyncio.Event()
         self.stopping = False
         self.persistence_ok = True
+        self.recording = True
         self.started = time.monotonic()
 
     async def start(self, host='127.0.0.1', port=47624):
-        ipaddress.IPv4Address(host)
-        rows = await asyncio.to_thread(read_history, self.path)
+        self.local = ipaddress.IPv4Address(host).is_loopback
+        rows = await asyncio.to_thread(read_history, self.path) if self.recording else []
         for row in rows:
             if row['state'] not in TERMINAL:
                 row = dict(row, state='interrupted', ended_at=utc(), winning_alliance=None)
@@ -118,7 +119,8 @@ class Dashboard:
             self.records[row['id']] = row
         self.listener = await asyncio.start_server(self.handle, host, port, limit=8192, backlog=32)
         self.server.match_observer = self.record
-        self.worker = asyncio.create_task(self.persist())
+        if self.recording:
+            self.worker = asyncio.create_task(self.persist())
         return self.listener.sockets[0].getsockname()
 
     def record(self, room, event, fields):
@@ -147,6 +149,9 @@ class Dashboard:
                    ended_at=now if state in TERMINAL else None)
         if not valid_record(row):
             self.persistence_ok = False
+            return
+        if not self.recording and state in TERMINAL:
+            self.records.pop(row['id'], None)
             return
         self.records[row['id']] = row
         self.records.move_to_end(row['id'])
@@ -182,7 +187,7 @@ class Dashboard:
         history = [row for row in reversed(self.records.values()) if row['state'] in TERMINAL]
         pages = max(1, (len(history) + PAGE_SIZE - 1) // PAGE_SIZE)
         page = min(page, pages - 1)
-        return dict(utc=utc(), uptime_seconds=int(time.monotonic()-self.started),
+        return dict(utc=utc(), recording=self.recording, uptime_seconds=int(time.monotonic()-self.started),
                     online=players, active=active, history=history[page*PAGE_SIZE:(page+1)*PAGE_SIZE],
                     history_total=len(history), history_limit=HISTORY_LIMIT, page=page, pages=pages,
                     completed=sum(row['state']=='completed' for row in history),
@@ -218,7 +223,36 @@ class Dashboard:
                 if 'transfer-encoding' in headers or headers.get('content-length', '0') != '0': return
                 if not target.startswith('/') or target.startswith('//'): return
                 route = urlsplit(target)
-                if route.path == '/api/status':
+                if route.path == '/api/activity':
+                    peer = writer.get_extra_info('peername')
+                    if not (self.local and peer and ipaddress.ip_address(peer[0]).is_loopback and
+                            (hostname == 'localhost' or ipaddress.ip_address(hostname).is_loopback)):
+                        await self.reply(writer, 403, b'Local access only.', 'text/plain')
+                        return
+                    monitor = getattr(self.server, 'monitor', None)
+                    if monitor is None:
+                        await self.reply(writer, 404, b'Monitoring disabled.', 'text/plain')
+                        return
+                    query = parse_qs(route.query, strict_parsing=True, max_num_fields=5)
+                    if set(query) - {'day','player','mode','outcome','page'} or any(len(v)!=1 for v in query.values()):
+                        raise ValueError()
+                    day, player, mode, outcome, page = (query.get(k, [''])[0] for k in
+                                                        ('day','player','mode','outcome','page'))
+                    if day and datetime.strptime(day, '%Y-%m-%d').date().isoformat() != day:
+                        raise ValueError()
+                    if len(player)>80 or len(mode)>12 or len(outcome)>24 or not 0 <= int(page or 0) < 100000:
+                        raise ValueError()
+                    try:
+                        data = await monitor.query(day, player, mode, outcome, int(page or 0))
+                        frames = {room.match_id: room.frame for room in self.server.rooms.values()}
+                        for game in data.get('games', []):
+                            if game['state'] == 'running' and game['id'] in frames:
+                                game['seconds'] = round(frames[game['id']] * .05, 2)
+                    except asyncio.QueueFull:
+                        data = dict(unavailable=True)
+                    body = json.dumps(data, ensure_ascii=True).encode('ascii')
+                    mime = 'application/json'
+                elif route.path == '/api/status':
                     query = parse_qs(route.query, strict_parsing=True, max_num_fields=1)
                     if set(query) - {'page'}: raise ValueError()
                     page = int(query.get('page', ['0'])[0])

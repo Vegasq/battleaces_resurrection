@@ -1,56 +1,118 @@
-SERVER WEB DASHBOARD175
-2026-10-25. Read-only server feature; original game/helper/protocol unchanged.
+SERVER DASHBOARD AND ACTIVITY JOURNAL | 0.7.2
 
-Open the dashboard
-Start the updated server normally with Start Server.exe. On that same PC open:
-  http://127.0.0.1:47624
-The console prints the dashboard address. It starts/stops with the host; no
-separate web program,Node installation,external CDN or database setup is needed.
-Published GitHub174 installers predate this feature. The current557 server
-installer includes the dashboard;174clients remain protocol-compatible.
+Start the server, then open http://127.0.0.1:47624 on that PC. The dashboard
+refreshes every three seconds. Select Games or Sessions under Daily report.
+Filter by UTC date, name or profile ID. Mode and result apply to games.
+Details shows the teams and links to that player's activity for the date.
+The host needs no separate dashboard installation or external web assets.
 
-What it shows
-- Online player names,stable profile IDs and availability from the live directory.
-- Preparing/loading/running games:mode,players,bots and elapsed simulation time.
-- Completed/aborted match history with participant IDs,names,teams,duration and
-  the authoritative winning alliance when the simulation reports one.
-- Server uptime and retained completed-match count,automatic3-second refresh,
-  paged history,and a disconnected indicator retaining the last received view.
-Bots are labelled separately and never receive a human account ID. Renames do
-not rewrite old match participant names. This adds no ranking or rating system.
+What the report measures
 
-Access and configuration
-Existing schema1/2 host configs remain valid. Optional fields in config/host.json:
+Only registered sessions count. A health check or rejected handshake does
+not count as a player. Reconnecting creates a new session linked to the
+previous retained session for that profile. Names may change. The server
+cannot identify different people sharing one profile.
+Games start when the simulation starts, after matchmaking and loading.
+A game cancelled before that can have an aborted record without a start.
+Hourly starts, game modes and completions use UTC. A game spanning midnight
+appears on each relevant day. Start and finish each count on their own day.
+Median duration uses completed simulation times. Abort rate counts aborted
+and interrupted games divided by all finished games including those failures.
+Queue time runs from entering the public queue through committing the offer.
+Team, slot, map ID or default mode, individual AI targets and difficulty
+are captured at preparation. Network ladder MMR comes from player reports.
+Projected MMR follows the client team calculation and cannot confirm a local
+save. A missing result never grants a win. An interrupted session's exact
+disconnect time is unknown. Restart reconciliation records the detection time.
+
+Recording and privacy
+
+Inform players before enabling a server. The journal contains timestamps,
+names, profile IDs, session IDs, match participants, results and ratings.
+Only server-hosted games are visible, including games with one human and
+bots. Offline play has no reporting path. No chat, credentials, packet
+payloads or IP addresses enter the journal. Keep private data out of Git.
+The public website's activity endpoint still shows anonymous totals only.
+
+Optional host.json fields and defaults, applied on restart
+
+  "monitoring": true,
+  "monitor_days": 30,
+  "monitor_mib": 128,
+  "monitor_reserve_mib": 512,
+  "monitor_ip_hours": 0,
+  "relay_proxy_v1": false,
   "dashboard_host": "127.0.0.1",
   "dashboard_port": 47624
-Default is access from the host PC only. Port0 disables the dashboard and its
-history recording. The web port must differ from the game port47623.
-For a deliberately public/LAN read-only view,set dashboard_host to0.0.0.0 and
-allow the web TCP port through the applicable firewall/router. Visitors then use
-http://<server-IP>:47624. This exposes names,stable profile IDs and match summaries
-to anyone who can reach that port. It is an unauthenticated HTTP status page,
-with no administration actions. Existing gameplay TLS remains separate.
-The direct listener accepts numeric IPv4/localhost Host headers. A domain/HTTPS
-reverse proxy must set its upstream Host to127.0.0.1:<web-port>;proxy provisioning
-and authentication are not included. No firewall/router changes are automatic.
 
-History and recovery
-data/web-matches.json retains the latest1000match summaries. There is no import
-of older rotated diagnostics; history begins with this version enabled. Active
-summaries are published at match lifecycle transitions,not on every frame.
-An unfinished saved match becomes Interrupted after a process restart,with no
-invented winner. Completed results cannot be overwritten by result-screen cleanup.
-Disk writes run off the match loop,coalesce bursts and use flush/atomic replace.
-Up to the last pending update can be lost on an abrupt crash;this is an operator
-history view,not a transactional ranked-results ledger. Normal shutdown flushes.
-Corrupt history is preserved and the dashboard refuses to start;game hosting
-continues with a console notice. Write failures appear in the live page and the
-last successfully saved file stays intact. A port conflict also leaves hosting
-available with a notice. No raw logs,IP addresses,tokens,keys,paths or game assets
-are served. Only the page,CSS,JavaScript and sanitized /api/status are routable.
-Existing profiles/invite backup does NOT include this new history file. Preserve
-it separately while the server is stopped when migrating hosts.
+Set dashboard_port to 0 to hide the web interface while retaining the
+journal. Setting monitoring to false disables new journal and recent-match
+writes. Existing web-matches.json is preserved. Gameplay, profiles, normal
+host logs and live status are separate. The recent-match view retains
+up to 1,000 matches in web-matches.json when the dashboard is running.
+Its limit is independent of the journal. The normal profile backup does
+not include the journal, addresses or recent-match view.
 
+Keep the dashboard on loopback. It is read-only and has no login. Anyone
+on the same machine could see the report. Do not reverse proxy it. An
+older LAN/public bind still exposes its original names and recent games,
+but disables the daily report API. Never forward the dashboard port.
+
+Raw IP retention is off by default. Where appropriate, set monitor_ip_hours
+to an integer from 1 through 168. Tell players the chosen expiry. For each
+registered session the operator can inspect the owner-only file under
+data/monitor/addresses ending in the session ID followed by .ip. Do not
+copy these files into backups. Only a masked IPv4 /24 or IPv6 /48 appears
+in local session details. Raw addresses never go into the web API, URLs,
+compressed segments or daily summaries. Expired masks are hidden on read.
+Cleanup runs about every 30 seconds and at startup. While the host is
+stopped no process can remove files. Setting the value back to zero and
+restarting removes old address records. Unknown is expected for loopback,
+missing source information or ordinary SSH reverse forwarding.
+
+Optional relay integration for operators
+
+Leave relay_proxy_v1 false for normal direct TLS or a plain SSH forward.
+For trusted source metadata use an exclusive loopback TLS endpoint behind
+a controlled TCP proxy. This requires coordinated changes on both ends.
+The public edge must generate exactly one PROXY v1 header from its observed
+socket, never accept a header supplied by a public client. For example,
+an HAProxy TCP frontend with no accept-proxy option can send to a private
+SSH reverse port using this backend server directive:
+
+  server host 127.0.0.1:47626 send-proxy
+
+The private port in this example forwards only to the game host's loopback
+TLS port. Keep the tunnel endpoints private. Restrict access to the trusted
+forwarder at both ends. PROXY v1 itself does not authenticate local callers.
+Do not enable this on shared systems with untrusted local processes. Route
+health probes through the same frontend. Set listen_host to 127.0.0.1 and
+relay_proxy_v1 to true only after the forwarder is ready. All connections
+then require a header followed by the usual end-to-end game TLS handshake.
+Direct clients cannot connect to that dedicated listener. Roll back both
+settings and the tunnel together. No relay-side history or database is needed.
+
+Storage and recovery
+
+The host stores newline JSON under data/monitor, indexed by UTC day and
+segment number. The active .open segment closes at midnight or 2 MiB
+(less for small budgets). Each closed segment has a .summary of event
+counts and byte sizes. Python 3.14 uses Zstandard level 9 and reads gzip.
+Earlier Python uses gzip level 6. Use 3.14 to read .zst archives.
+The worker streams compression to a temporary file and verifies the decoded
+digest before replacing the original. It can recover incomplete tails and
+interrupted rotation. Keep damaged files for diagnosis.
+Retention is 1 to 365 UTC days. The 1 to 4096 MiB budget covers journal,
+summaries, address contents and rotation workspace, excluding filesystem
+overhead. Expired days go first, then oldest archives. The free space
+reserve is 1 to 1048576 MiB. Keep headroom for the OS and player profiles.
+The bounded writer can drop events during overload or disk failure. Check
+the storage warning and dropped count. Correct disk space and permissions
+before restarting. A crash can lose pending changes. This operational
+history is not a transactional record of rating saves.
+
+
+Historical validation for the original dashboard (build 175)
 Implementation and validation
 server/web_dashboard.py owns bounded HTTP requests,live snapshots and atomic
 history. server/web_dashboard_page.py contains self-contained responsive assets.

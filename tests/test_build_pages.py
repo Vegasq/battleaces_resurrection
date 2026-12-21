@@ -187,6 +187,15 @@ class PagesTests(unittest.TestCase):
         self.assertIn(b'/releases/tag/v0.7.1', pages[parent])
         self.assertIn('updates/media/player-mmr-071.webp', pages)
 
+    def test_server_report_stays_on_base_page_after_release(self):
+        parent = 'updates/0.7.0/index.html'
+        old = site.update_files('v0.7.1', False)
+        self.assertNotIn(b'server-report-072', old[parent])
+        new = site.update_files('v0.7.2', False, '2026-12-21T00:00:00Z')
+        self.assertNotIn('updates/0.7.2/index.html', new)
+        self.assertIn('updates/media/server-report-072.webp', new)
+        self.assertLess(new[parent].index(b'id="patch-0.7.2"'), new[parent].index(b'id="patch-0.7.1"'))
+
     def test_multiple_patches_are_newest_first_with_unique_anchors(self):
         base = site.updates_for('v0.7.0', False)[0]
         patches = [dict(base, version='0.7.'+n) for n in ('2', '10')]
