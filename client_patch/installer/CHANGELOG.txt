@@ -1,3 +1,11 @@
+## 0.7.1
+
+### Since 0.7.0
+
+- **Unit Deck** Buying a blueprint leaves your chosen slots alone. Fill an empty slot with Equip to clear the warning. Completed replacements on a starter deck now survive a restart after Proving Grounds.
+- **Player MMR** In Client → Settings, enter a whole number from 0 to 2000 and choose Save MMR. Auto uses your rating to pick your opponent. Your fixed AI setting and Proving Grounds wins stay intact.
+- **Matching versions** Online play requires the same release on every client and the server. Update both sides to 0.7.1. For LAN hosting, install the new server in an empty folder.
+
 ## 0.7.0
 
 ### Since 0.6.0

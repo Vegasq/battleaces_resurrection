@@ -1,8 +1,8 @@
-BATTLE ACES RESURRECTION 0.7.0 - WINDOWS LAUNCHER
+BATTLE ACES RESURRECTION 0.7.1 - WINDOWS LAUNCHER
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
-Run BattleAces-Launcher-0.7.0.exe. Client is selected by default.
+Run BattleAces-Launcher-0.7.1.exe. Client is selected by default.
 After installation, click Play. When you reopen the launcher, Play appears if the
 installed client matches. Editing your player name or server brings back
 Install / Update. To apply the same patch again, choose Reinstall.
@@ -20,7 +20,7 @@ Reachable without a version. A failed check does not block installation.
 Leave the address blank for offline play. See CHANGELOG.txt for details.
 
 Online play requires the same package version on every PC and server.
-Replace the early 0.7.0 test draft on all machines. If Check shows
+Update the server separately from the launcher. If Check shows
 Mismatch, install the same release everywhere, then select Check again.
 Play Offline remains available.
 In Custom, the host chooses Game Mode. Select 2v2 for four human seats
@@ -30,7 +30,13 @@ teammate in Friends. After they accept, the leader selects Play.
 If match startup fails after acceptance, retry Play from the menu.
 
 In the launcher, Client > Progression > Add War Credits tops up the cost
-of unowned blueprints. Spend the credits in Collection.
+of unowned blueprints. Spend the credits in Collection. To add a purchased
+unit to your deck, choose a slot in Unit Deck and select Equip.
+
+Close the game to edit your rating. In Client > Settings, scroll to Player
+MMR, check the profile name, enter 0 to 2000 and select Save MMR. Discard
+cancels the edit. Automatic AI uses each player's rating in 2 vs AI. A fixed
+AI setting still takes priority and Proving Grounds wins stay intact.
 In the game, General > Play Tutorial runs locally.
 
 On a home network, you can keep

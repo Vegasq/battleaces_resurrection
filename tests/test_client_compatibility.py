@@ -44,7 +44,7 @@ class ClientCompatibilityTests(DedicatedFixture):
     async def test_exact_package_version_is_mandatory_even_with_zero_minimum(self):
         await self.start(minimum_client_revision=0)
         for community in (True, False):
-            for revision, package in ((None,None),(1,None),(5,'0.6.0'),(5,'0.7.1'),
+            for revision, package in ((None,None),(1,None),(5,'0.6.0'),(5,'0.7.0'),(5,'0.7.2'),
                                       (5,policy.PACKAGE_VERSION+'-test.1'),(5,policy.PACKAGE_VERSION+'+1')):
                 with self.subTest(community=community, package=package, revision=revision):
                     peer = await self.handshake(revision, community=community, package=package)

@@ -1,5 +1,5 @@
 """Client release policy, separate from the deterministic game protocol."""
-PACKAGE_VERSION = '0.7.0'
+PACKAGE_VERSION = '0.7.1'
 CLIENT_REVISION = 1
 DEFAULT_UPDATE_MESSAGE = (f'Client update required ({PACKAGE_VERSION}).\n'
                           'Install the matching Battle Aces client.')

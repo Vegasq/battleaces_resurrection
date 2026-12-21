@@ -1,4 +1,4 @@
-BATTLE ACES RESURRECTION 0.7.0 - WINDOWS HOST
+BATTLE ACES RESURRECTION 0.7.1 - WINDOWS HOST
 
 GitHub release page:
 https://github.com/Vegasq/battleaces_resurrection/releases
@@ -6,7 +6,7 @@ RC4.2 and later can answer the client installer's server check over the existing
 TLS game port. In RC open mode it reports the verified package version
 without signing in a player. Invite-only servers keep their original behavior.
 
-Open BattleAces-Launcher-0.7.0.exe and select Server. For a new host,
+Open BattleAces-Launcher-0.7.1.exe and select Server. For a new host,
 choose an empty folder outside the game folder and select Install Server.
 Reuse a server folder only if it was installed by the same build.
 Updating the launcher does not update older server folders. Keep those
@@ -171,8 +171,8 @@ the host is unnecessary. Never upload imported assets as project releases.
 
 Copy config/host.example.json to config/host.json. Paths in this file are relative
 to the config directory, regardless of the terminal's current directory.
-Install the same release on the server and every client. Replace the
-early 0.7.0 test draft on all machines. Unversioned clients cannot join.
+Install the same release on the server and every client. Unversioned
+clients cannot join.
 minimum_client_revision controls features within the release. Setting it
 to zero cannot allow a different release. See docs/client-version-policy.txt.
 Set listen_host (numeric IPv4 bind address), listen_port, asset/data directories,
