@@ -53,10 +53,15 @@ up to 1,000 matches in web-matches.json when the dashboard is running.
 Its limit is independent of the journal. The normal profile backup does
 not include the journal, addresses or recent-match view.
 
-Keep the dashboard on loopback. It is read-only and has no login. Anyone
-on the same machine could see the report. Do not reverse proxy it. An
-older LAN/public bind still exposes its original names and recent games,
-but disables the daily report API. Never forward the dashboard port.
+The protected host build accepts only loopback connections. Sign in as
+admin with the generated password from data/dashboard-private/password.txt
+on the host. Only the hosting account and SYSTEM have file permissions on
+Windows. Keep it out of backups, chat and URLs. Use a private browser window
+on shared PCs and close it when finished. To rotate, stop the host, remove
+only that password file, and restart. A malformed or unprotected credential
+disables the dashboard. A non-loopback bind also disables the dashboard.
+Never forward or reverse proxy this port. The original public 0.7.2 installer
+predates this change. Do not replace a protected host with that build.
 
 Raw IP retention is off by default. Where appropriate, set monitor_ip_hours
 to an integer from 1 through 168. Tell players the chosen expiry. For each

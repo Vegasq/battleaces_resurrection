@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import hmac
+import secrets
 from collections import OrderedDict
 from datetime import datetime, timezone
 import ipaddress
@@ -13,6 +16,7 @@ import stat
 import time
 from urllib.parse import parse_qs, urlsplit
 
+from . import credentials as private
 from .web_dashboard_page import PAGE, STYLE, SCRIPT
 from .profile_io import _await_owned
 
@@ -89,11 +93,25 @@ def write_history(path, rows):
     if len(encoded) > MAX_BYTES: raise ValueError('Dashboard history exceeds its limit')
     temporary = path.with_name('.web-matches-' + os.urandom(12).hex() + '.tmp')
     try:
-        with temporary.open('xb') as stream:
-            stream.write(encoded); stream.flush(); os.fsync(stream.fileno())
+        private._write_file(temporary, encoded)
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def dashboard_authorization(directory, *, initialize=False):
+    """Only the host account can read this per-installation credential."""
+    folder = Path(directory) / 'dashboard-private'
+    password = folder / 'password.txt'
+    if initialize:
+        private._ensure_private_directory(folder)
+        if not password.exists():
+            private._write_file(password, secrets.token_urlsafe(32).encode('ascii'))
+    private._assert_private_path(folder, directory=True)
+    raw = private._read_file(password, 43)
+    if not re.fullmatch(rb'[A-Za-z0-9_-]{43}', raw):
+        raise ValueError('Invalid dashboard credential')
+    return 'Basic ' + base64.b64encode(b'admin:' + raw).decode('ascii')
 
 
 class Dashboard:
@@ -111,7 +129,17 @@ class Dashboard:
 
     async def start(self, host='127.0.0.1', port=47624):
         self.local = ipaddress.IPv4Address(host).is_loopback
+        if not self.local:
+            raise ValueError('Dashboard requires loopback')
+        self._authorization = await asyncio.to_thread(
+            dashboard_authorization, self.path.parent, initialize=True)
         rows = await asyncio.to_thread(read_history, self.path) if self.recording else []
+        if self.recording and self.path.exists():
+            try:
+                await asyncio.to_thread(private._assert_private_path, self.path)
+            except private.CredentialError:
+                # Migrate legacy history once without rewriting protected files.
+                await asyncio.to_thread(write_history, self.path, rows)
         for row in rows:
             if row['state'] not in TERMINAL:
                 row = dict(row, state='interrupted', ended_at=utc(), winning_alliance=None)
@@ -213,22 +241,23 @@ class Dashboard:
                     headers[name.lower()] = value.strip()
                 # Local dashboard cannot be read through an unrelated DNS-rebinding host.
                 authority = headers.get('host', '')
-                hostname = authority.split(':')[0].lower()
-                try: host_ok = bool(ipaddress.IPv4Address(hostname))
-                except ValueError: host_ok = hostname == 'localhost'
-                if not host_ok:
-                    await self.reply(writer, 403, b'Use the server IP address.', 'text/plain'); return
+                peer = writer.get_extra_info('peername')
+                bind, port = writer.get_extra_info('sockname')[:2]
+                allowed = {bind, 'localhost', f'{bind}:{port}', f'localhost:{port}'}
+                if (not self.local or not peer or not ipaddress.ip_address(peer[0]).is_loopback
+                        or authority.lower() not in allowed
+                        or headers.get('sec-fetch-site', 'none') not in ('none', 'same-origin')
+                        or headers.get('origin', 'http://' + authority) != 'http://' + authority):
+                    await self.reply(writer, 403, b'Local access only.', 'text/plain'); return
+                if not hmac.compare_digest(headers.get('authorization', ''), self._authorization):
+                    await self.reply(writer, 401, b'Sign in required.', 'text/plain', head=method == 'HEAD')
+                    return
                 if method not in ('GET', 'HEAD'):
                     await self.reply(writer, 405, b'Read-only dashboard.', 'text/plain'); return
                 if 'transfer-encoding' in headers or headers.get('content-length', '0') != '0': return
                 if not target.startswith('/') or target.startswith('//'): return
                 route = urlsplit(target)
                 if route.path == '/api/activity':
-                    peer = writer.get_extra_info('peername')
-                    if not (self.local and peer and ipaddress.ip_address(peer[0]).is_loopback and
-                            (hostname == 'localhost' or ipaddress.ip_address(hostname).is_loopback)):
-                        await self.reply(writer, 403, b'Local access only.', 'text/plain')
-                        return
                     monitor = getattr(self.server, 'monitor', None)
                     if monitor is None:
                         await self.reply(writer, 404, b'Monitoring disabled.', 'text/plain')
@@ -278,8 +307,9 @@ class Dashboard:
 
     @staticmethod
     async def reply(writer, code, body, mime, *, head=False):
-        reason = {200:'OK', 403:'Forbidden', 404:'Not Found', 405:'Method Not Allowed'}[code]
-        header = (f'HTTP/1.1 {code} {reason}\r\nContent-Type: {mime}; charset=utf-8\r\n'
+        challenge = 'WWW-Authenticate: Basic realm="Battle Aces host"\r\n' if code == 401 else ''
+        reason = {200:'OK', 401:'Unauthorized', 403:'Forbidden', 404:'Not Found', 405:'Method Not Allowed'}[code]
+        header = (f'HTTP/1.1 {code} {reason}\r\n{challenge}Content-Type: {mime}; charset=utf-8\r\n'
                   f'Content-Length: {len(body)}\r\nConnection: close\r\nCache-Control: no-store\r\n'
                   "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
                   "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; "

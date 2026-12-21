@@ -47,7 +47,8 @@ when the bundled decoder is active.
 
 SERVER DASHBOARD
 While hosting,open http://127.0.0.1:47624 on the server PC for online players,
-active games and saved match history. The local daily report includes
+active games and saved match history. Use admin and the password in
+data/dashboard-private/password.txt. The local daily report includes
 session details and charts. Recording and web access are separate settings.
 See DASHBOARD.txt for privacy, disk limits and trusted relay configuration.
 (source:docs/server-dashboard175.txt).

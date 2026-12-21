@@ -30,7 +30,9 @@ def dashboard_status(config):
     import http.client
     connection=http.client.HTTPConnection('127.0.0.1',config.dashboard_port,timeout=5)
     try:
-        connection.request('GET','/api/status');response=connection.getresponse()
+        from server.web_dashboard import dashboard_authorization
+        connection.request('GET','/api/status',headers={'Authorization':dashboard_authorization(config.data_directory)})
+        response=connection.getresponse()
         require(response.status==200,'dashboard HTTP status differs')
         raw=response.read(1024*1024+1);require(len(raw)<=1024*1024,'dashboard response too large')
         result=json.loads(raw);require(result['persistence_ok'],'dashboard persistence failed')

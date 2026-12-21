@@ -352,7 +352,9 @@ class Verification:
     async def web_snapshot(self):
         reader, writer = await asyncio.open_connection('127.0.0.1', self.web_address[1])
         try:
-            writer.write(b'GET /api/status HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n')
+            from server.web_dashboard import dashboard_authorization
+            auth = dashboard_authorization(self.dashboard.path.parent)
+            writer.write(f'GET /api/status HTTP/1.1\r\nHost: localhost\r\nAuthorization: {auth}\r\nConnection: close\r\n\r\n'.encode('ascii'))
             await writer.drain()
             header = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), 5)
             require(header.startswith(b'HTTP/1.1 200'), 'dashboard did not serve history')

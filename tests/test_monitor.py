@@ -10,7 +10,7 @@ from unittest.mock import patch
 from server import community_protocol as c
 from server.monitor import Monitor, stamp
 from server.monitor_store import Journal, source_ip
-from server.web_dashboard import Dashboard
+from server.web_dashboard import Dashboard, dashboard_authorization
 from tests.test_public_matchmaking import TeamFixture
 
 NOW = 1797897590  # ten seconds before a UTC midnight
@@ -113,7 +113,7 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(web.close)
         async def get(route):
             reader,writer = await asyncio.open_connection(*address[:2])
-            writer.write(f'GET /api/{route} HTTP/1.1\r\nHost: localhost\r\n\r\n'.encode())
+            writer.write(f'GET /api/{route} HTTP/1.1\r\nHost: localhost\r\nAuthorization: {dashboard_authorization(self.cfg.data_directory)}\r\n\r\n'.encode())
             await writer.drain()
             raw = await reader.read()
             writer.close()

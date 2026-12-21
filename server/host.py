@@ -196,7 +196,7 @@ async def _run_owned(config, *, check_only=False, on_progress=None, on_ready=Non
             except (OSError, ValueError):
                 await dashboard.close()
                 dashboard = None
-                print('Dashboard unavailable: check its port and web-matches.json; game hosting continues.', file=sys.stderr)
+                print('Dashboard unavailable: check loopback, port, dashboard-private and web-matches.json; game hosting continues.', file=sys.stderr)
         address = await server.start(config.listen_host, config.listen_port)
         audit.raise_if_failed()
         if context is not None and not IPv4Address(address[0]).is_loopback and config.upnp_port_mapping:

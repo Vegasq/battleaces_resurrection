@@ -7,7 +7,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest import mock
 
-from server.web_dashboard import Dashboard, read_history, HISTORY_LIMIT
+from server.web_dashboard import Dashboard, read_history, HISTORY_LIMIT, dashboard_authorization
 from server.web_dashboard_page import SCRIPT
 from tests.test_dedicated_server import DedicatedFixture, wait_until
 
@@ -25,13 +25,38 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         await self.web.close()
         self.temporary.cleanup()
 
-    async def request(self, route='/', method='GET', host='127.0.0.1'):
+    async def request(self, route='/', method='GET', host='127.0.0.1', auth=True, extra=''):
         reader, writer = await asyncio.open_connection(*self.address[:2])
-        writer.write(f'{method} {route} HTTP/1.1\r\nHost: {host}\r\n\r\n'.encode('ascii'))
+        credentials = 'Authorization: '+dashboard_authorization(self.path.parent)+'\r\n' if auth else ''
+        writer.write(f'{method} {route} HTTP/1.1\r\nHost: {host}\r\n{credentials}{extra}\r\n'.encode('ascii'))
         await writer.drain()
         result = await asyncio.wait_for(reader.read(), 2)
         writer.close(); await writer.wait_closed()
         return result
+
+    async def test_all_routes_reject_anonymous_wrong_and_foreign_requests(self):
+        for route in ('/', '/dashboard.css', '/dashboard.js', '/api/status', '/api/activity?page=0'):
+            for extra in ('', 'Authorization: Basic d3Jvbmc=\r\n'):
+                raw = await self.request(route, auth=False, extra=extra)
+                self.assertIn(b'401 Unauthorized', raw)
+                self.assertIn(b'WWW-Authenticate: Basic', raw)
+                self.assertNotIn(b'p_alice', raw)
+            for extra in ('Sec-Fetch-Site: cross-site\r\n','Origin: http://localhost:9999\r\n'):
+                self.assertIn(b'403 Forbidden', await self.request(route,extra=extra))
+        self.assertIn(b'403 Forbidden', await self.request(host='192.0.2.1'))
+        self.assertIn(b'401 Unauthorized', await self.request(method='HEAD',auth=False))
+        self.assertIn(b'200 OK', await self.request('/',host='localhost'))
+
+    async def test_bind_and_password_fail_closed(self):
+        await self.web.close()
+        web = Dashboard(self.server,self.path)
+        with self.assertRaises(ValueError):
+            await web.start('0.0.0.0',0)
+        key = self.path.parent/'dashboard-private'/'password.txt'
+        key.write_bytes(b'bad')
+        with self.assertRaises(ValueError):
+            await web.start('127.0.0.1',0)
+        self.assertIsNone(web.listener)
 
     def room(self, id='match_one'):
         return NS(match_id=id, mode=1, public_match=None, community_lobby='custom', frame=0,
