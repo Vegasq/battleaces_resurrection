@@ -4,11 +4,19 @@ Updated:2026-12-21. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.2 | SERVER MONITORING | PLANNED
-[ ] #8 Track sessions and match outcomes including AI games. Verify
-    source IP handling through the relay and limit operator access.
-[ ] #8 Measure storage, compress daily and enforce retention limits.
-[ ] #8 Refresh the local dashboard and test recovery and privacy.
+0.7.2 | SERVER MONITORING | PRIVATE BUILD VERIFIED
+[x] #8 Record registered sessions, match starts and outcomes including
+    solo AI, mixed 2vAI, PvP and custom rematches. Isolated reverse SSH
+    tests cover plain forwarding and trusted source metadata.
+[x] #8 Benchmark storage, rotate at UTC midnight and size limits, bound
+    disk use, protect IP files and test expiry and crash recovery.
+[x] #8 Refresh the dashboard and verify player and match filters, details,
+    public aggregate isolation and desktop/mobile presentation.
+[x] Verify the paired 0.7.2 launcher and packaged server on isolated data.
+Release follow-up: leave IP recording off until the operator chooses a
+retention period and informs players. Plain SSH cannot report source IPs.
+For the community deployment, measure relay free space with operator
+access and coordinate any proxy change separately. See server-dashboard175.txt.
 
 0.7.1 | DECK WARNINGS AND PLAYER MMR | RELEASED 2026-12-21
 Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.

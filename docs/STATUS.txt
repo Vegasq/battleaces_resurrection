@@ -1,3 +1,34 @@
+2026-12-21 | 0.7.2 PRIVATE TEST BUILD | feature/release-0.7.2
+Clean source 9e84867. local/rc072/combined1/Battle Aces Launcher.exe
+SHA256 6d17bb0c356d6e9f79d9a0a286bb167795a081720e9e8152f07e40a16a6e7937.
+Both embedded ZIP hashes match pair1/build-report.json. Both verify
+commands passed. No changes to desktop installs, public host, release
+or website deployment. Issue #8 remains open for the release.
+
+Evidence under local/rc072
+- regression.log: 153 run, 152 passed and one native test skipped. The
+  skipped case passed with opt-in in focused.log (23 passed). Includes
+  a new four-player synthetic custom rematch and disconnect check.
+- packages.log: 132 run on Python 3.14, 131 passed. The skipped Windows
+  private snapshot test passed with opt-in in acl.log. audit.log: 1,656
+  source entries checked, no failures. Site tests include patch grouping.
+- smoke.log: bundled 3.14.8 host, two scripted peers, native worker on
+  loopback, four frames, disconnect, one abort, restart, two sessions and
+  Zstandard rollover readback. Separate SSH tests used TLS. The Windows
+  virtual environment launcher broke worker PID matching on the first
+  attempt. ssh-test2.log used the base interpreter with the same AsyncSSH
+  dependency. Plain reverse forwarding yielded zero IP files. A trusted
+  test header produced one restricted record, masked in the report.
+- preview.py: Edge at 390 and 1440 CSS pixels. Filtered 2vAI, opened a
+  game, followed its player to sessions, viewed details and cleared filters.
+  Sample data only. Reviewed WebP staged for /updates/0.7.0/#patch-0.7.2.
+- py -3.14 -m tools.benchmark_monitor: synthetic 1,000 games over one day,
+  5,839,550 JSON bytes, 291,311 gzip, 217,296 Zstandard (three segments,
+  excluding summaries, IP sidecars and filesystem overhead). IDs vary.
+  Host data volume had 546.9 GiB free. No journal writes on the relay.
+  The live public activity file returned only players, matches and updated
+  (47 bytes at the check). Free disk on the remote relay was not measured.
+
 2026-12-21 | 0.7.1 RELEASED
 Stable tag v0.7.1 at c817723. All five public downloads matched the
 staged files. The 0.7.0 launcher verified the signed update. Backed up
