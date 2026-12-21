@@ -111,9 +111,12 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         web = Dashboard(server, self.cfg.data_directory/'web-matches.json')
         address = await web.start('127.0.0.1', 0)
         self.addAsyncCleanup(web.close)
-        async def get(route):
+        async def get(route, *, reveal=False, authenticated=True):
             reader,writer = await asyncio.open_connection(*address[:2])
-            writer.write(f'GET /api/{route} HTTP/1.1\r\nHost: localhost\r\nAuthorization: {dashboard_authorization(self.cfg.data_directory)}\r\n\r\n'.encode())
+            headers = f'Authorization: {dashboard_authorization(self.cfg.data_directory)}\r\n' if authenticated else ''
+            if reveal:
+                headers += 'X-Dashboard-Action: reveal\r\n'
+            writer.write(f'GET /api/{route} HTTP/1.1\r\nHost: localhost\r\n{headers}\r\n'.encode())
             await writer.drain()
             raw = await reader.read()
             writer.close()
@@ -124,7 +127,18 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(b'192.0.2.55',payload)
         self.assertNotIn(b'2001:db8::22',payload)
         self.assertNotIn(b'lee',payload)
+        for row in data['sessions']:
+            url = 'session-ip?session=' + row['id']
+            self.assertIn(b'401 Unauthorized', await get(url, reveal=True, authenticated=False))
+            self.assertIn(b'403 Forbidden', await get(url))
+            answer = await get(url, reveal=True)
+            self.assertIn(b'Cache-Control: no-store', answer)
+            self.assertIn(b'2001:db8::22' if ':' in row['network'] else b'192.0.2.55', answer)
+        self.assertIn(b'403 Forbidden', await get('session-ip?session=../', reveal=True))
+        m.clock = lambda: NOW + 3601
+        self.assertIn(b'"ip": null', await get(url, reveal=True))
         web.local = False
+        self.assertIn(b'403 Forbidden', await get(url, reveal=True))
         self.assertIn(b'403 Forbidden',await get('activity'))
         self.assertNotIn(b'192.0.2',await get('status'))
 

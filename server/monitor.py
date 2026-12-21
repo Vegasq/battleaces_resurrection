@@ -262,8 +262,10 @@ class Monitor:
                 self.dropped += 1
                 self.next_scan = 0
 
-    def report(self, day, player, mode, outcome, page):
+    def report(self, day, player, mode, outcome, page, reveal_session=None):
         now = self.clock()
+        if reveal_session is not None:
+            return dict(ip=self.store.address(reveal_session, now))
         day = day or str(date_of(now))
         # A complete cache also covers sessions and matches spanning midnight.
         if day < str(date_of(now) - timedelta(days=self.store.days-1)) or day > self.day:

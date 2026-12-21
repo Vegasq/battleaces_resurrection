@@ -107,6 +107,24 @@ el('previous').addEventListener('click',()=>{if(busy)return;page=Math.max(0,page
 el('next').addEventListener('click',()=>{if(busy)return;page++;refresh();});
 let activityPage=0,tab='games',sequence=0,timer,followToday=true;
 const clock=iso=>iso.slice(11,19);
+function addressButton(session){
+ const b=node('button','Show IP');
+ b.type='button';
+ b.onclick=async()=>{
+  if(b.textContent.startsWith('IP ')){b.textContent='Show IP';return;}
+  b.disabled=true;
+  try{
+   const response=await fetch('/api/session-ip?session='+encodeURIComponent(session),{
+    cache:'no-store',headers:{'X-Dashboard-Action':'reveal'},signal:AbortSignal.timeout(5000)});
+   if(!response.ok)throw new Error();
+   const data=await response.json();
+   b.textContent=data.ip?'IP '+data.ip+' · Hide':data.unavailable?'Try again':'IP unavailable';
+  }catch{b.textContent='Try again';}
+  finally{b.disabled=false;}
+ };
+ return b;
+}
+el('details').addEventListener('close',()=>el('detail-body').replaceChildren());
 function detail(r){
  const box=el('detail-body');
  box.replaceChildren(node('p',r.type==='session'?'SESSION':'GAME','eyebrow'),node('h2',r.name||r.kind+' / '+r.mode),node('p',r.id,'identity'));
@@ -118,14 +136,15 @@ function detail(r){
    a.append(node('strong','Team '+(p.team+1)+' · '+p.name+(p.bot?' [Bot]':'')));
    let info=[p.difficulty,p.mmr!=null?p.mmr+' MMR':null,p.projected_mmr!=null?'Projected '+p.projected_mmr:null,p.wait!=null?'Queue '+p.wait+'s':null,p.outcome];
    a.append(node('p',info.filter(Boolean).join(' · '),'muted'));
-   if(p.session)a.append(node('p','Session '+p.session,'identity'));
+   if(p.profile)a.append(node('p','Profile '+p.profile,'identity'));
+   if(p.session&&!p.bot)a.append(node('p','Session '+p.session,'identity'),addressButton(p.session));
    if(p.profile)a.append(related(p.profile,'sessions'));
    box.append(a);
   }
  }else{
   box.append(node('p','Profile '+r.profile),node('p','Network '+(r.network||'unknown')),node('p',r.previous?'Reconnected after '+r.previous:'First retained connection'));
   if(r.seconds!=null)box.append(node('p',duration(r.seconds)+' connected'));
-  box.append(related(r.profile,'games'));
+  box.append(addressButton(r.id),related(r.profile,'games'));
  }
  box.append(node('p','Server '+r.version+' · Build '+r.build+' · '+r.server.slice(0,8),'muted'));
  el('details').showModal();

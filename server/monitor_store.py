@@ -225,11 +225,17 @@ class Journal:
             self.size += len(raw)
             self.free -= len(raw)
 
-    def masked(self, session, now):
+    def address(self, session, now):
         path = self.masks.get(session)
         if not path or now >= int(path.name.split('-')[0]) + self.ip_hours * 3600:
             return None
-        address = ipaddress.ip_address(private._read_file(path, 64).decode('ascii'))
+        return str(ipaddress.ip_address(private._read_file(path, 64).decode('ascii')))
+
+    def masked(self, session, now):
+        raw = self.address(session, now)
+        if not raw:
+            return None
+        address = ipaddress.ip_address(raw)
         return str(ipaddress.ip_network((address, 24 if address.version == 4 else 48), strict=False))
 
     def history(self, day=None):

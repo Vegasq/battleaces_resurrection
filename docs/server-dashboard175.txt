@@ -67,9 +67,13 @@ Raw IP retention is off by default. Where appropriate, set monitor_ip_hours
 to an integer from 1 through 168. Tell players the chosen expiry. For each
 registered session the operator can inspect the owner-only file under
 data/monitor/addresses ending in the session ID followed by .ip. Do not
-copy these files into backups. Only a masked IPv4 /24 or IPv6 /48 appears
-in local session details. Raw addresses never go into the web API, URLs,
-compressed segments or daily summaries. Expired masks are hidden on read.
+copy these files into backups. Session lists show a masked IPv4 /24 or IPv6 /48.
+On the community relay, retention is 24 hours. Open Daily report, then
+Games or Sessions and Details. Show IP fetches one unexpired address
+through the authenticated loopback API. Close Details to clear the view.
+Raw addresses stay out of URLs, compressed segments and daily summaries.
+A public IP may be shared by multiple people. Use the full profile ID
+to follow name changes on the same saved server identity.
 Cleanup runs about every 30 seconds and at startup. While the host is
 stopped no process can remove files. Setting the value back to zero and
 restarting removes old address records. Unknown is expected for loopback,

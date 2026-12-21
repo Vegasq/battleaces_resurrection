@@ -257,7 +257,19 @@ class Dashboard:
                 if 'transfer-encoding' in headers or headers.get('content-length', '0') != '0': return
                 if not target.startswith('/') or target.startswith('//'): return
                 route = urlsplit(target)
-                if route.path == '/api/activity':
+                if route.path == '/api/session-ip':
+                    monitor = getattr(self.server, 'monitor', None)
+                    match = re.fullmatch('session=([0-9a-f]{32})', route.query)
+                    if monitor is None or not match or headers.get('x-dashboard-action') != 'reveal':
+                        await self.reply(writer, 403, b'Private session lookup only.', 'text/plain')
+                        return
+                    try:
+                        data = await monitor.query('', '', '', '', 0, match[1])
+                    except asyncio.QueueFull:
+                        data = dict(unavailable=True)
+                    body = json.dumps(data).encode('ascii')
+                    mime = 'application/json'
+                elif route.path == '/api/activity':
                     monitor = getattr(self.server, 'monitor', None)
                     if monitor is None:
                         await self.reply(writer, 404, b'Monitoring disabled.', 'text/plain')
