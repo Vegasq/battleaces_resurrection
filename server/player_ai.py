@@ -8,7 +8,7 @@ import struct
 from . import protocol as p
 from .ai_rules import SUPPORTED_AI_SHA256, validate_rules
 from .game_data import decode_identity, encode_player_input
-from .protobuf_wire import (field_bytes, field_uint, get_bytes, get_repeated_bytes, get_repeated_uint,
+from .protobuf_wire import (field_bytes, field_packed_uint, field_uint, get_bytes, get_repeated_bytes, get_repeated_uint,
                             get_uint, parse_fields, replace_fields)
 from .worker_ai import AISetup
 
@@ -75,11 +75,22 @@ def validation_action(room, slot, action):
     for group in get_repeated_bytes(command, 1):
         if not get_uint(group, 1):
             ids = get_repeated_uint(group, 3, max_values=4096)
-            owners = {room.entity_history.get(i) for i in ids}
-            p.require(None not in owners and len(owners) == 1, 'ambiguous AI entity type')
-            army, entity_type = owners.pop()
-            p.require(army == room.validation.players[slot].army_id, 'wrong AI entity owner')
-            group = replace_fields(group, {1: [field_uint(1, entity_type)]})
+            # A native group can span several types sharing an ability
+            # (e.g. Stingers and Wasps using 88). Split only the validation
+            # copy so _execute checks every type, deck and ability pairing.
+            p.require(bool(ids), 'empty AI entity group')
+            by_type = {}
+            for entity_id in ids:
+                owner = room.entity_history.get(entity_id)
+                p.require(owner is not None, 'unknown AI entity')
+                army, entity_type = owner
+                p.require(army == room.validation.players[slot].army_id, 'wrong AI entity owner')
+                by_type.setdefault(entity_type, []).append(entity_id)
+            for entity_type, members in by_type.items():
+                typed = replace_fields(group, {1: [field_uint(1, entity_type)],
+                                               3: [field_packed_uint(3, members)]})
+                groups.append(field_bytes(1, typed))
+            continue
         groups.append(field_bytes(1, group))
     return field_bytes(1, replace_fields(command, {1: groups}))
 

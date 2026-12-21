@@ -251,7 +251,7 @@ class PlayerHosting(TeamFixture):
     async def test_native_2vai(self):
         await self.run_pair(native=True, ai=True)
 
-    def test_ai_missing_group_type_requires_unique_owned_entities(self):
+    def test_ai_missing_group_type_validates_each_owned_type(self):
         from server.player_ai import validation_action
         from server.protobuf_wire import field_packed_uint, get_bytes
         room = SimpleNamespace(entity_history={7: (1, 42), 8: (1, 35), 9: (0, 42)},
@@ -263,7 +263,28 @@ class PlayerHosting(TeamFixture):
         checked = validation_action(room, 1, original)
         self.assertEqual(get_uint(get_bytes(get_bytes(checked, 1), 1), 1), 42)
         self.assertEqual(original, execute([7]))
-        for ids in ([], [7, 8], [9], [15]):
+        from server.game_data import InputValidation, InputError
+        from server.protobuf_wire import get_repeated_bytes, get_repeated_uint
+        mixed = execute([7, 8])
+        checked = validation_action(room, 1, mixed)
+        groups = get_repeated_bytes(get_bytes(checked, 1), 1)
+        self.assertEqual([(get_uint(g, 1), list(get_repeated_uint(g, 3))) for g in groups],
+                         [(42, [7]), (35, [8])])
+        self.assertEqual(mixed, execute([7, 8]))
+        validation = room.validation
+        validation.template = SimpleNamespace(entity_abilities={42: {17}, 35: {17}},
+            catalog={i: {'deck_slot_flags': 1} for i in (42, 35)}, build_ability_slots={})
+        validation.match = SimpleNamespace(decks_by_slot={1: (42, 35)})
+        validation.entity_lookup = room.entity_history.get
+        payload = get_bytes(checked, 1)
+        self.assertEqual(InputValidation._execute(validation, 1, payload), payload)
+        with self.assertRaises(InputError):
+            duplicate = validation_action(room, 1, execute([7, 8, 7]))
+            InputValidation._execute(validation, 1, get_bytes(duplicate, 1))
+        validation.template.entity_abilities[35] = set()
+        with self.assertRaises(InputError):
+            InputValidation._execute(validation, 1, payload)
+        for ids in ([], [7, 9], [7, 15], [9], [15]):
             with self.assertRaises(p.ProtocolError):
                 validation_action(room, 1, execute(ids))
 
