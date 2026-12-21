@@ -15,8 +15,8 @@ Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt
 [x] Verify the paired 0.7.2 launcher and packaged server on isolated data.
 Release follow-up: leave IP recording off until the operator chooses a
 retention period and informs players. Plain SSH cannot report source IPs.
-For the community deployment, measure relay free space with operator
-access and coordinate any proxy change separately. See server-dashboard175.txt.
+Relay capacity checked. Coordinate any proxy change separately from the
+paired release. See server-dashboard175.txt.
 
 0.7.1 | DECK WARNINGS AND PLAYER MMR | RELEASED 2026-12-21
 Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.

@@ -27,7 +27,9 @@ Evidence under local/rc072
   excluding summaries, IP sidecars and filesystem overhead). IDs vary.
   Host data volume had 546.9 GiB free. No journal writes on the relay.
   The live public activity file returned only players, matches and updated
-  (47 bytes at the check). Free disk on the remote relay was not measured.
+  (47 bytes at the check). The DigitalOcean relay has a 10 GB disk.
+  A read-only check found 6,901,964,800 bytes available on the filesystem
+  serving that 47-byte activity file. The new history lives on the host.
 
 2026-12-21 | 0.7.1 RELEASED
 Stable tag v0.7.1 at c817723. All five public downloads matched the
