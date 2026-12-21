@@ -129,7 +129,8 @@ class HostReadinessTests(unittest.IsolatedAsyncioTestCase):
         server.listener.serve_forever = listener_wait.wait
         audit = mock.Mock()
         audit.aclose = mock.AsyncMock()
-        config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'), wine_worker=None)
+        config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'), wine_worker=None,
+                           monitoring=False, dashboard_port=0, upnp_port_mapping=False)
         template = mock.Mock()
         async def check(*args, backend=None):
             self.assertIsNone(backend)
@@ -174,7 +175,7 @@ class HostReadinessTests(unittest.IsolatedAsyncioTestCase):
             server.listener.serve_forever = mock.AsyncMock()
             audit = mock.Mock(aclose=mock.AsyncMock())
             config = mock.Mock(data_directory=Path('data'), assets_directory=Path('assets'),
-                               wine_worker=None, dashboard_port=0, upnp_port_mapping=enabled, access_mode='rc-open')
+                               wine_worker=None, monitoring=False, dashboard_port=0, upnp_port_mapping=enabled, access_mode='rc-open')
             async def maintain(bind, port, stop, actual_audit):
                 self.assertEqual((bind, port, actual_audit), (address, 47631, audit))
                 await stop.wait()
