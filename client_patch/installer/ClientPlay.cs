@@ -306,7 +306,7 @@ internal sealed partial class Installer {
               catch(Exception e) { status.Text="Could not save Battle Pass settings. "+e.Message; }
         };
         practiceSave.Click += delegate {
-            if(installed==null || !AiEdited())return;
+            if(installed==null || !TargetEdited())return;
             try { SetAiTarget(installed,practiceAuto.Checked?-1:(int)practiceFixed.Value,practiceGrounds.Checked); LoadAi(); status.Text="AI settings saved."; }
             catch(Exception e) { status.Text="Could not save the local AI target: "+e.Message; }
         };

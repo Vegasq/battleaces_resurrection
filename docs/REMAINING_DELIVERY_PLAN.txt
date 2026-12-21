@@ -4,6 +4,23 @@ Updated:2026-12-20. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
+0.7.1 | DECK WARNINGS AND PLAYER MMR | IN DEVELOPMENT
+Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.
+[ ] #7 Reproduce the War Credits warning on a private profile. Check both
+    the message and Unit Deck button after purchase, equip, deck change,
+    return to menu and restart. Separate ownership from membership.
+    Preserve valid warnings for empty slots and other unavailable units.
+    Repeat with multiple purchases and a second profile.
+[x] #6 Launcher code and synthetic tests. Edit the active profile's player MMR in Client Settings. Validate
+    0 through 2000, explicit save and discard, locked profile and reload.
+    Preserve bot target, placement wins, unlocks and match history.
+[ ] #6 Verify two profiles at 100 and 1000 across restart, league display,
+    individual Auto opponents in 2 vs AI, fixed practice and rated changes.
+[ ] Build matching client and server packages, check upgrade from 0.7.0
+    and mismatch rejection, then update release notes and site for launch.
+Deferred separately: #4 Worker Crab cosmetic and #5 LAN server upgrades
+(the latter is scheduled for the lead-up to 1.0).
+
 0.7.0 | STABILITY, TEAM PLAY AND HOSTING | RELEASED 2026-12-20
 Updated 2026-12-20. One release after 0.6.0. The proposed 0.6.1 and 0.8.0
 work is included here. No separate interim releases are planned.

@@ -1,3 +1,27 @@
+2026-12-20 | 0.7.1 DEVELOPMENT | feature/release-0.7.1
+#6 Client > Settings, below Save AI Settings. Enter an integer from 0
+through 2000 and use Save MMR or Discard. Finish pending bot edits first.
+The launcher rereads the active ladder file under native-settings.lock
+and replaces only the rating. No live profiles or deployed binaries changed.
+Tests: tests.test_combined_installer, tests.test_public_matchmaking and
+tests.test_launcher_update passed 34 with one opt-in skip. The skipped
+NativePublicSnapshotTests passed separately with BA_RUN_NATIVE_WORKER_TESTS=1
+and BA_WORKER_TEST_ASSETS set to the existing team-bot-export02 fixture.
+Synthetic checks cover 0/5/137/1000/2000, invalid input, locked profile,
+discard, latest wins and target, league text, Auto, separate profiles,
+wallet and pass preservation. Server fixtures pair 100 and 1000 separately.
+Still need launcher/game restart and a real co-op match on matching builds.
+
+#7 Source trace only. In war_credits_ui.cpp the purchase calls refreshRoster
+then refreshes the open picker or Collection. In dedicated_deck.cpp the
+feature flag event fires only on a mask change. A purchase can leave that
+mask unchanged. In ladder_ui.cpp menu() refreshes mode buttons on a win
+count change. Neither observation establishes what drives the Unit Deck
+badge. Check the actual message and badge before changing notifications.
+Extend war_credits_proof.cpp on a private copy to capture the original
+menu before/after buying and equipping, including a remaining invalid slot.
+Do not use a synthetic deck change to trigger a save or suppress warnings.
+
 2026-12-20 | PUBLIC 0.7.0
 GitHub stable v0.7.0 at 0d930d1. Launcher build 552c093. Changes between
 build and tag cover docs, website, tests and diagnostic tooling only.

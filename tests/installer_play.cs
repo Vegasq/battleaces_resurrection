@@ -476,11 +476,59 @@ class PlayChecks {
                 throw new Exception("Fixed AI target did not persist across client inspection");
             if (((int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient}))[2]!=0)
                 throw new Exception("Fixed practice discarded placement progress");
+            string mmrFile=Path.Combine(passFolder,"ai-ladder.txt");
+            string originalMmr=File.ReadAllText(mmrFile);
+            var mmrBox=field("playerMmr");
+            if(mmrBox.Text!="1000" || !field("mmrProfile").Text.EndsWith(Path.GetFileName(passFolder)))
+                throw new Exception("Missing active profile or rating");
+            foreach(string invalid in new[]{"","-1","2001","5.5","abc","1,000","999999999999"}) {
+                mmrBox.Text=invalid;
+                if(field("saveMmr").Enabled || !field("mmrHint").Text.Contains("whole number"))
+                    throw new Exception("Invalid player MMR allowed: "+invalid);
+                click("discardMmr");
+                if(mmrBox.Text!="1000" || File.ReadAllText(mmrFile)!=originalMmr)
+                    throw new Exception("Discard changed the rating");
+            }
+            mmrBox.Text="5";
+            if(field("practiceAuto").Enabled)throw new Exception("Pending rating needs an explicit decision");
+            using(var lease=File.Open(Path.Combine(passFolder,"native-settings.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+                click("saveMmr");
+            if(File.ReadAllText(mmrFile)!=originalMmr || mmrBox.Text!="5")
+                throw new Exception("Locked rating save must preserve the edit and the disk record");
+            File.WriteAllText(mmrFile,"1000 135 3\n");
+            foreach(int requested in new[]{5,0,137,2000,1000}) {
+                mmrBox.Text=requested.ToString();
+                click("saveMmr");
+                if(File.ReadAllText(mmrFile)!=requested+" 135 3\n" ||
+                   field("leagueRating").Text!=requested+" MMR" || number.Value!=135 ||
+                   (requested==0 && field("leagueName").Text=="PLATINUM"))
+                    throw new Exception("Player MMR did not preserve current settings or update league");
+            }
+            File.WriteAllText(mmrFile,originalMmr);
+            mmrBox.Text="101";
+            click("discardMmr");
             ((CheckBox)field("practiceAuto")).Checked=true;
             grounds.Checked=false;
             click("practiceSave");
             if (((int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient}))[2]!=5)
                 throw new Exception("Placement opt-out did not persist");
+            var teammate=inspect.Invoke(null,new object[]{game});
+            teammate.GetType().GetField("Profile",flags).SetValue(teammate,"second_player");
+            invokeProfile("SetPlayerRating",new object[]{teammate,1000});
+            string walletBeforeMmr="WC1 300"+tail;
+            File.WriteAllText(wallet,walletBeforeMmr);
+            string passBeforeMmr=File.ReadAllText(passFile);
+            foreach(int requested in new[]{100,1000}) {
+                mmrBox.Text=requested.ToString();
+                click("saveMmr");
+                if(File.ReadAllText(mmrFile)!=requested+" -1\n" || number.Value!=requested)
+                    throw new Exception("Rating edit changed Auto or restarted Proving Grounds");
+                var fresh=inspect.Invoke(null,new object[]{game});
+                if((int)invokeProfile("ReadAiRating",new object[]{fresh})!=requested ||
+                   (int)invokeProfile("ReadAiRating",new object[]{teammate})!=1000 ||
+                   File.ReadAllText(wallet)!=walletBeforeMmr || File.ReadAllText(passFile)!=passBeforeMmr)
+                    throw new Exception("Rating edit crossed profiles or changed progression");
+            }
             grounds.Checked=true;
             click("practiceSave");
             int[] replay=(int[])invokeProfile("ReadAiProfile",new object[]{reloadedClient});

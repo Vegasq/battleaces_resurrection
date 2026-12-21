@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
 using CheckBoxState = System.Windows.Forms.VisualStyles.CheckBoxState;
 
@@ -9,7 +10,10 @@ internal sealed partial class Installer {
     bool dashboard, readingOptions;
     readonly CheckBox developerMenu=new OptionCheckBox();
     bool aiAvailable, savedGrounds;
-    int savedTarget;
+    int savedTarget, savedRating;
+    readonly TextBox playerMmr=new TextBox();
+    readonly Label mmrProfile=new OptionLabel(), mmrHint=new OptionLabel();
+    readonly ActionButton saveMmr=new ActionButton(), discardMmr=new ActionButton();
 
     readonly ActionButton settingsTab=new ActionButton(), progressionTab=new ActionButton(), installationTab=new ActionButton();
     readonly ActionButton offlinePlay=new ActionButton();
@@ -153,9 +157,32 @@ internal sealed partial class Installer {
         Option(practiceMenu,practiceSave,"SAVE AI SETTINGS",0,305,220,40,4);
         Option(practiceMenu,discardAi,"DISCARD",230,305,132,40,5);
         Divider(practiceMenu,360);
-        Option(practiceMenu,developerMenu,"Enable developer menu",0,370,490,27,6);
+        mmrProfile.AutoEllipsis=true; mmrProfile.UseMnemonic=false; mmrProfile.ForeColor=White;
+        Option(practiceMenu,mmrProfile,"",0,377,380,32,9);
+        playerMmr.BackColor=Input; playerMmr.ForeColor=White;
+        playerMmr.BorderStyle=BorderStyle.FixedSingle; playerMmr.TextAlign=HorizontalAlignment.Center;
+        playerMmr.AccessibleName="Player MMR";
+        Option(practiceMenu,playerMmr,"",390,376,146,32,10);
+        Option(practiceMenu,saveMmr,"SAVE MMR",550,370,174,40,11);
+        Option(practiceMenu,discardMmr,"DISCARD",734,370,156,40,12);
+        Hint(practiceMenu,"",418,46,mmrHint);
+        playerMmr.TextChanged+=delegate{UpdatePracticeTarget();};
+        discardMmr.Click+=delegate{LoadAi();UpdateAction();};
+        saveMmr.Click+=delegate{
+            int requestedMmr;
+            if(installed==null || !RatingEdited() || TargetEdited() || !ReadRatingInput(out requestedMmr))return;
+            try {
+                SetPlayerRating(installed,requestedMmr);
+                LoadAi();
+                if(aiAvailable)status.Text="Player MMR saved.";
+            } catch(Exception) {
+                status.Text="Could not save player MMR. Close the game and check the profile folder.";
+            }
+        };
+        Divider(practiceMenu,470);
+        Option(practiceMenu,developerMenu,"Enable developer menu",0,480,490,27,13);
         developerMenu.AccessibleDescription=Hint(practiceMenu,
-            "Show Developer on the main menu for live FPS, frame time, connection details and replay loading. Saved immediately for the next launch.",400,60).Text;
+            "Show Developer on the main menu for live FPS, frame time, connection details and replay loading. Saved immediately for the next launch.",510,60).Text;
         ConnectMenuOption(developerMenu,"developer-menu.txt","Developer menu enabled for the next launch.",
             "Developer menu hidden for the next launch. Replays remain available.");
         practiceAuto.CheckedChanged+=delegate{UpdatePracticeTarget();};
@@ -300,13 +327,18 @@ internal sealed partial class Installer {
         aiAvailable=false;
         try {
             int[] data=ReadAiProfile(installed);
-            int rating=data[0]; savedTarget=data[1]; provingWins=data[2];
+            int rating=savedRating=data[0];
+            playerMmr.Text=rating.ToString(CultureInfo.InvariantCulture);
+            mmrProfile.Text="Player MMR    "+installed.Name+" / "+installed.Profile;
+            savedTarget=data[1]; provingWins=data[2];
             DisplayRating(rating);
             practiceGrounds.Checked=savedGrounds=provingWins<5;
             practiceAuto.Checked=savedTarget<0;
             practiceFixed.Value=savedTarget<0?rating:savedTarget;
             aiAvailable=true;
         } catch(Exception) {
+            mmrProfile.Text="Player MMR unavailable";
+            playerMmr.Clear();
             DisplayRating(-1);
             status.Text="Could not read the AI settings. Your rating was left unchanged.";
         } finally {
@@ -314,17 +346,37 @@ internal sealed partial class Installer {
             UpdatePracticeTarget();
         }
     }
-    bool AiEdited() {
+    bool ReadRatingInput(out int rating) {
+        return int.TryParse(playerMmr.Text,NumberStyles.None,CultureInfo.InvariantCulture,out rating)
+            && rating>=0 && rating<=2000;
+    }
+    bool RatingEdited() {
+        return aiAvailable && playerMmr.Text!=savedRating.ToString(CultureInfo.InvariantCulture);
+    }
+    bool AiEdited() { return TargetEdited() || RatingEdited(); }
+    bool TargetEdited() {
         return aiAvailable && (savedTarget!=(practiceAuto.Checked?-1:(int)practiceFixed.Value) ||
             savedGrounds!=practiceGrounds.Checked);
     }
     void UpdatePracticeTarget() {
         if(readingOptions)return;
-        practiceAuto.Enabled=practiceReset.Enabled=beginnerAi.Enabled=aiAvailable;
-        aiPresets.Enabled=aiAvailable;
+        // Only one editor may be dirty so reloading after Save or Discard is safe.
+        bool editTarget=aiAvailable && !RatingEdited();
+        int rating;
+        bool valid=ReadRatingInput(out rating);
+        playerMmr.Enabled=aiAvailable && !TargetEdited();
+        discardMmr.Enabled=RatingEdited();
+        saveMmr.Enabled=RatingEdited() && valid;
+        mmrHint.ForeColor=RatingEdited() && !valid ? White : Muted;
+        playerMmr.AccessibleDescription=mmrHint.Text=RatingEdited() && !valid
+            ? "Enter a whole number from 0 to 2000 using digits only."
+            : TargetEdited() ? "Save or discard AI settings before editing player MMR."
+            : "0 to 2000. Changes your rating for Auto and multiplayer. Keeps fixed AI and Proving Grounds progress.";
+        practiceAuto.Enabled=practiceReset.Enabled=beginnerAi.Enabled=editTarget;
+        aiPresets.Enabled=editTarget;
         aiPresets.SelectedIndex=practiceAuto.Checked?-1:Array.IndexOf(aiTargets,(int)practiceFixed.Value);
-        practiceFixed.Enabled=aiAvailable && !practiceAuto.Checked;
-        practiceGrounds.Enabled=aiAvailable && practiceAuto.Checked;
+        practiceFixed.Enabled=editTarget && !practiceAuto.Checked;
+        practiceGrounds.Enabled=editTarget && practiceAuto.Checked;
         practiceGrounds.Text="Proving Grounds"+(provingWins<5 ? "    "+provingWins+" / 5 wins" : "");
         practiceAuto.AccessibleDescription=practiceHelp.Text=practiceAuto.Checked
             ? "Match bots to your MMR. In co-op each player sets one opponent. Choose Beginner for a gentle start, then save."
@@ -334,17 +386,19 @@ internal sealed partial class Installer {
             : practiceGrounds.Checked
                 ? "Start 1v1 against the AI immediately. Win five matches to open team modes. Clear this option to skip the series."
                 : "Check to start a new five-win series without resetting MMR. Team modes are locked during the series.";
-        practiceSave.Enabled=discardAi.Enabled=AiEdited();
+        practiceSave.Enabled=discardAi.Enabled=TargetEdited();
         if(!aiAvailable)return;
-        if(AiEdited())status.Text="AI changes pending. Save or discard them before playing.";
-        else if(status.Text.StartsWith("AI changes pending"))UpdateAction();
+        if(RatingEdited())status.Text="Player MMR pending. Save or discard it before playing.";
+        else if(TargetEdited())status.Text="AI changes pending. Save or discard them before playing.";
+        else if(status.Text.StartsWith("AI changes pending") || status.Text.StartsWith("Player MMR pending"))UpdateAction();
     }
     bool ResolveAiEdits() {
         if(!dashboard || !AiEdited())return true;
         SelectSection(ClientSection.Settings);
-        practiceMenu.ScrollControlIntoView(practiceSave);
-        practiceSave.Focus();
-        status.Text="AI changes pending. Save or discard them before playing.";
+        Control pending=RatingEdited()?(Control)playerMmr:practiceSave;
+        practiceMenu.ScrollControlIntoView(pending);
+        pending.Focus();
+        UpdatePracticeTarget();
         return false;
     }
 }

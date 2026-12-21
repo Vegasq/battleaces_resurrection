@@ -152,10 +152,21 @@ internal sealed partial class Installer {
         using(var lease=LockProfile(folder)) {
             var current = reset ? new [] {0, -1, 0} : ReadAiProfile(client);
             int wins = proving ? (current[2]==5 ? 0 : current[2]) : 5;
-            byte[] data = Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
-                current[0], target, wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
-            PublishProfile(Path.Combine(folder,"ai-ladder.txt"),data);
+            PublishAiProfile(folder,current[0],target,wins);
         }
+    }
+    static void SetPlayerRating(InstalledClient client,int rating) {
+        if(rating<0 || rating>2000)throw new ArgumentOutOfRangeException("rating");
+        string folder=AiDirectory(client,true);
+        using(var lease=LockProfile(folder)) {
+            var current=ReadAiProfile(client);
+            PublishAiProfile(folder,rating,current[1],current[2]);
+        }
+    }
+    static void PublishAiProfile(string folder,int rating,int target,int wins) {
+        byte[] data=Encoding.ASCII.GetBytes(String.Format(CultureInfo.InvariantCulture, "{0} {1}{2}\n",
+            rating,target,wins==5 ? "" : " "+wins.ToString(CultureInfo.InvariantCulture)));
+        PublishProfile(Path.Combine(folder,"ai-ladder.txt"),data);
     }
     static FileStream LockProfile(string folder) {
         string guard = Path.Combine(folder, "native-settings.lock");
