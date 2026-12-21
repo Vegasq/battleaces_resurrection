@@ -4,7 +4,7 @@ Updated:2026-12-20. Final release acceptance remains OPEN.
 [!] means a measured failure of the acceptance target.
 Prior baseline queue preserved at history/2026-11-15/scheduling-ai-base-plan.txt.
 
-0.7.1 | DECK WARNINGS AND PLAYER MMR | IN DEVELOPMENT
+0.7.1 | DECK WARNINGS AND PLAYER MMR | PRIVATE BUILD VERIFIED
 Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.
 [x] #7 Reproduce the War Credits warning on a private profile. Check both
     the message and Unit Deck button after purchase, equip, deck change,
@@ -16,9 +16,9 @@ Baseline v0.7.0. GitHub issues in Vegasq/battleaces_resurrection.
     Preserve bot target, placement wins, unlocks and match history.
 [x] #6 Private Auto pair at 100 and 1000, native league display and rated
     1v1 saves. Separate launcher restart and fixed target checks passed.
-[ ] On matched packages, repeat #7 with --deck-warnings, verify #6 from
+[x] On matched packages, repeat #7 with --deck-warnings, verify #6 from
     launcher through game restart, Auto pair and fixed practice.
-[ ] Build matching client and server packages, check upgrade from 0.7.0
+[x] Build matching client and server packages, check upgrade from 0.7.0
     and mismatch rejection, then update release notes and site for launch.
 Deferred separately: #4 Worker Crab cosmetic and #5 LAN server upgrades
 (the latter is scheduled for the lead-up to 1.0).

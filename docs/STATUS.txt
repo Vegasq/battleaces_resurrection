@@ -1,4 +1,30 @@
 2026-12-20 | 0.7.1 DEVELOPMENT | feature/release-0.7.1
+Private build f5bd197 with helper071r1 and both map resources. Packages
+local/rc071/candidate1 and launcher local/rc071/combined1. Both package
+manifests verify at 0.7.1 and embedded payload hashes match. The desktop
+installation, shared host and public release remain at the prior version.
+No distribution or deployment in this work. Install matching versions
+together before a desktop playtest. Website feature and release notes staged.
+The article stays off public navigation until the stable tag is published.
+50 compatibility, launcher, matchmaking, update and LAN tests passed with
+the native worker enabled. 22 site tests passed. Source audit passed.
+The private upgrade retained 70 files across profile data, original backups
+and client configuration (local/rc071/upgrade-proof1.json).
+
+Packaged client checks in local/rc071 with disposable profiles only:
+- fund1.log, launcher funding, Collection, Gunbot then Wasp, warning
+  controls, equip and restart passed on fresh and upgraded profiles.
+- auto2 and fixed1, two local graphical clients on an isolated test server
+  using matching 0.7.1 source, original simulation and 1250 frames each.
+  local/pair071.py and uiPair071.ps1 drive the combined launcher's controls
+  on synthetic profiles, then verify in a second launcher process. Auto
+  100/1000 and fixed 5/900 at 1000/1000 preserved separate opponents.
+  The first harness passed -1 as a PowerShell option. Corrected in auto2.
+  reload2.log confirms independent game restarts at both Auto ratings.
+- rated1, 1v1 with 137 and 150, both league and post-game records checked.
+  As with the development tests, the multiplayer verifier closes owned
+  processes via job cleanup. This is not manual play or a native Quit test.
+
 #6 Client > Settings, below Save AI Settings. Enter an integer from 0
 through 2000 and use Save MMR or Discard. Finish pending bot edits first.
 The launcher rereads the active ladder file under native-settings.lock
@@ -20,7 +46,7 @@ tools.verify_public_clients --auto-ratings 100 1000 --mode 5 passed
 1220 frames). Both clients saved the rated result, 137 to 106 and 150 to
 181, with Auto intact. First duel run failed the source stability check
 during concurrent diagnostic edits. Both clean reruns passed. These tests
-close owned clients by job cleanup. Repeat on matched 0.7.1 packages.
+close owned clients by job cleanup. Paired build results above.
 
 #7 Reproduced in the private offline client. Removing Gunbot and buying
 Wasp repopulated the slot with Gunbot. Equipping Wasp left the main
@@ -42,8 +68,8 @@ remained empty after purchase with both original warning controls visible,
 then Wasp equipped and both cleared through menu return and restart.
 Two ownership bits retained, balance 22200 after the synthetic top-up.
 No claim about exact localized hover text. Checks read active native warning
-objects and validity. Repeat with tools.verify_funded_blueprints
---deck-warnings on the paired build including launcher-based funding.
+objects and validity. Paired build rerun with tools.verify_funded_blueprints
+--deck-warnings including launcher-based funding passed.
 
 2026-12-20 | PUBLIC 0.7.0
 GitHub stable v0.7.0 at 0d930d1. Launcher build 552c093. Changes between
